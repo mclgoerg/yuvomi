@@ -1,13 +1,15 @@
 import { t, getNumberFormat } from '/i18n.js';
-import { shiftTimeText } from '/utils/date-format.js';
+import { shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
 import { esc, REQUIRED_MARK } from '/utils/html.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey } from '/utils/date.js';
+import { todayKey, parseLocalDateKey } from '/utils/date.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { isNavModuleReadOnly } from '/permissions.js';
-import { USER_COLOR_DEFAULT } from '/utils/color.js';
+import { USER_COLOR_DEFAULT, safeHexColor } from '/utils/color.js';
 import { colorPickerHtml } from '/utils/color-picker.js';
+import { renderAvatarStack } from '/components/user-multi-select.js';
+import { timeGridDayHeadHtml } from '/utils/time-grid.js';
 import { errorSentence } from '/utils/friendly-error.js';
 
 // ---------------------------------------------------------------------------
@@ -283,4 +285,128 @@ export function formData(form) {
 
 export function formValue(form, name, fallback = '') {
   return form.elements?.namedItem(name)?.value || form.querySelector('[name="' + name + '"]')?.value || fallback;
+}
+
+// ---------------------------------------------------------------------------
+// Bausteine des Schichtplan-Umbaus (WP-A): die EINE Schichteinheit, Personen-
+// scheibe, Tageskopf und die Zaehlung. Alle Reiter benutzen sie, keiner baut
+// eine eigene Fassung. Markup + Regeln: schedule.css (`.schedule-shift`).
+// ---------------------------------------------------------------------------
+
+const SHIFT_VARIANTS = ['block', 'bar', 'pill', 'tile'];
+const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
+
+/** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
+export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;
+
+/** Eine Nachtschicht: das Ende liegt VOR dem Beginn (ueber Mitternacht). Ein 24-h-Dienst ist keine. */
+export const isNightShift = (type) => hasClockTimes(type) && type.end_time < type.start_time;
+
+/** Das Kuerzel einer Schichtart, ersatzweise der erste Buchstabe ihres Namens. */
+export function shiftCode(type) {
+  const code = String(type?.short_code ?? '').trim();
+  return code || String(type?.name ?? '').trim().slice(0, 1).toUpperCase() || '?';
+}
+
+/**
+ * Die EINE Schichteinheit - der Ereignisblock des Kalenders (Vollton-Kante,
+ * `--tint-surface`-Flaeche, Tinte aus der Nutzerfarbe). `variant`:
+ *   'block' Kuerzel + dichte Zeit ("6-14", Raster/Kalenderzelle, hochkant)
+ *   'bar'   Kuerzel + Name + Zeitspanne (Zeile, Hero)
+ *   'pill'  Kuerzel + Name (Legende, Chip)
+ *   'tile'  nur das Kuerzel (Wochenstreifen, Matrix)
+ * `plan`: stammt aus dem Rhythmus, nicht fuer den Tag eingetragen - zurueck-
+ * genommen (gestrichelte Kante, Waschung), nie per opacity. `free`: ein freier
+ * Tag ohne Schichtart ("-"). Der Name der Schichtart wird maskiert.
+ */
+export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = false } = {}) {
+  const kind = SHIFT_VARIANTS.includes(variant) ? variant : 'bar';
+  const planClass = plan ? ' schedule-shift--plan' : '';
+  if (free || !type) {
+    const label = t('schedule.freeDay');
+    return '<span class="schedule-shift schedule-shift--' + kind + ' schedule-shift--free' + planClass + '" title="' + esc(label) + '">'
+      + '<span class="schedule-shift__code">\u2013</span>'
+      + (kind === 'tile' || kind === 'block' ? '<span class="sr-only">' + esc(label) + '</span>' : '<span class="schedule-shift__name">' + esc(label) + '</span>')
+      + '</span>';
+  }
+  const timed = hasClockTimes(type);
+  const span = timed ? shiftTimeText(type) : t('schedule.allDay');
+  const code = '<span class="schedule-shift__code">' + esc(shiftCode(type)) + '</span>';
+  const name = '<span class="schedule-shift__name">' + esc(type.name ?? '') + '</span>';
+  let inner;
+  if (kind === 'tile') inner = code + '<span class="sr-only">' + esc(type.name ?? '') + '</span>';
+  else if (kind === 'block') inner = code + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
+  else if (kind === 'pill') inner = code + name;
+  else inner = code + '<span class="schedule-shift__text">' + name + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
+  return '<span class="schedule-shift schedule-shift--' + kind + planClass + (timed ? '' : ' schedule-shift--allday') + '"'
+    + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + ' \u00b7 ' + span) + '">' + inner + '</span>';
+}
+
+/**
+ * Die Scheibe einer Person: Foto oder Initialen auf ihrer Farbe - dieselbe wie
+ * in den Personenfiltern (components/user-multi-select.js). `person` traegt
+ * `display_name`, `avatar_color`, `avatar_data` (Haushaltsmitglieder) oder
+ * `color`.
+ */
+export function personDiscHtml(person, { size = 24 } = {}) {
+  if (!person) return '';
+  return renderAvatarStack([{ ...person, color: person.avatar_color ?? person.color }], { size, maxVisible: 1 });
+}
+
+/**
+ * Der Kopf eines Tages: kurzer Wochentag und Ziffer, heute als Akzentkreis auf
+ * der Ziffer (der Tageskopf des Kalenders, utils/time-grid.js). `attrs` wie dort
+ * (Rolle, data-action).
+ */
+export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs = {} } = {}) {
+  const date = parseLocalDateKey(dateKey);
+  return timeGridDayHeadHtml({
+    dayName: t(`calendar.dayShort${WEEKDAY_KEYS[date.getDay()]}`),
+    dayNum: date.getDate(),
+    isToday: dateKey === today,
+    className,
+    attrs,
+  });
+}
+
+/**
+ * Zaehlt Eintraege (`GET /schedule/entries`: `{ date_key, shift_type }`) in
+ * einem Durchgang - Grundlage von Monatsbericht, Haushaltsvergleich und
+ * Monats-Editor.
+ *   minutes, hours  Summe der Dauer (24-h-Dienst = 1440 Minuten)
+ *   shifts          Schichten MIT Uhrzeiten
+ *   nights          Nachtschichten (Ende vor Beginn) - ein 24-h-Dienst zaehlt NICHT
+ *   full24          24-h-Dienste (Beginn = Ende)
+ *   weekends        Schichten mit Uhrzeiten an einem Samstag oder Sonntag (Starttag)
+ *   otherDays       Tage mit einer Schichtart ohne Uhrzeiten (Urlaub, krank, ...)
+ *   perType         je Schichtart `{ type, count, minutes, hours }`, haeufigste zuerst
+ * Freie Tage (ohne Schichtart) zaehlen nirgends.
+ */
+export function tally(entries) {
+  const result = { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, perType: [] };
+  const byType = new Map();
+  for (const entry of entries ?? []) {
+    const type = entry?.shift_type;
+    if (!type) continue;
+    const id = Number(type.id);
+    const item = byType.get(id) ?? { type, count: 0, minutes: 0, hours: 0 };
+    item.count += 1;
+    byType.set(id, item);
+    if (!hasClockTimes(type)) { result.otherDays += 1; continue; }
+    const minutes = shiftMinutes(type);
+    item.minutes += minutes;
+    result.minutes += minutes;
+    result.shifts += 1;
+    if (isFullDayShift(type)) result.full24 += 1;
+    else if (isNightShift(type)) result.nights += 1;
+    const weekday = parseLocalDateKey(entry.date_key).getDay();
+    if (weekday === 0 || weekday === 6) result.weekends += 1;
+  }
+  result.hours = result.minutes / 60;
+  result.perType = [...byType.values()]
+    .map((item) => ({ ...item, hours: item.minutes / 60 }))
+    .sort((a, b) => b.count - a.count || String(a.type.name ?? '').localeCompare(String(b.type.name ?? '')));
+  return result;
 }

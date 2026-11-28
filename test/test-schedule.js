@@ -3864,3 +3864,78 @@ test('R24 S12: Extra ohne Schichttyp meldet sich beim Absenden am Hinweis, statt
     __test.scheduleState().types = typesBefore;
   }
 });
+
+// WP-A: die geteilten Bausteine (pages/schedule/shared.js) - die Schichteinheit,
+// der Tageskopf und die Zaehlung. 24-h-Dienste (Beginn = Ende) zaehlen 24 h und
+// sind KEINE Nachtschicht.
+test('tally(): hours, shifts, nights, weekends and per type - a 24-hour duty counts 24 h and is no night shift', async () => {
+  const { tally, isFullDayShift, isNightShift, shiftMinutes } = await import('../public/pages/schedule/shared.js');
+  const early = { id: 1, name: 'Early', start_time: '06:00', end_time: '14:00' };
+  const night = { id: 2, name: 'Night', start_time: '22:00', end_time: '06:00' };
+  const duty = { id: 3, name: 'Duty', start_time: '08:00', end_time: '08:00' };
+  const sick = { id: 4, name: 'Sick', start_time: null, end_time: null };
+  assert.equal(shiftMinutes(duty), 1440, 'start = end is the full 1440 minutes');
+  assert.ok(isFullDayShift(duty) && !isNightShift(duty), 'a 24-hour duty is not a night shift');
+  assert.ok(isNightShift(night) && !isFullDayShift(night));
+  assert.ok(!isFullDayShift(sick) && !isNightShift(sick) && !isNightShift(null));
+  const empty = tally([]);
+  assert.deepEqual({ ...empty, perType: empty.perType.length }, { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, perType: 0 });
+  // 2026-10-24 is a Saturday, 2026-10-25 a Sunday, 2026-10-26 a Monday.
+  const result = tally([
+    { date_key: '2026-10-24', shift_type: early },
+    { date_key: '2026-10-25', shift_type: duty },
+    { date_key: '2026-10-26', shift_type: night },
+    { date_key: '2026-10-27', shift_type: night },
+    { date_key: '2026-10-28', shift_type: sick },
+    { date_key: '2026-10-29', shift_type: null },
+  ]);
+  assert.equal(result.shifts, 4, 'timed shifts only; the sick day and the free day are no shift');
+  assert.equal(result.nights, 2, 'the 24-hour duty is not among them');
+  assert.equal(result.full24, 1);
+  assert.equal(result.minutes, 8 * 60 + 24 * 60 + 2 * 8 * 60);
+  assert.equal(result.hours, 48);
+  assert.equal(result.weekends, 2, 'Saturday early + Sunday duty');
+  assert.equal(result.otherDays, 1);
+  assert.deepEqual(result.perType.map((row) => [row.type.name, row.count, row.hours]), [['Night', 2, 16], ['Duty', 1, 24], ['Early', 1, 8], ['Sick', 1, 0]], 'most frequent first, then by name');
+});
+
+test('shiftUnitHtml(): one unit in four variants, escaped, free and plan states, 24 h in dense cells', async () => {
+  const { shiftUnitHtml, shiftCode } = await import('../public/pages/schedule/shared.js');
+  const type = { id: 1, name: 'Early <b>', short_code: 'E', color: '#0891B2', start_time: '06:00', end_time: '14:00' };
+  const block = shiftUnitHtml(type, { variant: 'block' });
+  assert.match(block, /schedule-shift--block/);
+  assert.match(block, /--shift-color:#0891B2/);
+  assert.match(block, /schedule-shift__time">6\u201314</, 'the dense time, no suffix');
+  assert.doesNotMatch(block, /<b>/, 'the name is escaped');
+  assert.match(shiftUnitHtml(type, { variant: 'tile' }), /schedule-shift__code">E<\/span><span class="sr-only">Early &lt;b&gt;/, 'a tile shows the code and names the shift for screen readers');
+  assert.match(shiftUnitHtml(type, { variant: 'pill' }), /schedule-shift__code">E<\/span><span class="schedule-shift__name">/);
+  const bar = shiftUnitHtml(type, { variant: 'bar', plan: true });
+  assert.match(bar, /schedule-shift--bar schedule-shift--plan/, 'derived from the rotation: receded variant');
+  assert.match(bar, /schedule-shift__time">calendar\.dayRangeLabel\{&quot;from&quot;:&quot;06:00&quot;,&quot;to&quot;:&quot;14:00&quot;\}</, 'the full span through shiftTimeText (the loader stub echoes the key)');
+  assert.match(shiftUnitHtml({ ...type, start_time: '08:00', end_time: '08:00' }, { variant: 'block' }), /schedule-shift__time">24 h</, 'a 24-hour duty says 24 h');
+  assert.match(shiftUnitHtml({ ...type, start_time: null, end_time: null }, { variant: 'bar' }), /schedule-shift--allday/);
+  assert.match(shiftUnitHtml(null, { variant: 'tile' }), /schedule-shift--free/);
+  assert.match(shiftUnitHtml(type, { variant: 'bar', free: true }), /schedule-shift--free/, 'free wins over a type');
+  assert.match(shiftUnitHtml(type, { variant: 'nonsense' }), /schedule-shift--bar/, 'an unknown variant falls back to the bar');
+  assert.equal(shiftCode({ name: 'night' }), 'N');
+  assert.doesNotMatch(shiftUnitHtml(type, { variant: 'bar' }), /opacity/);
+});
+
+test('dayHeadHtml(): weekday and numeral, today wears the accent circle', async () => {
+  const { dayHeadHtml } = await import('../public/pages/schedule/shared.js');
+  const today = dayHeadHtml('2026-10-24', { today: '2026-10-24' });
+  assert.match(today, /week-view__day-num week-view__day-num--today">24</);
+  assert.match(today, /aria-current="date"/);
+  assert.doesNotMatch(dayHeadHtml('2026-10-25', { today: '2026-10-24' }), /--today/);
+});
+
+test('the shared shift unit styles follow the calendar event-block recipe, with tokens only', () => {
+  const css = readScheduleCss();
+  const block = css.slice(css.indexOf('.schedule-shift {'), css.indexOf('}', css.indexOf('.schedule-shift {')));
+  assert.match(block, /border-inline-start:\s*var\(--cal-event-edge\) solid var\(--shift-color\)/);
+  assert.match(block, /background:\s*color-mix\(in srgb, var\(--shift-color\) var\(--tint-surface\), var\(--color-surface-work\)\)/);
+  assert.match(block, /color:\s*color-mix\(in srgb, var\(--shift-color\) 35%, var\(--color-text-primary\)\)/);
+  const plan = css.slice(css.indexOf('.schedule-shift--plan {'), css.indexOf('}', css.indexOf('.schedule-shift--plan {')));
+  assert.match(plan, /border-inline-start-style:\s*dashed/);
+  assert.doesNotMatch(css.slice(css.indexOf('.schedule-shift {')), /opacity/, 'a receded unit is a variant, never opacity');
+});
