@@ -1090,7 +1090,7 @@ test('#1782: die Feld-Auswahl im Schichtart-Dialog traegt einen zugaenglichen Na
 /* #1775: ein im Schichtart-Dialog entferntes Feld liess sich im selben Dialog
  * nicht wieder anhaengen - "Entfernen" loeschte nur die Zeile, und waren alle
  * Felder angehaengt, gab es gar keine Auswahl. Gefahren wird die echte
- * editorAction() an einem Formular aus Attrappen, die genau die DOM-Flaeche
+ * typeDialogAction() an einem Formular aus Attrappen, die genau die DOM-Flaeche
  * tragen, die sie anfasst; die Auswahl schreibt ihr Markup mit. */
 test('#1775: ein entferntes eigenes Feld kehrt in die Auswahl des Schichtart-Dialogs zurueck', async () => {
   const { __test } = await import('../public/pages/schedule.js');
@@ -1161,18 +1161,18 @@ test('#1775: ein entferntes eigenes Feld kehrt in die Auswahl des Schichtart-Dia
     rows[1].overlay = true;
 
     // Entfernen: das Feld steht wieder zur Wahl, die Auswahl wird sichtbar.
-    __test.editorAction(removeButton(rows[1]));
+    __test.typeDialogAction(removeButton(rows[1]));
     assert.deepEqual(rows.map((r) => r.dataset.customFieldId), ['11', '13']);
     assert.equal(picker.html, '<option value="12">Fahrzeug</option>', 'das entfernte Feld ist zurueck in der Auswahl');
     assert.equal(wrapper.hidden, false, 'und die Auswahl ist sichtbar - vorher gab es sie gar nicht');
 
     // Noch eines: die Auswahl folgt der Reihenfolge der Feldliste.
-    __test.editorAction(removeButton(rows[0]));
+    __test.typeDialogAction(removeButton(rows[0]));
     assert.match(picker.html, /^<option value="11"[^>]*>Station<\/option><option value="12"[^>]*>Fahrzeug<\/option>$/);
     assert.equal(picker.value, '12', 'die getroffene Wahl bleibt stehen');
 
     // Wieder anhaengen: Zeile da, Feld aus der Auswahl.
-    __test.editorAction(addButton);
+    __test.typeDialogAction(addButton);
     assert.deepEqual(rows.map((r) => r.dataset.customFieldId), ['13', '12']);
     assert.equal(rows.at(-1).overlay, true,
       'das wieder angehaengte Feld bringt seinen Overlay-Haken mit (Review): sonst schriebe Speichern ihn weg');
@@ -1180,7 +1180,7 @@ test('#1775: ein entferntes eigenes Feld kehrt in die Auswahl des Schichtart-Dia
     assert.equal(wrapper.hidden, false);
 
     // Das letzte: die Auswahl ist leer und verborgen, der Fokus geht auf die neue Zeile.
-    __test.editorAction(addButton);
+    __test.typeDialogAction(addButton);
     assert.deepEqual(rows.map((r) => r.dataset.customFieldId), ['13', '12', '11']);
     assert.equal(rows.at(-1).overlay, false, 'ein Feld ohne Haken kommt ohne Haken zurueck');
     assert.equal(picker.html, '');
@@ -1670,18 +1670,17 @@ test('the quickstart template list is filtered by the household schedule_hidden_
   assert.match(schedulePage, /hiddenTemplates: Array\.isArray\(householdPrefs\.data\?\.schedule_hidden_templates\)/, 'load() must read the household preference, not just default to showing everything');
 });
 
-// The icon-picker button is wired twice, on purpose: the create modal hangs
-// off document.body (openScheduleCreateModal's onSave attaches directly,
-// root's click delegate never reaches it), the inline shift-type edit form
-// lives inside `root` and goes through action()'s delegate instead. Missing
-// either wiring leaves that form's icon button doing nothing on click.
-test('the shift-type icon picker is wired for both the create modal and inline edit', () => {
-  const schedulePage = scheduleSource();
-  assert.match(schedulePage, /async function pickShiftIcon\(button\)/);
-  assert.match(schedulePage, /data-action="pick-shift-icon"/);
-  assert.match(schedulePage, /querySelector\('\[data-action="pick-shift-icon"\]'\)\?\.addEventListener\('click'/, 'the create modal must attach its own listener - root\'s delegate cannot reach it');
-  assert.match(schedulePage, /button\.dataset\.action === 'pick-shift-icon'/, 'the inline edit form relies on the action() delegate');
-  assert.match(schedulePage, /import\('\/components\/icon-picker\.js'\)/, 'reuses the shared icon picker rather than a new dialog');
+// Der Symbol-Knopf des Schichtart-Dialogs: der Dialog haengt an document.body,
+// ausserhalb von `root` - der Klick-Delegierte der Seite erreicht ihn nicht, also
+// verdrahtet der Dialog (type-dialog.js) seinen eigenen Klick und reicht ihn an
+// typeDialogAction() weiter. Fehlt das, tut der Knopf beim Klick nichts.
+test('the shift-type icon picker is wired by the type dialog itself, for create and edit alike', () => {
+  const dialog = scheduleSource('type-dialog');
+  assert.match(dialog, /async function pickShiftIcon\(button\)/);
+  assert.match(dialog, /data-action="pick-shift-icon"/);
+  assert.match(dialog, /modal\.addEventListener\('click', \(event\) => \{[\s\S]*delete-type-in-dialog[\s\S]*typeDialogAction\(button\)/, 'the dialog attaches its own click handler on the panel (the footer stands outside the form) - root\'s delegate cannot reach it');
+  assert.match(dialog, /if \(kind === 'pick-shift-icon'\) \{ pickShiftIcon\(button\); return; \}/);
+  assert.match(dialog, /import\('\/components\/icon-picker\.js'\)/, 'reuses the shared icon picker rather than a new dialog');
 });
 
 // Overrides (replaces what a pattern says for a day) and extras (adds
@@ -1955,7 +1954,7 @@ test('Schedule uses the full desktop module shell and responsive library/statist
   assert.match(schedulePage, /<div class=\"schedule-page(?:\s[^\"]*)?\"/);
   assert.match(schedulePage, /schedule-library--shifts/);
   assert.match(scheduleCss, /container: schedule-page \/ inline-size/);
-  assert.match(scheduleCss, /@container schedule-page \(min-width: 720px\)/);
+  assert.match(scheduleCss, /@container schedule-page \(max-width: 767px\)/);
   assert.match(scheduleCss, /@container schedule-page \(min-width: 900px\)/);
   assert.match(scheduleCss, /schedule-stat-dates/);
 });
@@ -2114,16 +2113,23 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
 
   const schedulePage = scheduleSource();
   assert.doesNotMatch(schedulePage, /<details class="card schedule-details"|data-action="save-days"|data-action="save-shift-fields"/, 'no accordion card and no second save button anywhere');
-  for (const fn of ['openShiftTypeEditModal', 'openPatternEditModal']) {
-    const start = schedulePage.indexOf(`function ${fn}(`);
-    const body = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
-    assert.match(body, /class="form-stack schedule-modal-form"/, `${fn}: the form class of the create dialog`);
+  const typeDialog = scheduleSource('type-dialog');
+  const dialogs = {
+    // Der Schichtart-Dialog (Anlegen UND Bearbeiten) steht seit dem Umbau in type-dialog.js: Fuss und Formular, dann openModal.
+    openTypeDialog: typeDialog.slice(typeDialog.indexOf('function typeDialogFooter('), typeDialog.indexOf('/**\n * "Speichern" des Dialogs.')),
+    openPatternEditModal: (() => {
+      const start = schedulePage.indexOf('function openPatternEditModal(');
+      return schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
+    })(),
+  };
+  for (const [fn, body] of Object.entries(dialogs)) {
+    assert.match(body, /class="form-stack schedule-modal-form/, `${fn}: the form class of the create dialog`);
     assert.match(body, /modal-panel__footer modal-panel__footer--plain/, `${fn}: the footer of the create dialog`);
     assert.equal((body.match(/type="submit"/g) || []).length, 1, `${fn}: exactly one save`);
     assert.match(body, /openModal\(\{/);
   }
   // One save writes both halves.
-  const saveType = schedulePage.slice(schedulePage.indexOf('async function saveShiftTypeEdit('), schedulePage.indexOf('function openPatternEditModal('));
+  const saveType = typeDialog.slice(typeDialog.indexOf('export async function saveShiftType('), typeDialog.indexOf('export async function deleteTypeInDialog('));
   assert.match(saveType, /api\.put\(`\/schedule\/shift-types\/\$\{id\}`, formData\(form\)\);[\s\S]*api\.put\(`\/schedule\/shift-types\/\$\{id\}\/fields`, \{ fields \}\)/);
   // Typing the cycle length runs on every keystroke (7 -> "1" -> "14"). Days
   // beyond the typed length are hidden, never removed: removed groups came
@@ -2138,7 +2144,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   // Half written (review of #1767): when the fields request fails after the
   // type was saved, the page reloads the server state instead of staying stale.
   assert.match(saveType, /typeSaved = true;/);
-  assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await reloadAfterWrite\(\); renderPage\(\);/);
+  assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await requestReload\(\); renderSchedulePage\(\);/);
   const savePattern = schedulePage.slice(schedulePage.indexOf('async function savePatternEdit('), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function savePatternEdit(')));
   assert.match(savePattern, /for \(const step of patternSaveOrder\(pattern\.cycle_length, data\.cycle_length\)\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}`, data\)/);
@@ -2708,22 +2714,356 @@ test('Compare/Overview tab: Werkzeuge im Kopf, Tageskoepfe ueber dem eigenen Por
   assert.match(schedulePage, /wirePeriodArrowKeys\(root\.querySelector\('\.schedule-nav'\)\)/, 'Pfeiltasten am Slot, der den Neuaufbau ueberlebt');
 });
 
-test('Shift types grid: the section head and the empty state span both desktop columns, so the first card starts in column 1', async () => {
+test('Einrichten: every list sits in ONE row carrier, and a section is head + carrier together (no bare carrier in the port grid)', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = { types: state.types, patterns: state.patterns, customFields: state.customFields, users: state.users };
+  try {
+    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', created_by: 7, fields: [] }];
+    state.patterns = [{ id: 9, user_id: 7, name: 'Wechsel', anchor_date: '2026-10-05', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3, field_values: {} }] }];
+    state.customFields = [{ id: 11, name: 'Station' }];
+    state.users = [{ id: 7, display_name: 'Ada' }];
+    const html = __test.VIEWS.setup.render();
+    const sections = html.split('<section ').slice(1);
+    assert.equal(sections.length, 3, 'Schichtarten, Rotationen, Felder');
+    for (const section of sections) {
+      assert.match(section, /^class="schedule-library schedule-library--[a-z-]+"><div class="schedule-library__head"><h2 class="u-section-title">/, 'the title stands on the stage, in the head of its own section');
+    }
+    // Pro Gruppe/Abschnitt genau EIN Traeger; keine zweite Zeilenhuelle um die Zeilen.
+    assert.equal((sections[1].match(/class="row-carrier"/g) || []).length, 1, 'the rotations list is one carrier');
+    assert.equal((sections[2].match(/class="row-carrier"/g) || []).length, 1, 'the fields list is one carrier');
+    // Jede Gruppe der Tageskarte bringt Titel UND Traeger in einem Block mit.
+    state.types.push({ id: 4, name: 'Urlaub', short_code: 'V', color: '#78808c', start_time: null, end_time: null, created_by: 7, fields: [] });
+    const map = __test.shiftTypeListHtml();
+    const groups = map.split('<div class="schedule-type-group"').slice(1);
+    assert.equal(groups.length, 2);
+    for (const group of groups) assert.match(group, /^ data-type-group="[a-zA-Z]+"><h3 class="schedule-type-group__title">[^<]+<\/h3><div class="row-carrier">/);
+  } finally {
+    Object.assign(state, saved);
+  }
   const { eachRule } = await import('./css-rules.js');
-  const schedulePage = scheduleSource();
-  const scheduleCss = readScheduleCss();
-  // The element the page really renders as the first child of the shifts
-  // section - read from the markup, so a future wrapper change turns this red
-  // instead of leaving the CSS aimed at a child that no longer exists.
-  const head = schedulePage.match(/<section class="schedule-library schedule-library--shifts">\s*<(\w+)(?: class="([^"]+)")?/);
-  assert.ok(head, 'the shifts section markup must be findable');
-  const headSelector = head[2] ? '.' + head[2].split(/\s+/)[0] : head[1];
-  const spanning = [...eachRule(scheduleCss)]
-    .filter((rule) => rule.at.some((a) => /@container schedule-page \(min-width: 720px\)/.test(a)))
-    .filter((rule) => /grid-column:\s*1\s*\/\s*-1/.test(rule.body))
-    .flatMap((rule) => rule.selector.split(',').map((s) => s.trim().replace(/\s+/g, ' ')));
-  assert.ok(spanning.includes('.schedule-library--shifts > ' + headSelector), `the rendered head (${headSelector}) must span the 2-column grid, got: ${spanning.join(' | ')}`);
-  assert.ok(spanning.includes('.schedule-library--shifts > .empty-state'), 'the empty state must span the grid instead of sitting in column 2 next to the heading');
+  const rules = [...eachRule(readScheduleCss())];
+  const group = rules.find((rule) => rule.selector.trim() === '.schedule-type-group' && !rule.at.length);
+  assert.match(group?.body ?? '', /display:\s*grid/, 'title and carrier form one block');
+  const narrow = rules.filter((rule) => rule.at.some((at) => /@container schedule-page \(max-width: 767px\)/.test(at)));
+  assert.ok(narrow.some((rule) => rule.selector.trim() === '.setup-map__axis' && /display:\s*none/.test(rule.body)), 'on a narrow container the axis goes away');
+  assert.ok(narrow.some((rule) => rule.selector.trim() === '.setup-map-row__ruler' && /grid-row:\s*2/.test(rule.body)), 'and the ruler goes under the text');
+});
+
+// WP-G1 (Einrichten): die Tageskarte der Schichtarten, die Rotationen mit Wochenstreifen,
+// die Felder mit ihren Schichtarten und der Schichtart-Dialog mit Vorschau.
+test('Einrichten: the 0-24 h ruler wraps over midnight, fills for a 24-hour duty and is empty without times', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const pct = (n) => Math.round(n * 1000) / 1000;
+  const shape = (type) => __test.rulerSegments(type).map((seg) => ({ left: pct(seg.left), width: pct(seg.width) }));
+  assert.deepEqual(shape({ start_time: '06:00', end_time: '14:00' }), [{ left: 25, width: pct(100 / 3) }], 'early shift: one bar');
+  assert.deepEqual(shape({ start_time: '22:00', end_time: '06:00' }), [{ left: pct((22 / 24) * 100), width: pct((2 / 24) * 100) }, { left: 0, width: 25 }], 'night shift: 22-24 and 0-6');
+  assert.equal(__test.rulerSegments({ start_time: '22:00', end_time: '06:00' }).length, 2, 'a night shift is split in two bars');
+  assert.deepEqual(shape({ start_time: '10:00', end_time: '10:00' }), [{ left: 0, width: 100 }], '24-hour duty fills the ruler whatever its start');
+  assert.deepEqual(shape({ start_time: '14:00', end_time: '00:00' }), [{ left: pct((14 / 24) * 100), width: pct((10 / 24) * 100) }], 'until midnight is no wrap');
+  assert.deepEqual(__test.rulerSegments({ start_time: null, end_time: null }), [], 'all-day types have no clock bar');
+});
+
+test('Einrichten: usage counts per shift type and the meta line (time, duration, usage, owner)', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const counts = __test.countUsage([
+    { date_key: '2026-11-02', shift_type: { id: 3 } }, { date_key: '2026-11-03', shift_type: { id: 3 } },
+    { date_key: '2026-11-03', shift_type: { id: 4 } }, { date_key: '2026-11-04', shift_type: null }, { date_key: '2026-11-05' },
+  ]);
+  assert.equal(counts.get(3), 2);
+  assert.equal(counts.get(4), 1);
+  assert.equal(counts.size, 2, 'free days count for nothing');
+  const early = { id: 3, name: 'Frueh', start_time: '06:00', end_time: '14:00', color: '#0891b2' };
+  const state = __test.scheduleState();
+  const saved = state.types;
+  try {
+    state.types = [early];
+    __test.setUsageForTest(counts);
+    assert.equal(__test.typeUsage(early), 2);
+    assert.match(__test.shiftTypeRow(early), /schedule\.setup\.usedThisMonth/, 'the row says how often it was used this month');
+    __test.setUsageForTest(new Map());
+    assert.doesNotMatch(__test.shiftTypeRow(early), /usedThisMonth/, 'not used: nothing to say');
+    __test.setUsageForTest(null);
+    assert.doesNotMatch(__test.shiftTypeRow(early), /usedThisMonth/, 'counts not loaded: nothing to say');
+  } finally {
+    state.types = saved;
+    __test.setUsageForTest(null);
+  }
+  // Meta: Uhrzeit · Dauer · Nutzung; ganztaegig ohne Dauer.
+  assert.equal(__test.shiftTypeMeta({ start_time: '06:00', end_time: '14:00' }, { used: 0 }).split(' · ').length, 2, 'time and duration');
+  assert.equal(__test.shiftTypeMeta({ start_time: '06:00', end_time: '14:00' }, { used: 4 }).split(' · ').length, 3, 'time, duration, usage');
+  assert.equal(__test.shiftTypeMeta({ start_time: '10:00', end_time: '10:00' }, { used: 0 }).split(' · ').length, 2, 'a 24-hour duty names its length once (in the time span)');
+  assert.equal(__test.shiftTypeMeta({ start_time: null, end_time: null }, {}), 'schedule.allDay', 'all-day: just the word, no duration');
+});
+
+test('Einrichten: the type list keeps its groups and order, with a ruler and a tile in every row', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const types = [
+    { id: 1, name: 'Spaet', short_code: 'L', color: '#d946ef', start_time: '14:00', end_time: '22:00', created_by: 1, fields: [] },
+    { id: 2, name: 'Urlaub', short_code: 'V', color: '#78808c', start_time: null, end_time: null, created_by: 1, fields: [] },
+    { id: 3, name: 'Frueh', short_code: 'E', color: '#0891b2', start_time: '06:00', end_time: '14:00', created_by: 1, fields: [] },
+  ];
+  const state = __test.scheduleState();
+  const saved = state.types;
+  try {
+    state.types = types;
+    __test.setOwnerContext({ users: [{ id: 1, display_name: 'Ada' }], me: 1, mayManageOthers: true });
+    assert.deepEqual(__test.shiftTypeGroups(types).map((group) => [group.key, group.types.map((type) => type.id)]), [['timed', [3, 1]], ['allDay', [2]]]);
+    const html = __test.shiftTypeListHtml(types);
+    assert.ok(html.indexOf('data-type-group="timed"') < html.indexOf('data-type-group="allDay"'), 'with times first');
+    assert.ok(html.indexOf('data-shift-type="3"') < html.indexOf('data-shift-type="1"'), 'by start time inside the group');
+    assert.equal((html.match(/class="list-row schedule-type-row setup-map-row"/g) || []).length, 3);
+    assert.equal((html.match(/class="setup-map-row__lead"><span class="schedule-shift schedule-shift--tile/g) || []).length, 3, 'a tile leads every row');
+    assert.equal((html.match(/class="setup-ruler__seg"/g) || []).length, 2, 'the two timed types carry a bar; the all-day one an all-day bar');
+    assert.equal((html.match(/class="setup-ruler setup-ruler--allday"/g) || []).length, 1);
+    assert.equal((html.match(/class="setup-map__axis"/g) || []).length, 1, 'ONE axis above the list');
+    assert.match(html, /data-action="edit-shift-type" data-id="3"/);
+    assert.match(html, /data-action="delete-shift" data-id="3"/);
+  } finally {
+    state.types = saved;
+    __test.setOwnerContext({});
+  }
+});
+
+test('Einrichten: a rotation row shows person, meta and a week strip with multi-entry days stacked', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = { types: state.types, users: state.users, patterns: state.patterns };
+  try {
+    state.users = [{ id: 7, display_name: 'Ada' }];
+    state.types = [
+      { id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] },
+      { id: 4, name: 'Spaet', short_code: 'S', color: '#d946ef', start_time: '14:00', end_time: '22:00', fields: [] },
+    ];
+    const pattern = {
+      id: 9, user_id: 7, name: 'Wechsel', anchor_date: '2026-10-05', cycle_length: 3, is_active: 1, valid_from: '2026-10-01', valid_until: null,
+      days: [{ position: 0, shift_type_id: 3 }, { position: 0, shift_type_id: 4 }, { position: 1, shift_type_id: null }],
+    };
+    const strip = __test.rotationStripHtml(pattern);
+    const cells = strip.split('<span class="setup-cycle__day">').slice(1);
+    assert.equal(cells.length, 3, 'one column per cycle day');
+    assert.equal((cells[0].match(/schedule-shift--tile/g) || []).length, 2, 'two entries on day 1 are stacked');
+    assert.match(cells[0], /<small>1<\/small>/, 'a 3-day cycle numbers its days');
+    assert.match(cells[1], /schedule-shift--free/, 'an explicit day off is a free tile');
+    assert.match(cells[2], /schedule-shift--free/, 'a day without entries reads as free too');
+    assert.match(strip, /--len:3/);
+    assert.match(__test.rotationStripHtml({ ...pattern, cycle_length: 21 }), /--len:7/, 'whole weeks stand seven to a row');
+    assert.match(__test.rotationStripHtml({ ...pattern, cycle_length: 20 }), /--len:14/, 'other long cycles wrap after 14 columns');
+    assert.equal((__test.rotationStripHtml({ ...pattern, cycle_length: 14 }).match(/setup-cycle__day/g) || []).length, 14);
+    __test.setOwnerContext({ users: state.users, me: 7, mayManageOthers: true, patterns: [pattern] });
+    const row = __test.rotationRow(pattern);
+    assert.match(row, /^<div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="9">/);
+    assert.match(row, /data-action="setup-edit-pattern" data-id="9"/);
+    assert.match(row, /data-action="setup-delete-pattern" data-id="9"/);
+    const meta = __test.rotationMeta(pattern);
+    assert.match(meta, /^Ada · common\.everyNDays\{"count":3\} · schedule\.setup\.rotationFrom\{"date":"2026-10-01"\}$/, 'person, rhythm, validity - active plans say nothing more');
+    assert.match(__test.rotationMeta({ ...pattern, is_active: 0, valid_until: '2026-12-01' }), /rotationUntil\{[^}]*\} · schedule\.setup\.rotationInactive$/);
+    assert.match(__test.rotationsSection(), /data-action="setup-create-rotation"/, 'the section action is "+ Rotation"');
+  } finally {
+    Object.assign(state, saved);
+    __test.setOwnerContext({});
+  }
+});
+
+test('Einrichten: a weekly strip labels its days from the anchor weekday, whole and distinct', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const { weekdayShort } = await import('../public/utils/date-format.js');
+  const state = __test.scheduleState();
+  const saved = state.types;
+  try {
+    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
+    // 2026-10-07 is a Wednesday: the strip starts there, not on Monday.
+    const pattern = { id: 9, user_id: 7, name: 'Woche', anchor_date: '2026-10-07', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3 }] };
+    const labels = [...__test.rotationStripHtml(pattern).matchAll(/<small>([^<]*)<\/small>/g)].map((m) => m[1]);
+    assert.equal(labels.length, 7);
+    assert.equal(labels[0], weekdayShort('2026-10-07'), 'the first day is the anchor weekday');
+    assert.deepEqual(labels, ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13'].map((day) => weekdayShort(day)));
+    assert.equal(new Set(labels).size, 7, 'seven different labels - none cut short into a collision');
+  } finally {
+    state.types = saved;
+  }
+});
+
+test('Einrichten: without rotations the section shows the compact empty form, not a second full empty state', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = { types: state.types, patterns: state.patterns };
+  try {
+    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
+    state.patterns = [];
+    const html = __test.rotationsSection();
+    assert.match(html, /empty-state--compact/);
+    assert.doesNotMatch(html, /empty-state__title/, 'no title and icon of a full empty state');
+    assert.match(html, /data-action="setup-create-rotation"/);
+  } finally {
+    Object.assign(state, saved);
+  }
+});
+
+test('Schichtart-Dialog: the preview listens to typing and picking (input and change on the form)', () => {
+  const dialog = scheduleSource('type-dialog');
+  assert.match(dialog, /form\.addEventListener\('input', \(\) => updateTypePreview\(form\)\);/);
+  assert.match(dialog, /form\.addEventListener\('change', \(\) => updateTypePreview\(form\)\);/);
+});
+
+test('Einrichten: a custom field shows which shift types carry it', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = { types: state.types, customFields: state.customFields };
+  try {
+    state.types = [
+      { id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [{ id: 11, name: 'Station' }] },
+      { id: 4, name: 'Spaet', short_code: 'S', color: '#d946ef', start_time: '14:00', end_time: '22:00', fields: [{ id: 11, name: 'Station' }, { id: 12, name: 'Fahrzeug' }] },
+      { id: 5, name: 'Nacht', short_code: 'N', color: '#3b82f6', start_time: '22:00', end_time: '06:00', fields: [] },
+    ];
+    state.customFields = [{ id: 11, name: 'Station', created_by: 1 }, { id: 12, name: 'Fahrzeug', created_by: 1 }, { id: 13, name: 'Raum', created_by: 1 }];
+    assert.deepEqual(__test.typesCarryingField({ id: 11 }).map((type) => type.id), [3, 4]);
+    assert.deepEqual(__test.typesCarryingField({ id: 13 }), []);
+    const html = __test.customFieldsSection();
+    const rows = html.split('<div class="list-row schedule-custom-field-row setup-field-row">').slice(1);
+    assert.equal(rows.length, 3);
+    assert.equal((rows[0].match(/schedule-shift--tile/g) || []).length, 2, 'Station sits on two types: two tiles');
+    assert.equal((rows[1].match(/schedule-shift--tile/g) || []).length, 1);
+    assert.match(rows[2], /schedule\.setup\.fieldUnattached/, 'a field on no type says so');
+    assert.doesNotMatch(rows[2], /schedule-shift--tile/);
+  } finally {
+    Object.assign(state, saved);
+  }
+});
+
+test('Schichtart-Dialog: Zeithinweis fuer Nachtschicht, 24-h-Dienst und ganztaegig', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  assert.equal(__test.timeHint({ start_time: '22:00', end_time: '06:00' }).kind, 'overnight');
+  assert.equal(__test.timeHint({ start_time: '10:00', end_time: '10:00' }).kind, 'fullDay', 'same start and end = 24-hour duty');
+  assert.equal(__test.timeHint({ start_time: null, end_time: null }).kind, 'allDay');
+  assert.equal(__test.timeHint({ start_time: '06:00', end_time: '14:00' }), null, 'an ordinary shift needs no hint');
+  assert.equal(__test.timeHint({ start_time: '14:00', end_time: '00:00' }), null, 'until midnight is no night shift');
+  assert.equal(__test.timeHint({ start_time: '08:00', end_time: null }), null, 'half a pair: the field reports it, not the hint');
+});
+
+test('Schichtart-Dialog: the live preview (roster block, calendar bar, today chip) follows what is typed and picked', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const html = __test.typePreviewHtml({ name: 'Nacht', short_code: 'N', color: '#3b82f6', icon: 'moon', start_time: '22:00', end_time: '06:00' });
+  assert.match(html, /schedule-shift--block/, 'roster block');
+  assert.match(html, /schedule-shift--bar/, 'calendar bar');
+  assert.match(html, /class="schedule-type-preview__today"><i data-lucide="moon"/, 'the today chip carries the icon');
+  assert.match(html, /<b>Nacht<\/b>/);
+  assert.match(html, /--shift-color:#3b82f6/);
+  assert.doesNotMatch(__test.typePreviewHtml({ name: 'x', color: '#3b82f6' }), /<i data-lucide/, 'no icon, no icon in the chip');
+  assert.match(__test.typePreviewHtml({ name: '', color: '#3b82f6' }), /<b>schedule\.shiftType<\/b>/, 'an empty name still previews');
+  assert.match(__test.typePreviewHtml({ name: '<img onerror=x>', color: '#3b82f6' }), /&lt;img onerror=x&gt;/, 'the name is escaped');
+
+  // Gegen ein Formular aus Attrappen: jede Eingabe zeichnet Vorschau und Hinweis neu.
+  const values = { name: 'Frueh', short_code: 'F', color: '#0891b2', icon: '', start_time: '06:00', end_time: '14:00' };
+  const elements = new Proxy({}, { get: (_t, name) => ({ value: values[name] }) });
+  const preview = { html: '', replaceChildren() { this.html = ''; }, insertAdjacentHTML(_pos, markup) { this.html += markup; } };
+  const hint = { hidden: true, dataset: {}, textContent: '' };
+  const form = { elements, querySelector: (sel) => (sel === '[data-type-preview]' ? preview : sel === '[data-time-hint]' ? hint : null) };
+  const savedWindow = globalThis.window;
+  globalThis.window = { ...(savedWindow ?? {}), lucide: undefined };
+  try {
+    __test.updateTypePreview(form);
+    assert.match(preview.html, /<b>Frueh<\/b>/);
+    assert.equal(hint.hidden, true, 'no hint for an ordinary shift');
+    Object.assign(values, { name: 'Nacht', start_time: '22:00', end_time: '06:00', icon: 'moon', color: '#3b82f6' });
+    __test.updateTypePreview(form);
+    assert.match(preview.html, /<b>Nacht<\/b>/);
+    assert.match(preview.html, /data-lucide="moon"/);
+    assert.match(preview.html, /--shift-color:#3b82f6/);
+    assert.equal(hint.hidden, false);
+    assert.equal(hint.dataset.hintKind, 'overnight');
+    Object.assign(values, { start_time: '10:00', end_time: '10:00' });
+    __test.updateTypePreview(form);
+    assert.equal(hint.dataset.hintKind, 'fullDay');
+    Object.assign(values, { start_time: '', end_time: '' });
+    __test.updateTypePreview(form);
+    assert.equal(hint.dataset.hintKind, 'allDay');
+  } finally {
+    globalThis.window = savedWindow;
+  }
+});
+
+test('Schichtart-Dialog: create and edit are one dialog - preset only on create, Delete first in the footer only on edit', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = state.customFields;
+  state.customFields = [{ id: 11, name: 'Station' }];
+  try {
+    const create = __test.typeDialogHtml();
+    assert.match(create, /data-form="shift-create"/);
+    assert.match(create, /name="shift_preset"/, 'presets are offered when creating');
+    assert.doesNotMatch(create, /data-action="delete-type-in-dialog"/);
+    assert.match(create, /data-type-preview/, 'the preview is on top');
+    assert.ok(create.indexOf('data-type-preview') < create.indexOf('name="name"'));
+    assert.match(create, /required name="name"/, 'the name is required');
+    assert.match(create, /name="short_code"/);
+    assert.match(create, /name="color"/);
+    assert.match(create, /data-time-hint/);
+    assert.doesNotMatch(create, /data-type-fields-rows/, 'fields attach to an existing type, not to a draft');
+
+    const type = { id: 5, name: 'Nacht', short_code: 'N', color: '#3b82f6', icon: 'moon', start_time: '22:00', end_time: '06:00', fields: [{ id: 11, name: 'Station', show_in_overlay: 1 }] };
+    const edit = __test.typeDialogHtml(type);
+    assert.match(edit, /data-form="shift-update" data-id="5"/);
+    assert.doesNotMatch(edit, /name="shift_preset"/, 'no presets when editing');
+    assert.match(edit, /data-type-fields-rows="5"/, 'the fields editor is part of the dialog');
+    assert.match(edit, /data-action="move-type-field" data-direction="up"/, 'with reorder');
+    assert.ok(edit.indexOf('btn--danger-outline') > -1 && edit.indexOf('btn--danger-outline') < edit.indexOf('modal-panel__footer-group'), 'Delete (outline) stands at the start of the footer');
+    assert.match(edit, /data-hint-kind="overnight"/, 'the hint is there from the first frame');
+    assert.equal((edit.match(/type="submit"/g) || []).length, 1);
+    assert.doesNotMatch(edit, /<details/, 'the fields are a section of the dialog, not a collapsed extra');
+  } finally {
+    state.customFields = saved;
+  }
+});
+
+test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after the answer and keeps the dialog on a refusal', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const saved = { confirm: globalThis.__confirmOverModal, close: globalThis.__closeModal, api: globalThis.__apiStub, context: globalThis.__modalContextId, window: globalThis.window };
+  const { installMiniDom } = await import('./mini-dom.js');
+  const deinstalliere = installMiniDom();
+  const toasts = [];
+  globalThis.window = { ...(saved.window ?? {}), location: { pathname: '/schedule', search: '', hash: '' }, yuvomi: { showToast: (text, kind) => toasts.push([text, kind]) } };
+  const inhalt = document.createElement('div');
+  __test.setRootForTest({ isConnected: true, querySelector: (selector) => (selector === '.schedule-body' ? inhalt : null), querySelectorAll: () => [], addEventListener() {} });
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
+  try {
+    const calls = [];
+    const closed = [];
+    globalThis.__modalContextId = () => 'dialog-1';
+    globalThis.__closeModal = async (opts) => { closed.push(opts); return true; };
+    globalThis.__apiStub = { get: async () => ({ data: [] }), delete: async (path) => { calls.push(`DELETE ${path}`); return { data: {} }; }, post: async () => ({ data: {} }), put: async () => ({ data: {} }) };
+    // Abbrechen: nichts geschrieben, nichts geschlossen.
+    globalThis.__confirmOverModal = async (_title, opts) => { calls.push(`ASK closeOnConfirm=${opts.closeOnConfirm} danger=${opts.danger}`); return false; };
+    await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
+    assert.deepEqual(calls, ['ASK closeOnConfirm=false danger=true'], 'asks over the dialog, keeps its fields on Cancel');
+    assert.equal(closed.length, 0);
+    // Bestaetigt: erst fragen, dann loeschen, dann genau ein Schliessen mit dem Kontext von vorher.
+    calls.length = 0;
+    globalThis.__confirmOverModal = async (_title, opts) => { calls.push('ASK'); assert.equal(opts.closeOnConfirm, false); return true; };
+    await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
+    assert.equal(calls[0], 'ASK');
+    assert.ok(calls.some((call) => call === 'DELETE /schedule/shift-types/5'), calls.join(' | '));
+    assert.equal(closed.length, 1);
+    assert.equal(closed[0].force, true);
+    assert.equal(closed[0].context, 'dialog-1');
+    assert.equal(toasts.some(([, kind]) => kind === 'danger'), false);
+    // Der Server verweigert (Schichtart noch benutzt): Satz, Dialog bleibt.
+    closed.length = 0;
+    toasts.length = 0;
+    globalThis.__apiStub.delete = async () => { throw Object.assign(new Error('in use'), { status: 409, data: { reason: 'schedule_shift_type_in_use' } }); };
+    await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
+    assert.equal(closed.length, 0, 'the dialog stays open on a refusal');
+    assert.equal(toasts.at(-1)?.[1], 'danger');
+  } finally {
+    deinstalliere();
+    __test.setRootForTest(undefined);
+    __test.setOwnerContext({});
+    globalThis.__confirmOverModal = saved.confirm;
+    globalThis.__closeModal = saved.close;
+    globalThis.__apiStub = saved.api;
+    globalThis.__modalContextId = saved.context;
+    globalThis.window = saved.window;
+  }
 });
 
 test('Compare tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
@@ -3590,7 +3930,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
   });
   // [Name, Handler, Formular, ob eine Rueckfrage kommt]
   const WEGE = [
-    ['Schichtart anlegen', __test.saveCreatedSchedule,
+    ['Schichtart anlegen', __test.saveShiftType,
       () => form('shift-create', [field('name', 'Frueh'), field('start_time', '06:00'), field('end_time', '14:00')]), false],
     ['Ausnahme ueber mehrere Tage bearbeiten (mit Rueckfrage)', __test.saveCreatedSchedule,
       () => form('override-edit', [
@@ -3599,7 +3939,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
       ]), true],
     ['Eigenes Feld speichern', (event) => __test.saveCustomField(event, null),
       () => form('custom-field', [field('name', 'Station')]), false],
-    ['Schichtart bearbeiten', __test.saveShiftTypeEdit,
+    ['Schichtart bearbeiten', __test.saveShiftType,
       () => form('shift-update', [field('name', 'Frueh')], { dataset: { id: '4' } }), false],
     ['Plan bearbeiten und aktiv schalten (mit Rueckfrage)', __test.savePatternEdit,
       () => form('pattern-update', [field('name', 'Woche'), field('cycle_length', '7'), field('valid_from', ''), field('valid_until', '')],
@@ -3663,7 +4003,8 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
 test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter', () => {
   const src = scheduleSource();
   assert.doesNotMatch(src, /Tab\.hidden = /, 'no tab is hidden - the tab row keeps its shape');
-  assert.match(src, /<h2 class="u-section-title sr-only">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Titel unter dem gleichnamigen Reiter steht nur im Baum');
+  // Der Reiter heisst seit dem Umbau "Einrichten": "Schichtarten" ist ein Abschnitt unter ihm und steht sichtbar auf der Buehne.
+  assert.match(src, /<h2 class="u-section-title">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Abschnittstitel steht sichtbar unter dem Reiter "Einrichten"');
   const tablist = readFileSync(new URL('../public/utils/tablist.js', import.meta.url), 'utf8');
   assert.match(tablist, /const buttons = \(\) => \[\.\.\.container\.querySelectorAll\('\[data-tab-id\]'\)\]\.filter\(\(b\) => !b\.hidden\);/,
     'ein ausgeblendeter Reiter ist kein Ziel der Pfeiltasten');

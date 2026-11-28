@@ -6713,6 +6713,23 @@
             "statistics": "آمار",
             "setup": "راه‌اندازی"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× در این ماه",
+            "rotations": "چرخه‌ها",
+            "addRotation": "چرخه",
+            "rotationFrom": "از {{date}}",
+            "rotationUntil": "تا {{date}}",
+            "rotationInactive": "غیرفعال",
+            "fieldUnattached": "هنوز در هیچ نوع شیفتی نیست",
+            "previewLabel": "پیش‌نمایش",
+            "previewRoster": "برنامه شیفت",
+            "previewCalendar": "تقویم",
+            "previewToday": "امروز",
+            "hintOvernight": "صبح روز بعد تمام می‌شود · در روز شروع {{duration}} حساب می‌شود",
+            "hintFullDay": "ساعت شروع و پایان یکسان = نوبت ۲۴ ساعته، ۲۴ ساعت حساب می‌شود",
+            "hintAllDay": "بدون ساعت، شیفت برچسبی برای کل روز است، مثل مرخصی یا بیماری",
+            "rotationsEmpty": "برای یکی از اعضای خانواده یک چرخه شیفت تکرارشونده بسازید."
+        },
         "stats": {
             "modeMonth": "ماه",
             "modeTrend": "روند",

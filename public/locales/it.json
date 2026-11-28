@@ -6713,6 +6713,23 @@
             "statistics": "Statistiche",
             "setup": "Configurazione"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× questo mese",
+            "rotations": "Rotazioni",
+            "addRotation": "Rotazione",
+            "rotationFrom": "dal {{date}}",
+            "rotationUntil": "fino al {{date}}",
+            "rotationInactive": "inattiva",
+            "fieldUnattached": "Non è ancora su nessun tipo di turno",
+            "previewLabel": "Anteprima",
+            "previewRoster": "Turni",
+            "previewCalendar": "Calendario",
+            "previewToday": "Oggi",
+            "hintOvernight": "Finisce la mattina dopo · conta {{duration}} nel giorno di inizio",
+            "hintFullDay": "Stessa ora di inizio e fine = servizio di 24 ore, conta 24 ore",
+            "hintAllDay": "Senza orari il turno è un’etichetta per l’intera giornata, ad esempio ferie o malattia",
+            "rotationsEmpty": "Crea un ciclo di turni ricorrente per un membro della famiglia."
+        },
         "stats": {
             "modeMonth": "Mese",
             "modeTrend": "Andamento",

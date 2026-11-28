@@ -6713,6 +6713,23 @@
             "statistics": "Statistics",
             "setup": "Setup"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× this month",
+            "rotations": "Rotations",
+            "addRotation": "Rotation",
+            "rotationFrom": "from {{date}}",
+            "rotationUntil": "until {{date}}",
+            "rotationInactive": "inactive",
+            "fieldUnattached": "Not on any shift type yet",
+            "previewLabel": "Preview",
+            "previewRoster": "Roster",
+            "previewCalendar": "Calendar",
+            "previewToday": "Today",
+            "hintOvernight": "Ends the next morning · counts as {{duration}} on the day it starts",
+            "hintFullDay": "Same start and end time = 24-hour duty, counts as 24 hours",
+            "hintAllDay": "Without times, the shift is a label for the whole day, such as vacation or sick leave",
+            "rotationsEmpty": "Create a repeating shift cycle for a household member."
+        },
         "stats": {
             "modeMonth": "Month",
             "modeTrend": "Trend",

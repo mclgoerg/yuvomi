@@ -6503,6 +6503,23 @@
             "statistics": "Estatísticas",
             "setup": "Configuração"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× neste mês",
+            "rotations": "Rodízios",
+            "addRotation": "Rodízio",
+            "rotationFrom": "a partir de {{date}}",
+            "rotationUntil": "até {{date}}",
+            "rotationInactive": "inativo",
+            "fieldUnattached": "Ainda não está em nenhum tipo de turno",
+            "previewLabel": "Pré-visualização",
+            "previewRoster": "Escala",
+            "previewCalendar": "Calendário",
+            "previewToday": "Hoje",
+            "hintOvernight": "Termina na manhã seguinte · conta {{duration}} no dia do início",
+            "hintFullDay": "Mesmo horário de início e fim = plantão de 24 horas, conta 24 horas",
+            "hintAllDay": "Sem horários, o turno é um rótulo para o dia inteiro, como férias ou atestado",
+            "rotationsEmpty": "Crie um ciclo de turnos recorrente para um membro da família."
+        },
         "stats": {
             "modeMonth": "Mês",
             "modeTrend": "Evolução",

@@ -6713,6 +6713,23 @@
             "statistics": "Thống kê",
             "setup": "Thiết lập"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× trong tháng này",
+            "rotations": "Luân phiên",
+            "addRotation": "Luân phiên",
+            "rotationFrom": "từ {{date}}",
+            "rotationUntil": "đến {{date}}",
+            "rotationInactive": "không hoạt động",
+            "fieldUnattached": "Chưa có trong loại ca nào",
+            "previewLabel": "Xem trước",
+            "previewRoster": "Lịch ca",
+            "previewCalendar": "Lịch",
+            "previewToday": "Hôm nay",
+            "hintOvernight": "Kết thúc vào sáng hôm sau · tính {{duration}} vào ngày bắt đầu",
+            "hintFullDay": "Giờ bắt đầu và kết thúc giống nhau = trực 24 giờ, tính 24 giờ",
+            "hintAllDay": "Không có giờ thì ca là nhãn cho cả ngày, chẳng hạn nghỉ phép hoặc nghỉ ốm",
+            "rotationsEmpty": "Tạo chu kỳ ca lặp lại cho một thành viên trong gia đình."
+        },
         "stats": {
             "modeMonth": "Tháng",
             "modeTrend": "Diễn biến",

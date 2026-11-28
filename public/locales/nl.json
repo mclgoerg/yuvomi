@@ -6713,6 +6713,23 @@
             "statistics": "Statistieken",
             "setup": "Instellen"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× deze maand",
+            "rotations": "Rotaties",
+            "addRotation": "Rotatie",
+            "rotationFrom": "vanaf {{date}}",
+            "rotationUntil": "tot {{date}}",
+            "rotationInactive": "inactief",
+            "fieldUnattached": "Nog bij geen enkel dienstsoort",
+            "previewLabel": "Voorbeeld",
+            "previewRoster": "Rooster",
+            "previewCalendar": "Agenda",
+            "previewToday": "Vandaag",
+            "hintOvernight": "Eindigt de volgende ochtend · telt als {{duration}} op de startdag",
+            "hintFullDay": "Dezelfde begin- en eindtijd = 24-uursdienst, telt als 24 uur",
+            "hintAllDay": "Zonder tijden is de dienst een label voor de hele dag, zoals vakantie of ziekte",
+            "rotationsEmpty": "Maak een terugkerende dienstcyclus voor een gezinslid."
+        },
         "stats": {
             "modeMonth": "Maand",
             "modeTrend": "Verloop",
