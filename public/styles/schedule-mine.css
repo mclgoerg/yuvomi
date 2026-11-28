@@ -42,12 +42,15 @@
   padding-block: 0;
 }
 
-/* Personen: ab 768px im Kopf (renderMineNav), darunter als Chipzeile im Inhalt. */
+/* Personen: ab 1000px Seitenbreite im Kopf (renderMineNav), darunter als Chipzeile im Inhalt.
+ * Die Breite der SEITE entscheidet (Container), nicht das Fenster: neben der Seitenleiste
+ * bleiben bei 1024px knapp 780px, und Titel, Monat, drei Chips und der FAB sprengten den Kopf
+ * (der Titel kuerzte auf „Sche...", der FAB brach in eine eigene Zeile um). */
 .mine-people--nav {
   display: none;
 }
 
-@media (min-width: 768px) {
+@container schedule-page (min-width: 1000px) {
   .mine-people--row {
     display: none;
   }
@@ -72,6 +75,14 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   white-space: nowrap;
+}
+
+/* Wie im Haushalt: neben dem Titel (768-1439px) die Footnote-Groesse mit kleinerem Mindestmass. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .mine-stepper__label {
+    min-inline-size: 6.5rem;
+    font-size: var(--text-sm);
+  }
 }
 
 .mine-stepper__label.period-stepper__value--away {

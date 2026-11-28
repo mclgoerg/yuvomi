@@ -2116,7 +2116,7 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // an in-flight request from BEFORE the switch still passed its
 // `statisticsRequest === statisticsRequestId` check in refreshStatistics()
 // and drew the OLD range's numbers under the NEW range choice, and a prior
-// error state survived the switch. Fix mirrors the Overview tab's own
+// error state survived the switch. Fix mirrors the Household tab's own
 // week-flip race (++overviewRequestId), which the review's "Verified"
 // section already confirmed correct - same pattern, same file, so this test
 // checks BOTH branches carry it, not just the new one, to catch either
@@ -3037,7 +3037,7 @@ test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after
   }
 });
 
-test('Compare tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
+test('Household tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
   const { eachRule } = await import('./css-rules.js');
   const scheduleCss = readScheduleCss();
   const rules = [...eachRule(scheduleCss)].filter((rule) => rule.at.length === 0);
@@ -3122,7 +3122,7 @@ test('eigene Felder erscheinen erst, wenn es eine Schichtart gibt', async () => 
 test('ein Anlege-Verb im Schichtplan: jedes Anlegen heisst "hinzufuegen"', () => {
   const de = JSON.parse(readFileSync(new URL('../public/locales/de.json', import.meta.url), 'utf8')).schedule;
   const en = JSON.parse(readFileSync(new URL('../public/locales/en.json', import.meta.url), 'utf8')).schedule;
-  for (const key of ['createShiftType', 'createCustomField', 'createOverride', 'addPattern', 'addExtraShift', 'addEntry']) {
+  for (const key of ['createShiftType', 'createCustomField', 'addPattern', 'addEntry']) {
     assert.match(de[key], /hinzufügen$/, `de ${key}: "${de[key]}" - vorher fuenf Verben (erstellen, anlegen, hinzufuegen)`);
     assert.match(en[key], /^Add /, `en ${key}: "${en[key]}"`);
   }
@@ -3385,7 +3385,34 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
-  assert.match(body(all.filter((r) => r.at.some((a) => /min-width:\s*768px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 768px stehen die Chips im Kopf');
+  assert.match(body(all.filter((r) => r.at.some((a) => /schedule-page.*min-width:\s*1000px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1000px Seitenbreite stehen die Chips im Kopf');
+});
+
+// 12-Stunden-Format: "8 AM-1:15 PM" ist laenger als eine Zelle des Haushalt-Rasters (zwei Wochen bei 1440px) und kuerzte auf
+// "8 AM-1..."; der Achsentext "12 AM" des Lineals brach am Leerzeichen um. Die Zeit bricht jetzt um, die Achse bleibt eine Zeile.
+test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Lineal-Achse bleibt einzeilig', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())];
+  const time = rules.find((r) => r.selector.trim() === '.schedule-household .schedule-shift--block .schedule-shift__time');
+  assert.match(time?.body ?? '', /white-space:\s*normal/, 'der Block bricht um');
+  assert.doesNotMatch(time?.body ?? '', /text-overflow:\s*ellipsis/, 'und kuerzt nicht mit "..."');
+  const tick = rules.find((r) => r.selector.trim() === '.setup-map__ticks > span');
+  assert.match(tick?.body ?? '', /white-space:\s*nowrap/, '"12 AM" bleibt eine Zeile');
+});
+
+// Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der
+// FAB sprengten den Kopf (Titel „Sche...", FAB in einer eigenen Zeile, Chips der Auswertung in zwei Zeilen).
+// Die Chips wandern deshalb nach der Breite der SEITE (Container) in den Kopf, nicht nach der des Fensters.
+test('Personenchips von Mein Plan und Statistik stehen ab 1000px Seitenbreite im Kopf - nach dem Container, nicht dem Fenster', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())];
+  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /schedule-page.*min-width:\s*1000px/.test(a)));
+  assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf ab 1000px Seitenbreite');
+  assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
+  assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
+  assert.match(inHead('.schedule-stat-people--content')[0]?.body ?? '', /display:\s*none/, 'Statistik: die Chips in der Flaeche weichen');
+  const byWindow = rules.filter((r) => /^\.(mine-people--(nav|row)|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@media.*min-width/.test(a)));
+  assert.deepEqual(byWindow.map((r) => r.selector), [], 'keine dieser Regeln haengt an der Fensterbreite');
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch

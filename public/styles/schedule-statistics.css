@@ -64,6 +64,15 @@
   white-space: nowrap;
 }
 
+/* Neben dem Titel (768-1439px) ist die Zeile knapp: der Zeitraum in Footnote-Groesse mit
+ * kleinerem Mindestmass, wie im Haushalt - der Titel bleibt ganz. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .schedule-stat-stepper__label {
+    min-inline-size: 6.5rem;
+    font-size: var(--text-sm);
+  }
+}
+
 .schedule-stat-stepper__label.period-stepper__value--away {
   color: var(--module-accent);
 }
@@ -88,12 +97,13 @@
   min-width: 0;
 }
 
-/* Ab 768px stehen die Chips im Kopf, darunter in der Flaeche. */
+/* Ab 1000px Seitenbreite (Container, nicht Fenster: neben der Seitenleiste sind es bei 1024px
+ * knapp 780px) stehen die Chips im Kopf, darunter in der Flaeche. */
 .schedule-stat-people--nav {
   display: none;
 }
 
-@media (min-width: 768px) {
+@container schedule-page (min-width: 1000px) {
   .schedule-stat-people--nav {
     display: flex;
   }
