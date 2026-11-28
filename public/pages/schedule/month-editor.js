@@ -260,6 +260,8 @@ function refreshChrome() {
     button.setAttribute('aria-pressed', String(active));
   }
   p.querySelector('.month-editor').dataset.editorMode = ed.mode;
+  // Waehrend des Speicherns ist das Raster gesperrt: ein Strich jetzt wuerde vom Schreibvorgang geloescht oder vom Schliessen verworfen.
+  p.querySelector('[data-grid]')?.toggleAttribute('inert', Boolean(ed.saving));
   ed.segment?.place();
   p.querySelector('[data-hint]').textContent = hintText();
   const totals = tally(monthEntries(ed.st, ed.userId, ed.month, ed.typeById));
@@ -287,7 +289,7 @@ function commitStroke() {
 }
 
 function paint(dateKey, value) {
-  if (monthOf(dateKey) !== ed.month) return false;
+  if (ed.saving || monthOf(dateKey) !== ed.month) return false;
   if (!applyValue(ed.st, ed.userId, dateKey, value)) return false;
   updateCell(dateKey);
   return true;
@@ -321,6 +323,7 @@ function fillCursor(value, { focus = false } = {}) {
 }
 
 function undo() {
+  if (ed.saving) return;
   const touched = undoStroke(ed.st);
   if (!touched) return;
   const first = touched[0];

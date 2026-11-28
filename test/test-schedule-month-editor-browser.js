@@ -23,6 +23,7 @@ const TYPES = [
 ];
 const writes = [];
 let failUser = null;
+let slowSave = false;
 let server;
 let baseUrl;
 let browser;
@@ -42,8 +43,9 @@ before(async () => {
       // Der 30.11. steht als Randtag im Dezember-Raster: Notiz und Zusatzschicht dort bleiben unsichtbar.
       { user_id: 1, date_key: '2026-11-30', source: 'override', shift_type_id: 1, note: 'Randtag', field_values: {} },
       { user_id: 1, date_key: '2026-11-30', source: 'extra', shift_type_id: 2, note: null, field_values: {} }] : [], warnings: [] } }));
-  app.put('/api/v1/schedule/overrides/bulk', (req, res) => {
+  app.put('/api/v1/schedule/overrides/bulk', async (req, res) => {
     writes.push(req.body);
+    if (slowSave) await new Promise((resolve) => setTimeout(resolve, 600));
     if (failUser === req.body.user_id) return res.status(500).json({ error: 'boom', code: 500 });
     res.json({ data: { written: req.body.days.length, cleared: req.body.clear.length } });
   });
@@ -298,4 +300,20 @@ test('Tage ausserhalb des Monats tragen weder Notiz- noch Zusatzmarke und keine 
   assert.equal(await page.$eval(cell('2026-11-30'), (el) => el.classList.contains('is-outside')), true, 'Vorbedingung: der 30.11. ist ein Randtag');
   assert.equal(await page.$eval(cell('2026-11-30'), (el) => el.querySelectorAll('.month-editor__note, .month-editor__extra, .schedule-shift').length), 0);
   assert.equal(await page.$eval(cell('2026-12-04'), (el) => el.querySelectorAll('.month-editor__note').length), 1, 'ein Tag im Monat zeigt seine Notizmarke weiter');
+}));
+
+// Endpruefung m12: das Raster blieb waehrend des Speicherns bedienbar; ein Strich dort wurde vom Schreibvorgang geloescht oder verworfen.
+test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an', () => withEditor(async (page) => {
+  slowSave = true;
+  try {
+    await page.click('[data-brush="type:1"]');
+    await page.click(cell('2026-12-08'));
+    await page.click('[data-save]');
+    await page.waitForFunction(() => document.querySelector('[data-grid]')?.hasAttribute('inert'));
+    await page.$eval(cell('2026-12-09'), (el) => el.click());
+    await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+    await closed(page);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0].days.map((day) => day.date_key), ['2026-12-08'], 'der Strich waehrend des Speicherns gehoert nicht dazu');
+  } finally { slowSave = false; }
 }));
