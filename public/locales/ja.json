@@ -6841,6 +6841,8 @@
         "editCustomField": "項目を編集",
         "fieldName": "項目名",
         "emptyCustomFieldsDescription": "項目（例: 教室や担当者）を一度定義し、必要なシフトの種類に割り当てます。",
+        "deleteOverrideRangeTitle": "この期間を削除しますか？",
+        "deleteOverrideRangeDetail": "{{user}} の {{from}} から {{to}} までのすべての登録を削除します。元に戻せません。",
         "deleteCustomFieldTitle": "項目「{{name}}」を削除しますか？",
         "deleteCustomFieldDetail": "現在 {{count}} 件のシフトの種類に割り当てられています。記録済みの値もすべて一緒に削除されます。元に戻せません。",
         "deleteCustomFieldDetail_one": "現在 1 件のシフトの種類に割り当てられています。記録済みの値もすべて一緒に削除されます。元に戻せません。",

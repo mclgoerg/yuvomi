@@ -6841,6 +6841,8 @@
         "editCustomField": "Edit field",
         "fieldName": "Field name",
         "emptyCustomFieldsDescription": "Define a field once - like Room or Instructor - and attach it to whichever shift types need it.",
+        "deleteOverrideRangeTitle": "Delete this range?",
+        "deleteOverrideRangeDetail": "This removes every entry for {{user}} from {{from}} to {{to}}. This cannot be undone.",
         "deleteCustomFieldTitle": "Delete field \"{{name}}\"?",
         "deleteCustomFieldDetail": "It's currently attached to {{count}} shift types. Any values already recorded for it go with it. This cannot be undone.",
         "deleteCustomFieldDetail_one": "It's currently attached to one shift type. Any values already recorded for it go with it. This cannot be undone.",

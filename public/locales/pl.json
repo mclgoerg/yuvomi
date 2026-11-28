@@ -7181,6 +7181,8 @@
         "editCustomField": "Edytuj pole",
         "fieldName": "Nazwa pola",
         "emptyCustomFieldsDescription": "Zdefiniuj pole raz - np. Sala lub Prowadzący - i przypisz je do rodzajów zmian, które go potrzebują.",
+        "deleteOverrideRangeTitle": "Usunąć ten okres?",
+        "deleteOverrideRangeDetail": "To usuwa każdy wpis dla {{user}} od {{from}} do {{to}}. Nie można tego cofnąć.",
         "deleteCustomFieldTitle": "Usunąć pole „{{name}}”?",
         "deleteCustomFieldDetail": "Jest obecnie przypisane do {{count}} rodzajów zmian. Wszystkie zapisane dla niego wartości znikną razem z nim. Nie można tego cofnąć.",
         "deleteCustomFieldDetail_one": "Jest obecnie przypisane do jednego rodzaju zmiany. Wszystkie zapisane dla niego wartości znikną razem z nim. Nie można tego cofnąć.",

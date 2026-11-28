@@ -6841,6 +6841,8 @@
         "editCustomField": "编辑字段",
         "fieldName": "字段名称",
         "emptyCustomFieldsDescription": "只需定义一次字段（例如房间或指导老师），然后将其关联到需要的班次类型。",
+        "deleteOverrideRangeTitle": "删除此时间段？",
+        "deleteOverrideRangeDetail": "这会删除 {{user}} 从 {{from}} 到 {{to}} 的所有记录。此操作无法撤销。",
         "deleteCustomFieldTitle": "删除字段\"{{name}}\"？",
         "deleteCustomFieldDetail": "它目前已关联 {{count}} 种班次类型。已为其记录的所有值也会一并删除。此操作无法撤销。",
         "deleteCustomFieldDetail_one": "它目前已关联一种班次类型。已为其记录的所有值也会一并删除。此操作无法撤销。",

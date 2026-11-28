@@ -6841,6 +6841,8 @@
         "editCustomField": "Feld bearbeiten",
         "fieldName": "Feldname",
         "emptyCustomFieldsDescription": "Definiere ein Feld einmal - z. B. Raum oder Lehrkraft - und hänge es an die Schichtarten an, die es brauchen.",
+        "deleteOverrideRangeTitle": "Diesen Zeitraum löschen?",
+        "deleteOverrideRangeDetail": "Das entfernt jeden Eintrag für {{user}} von {{from}} bis {{to}}. Das lässt sich nicht rückgängig machen.",
         "deleteCustomFieldTitle": "Feld „{{name}}\" löschen?",
         "deleteCustomFieldDetail": "Es hängt gerade an {{count}} Schichtarten. Bereits erfasste Werte dafür gehen mit verloren. Das lässt sich nicht rückgängig machen.",
         "deleteCustomFieldDetail_one": "Es hängt gerade an einer Schichtart. Bereits erfasste Werte dafür gehen mit verloren. Das lässt sich nicht rückgängig machen.",

@@ -6841,6 +6841,8 @@
         "editCustomField": "Rediger felt",
         "fieldName": "Feltnavn",
         "emptyCustomFieldsDescription": "Definer et felt én gang - som Rom eller Instruktør - og koble det til de vakttypene som trenger det.",
+        "deleteOverrideRangeTitle": "Slett dette området?",
+        "deleteOverrideRangeDetail": "Dette fjerner alle oppføringer for {{user}} fra {{from}} til {{to}}. Dette kan ikke gjøres om.",
         "deleteCustomFieldTitle": "Slett feltet \"{{name}}\"?",
         "deleteCustomFieldDetail": "Det er for øyeblikket koblet til {{count}} vakttyper. Alle verdier som allerede er registrert for det, vil bli slettet sammen med det. Dette kan ikke gjøres om.",
         "deleteCustomFieldDetail_one": "Det er for øyeblikket koblet til én vakttype. Alle verdier som allerede er registrert for det, vil bli slettet sammen med det. Dette kan ikke gjøres om.",

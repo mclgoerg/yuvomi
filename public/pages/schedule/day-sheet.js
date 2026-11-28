@@ -10,9 +10,10 @@ import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { addLocalDays } from '/utils/date.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
+import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
 import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { canWrite, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { canWrite, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
@@ -96,8 +97,54 @@ function shiftCard(entry, dateKey, { extra = false } = {}) {
   return '<div class="day-sheet__shift">' + shiftUnitHtml(type, { variant: 'tile', free })
     + '<div class="day-sheet__shift-text"><span class="day-sheet__shift-name">' + esc(name) + badge + '</span>'
     + (time ? '<span class="day-sheet__shift-time">' + esc(time) + '</span>' : '') + ends + note
-    + '<span class="day-sheet__tags">' + (type ? fieldTags(entry) : '') + '</span></div></div>';
+    + '<span class="day-sheet__tags">' + (type ? fieldTags(entry) : '') + '</span>'
+    + (extra && canWrite(entry.user_id) ? extraActions(entry) : '') + '</div></div>';
 }
+
+// Bearbeiten und Loeschen einer Zusatzschicht, wie in der alten Planungsliste: sie gelten fuer die ganze Gruppe
+// aufeinanderfolgender gleicher Tage, zu der der Eintrag gehoert (extraGroups()).
+function extraActions(entry) {
+  const id = esc(String(entry.extra_id));
+  return '<span class="day-sheet__extra-actions">'
+    + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra-edit" data-extra-id="' + id + '">' + esc(t('common.edit')) + '</button>'
+    + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra-delete" data-extra-id="' + id + '">' + esc(t('schedule.delete')) + '</button></span>';
+}
+
+/** Zwei field_values gelten als gleich, wenn sie dieselben Schluessel UND Werte tragen (Reihenfolge egal). */
+export function sameFieldValues(a = {}, b = {}) {
+  const keysA = Object.keys(a);
+  return keysA.length === Object.keys(b).length && keysA.every((key) => a[key] === b[key]);
+}
+
+/**
+ * Zusatzschichten zu Gruppen zusammengefasst: aufeinanderfolgende Tage derselben Person mit gleicher Schichtart, Notiz,
+ * Erinnerung und Feldwerten sind EINE Gruppe (Anzeige- und Sammelaktionsebene, die Tabelle bleibt eine Zeile je Tag). Zwei
+ * Zusatzschichten am selben Tag verschmelzen nie.
+ */
+export function extraGroups(extras = state.extras, people = state.users) {
+  const ranks = memberRanks(people);
+  const sorted = [...extras].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
+    || Number(a.user_id) - Number(b.user_id) || a.date_key.localeCompare(b.date_key));
+  const groups = [];
+  for (const row of sorted) {
+    const last = groups[groups.length - 1];
+    const sameSeries = last
+      && Number(last.user_id) === Number(row.user_id)
+      && Number(last.shift_type_id) === Number(row.shift_type_id)
+      && (last.note ?? '') === (row.note ?? '')
+      && (last.reminder_offset_minutes ?? null) === (row.reminder_offset_minutes ?? null)
+      && sameFieldValues(last.field_values, row.field_values);
+    if (sameSeries && addLocalDays(last.to, 1) === row.date_key) {
+      last.to = row.date_key;
+      last.ids.push(row.id);
+    } else {
+      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, from: row.date_key, to: row.date_key, ids: [row.id] });
+    }
+  }
+  return groups;
+}
+
+const extraGroupOf = (id) => extraGroups().find((group) => group.ids.some((item) => Number(item) === Number(id))) ?? null;
 
 function quickButton(type, selected) {
   const free = !type;
@@ -280,8 +327,38 @@ async function onAction(button, { userId, dateKey }) {
     return;
   }
   if (action === 'extra') { openCreate('add', userId, dateKey); return; }
+  if (action === 'extra-edit') {
+    const group = extraGroupOf(button.dataset.extraId);
+    if (group) openDialog('extra-edit', group);
+    return;
+  }
+  if (action === 'extra-delete') { await deleteExtraGroup(extraGroupOf(button.dataset.extraId)); return; }
   if (action === 'note') { openNote(userId, dateKey); return; }
   if (action === 'fill') openMonthEditor({ userId, month: dateKey.slice(0, 7) });
+}
+
+/**
+ * Loescht eine Gruppe Zusatzschichten nach Rueckfrage (wie die alte Planungsliste: Extras haben keinen Bereichs-Delete, die
+ * Schleife loescht Zeile fuer Zeile). Es steht EIN Toast: zuerst neu laden, zuletzt melden - auch nach einem Fehler in der Mitte,
+ * der schon Zeilen entfernt hat.
+ */
+export async function deleteExtraGroup(group, { ask = confirmModal } = {}) {
+  if (!group) return false;
+  const ok = await ask(t('schedule.deleteOverrideRangeTitle'), {
+    danger: true,
+    confirmLabel: t('schedule.delete'),
+    detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(group.from), to: dateText(group.to), user: userName(group.user_id) }),
+  });
+  if (!ok) return false;
+  let failure = null;
+  try {
+    for (const id of group.ids) await deleteUnlessGone('/schedule/extras/' + id, 'schedule_extra_shift_not_found');
+  } catch (error) { failure = error; }
+  try { await refreshPage(); } catch { /* der Toast unten nennt, was geschah */ }
+  refocusAfterRender();
+  if (failure) toastError(failure);
+  else window.yuvomi?.showToast(t('schedule.deleted'), 'success');
+  return !failure;
 }
 
 /** Oeffnet das Tag-Blatt; loest nach dem Schliessen auf. */
@@ -311,4 +388,4 @@ export async function openDaySheet({ userId, dateKey }) {
   });
 }
 
-export const __test = { daySheetHtml, quickTypes, changeDay, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };
+export const __test = { extraGroups, daySheetHtml, quickTypes, changeDay, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };

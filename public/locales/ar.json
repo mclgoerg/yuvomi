@@ -7353,6 +7353,8 @@
         "editCustomField": "تعديل الحقل",
         "fieldName": "اسم الحقل",
         "emptyCustomFieldsDescription": "عرّف حقلاً مرة واحدة - مثل الغرفة أو المُدرّب - وأرفقه بأنواع المناوبات التي تحتاجه.",
+        "deleteOverrideRangeTitle": "حذف هذه الفترة؟",
+        "deleteOverrideRangeDetail": "سيؤدي هذا إلى إزالة كل إدخال لـ {{user}} من {{from}} إلى {{to}}. لا يمكن التراجع عن ذلك.",
         "deleteCustomFieldTitle": "حذف الحقل \"{{name}}\"؟",
         "deleteCustomFieldDetail": "إنه مرتبط حالياً بـ {{count}} أنواع مناوبات. ستُحذف معه أي قيم مسجَّلة له. لا يمكن التراجع عن ذلك.",
         "deleteCustomFieldDetail_one": "إنه مرتبط حالياً بنوع مناوبة واحد. ستُحذف معه أي قيم مسجَّلة له. لا يمكن التراجع عن ذلك.",

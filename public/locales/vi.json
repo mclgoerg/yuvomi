@@ -6841,6 +6841,8 @@
         "editCustomField": "Sửa trường",
         "fieldName": "Tên trường",
         "emptyCustomFieldsDescription": "Định nghĩa một trường một lần - ví dụ Phòng hoặc Người hướng dẫn - rồi gắn vào những loại ca cần đến nó.",
+        "deleteOverrideRangeTitle": "Xóa khoảng thời gian này?",
+        "deleteOverrideRangeDetail": "Thao tác này xóa mọi mục của {{user}} từ {{from}} đến {{to}}. Không thể hoàn tác.",
         "deleteCustomFieldTitle": "Xóa trường \"{{name}}\"?",
         "deleteCustomFieldDetail": "Trường này hiện đang gắn với {{count}} loại ca. Mọi giá trị đã ghi cho nó cũng sẽ bị xóa theo. Không thể hoàn tác.",
         "deleteCustomFieldDetail_one": "Trường này hiện đang gắn với {{count}} loại ca. Mọi giá trị đã ghi cho nó cũng sẽ bị xóa theo. Không thể hoàn tác.",

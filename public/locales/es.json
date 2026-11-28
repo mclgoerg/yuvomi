@@ -6841,6 +6841,8 @@
         "editCustomField": "Editar campo",
         "fieldName": "Nombre del campo",
         "emptyCustomFieldsDescription": "Define un campo una vez - como Sala o Instructor - y asócialo a los tipos de turno que lo necesiten.",
+        "deleteOverrideRangeTitle": "¿Eliminar este periodo?",
+        "deleteOverrideRangeDetail": "Esto elimina todas las entradas de {{user}} del {{from}} al {{to}}. No se puede deshacer.",
         "deleteCustomFieldTitle": "¿Eliminar el campo \"{{name}}\"?",
         "deleteCustomFieldDetail": "Actualmente está asociado a {{count}} tipos de turno. Los valores ya registrados para él se eliminan con él. No se puede deshacer.",
         "deleteCustomFieldDetail_one": "Actualmente está asociado a un tipo de turno. Los valores ya registrados para él se eliminan con él. No se puede deshacer.",

@@ -7022,6 +7022,8 @@
         "editCustomField": "Upravit pole",
         "fieldName": "Název pole",
         "emptyCustomFieldsDescription": "Vlastní pole - třeba Místnost nebo Vyučující - definujte jednou a přiřaďte je k typům směn, které je potřebují.",
+        "deleteOverrideRangeTitle": "Smazat toto období?",
+        "deleteOverrideRangeDetail": "Odstraní každý záznam pro {{user}} od {{from}} do {{to}}. Nelze vrátit zpět.",
         "deleteCustomFieldTitle": "Smazat pole „{{name}}“?",
         "deleteCustomFieldDetail": "Je nyní přiřazeno k {{count}} typům směn. Veškeré k němu zaznamenané hodnoty zmizí s ním. Nelze vrátit zpět.",
         "deleteCustomFieldDetail_one": "Je nyní přiřazeno k jednomu typu směny. Veškeré k němu zaznamenané hodnoty zmizí s ním. Nelze vrátit zpět.",

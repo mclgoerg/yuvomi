@@ -6841,6 +6841,8 @@
         "editCustomField": "Modifier le champ",
         "fieldName": "Nom du champ",
         "emptyCustomFieldsDescription": "Définissez un champ une seule fois - comme Salle ou Intervenant - et associez-le aux types de poste qui en ont besoin.",
+        "deleteOverrideRangeTitle": "Supprimer cette période ?",
+        "deleteOverrideRangeDetail": "Cela retire chaque entrée de {{user}} du {{from}} au {{to}}. Cette action est irréversible.",
         "deleteCustomFieldTitle": "Supprimer le champ « {{name}} » ?",
         "deleteCustomFieldDetail": "Il est actuellement associé à {{count}} types de poste. Les valeurs déjà enregistrées pour lui disparaissent avec lui. Cette action est irréversible.",
         "deleteCustomFieldDetail_one": "Il est actuellement associé à {{count}} type de poste. Les valeurs déjà enregistrées pour lui disparaissent avec lui. Cette action est irréversible.",
