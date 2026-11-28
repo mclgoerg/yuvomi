@@ -6707,6 +6707,12 @@
         "unavailable": "Die Symbole sind gerade nicht verfügbar."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Mein Plan",
+            "household": "Haushalt",
+            "statistics": "Statistik",
+            "setup": "Einrichten"
+        },
         "title": "Schichtplan",
         "today": "Heute",
         "shiftTypes": "Schichtarten",

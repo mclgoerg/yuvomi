@@ -6707,6 +6707,12 @@
         "unavailable": "圖示暫時不可用。"
     },
     "schedule": {
+        "tabs": {
+            "mine": "我的計劃",
+            "household": "家庭",
+            "statistics": "統計",
+            "setup": "設定"
+        },
         "title": "排班",
         "today": "今天",
         "shiftTypes": "班次類型",

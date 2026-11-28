@@ -42,7 +42,7 @@
  */
 
 import {
-  t, getLocale, getNumberFormat, formatDate, formatDayMonth, formatTime, timeSuffix,
+  t, getLocale, getNumberFormat, getTimeFormat, formatDate, formatDayMonth, formatTime, timeSuffix,
 } from '/i18n.js';
 import { todayKey as householdToday, zonedDateKey } from '/utils/timezone.js';
 import { daysBetweenDateKeys, COUNTDOWN_EXACT_DAYS, COUNTDOWN_WEEKS_UNTIL, COUNTDOWN_MONTHS_UNTIL } from '/utils/countdown.js';
@@ -102,11 +102,47 @@ export function shiftTimeText(type, { suffix = false } = {}) {
     t('calendar.dayRangeLabel', { from: formatTime(type.start_time), to: formatTime(type.end_time) }),
     suffix,
   );
-  return span + (crossesDay || fullDay ? ' +1' : '') + (fullDay ? ' · 24 h' : '');
+  return span + (crossesDay || fullDay ? ' +1' : '') + (fullDay ? ` · ${fullDayText()}` : '');
+}
+
+/** "24 h" in den Ziffern und der Einheit der Sprache (schedule.hoursValue). */
+function fullDayText() {
+  return t('schedule.hoursValue', { value: getNumberFormat({ useGrouping: false }).format(24) });
 }
 
 function withOptionalSuffix(text, suffix) {
   return suffix ? withTimeSuffix(text) : text;
+}
+
+/**
+ * Eine Uhrzeit fuer dichte Raster, ohne Nullen: "6", "14", "16:30" in 24 Stunden,
+ * "6 AM", "4:30 PM" in 12. Wie `clockText` aus der Einstellung des Nutzers.
+ */
+function gridClock(value) {
+  const parts = /^(\d{1,2}):(\d{2})/.exec(String(value));
+  const text = formatTime(value);
+  if (!parts || !text) return text;
+  const whole = Number(parts[2]) === 0;
+  if (getTimeFormat() === '12h') return whole ? text.replace(':00 ', ' ') : text;
+  if (whole) return getNumberFormat({ useGrouping: false }).format(Number(parts[1]));
+  // Die Minuten bleiben, nur die fuehrende Null der Stunde faellt ("06:30" -> "6:30").
+  return Number(parts[1]) < 10 && /^\p{Nd}\p{Nd}/u.test(text) ? text.slice(1) : text;
+}
+
+/**
+ * Die Spanne einer Schichtart fuer dichte Raster ("6-14", "22-6", "8-16:30"):
+ * ohne Nullen, Zeitwort und "+1". Rund um die Uhr (Ende = Beginn) steht
+ * "24 h", ohne Zeiten (ganztaegig) das Wort der Schichtplan-Seite.
+ */
+export function shiftTimeShortText(type) {
+  if (!type?.start_time || !type?.end_time) return t('schedule.allDay');
+  if (type.end_time === type.start_time) return fullDayText();
+  let from = gridClock(type.start_time);
+  const to = gridClock(type.end_time);
+  // 12 Stunden: "9 - 11 AM" statt "9 AM - 11 AM", wenn beide Enden dieselbe Haelfte tragen.
+  const half = /\s(AM|PM)$/.exec(to)?.[1];
+  if (half && from.endsWith(` ${half}`)) from = from.slice(0, -(half.length + 1));
+  return `${from}\u2013${to}`;
 }
 
 // ---------------------------------------------------------------- Datum

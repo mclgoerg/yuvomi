@@ -6707,6 +6707,12 @@
         "unavailable": "Hiện chưa dùng được biểu tượng."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Kế hoạch của tôi",
+            "household": "Gia đình",
+            "statistics": "Thống kê",
+            "setup": "Thiết lập"
+        },
         "title": "Lịch làm việc",
         "today": "Hôm nay",
         "shiftTypes": "Loại ca",

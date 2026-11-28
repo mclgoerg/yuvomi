@@ -20,6 +20,7 @@
  *          - Dashboard: Dienstplan-Zeilen tragen die Namen aller Plan-Besitzer.
  * Ausfuehren: npm run test:people-pickers
  */
+import { readPage } from './page-sources.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -703,7 +704,7 @@ test('R21: die Mehrfachwahl fuehrt keinen Niemand-Chip, nur die Einzelwahl', asy
   const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(src('../public/pages/meals.js'), /renderUserMultiSelect\(people, cook \? \[cook\.id\] : \[\], COOK_INPUT, 'meals\.cookLabel', 'userMultiSelect\.nobody'\)/,
     'der Koch ist eine Einzelwahl und behaelt "Niemand"');
-  assert.doesNotMatch(src('../public/pages/schedule.js'), /overviewClearSelection/, 'der Vergleich leert die Auswahl ohne eigenen Chip');
+  assert.doesNotMatch(readPage('schedule.js'), /overviewClearSelection/, 'der Vergleich leert die Auswahl ohne eigenen Chip');
 });
 
 // --------------------------------------------------------------------------

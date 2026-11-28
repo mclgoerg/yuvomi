@@ -6497,6 +6497,12 @@
         "bonusPoints": "Pontos"
     },
     "schedule": {
+        "tabs": {
+            "mine": "Meu plano",
+            "household": "Casa",
+            "statistics": "Estatísticas",
+            "setup": "Configuração"
+        },
         "title": "Turnos",
         "today": "Hoje",
         "shiftTypes": "Tipos de turno",

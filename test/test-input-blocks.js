@@ -11,6 +11,7 @@
  *        Personenzeile steht in test:people-pickers.
  * Ausführen: node --loader ./test/test-browser-loader.mjs --test test/test-input-blocks.js
  */
+import { readPage } from './page-sources.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -110,7 +111,7 @@ test('Schichtart: Beginn und Ende in EINER Zeile, das Symbol ohne durchgestriche
   assert.doesNotMatch(html, /image-off/);
   assert.match(html, /data-action="pick-shift-icon"><i data-lucide="plus"/, 'ohne Symbol das Plus der Auswahl');
   assert.match(schedule.shiftFields({ icon: 'moon' }), /data-action="pick-shift-icon"><i data-lucide="moon"/);
-  assert.doesNotMatch(read('pages/schedule.js'), /'image-off'/);
+  assert.doesNotMatch(readPage('schedule.js'), /'image-off'/);
 });
 
 // R24, Critique G1-Geburtstage-P3-1 (Hinweis-Ort): „Jeder Geburtstag wird

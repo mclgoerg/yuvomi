@@ -6707,6 +6707,12 @@
         "unavailable": "Ikon sedang tidak tersedia."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Rencana saya",
+            "household": "Rumah",
+            "statistics": "Statistik",
+            "setup": "Pengaturan"
+        },
         "title": "Jadwal shift",
         "today": "Hari ini",
         "shiftTypes": "Jenis shift",

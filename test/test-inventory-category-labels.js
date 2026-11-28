@@ -11,6 +11,7 @@
  *        `.name` speist.
  * Ausfuehren: node --loader ./test/test-browser-loader.mjs --test test/test-inventory-category-labels.js
  */
+import { readPage } from './page-sources.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -83,7 +84,7 @@ const localizedPages = readdirSync(pagesDir)
   // `.name` erwaehnt, ist keine Regel (siehe Kopf von test/source-text.js).
   .map((f) => ({
     file: f,
-    src: withoutBlockComments(readFileSync(new URL(f, pagesDir), 'utf8')).replace(/^\s*\/\/.*$/gm, ''),
+    src: withoutBlockComments(readPage(f)).replace(/^\s*\/\/.*$/gm, ''),
   }))
   .filter(({ src }) => /label_key/.test(src));
 

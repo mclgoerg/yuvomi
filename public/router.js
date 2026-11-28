@@ -310,7 +310,14 @@ const PAGE_STYLE_IMPORTS = Object.freeze({
   '/styles/calendar.css': ['/styles/time-grid.css'],
   '/styles/dashboard.css': ['/styles/fasting-controls.css'],
   '/styles/health.css': ['/styles/fasting-controls.css'],
-  '/styles/schedule.css': ['/styles/time-grid.css'],
+  '/styles/schedule.css': [
+    '/styles/time-grid.css',
+    '/styles/schedule-mine.css',
+    '/styles/schedule-household.css',
+    '/styles/schedule-statistics.css',
+    '/styles/schedule-setup.css',
+    '/styles/schedule-editor.css',
+  ],
 });
 const _preloadedStyleImports = new Set();
 

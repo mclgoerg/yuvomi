@@ -6707,6 +6707,12 @@
         "unavailable": "Hindi available ang mga icon ngayon."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Aking plano",
+            "household": "Sambahayan",
+            "statistics": "Mga estadistika",
+            "setup": "Pag-setup"
+        },
         "title": "Iskedyul ng shift",
         "today": "Ngayon",
         "shiftTypes": "Mga uri ng shift",

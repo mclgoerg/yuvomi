@@ -32,6 +32,8 @@
  */
 
 import assert from 'node:assert/strict';
+import { scheduleSource } from './schedule-source.js';
+import { readPage } from './page-sources.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
@@ -1635,7 +1637,7 @@ test('collapseRow: klappt die Zeile aus, mit der letzten Zeile die Gruppe - und 
  *     eine eigene Einzelloesung trug). Wer einen davon wieder direkt neu
  *     zeichnet, macht den Guard rot.
  */
-const pageSource = (name) => readFileSync(new URL(`../public/pages/${name}.js`, import.meta.url), 'utf8');
+const pageSource = (name) => readPage(`${name}.js`);
 
 test('Inhaltswechsel: Reiter, Zeitraeume und Bereiche tauschen ueber swapContent/swapPeriod', () => {
   const carriers = [
@@ -1649,7 +1651,7 @@ test('Inhaltswechsel: Reiter, Zeitraeume und Bereiche tauschen ueber swapContent
     ['calendar', /swapPeriod\(_container\?\.querySelector\('#cal-body'\), towardsToday, renderView\)/, 'Heute'],
     ['meals', /swapPeriod\(_container\?\.querySelector\('#week-grid'\) \?\? null, step, renderWeekGrid\)/, 'Woche'],
     ['schedule', /swapContent\(bodyEl\(\), renderPage, \{ direction \}\)/, 'Reiterwechsel'],
-    ['schedule', /swapPeriod\(bodyEl\(\), step, renderPage\)/, 'Woche/Tag der Uebersicht'],
+    ['schedule', /swapPeriod\(bodyEl\(\), step, renderSchedulePage\)/, 'Woche/Tag der Uebersicht'],
     ['health', /swapContent\(panel, null, \{ direction \}\)/, 'Bereichswechsel in jeder Breite (schmal mit Richtung, R18)'],
   ];
   const missing = carriers.filter(([name, pattern]) => !pattern.test(pageSource(name))).map(([name, , what]) => `${name}.js: ${what}`);
@@ -1873,12 +1875,13 @@ test('Diagramme: Kurven und Ring der Berichte zeichnen sich einmal ein (drawChar
 });
 
 test('Schichtplan: Laden zeigt das geteilte Skelett, Blaettern haelt den Inhalt bis zur Antwort', () => {
-  const schedule = pageSource('schedule');
+  const schedule = scheduleSource();
   assert.doesNotMatch(schedule, /card card--padded schedule-stat-loading/, 'keine Textkarte "Laedt..." mehr');
   assert.match(schedule, /function scheduleLoadingHtml\([^)]*\) \{[\s\S]{0,200}renderSkeletonList\(/);
-  const fn = schedule.slice(schedule.indexOf('async function activateView('), schedule.indexOf('async function activateView(') + 1500);
+  // Das Laden gehoert dem Haushalt-Reiter (pages/schedule/household.js, activate()).
+  const fn = schedule.slice(schedule.indexOf('async function activate({ step = null, paint, bodyEl })'), schedule.indexOf('async function activate({ step = null, paint, bodyEl })') + 1500);
   assert.match(fn, /const hold = step !== null && !overview\.loading && !overview\.error;/);
-  assert.match(fn, /if \(hold\) swapPeriod\(bodyEl\(\), step, renderPage\);/);
+  assert.match(fn, /if \(hold\) swapPeriod\(bodyEl\(\), step, renderSchedulePage\);/);
 });
 
 // --------------------------------------------------------------------------

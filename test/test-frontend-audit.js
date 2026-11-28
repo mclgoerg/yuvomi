@@ -18,8 +18,15 @@ import {
 } from './dialog-grammar.js';
 import { lateModalCalls } from './late-modal-close.js';
 import { reloadsAfterWrite } from './reload-after-write.js';
+import { scheduleSource, scheduleCss as scheduleCssText } from './schedule-source.js';
+import { readPage } from './page-sources.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r/g, '');
+// Eine Seite mit Bausteinen (pages/schedule.js + pages/schedule/*.js) liest sich als EIN Text:
+// keine Regel sieht weniger als vor dem Aufteilen.
+const read = (path) => {
+  const page = /^\.\.\/public\/pages\/([\w-]+\.js)$/.exec(path);
+  return (page ? readPage(page[1]) : readFileSync(new URL(path, import.meta.url), 'utf8')).replace(/\r/g, '');
+};
 
 // Control-IDs stehen seit dem Toggle-Primitiv in zwei Formen im Quelltext:
 // literal im Markup (`id="foo"`) und als Option von toggleRowHtml
@@ -33,6 +40,11 @@ function walkJsFiles(dir) {
     if (entry.isDirectory()) return walkJsFiles(`${path}/`);
     return entry.isFile() && entry.name.endsWith('.js') ? [path] : [];
   });
+}
+
+/** Die Seiten selbst: pages/*.js ohne die Bausteine in Unterordnern (pages/schedule/). */
+function topLevelPageFiles() {
+  return walkJsFiles('../public/pages/').filter((file) => !file.slice('../public/pages/'.length).includes('/'));
 }
 
 function walkFrontendFiles(dir) {
@@ -1346,10 +1358,14 @@ test('jede matchMedia-Grenze einer Seite kennt ihr CSS auch', () => {
 
   const offenders = [];
   for (const path of walkJsFiles('../public/pages/')) {
-    const page = path.split('/').pop().replace(/\.js$/, '');
-    const cssPath = `../public/styles/${page}.css`;
+    // Ein Baustein (pages/schedule/household.js) kennt die Schwellen seiner Seite
+    // (schedule.css) und seines eigenen Blatts (schedule-household.css).
+    const parts = path.replace('../public/pages/', '').replace(/\.js$/, '').split('/');
+    const page = parts.join('-');
     const own = new Set(shared);
-    if (existsSync(new URL(cssPath, import.meta.url))) {
+    for (const css of new Set([`${parts[0]}.css`, `${page}.css`])) {
+      const cssPath = `../public/styles/${css}`;
+      if (!existsSync(new URL(cssPath, import.meta.url))) continue;
       for (const m of read(cssPath).matchAll(BOUNDARY)) own.add(threshold(m[1], m[2]));
     }
 
@@ -12395,9 +12411,9 @@ test('.btn--sm haelt die Zielgroesse der Geraetewelt, auch am Zeiger', () => {
 test('Schicht-Chips im Kalender: getoent wie im Schichtplan, Schrift >= 4,5:1 fuer die Startpalette', async () => {
   const { contrastRatio } = await import('../public/utils/contrast.js');
   const calendarCss = read('../public/styles/calendar.css');
-  const scheduleCss = read('../public/styles/schedule.css');
+  const scheduleCss = scheduleCssText();
   const tokensCss = read('../public/styles/tokens.css');
-  const scheduleJs = read('../public/pages/schedule.js');
+  const scheduleJs = read('../public/pages/schedule/setup.js');
   const calendarJs = read('../public/pages/calendar.js');
 
   // --- Die Startpalette: jede Farbe der Schicht-Vorlagen ---------------------
@@ -18369,7 +18385,9 @@ function pagesBehindAppShell() {
   const standalone = new Set(rows.filter((r) => !r.auth).map((r) => r.name));
   // Unterseiten ohne eigene Route (budget-stats, split-expenses ...) werden von
   // einer App-Route nachgeladen und gehoeren damit ebenfalls hinter die Shell.
-  for (const file of walkJsFiles('../public/pages/')) {
+  // Dateien in einem Unterordner (pages/schedule/*.js) sind Bausteine ihrer
+  // Seite, keine Seiten: Route, Kompositionsmodus und CSS gehoeren der Wurzel.
+  for (const file of topLevelPageFiles()) {
     const name = file.split('/').pop();
     if (!standalone.has(name)) shell.add(name);
   }
@@ -18399,9 +18417,12 @@ function compositionScope() {
 
 /** Seiten-CSS im Geltungsbereich; Unterseiten ohne eigene Datei fallen raus. */
 function compositionScopeCss() {
-  return compositionScope()
-    .map((name) => name.replace(/\.js$/, '.css'))
-    .filter((css) => existsSync(new URL(`../public/styles/${css}`, import.meta.url)));
+  // Eine Seite mit Reiter-Blaettern (schedule.css + schedule-<tab>.css) wird mit allen geprueft.
+  const sheets = readdirSync(new URL('../public/styles/', import.meta.url)).filter((f) => f.endsWith('.css'));
+  return compositionScope().flatMap((name) => {
+    const stem = name.replace(/\.js$/, '');
+    return sheets.filter((css) => css === `${stem}.css` || (css.startsWith(`${stem}-`) && existsSync(new URL(`../public/pages/${stem}/`, import.meta.url))));
+  });
 }
 
 const COMPOSITION_BLACKLIST_WIDTH = /max-width\s*:\s*(?!none|100%|var\(--(?:page-measure|layout-|content-max-width))[0-9.]+(?:px|rem|em|vw)/i;
@@ -18422,7 +18443,7 @@ test('PAGE-000: der Geltungsbereich ist nicht leer und deckt fast alle Seiten', 
     `Nur ${standalone} Routen ohne App-Shell erkannt (Login, Setup, Einladung, Reset) - der Ausdruck liest requiresAuth nicht mehr`);
   const shell = pagesBehindAppShell();
   const scope = compositionScope();
-  const all = walkJsFiles('../public/pages/').length;
+  const all = topLevelPageFiles().length;
   assert.ok(shell.length >= 20,
     `Nur ${shell.length} Seiten hinter der App-Shell erkannt - liest der Router-Ausdruck noch?`);
   assert.ok(!shell.includes('login.js') && !shell.includes('setup.js'),
@@ -22072,7 +22093,7 @@ test('R18: die Leseansicht einer Notiz ist der Dialogkoerper in Zettelfarbe, mit
 });
 
 test('R18: ein voller Leerzustand je Seite - Nebenabschnitte tragen die kompakte Form', () => {
-  const schedule = read('../public/pages/schedule.js');
+  const schedule = scheduleSource();
   for (const fn of ['emptyCustomFieldsState', 'emptyOverrideState', 'emptyExtraShiftsState']) {
     const start = schedule.indexOf(`function ${fn}(`);
     assert.ok(start > -1, `${fn} fehlt`);
@@ -22082,7 +22103,8 @@ test('R18: ein voller Leerzustand je Seite - Nebenabschnitte tragen die kompakte
     assert.doesNotMatch(body, /\bicon:\s*'calendar-clock'/, `${fn}: kein zweites Zeichen`);
   }
   // Der Hauptabschnitt der Planung behaelt den vollen Leerzustand.
-  const pattern = schedule.slice(schedule.indexOf('function emptyPatternState('), schedule.indexOf('function emptyShiftTypesState('));
+  const patternStart = schedule.indexOf('function emptyPatternState(');
+  const pattern = schedule.slice(patternStart, schedule.indexOf('\n}\n', patternStart));
   assert.match(pattern, /title: t\('schedule\.emptyPatternsTitle'\)/);
   assert.doesNotMatch(pattern, /compact:\s*true/);
   const waste = read('../public/pages/waste.js');

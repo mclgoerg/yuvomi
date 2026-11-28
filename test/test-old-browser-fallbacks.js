@@ -1492,7 +1492,7 @@ const COLOR_MIX_FALLBACKS = [
     why: 'die Farbe der Notiz' },
   { file: 'public/styles/glass.css', selector: '.dashboard .note-item', property: 'background-color',
     why: 'die Farbe der Notiz auf der Uebersicht' },
-  { file: 'public/styles/schedule.css', selector: '.schedule-overview__block', property: 'background',
+  { file: 'public/styles/schedule-household.css', selector: '.schedule-overview__block', property: 'background',
     why: 'die Farbe der Schichtart - der Block hat keine Kante' },
   // Leerer Zustand ohne Rand.
   { file: 'public/styles/typography.css', selector: '.note-md-box', property: 'border',

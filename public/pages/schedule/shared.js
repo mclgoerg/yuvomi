@@ -1,0 +1,442 @@
+import { api } from '/api.js';
+import { t, getNumberFormat } from '/i18n.js';
+import { shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
+import { esc, REQUIRED_MARK } from '/utils/html.js';
+import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.js';
+import { todayKey, parseLocalDateKey } from '/utils/date.js';
+import { emptyStateHTML } from '/utils/empty-state.js';
+import { rowMenuHtml } from '/utils/row-action.js';
+import { isNavModuleReadOnly } from '/permissions.js';
+import { USER_COLOR_DEFAULT, safeHexColor } from '/utils/color.js';
+import { colorPickerHtml } from '/utils/color-picker.js';
+import { renderAvatarStack } from '/components/user-multi-select.js';
+import { timeGridDayHeadHtml } from '/utils/time-grid.js';
+import { errorSentence, isAlreadyDeleted } from '/utils/friendly-error.js';
+
+// ---------------------------------------------------------------------------
+// Seitenzustand, den die Huelle (pages/schedule.js) und alle Reiter teilen.
+// Ein ES-Modul-Binding ist fuer den Importeur schreibgeschuetzt, deshalb hat
+// jedes `let` hier einen Setter; gelesen wird ueber die lebendige Bindung.
+// ---------------------------------------------------------------------------
+export let root;
+export const setRoot = (value) => { root = value; };
+export let currentUserId = null;
+export const setCurrentUserId = (value) => { currentUserId = value; };
+export let canManageOthers = false;
+export const setCanManageOthers = (value) => { canManageOthers = value; };
+// Der Vorgabewert gilt nur, bevor jemals entschieden wurde (render() in
+// pages/schedule.js entscheidet beim ersten Laden und danach nie wieder).
+export let activeView = 'mine';
+export const setActiveView = (value) => { activeView = value; };
+export let state = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
+export const setState = (value) => { state = value; };
+export let statistics = { userId: null, range: 'current', monthFrom: '', monthTo: '', from: '', to: '', entries: [], bounds: null, loading: false, error: false };
+export const setStatistics = (value) => { statistics = value; };
+// Generationszaehler gegen ein Wettrennen zweier ueberlappender Ladevorgaenge
+// (schnelles Tab-Wechseln/Woche-Vor-Zurueck/erneutes Absenden des Filters):
+// jeder Aufruf reserviert sich vor dem eigentlichen Fetch die naechste Nummer,
+// und nur wer beim Zurueckkommen noch die AKTUELLE Nummer traegt, darf sein
+// Ergebnis uebernehmen.
+export let statisticsRequestId = 0;
+export const bumpStatisticsRequestId = () => ++statisticsRequestId;
+// Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
+// (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
+export let overviewAlignPending = false;
+export const setOverviewAlignPending = (value) => { overviewAlignPending = value; };
+export let overviewRequestId = 0;
+export const bumpOverviewRequestId = () => ++overviewRequestId;
+
+export const OVERVIEW_VIEW_KEY = 'yuvomi:schedule:overview:mode';
+
+export function loadSavedOverviewViewMode() {
+  try { return localStorage.getItem(OVERVIEW_VIEW_KEY) === 'day' ? 'day' : 'week'; } catch { return 'week'; }
+}
+
+export function saveOverviewViewMode(mode) {
+  try { localStorage.setItem(OVERVIEW_VIEW_KEY, mode); } catch {}
+}
+
+// "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
+// (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
+// Server (GET /schedule/household-members, householdMemberSql()); selectedIds
+// ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
+// tut das (siehe refreshOverview()).
+export let overview = { people: [], selectedIds: [], weekCursor: todayKey(), viewMode: loadSavedOverviewViewMode(), entries: [], holidays: [], loading: false, error: false };
+export const setOverview = (value) => { overview = value; };
+
+// Die Huelle haengt hier ihre Neuzeichnen-/Aktivieren-Funktionen ein, damit ein
+// Reiter sie rufen kann, ohne die Huelle zu importieren (kein Importzyklus).
+const host = {};
+export function registerScheduleHost(next) { Object.assign(host, next); }
+export const renderSchedulePage = () => host.renderPage();
+export const requestActivate = (view, options) => host.activateView(view, options);
+// Neu laden nach einem Schreibvorgang (Seitendaten + das, was der offene Reiter nachzieht).
+export const requestReload = () => host.reloadAfterWrite();
+// Die geteilten Dialoge wohnen in der Huelle: 'create', 'pattern-edit', 'override-edit',
+// 'extra-edit', 'shift-type-edit', 'custom-field'.
+export const openDialog = (name, ...args) => host.dialogs[name](...args);
+
+/**
+ * Loeschen, das schon erledigt ist (jemand anderes war schneller), ist kein
+ * Fehler: `reason` nennt, was hier geloescht werden sollte.
+ */
+export async function deleteUnlessGone(path, reason) {
+  try {
+    await api.delete(path);
+  } catch (error) {
+    if (!isAlreadyDeleted(error, reason)) throw error;
+  }
+}
+
+/** Das Ziel des FAB auf Mein Plan/Haushalt: der Plan-Dialog, ohne Schichtart die Schichtart. */
+export const planFabIntent = () => (planningNeedsShiftTypes() ? 'setup' : 'mine');
+
+
+const SHIFT_COLOR_FALLBACK = USER_COLOR_DEFAULT;
+
+export const option = (value, label, selected = false) => `<option value="${esc(String(value ?? ''))}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
+
+export const userName = (id) => state.users.find((user) => Number(user.id) === Number(id))?.display_name
+  || state.users.find((user) => Number(user.id) === Number(id))?.username
+  || String(id);
+
+export const selectedOwner = () => currentUserId ?? state.users[0]?.id ?? '';
+
+/**
+ * Nur-lesen-Mitglied fuer das Schedule-Modul (Modulrecht 'read'): der Server
+ * blockt jedes POST/PUT/DELETE unter /schedule ohnehin mit 403 (zentrales Gate,
+ * server/index.js + moduleAccessVerdict()) - diese Abfrage ist die ehrliche
+ * UI-Entsprechung dazu, nicht die eigentliche Sperre. Als Funktion statt einer
+ * Konstante, weil ein Rechtewechsel ohne Reload ankommt und jedes Re-Render neu
+ * fragen soll. Selbes Muster wie readOnly() in public/pages/waste.js.
+ */
+export function readOnly() {
+  return isNavModuleReadOnly('schedule');
+}
+
+// canWrite/canEditType tragen jetzt BEIDE Achsen: die Eigentuemer-Pruefung
+// (wem gehoert die Zeile) UND das Modul-Nur-lesen-Recht (darf diese Person
+// ueberhaupt etwas im Modul schreiben, egal wessen Zeile). Eine zentrale
+// Stelle statt eines Extra-`&& !readOnly()` an jeder Aufrufstelle - patternCard(),
+// shiftTypeCard(), customFieldRow(), overrideRows() und extraRows() lesen
+// beide Funktionen ohnehin schon fuer ihre "gehoert es mir"-Frage.
+export const canWrite = (userId) => !readOnly() && (canManageOthers || Number(userId) === Number(currentUserId));
+
+// Ein Schichttyp gehoert dem Haushalt und nicht einer Person: jeder darf einen
+// anlegen, aendern und loeschen nur der Ersteller oder ein Admin. Ein Typ, dessen
+// Ersteller nicht mehr da ist, traegt `created_by = null` und liegt bei den Admins.
+// Ohne diese Pruefung stuenden Formular und Loeschknopf bei jedem - und endeten
+// verlaesslich in 403.
+export const canEditType = (type) => !readOnly() && (canManageOthers
+  || (type?.created_by != null && Number(type.created_by) === Number(currentUserId)));
+
+// Die Spanne im Zeitformat des Nutzers (R23, D11): hier stand sie roh als
+// "22:00-06:00", auch wer 12 Stunden eingestellt hat, und anders als dieselbe
+// Schicht im Kalender. Jetzt fragen beide utils/date-format.js.
+export const clockLabel = (shiftType) => shiftTimeText(shiftType) || t('schedule.allDay');
+
+// DER SATZ DER APP, NIE DER DES SERVERS (#1909). Bis dahin ordnete diese
+// Seite drei Texte des Servers an ihrem WORTLAUT einem Satz zu (S-02) und
+// zeigte jeden anderen unveraendert - englisch, in jeder Sprache. Jetzt nennt
+// der Server den Fall (`reason`, server/routes/schedule.js), und
+// utils/friendly-error.js (CASE_MESSAGES) haelt den Satz dazu: "Von nach Bis"
+// (#1777), Schichtart noch in Benutzung, Zyklus zu kurz, keine Schichtart
+// gewaehlt, und was es inzwischen nicht mehr gibt. Alles andere bekommt den
+// allgemeinen Satz.
+export function scheduleErrorMessage(error) {
+  return errorSentence(error);
+}
+
+export function monthKey(dateKey = todayKey()) { return dateKey.slice(0, 7); }
+
+export function shiftMinutes(shiftType) {
+  if (!shiftType?.start_time || !shiftType?.end_time) return null;
+  const toMinutes = (value) => {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+  const start = toMinutes(shiftType.start_time);
+  let end = toMinutes(shiftType.end_time);
+  if (end <= start) end += 24 * 60;
+  return end - start;
+}
+
+export function formatHours(minutes) {
+  const hours = minutes / 60;
+  // Locale-abhaengiges Dezimaltrennzeichen (Komma im Deutschen) statt eines
+  // festen toFixed(1) - der geteilte Zahlenformatierer (i18n.js) traegt
+  // dieselbe Rundung auf eine Nachkommastelle, faellt aber bei einer ganzen
+  // Zahl von selbst auf keine Nachkommastelle zurueck (minimumFractionDigits
+  // bleibt bei 0), genau das vorherige "9" statt "9.0".
+  const value = getNumberFormat({ maximumFractionDigits: 1 }).format(hours);
+  return t('schedule.hoursValue', { value });
+}
+
+export function typeOptions(selected, includeFree = true) {
+  const free = includeFree ? option('', t('schedule.freeDay'), selected == null || selected === '') : '';
+  return `${free}${state.types.map((type) => option(type.id, shiftTypeLabel(type), Number(selected) === Number(type.id))).join('')}`;
+}
+
+/**
+ * Wer als Besitzer:in angeboten wird (#1207): die Haushaltsmitglieder aus
+ * GET /schedule/household-members und wer schon einen Plan hat. `state.users`
+ * bleibt das Namensverzeichnis fuer bestehende Zeilen - auch Hauspersonal kann
+ * einen Plan haben -, angeboten wird daraus aber niemand, der nichts besitzt
+ * und kein Mitglied ist. Die Vorauswahl eines NEUEN Formulars (selectedOwner())
+ * macht niemanden waehlbar: POST /schedule/patterns lehnt so jemanden ab.
+ */
+function ownerIds() {
+  const ids = new Set((overview.people ?? []).map((person) => Number(person.id)));
+  for (const row of [...state.patterns, ...state.overrides, ...state.extras]) ids.add(Number(row.user_id));
+  return ids;
+}
+
+export function userOptions(selected) {
+  const eligible = ownerIds();
+  return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId))).map((user) => option(user.id, user.display_name || user.username, Number(selected) === Number(user.id))).join('');
+}
+
+// Label und Feld gehoeren zusammen: ohne `for`/`id` hoerte ein Screenreader
+// in beiden Schichtplan-Dialogen nur "Eingabefeld" (A2 P1-1). Das erste
+// beschriftbare Feld des Controls (input ausser hidden, select, textarea)
+// bekommt eine fortlaufende id, sofern es keine eigene traegt; die
+// Datumsauswahl benennt ihr inneres Feld selbst ueber ihr `label`-Attribut,
+// der Symbol-Knopf ueber seinen Text.
+let formFieldSeq = 0;
+
+const LABELABLE_CONTROL = /<(input|select|textarea)\b(?![^>]*\stype="hidden")([^>]*)>/;
+
+// DER STERN FOLGT DER PFLICHT (R23, D8, Q1): traegt das Feld `required`, steht
+// hinter seinem Label `REQUIRED_MARK` - die Dialoge mischen Pflicht- und
+// Kannfelder. Filterzeilen (Statistik-Zeitraum) fragen nichts ab, was man
+// vergessen koennte, und schalten ihn mit `{ star: false }` ab.
+const REQUIRED_CONTROL = /^\s*<(?:input|select|textarea|yuvomi-datepicker)\b(?![^>]*type="color")[^>]*\srequired\b/;
+
+export function formField(label, control, className = '', { star = true } = {}) {
+  let html = control;
+  let forAttr = '';
+  const match = LABELABLE_CONTROL.exec(control);
+  if (match) {
+    const own = /\sid="([^"]+)"/.exec(match[2]);
+    const id = own ? own[1] : 'schedule-field-' + (++formFieldSeq);
+    if (!own) html = control.slice(0, match.index) + '<' + match[1] + ' id="' + id + '"' + control.slice(match.index + 1 + match[1].length);
+    forAttr = ' for="' + id + '"';
+  }
+  const mark = star && REQUIRED_CONTROL.test(control) ? REQUIRED_MARK : '';
+  return '<div class="form-field ' + className + '"><label class="form-label"' + forAttr + '>' + esc(label) + mark + '</label>' + html + '</div>';
+}
+
+// Die Farbe ist der geteilte Waehler (utils/color-picker.js, Critique R24
+// E6): eine radiogroup, also eine Gruppe mit sichtbarem Namen statt eines
+// `<label for>` - formField() wuerde sonst das "Eigene"-Feld darin benennen.
+export function colorField(value) {
+  const labelId = 'schedule-color-label-' + (++formFieldSeq);
+  return '<div class="form-field schedule-color-field"><span class="form-label" id="' + labelId + '">' + esc(t('schedule.color')) + '</span>'
+    + colorPickerHtml({ name: 'color', value: value ?? SHIFT_COLOR_FALLBACK, labelledBy: labelId }) + '</div>';
+}
+
+/* EINE ZEILE JE SCHICHTART, BEARBEITEN IM DIALOG (Entscheidung R17, E1). Bis
+ * R17 war jede Schichtart ein Akkordeon mit dem ganzen Formular und zwei
+ * "Speichern" (Angaben, eigene Felder). Jetzt dieselbe Zeile wie Ausnahmen und
+ * Zusatzschichten darunter: Punkt, Symbol, Name, Uhrzeit, rechts "Bearbeiten"
+ * und "Loeschen". Wer die Schichtart nicht aendern darf, liest in der
+ * Metazeile, wem sie gehoert. */
+/**
+ * Bearbeiten und Loeschen einer Listenzeile als EIN Mehr-Knopf (Entscheidung
+ * 2026-10-07, utils/row-action.js). Hier standen je Zeile zwei Textkapseln,
+ * "Bearbeiten" und ein rot umrandetes "Loeschen" - fuenf Listen, in den
+ * Schichtarten sieben rote Rahmen untereinander, und unter 640px eine zweite
+ * Zeile nur fuer die zwei Knoepfe. Die Eintraege tragen dieselben
+ * data-Attribute wie die Knoepfe vorher; action() liest sie unveraendert.
+ */
+export function editDeleteMenu({ key, name, edit, remove }) {
+  return '<span class="row-actions schedule-row-actions">' + rowMenuHtml({
+    id: `schedule-menu-${key}`,
+    label: t('common.moreActionsNamed', { name }),
+    items: [
+      { ...edit, icon: 'pencil', label: t('common.edit') },
+      { ...remove, icon: 'trash-2', label: t('schedule.delete'), danger: true },
+    ],
+  }) + '</span>';
+}
+
+/**
+ * Der Planung-Tab. OHNE eine einzige Schichtart und ohne irgendetwas Geplantes
+ * (Re-Critique 2026-09-28, A2 P2-6) stand hier ein Stapel aus drei
+ * Leerzustaenden - Schichtplaene, Ausnahmen, Zusatzschichten - mit je einem
+ * Anlege-Knopf, der FAB "Eintrag" daneben: vier Wege in dieselbe Sackgasse,
+ * nur der erste nannte die Vorbedingung. Jetzt EIN Leerzustand mit EINEM Weg
+ * ("Zu den Schichtarten"), und der FAB legt dort die fehlende Schichtart an
+ * (scheduleFabIntent()). Sobald es eine Schichtart gibt - oder schon etwas
+ * geplant ist, etwa ein freier Tag -, kommen die drei Abschnitte zurueck.
+ */
+export function planningNeedsShiftTypes() {
+  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
+}
+
+export function emptyPlanningNeedsTypesState() {
+  return emptyStateHTML({
+    icon: 'calendar-clock',
+    title: t('schedule.planningNeedsTypesTitle'),
+    description: t('schedule.planningNeedsTypesDescription'),
+    action: { label: t('schedule.goToShiftTypes'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
+  });
+}
+
+// S-07: ohne einen einzigen Schichttyp fuehrt "Schichtplan hinzufuegen" in
+// dasselbe Anlege-Formular, dessen Muster-Modus dann nichts zum Waehlen hat
+// (typeOptions() liefert nur "Freier Tag") - derselbe Hinweistext wie im
+// Anlege-Formular (schedule.noShiftTypesHint, S-02/S-07), hier an die
+// Beschreibung angehaengt statt eines zweiten, aehnlich klingenden Schluessels.
+export function emptyPatternState() {
+  const description = state.types.length
+    ? t('schedule.emptyPatternsDescription')
+    : `${t('schedule.emptyPatternsDescription')} ${t('schedule.noShiftTypesHint')}`;
+  return emptyStateHTML({
+    icon: 'calendar-clock',
+    title: t('schedule.emptyPatternsTitle'),
+    description,
+    action: readOnly() ? null : { label: t('schedule.addPattern'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create', 'data-view': 'mine' } },
+  });
+}
+
+export function formData(form) {
+  return Object.fromEntries(new FormData(form));
+}
+
+export function formValue(form, name, fallback = '') {
+  return form.elements?.namedItem(name)?.value || form.querySelector('[name="' + name + '"]')?.value || fallback;
+}
+
+// ---------------------------------------------------------------------------
+// Bausteine des Schichtplan-Umbaus (WP-A): die EINE Schichteinheit, Personen-
+// scheibe, Tageskopf und die Zaehlung. Alle Reiter benutzen sie, keiner baut
+// eine eigene Fassung. Markup + Regeln: schedule.css (`.schedule-shift`).
+// ---------------------------------------------------------------------------
+
+const SHIFT_VARIANTS = ['block', 'bar', 'pill', 'tile'];
+const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
+
+/** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
+export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;
+
+/**
+ * Eine Nachtschicht: sie geht ueber Mitternacht HINAUS - das Ende liegt vor dem
+ * Beginn UND nach 00:00. Eine Spaetschicht 14:00-00:00 endet an Mitternacht und
+ * ist keine; ein 24-h-Dienst (Beginn = Ende) ebenso wenig.
+ */
+export const isNightShift = (type) => hasClockTimes(type) && type.end_time < type.start_time && type.end_time !== '00:00';
+
+/** Das Kuerzel einer Schichtart, ersatzweise der erste Buchstabe ihres Namens. */
+export function shiftCode(type) {
+  const code = String(type?.short_code ?? '').trim();
+  return code || String(type?.name ?? '').trim().slice(0, 1).toUpperCase() || '?';
+}
+
+/**
+ * Die EINE Schichteinheit - der Ereignisblock des Kalenders (Vollton-Kante,
+ * `--tint-surface`-Flaeche, Tinte aus der Nutzerfarbe). `variant`:
+ *   'block' Kuerzel + dichte Zeit ("6-14", Raster/Kalenderzelle, hochkant)
+ *   'bar'   Kuerzel + Name + Zeitspanne (Zeile, Hero)
+ *   'pill'  Kuerzel + Name (Legende, Chip)
+ *   'tile'  nur das Kuerzel (Wochenstreifen, Matrix)
+ * `plan`: stammt aus dem Rhythmus, nicht fuer den Tag eingetragen - zurueck-
+ * genommen (gestrichelte Kante, Waschung), nie per opacity. `free`: ein freier
+ * Tag ohne Schichtart ("-"). Der Name der Schichtart wird maskiert.
+ */
+export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = false } = {}) {
+  const kind = SHIFT_VARIANTS.includes(variant) ? variant : 'bar';
+  const planClass = plan ? ' schedule-shift--plan' : '';
+  if (free || !type) {
+    const label = t('schedule.freeDay');
+    return '<span class="schedule-shift schedule-shift--' + kind + ' schedule-shift--free' + planClass + '" title="' + esc(label) + '">'
+      + '<span class="schedule-shift__code">\u2013</span>'
+      + (kind === 'tile' || kind === 'block' ? '<span class="sr-only">' + esc(label) + '</span>' : '<span class="schedule-shift__name">' + esc(label) + '</span>')
+      + '</span>';
+  }
+  const timed = hasClockTimes(type);
+  const span = timed ? shiftTimeText(type) : t('schedule.allDay');
+  const code = '<span class="schedule-shift__code">' + esc(shiftCode(type)) + '</span>';
+  const name = '<span class="schedule-shift__name">' + esc(type.name ?? '') + '</span>';
+  // Das Kuerzel steht nur, wo es etwas sagt, was der Name nicht schon sagt ("24" vor
+  // "24-Stunden-Schicht" doppelt ihn, shift-label.js) - Kachel und Block tragen es immer.
+  const lead = shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
+  let inner;
+  if (kind === 'tile') inner = code + '<span class="sr-only">' + esc(type.name ?? '') + '</span>';
+  else if (kind === 'block') inner = code + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
+  else if (kind === 'pill') inner = lead + name;
+  else inner = lead + '<span class="schedule-shift__text">' + name + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
+  return '<span class="schedule-shift schedule-shift--' + kind + planClass + (timed ? '' : ' schedule-shift--allday') + '"'
+    + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + ' \u00b7 ' + span) + '">' + inner + '</span>';
+}
+
+/**
+ * Die Scheibe einer Person: Foto oder Initialen auf ihrer Farbe - dieselbe wie
+ * in den Personenfiltern (components/user-multi-select.js). `person` traegt
+ * `display_name`, `avatar_color`, `avatar_data` (Haushaltsmitglieder) oder
+ * `color`.
+ */
+export function personDiscHtml(person, { size = 24 } = {}) {
+  if (!person) return '';
+  return renderAvatarStack([{ ...person, display_name: person.display_name || person.username || '', color: person.avatar_color ?? person.color }], { size, maxVisible: 1 });
+}
+
+/**
+ * Der Kopf eines Tages: kurzer Wochentag und Ziffer, heute als Akzentkreis auf
+ * der Ziffer (der Tageskopf des Kalenders, utils/time-grid.js). `attrs` wie dort
+ * (Rolle, data-action).
+ */
+export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs = {} } = {}) {
+  const date = parseLocalDateKey(dateKey);
+  return timeGridDayHeadHtml({
+    dayName: t(`calendar.dayShort${WEEKDAY_KEYS[date.getDay()]}`),
+    dayNum: date.getDate(),
+    isToday: dateKey === today,
+    className,
+    attrs,
+  });
+}
+
+/**
+ * Zaehlt Eintraege (`GET /schedule/entries`: `{ date_key, shift_type }`) in
+ * einem Durchgang - Grundlage von Monatsbericht, Haushaltsvergleich und
+ * Monats-Editor.
+ *   minutes, hours  Summe der Dauer (24-h-Dienst = 1440 Minuten)
+ *   shifts          Schichten MIT Uhrzeiten
+ *   nights          Nachtschichten (ueber Mitternacht hinaus, isNightShift) - weder ein
+ *                   24-h-Dienst noch eine Spaetschicht bis 00:00
+ *   full24          24-h-Dienste (Beginn = Ende)
+ *   weekends        Schichten mit Uhrzeiten an einem Samstag oder Sonntag (Starttag;
+ *                   bewusst fest Sa/So, nicht der Wochenbeginn des Haushalts)
+ *   otherDays       Tage mit einer Schichtart ohne Uhrzeiten (Urlaub, krank, ...)
+ *   perType         je Schichtart `{ type, count, minutes, hours }`, haeufigste zuerst
+ *   freeDays        Eintraege ohne Schichtart (freie Tage)
+ */
+export function tally(entries) {
+  const result = { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, freeDays: 0, perType: [] };
+  const byType = new Map();
+  for (const entry of entries ?? []) {
+    const type = entry?.shift_type;
+    if (!type) { result.freeDays += 1; continue; }
+    const id = Number(type.id);
+    const item = byType.get(id) ?? { type, count: 0, minutes: 0, hours: 0 };
+    item.count += 1;
+    byType.set(id, item);
+    if (!hasClockTimes(type)) { result.otherDays += 1; continue; }
+    const minutes = shiftMinutes(type);
+    item.minutes += minutes;
+    result.minutes += minutes;
+    result.shifts += 1;
+    if (isFullDayShift(type)) result.full24 += 1;
+    else if (isNightShift(type)) result.nights += 1;
+    const weekday = parseLocalDateKey(entry.date_key).getDay();
+    if (weekday === 0 || weekday === 6) result.weekends += 1;
+  }
+  result.hours = result.minutes / 60;
+  result.perType = [...byType.values()]
+    .map((item) => ({ ...item, hours: item.minutes / 60 }))
+    .sort((a, b) => b.count - a.count || String(a.type.name ?? '').localeCompare(String(b.type.name ?? '')));
+  return result;
+}

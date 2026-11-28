@@ -79,9 +79,18 @@ function walk(dir, out = []) {
 }
 
 const ALL_FILES = walk(PUBLIC);
-const JS = ALL_FILES
+const JS_RAW = ALL_FILES
   .filter((f) => f.endsWith('.js') && !f.endsWith('.min.js'))
   .map((f) => ({ file: relative(REPO, f).split(sep).join('/'), src: readFileSync(f, 'utf8') }));
+// Eine in Bausteine geteilte Seite (pages/schedule.js + pages/schedule/*.js) ist fuer jede
+// Regel EINE Datei: die Bausteine schreiben das Markup, die Huelle bindet es. Keine Regel
+// sieht weniger als vor dem Aufteilen.
+const blockOf = (file) => /^(public\/pages\/[\w-]+)\/[\w/-]+\.js$/.exec(file)?.[1];
+const JS = JS_RAW.filter((f) => !blockOf(f.file) || !JS_RAW.some((p) => p.file === `${blockOf(f.file)}.js`))
+  .map((f) => ({
+    file: f.file,
+    src: [f.src, ...JS_RAW.filter((b) => blockOf(b.file) && `${blockOf(b.file)}.js` === f.file).map((b) => b.src)].join('\n'),
+  }));
 const CSS = ALL_FILES
   .filter((f) => f.endsWith('.css'))
   .map((f) => ({ file: relative(REPO, f).split(sep).join('/'), src: readFileSync(f, 'utf8') }));
@@ -2863,7 +2872,7 @@ test('R24 G0-Shell-P3-2: am Zeiger misst jedes Kopf- und Abschnittswerkzeug 40px
   const check = ruleOf(cssOf('housekeeping.css'), '.housekeeping-check-small');
   assert.ok(check.length && check.every((r) => !/min-height/.test(r.body)), 'kein fester --target-lg am Auschecken-Knopf');
   // Personen vergleichen im Schichtplan: kein Polster ueber der Untergrenze.
-  const people = ruleOf(cssOf('schedule.css'), '.schedule-overview__people', /hover:\s*hover/);
+  const people = ruleOf(cssOf('schedule-household.css'), '.schedule-overview__people', /hover:\s*hover/);
   assert.match(people[0]?.body ?? '', /padding-block:\s*0/);
 });
 
