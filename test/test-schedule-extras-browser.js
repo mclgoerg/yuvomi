@@ -25,6 +25,7 @@ const calls = [];
 const loads = { extras: 0 };
 let failDelete = null;
 let failLoad = false;
+let raceLoads = false;
 let server;
 let baseUrl;
 let browser;
@@ -39,7 +40,7 @@ before(async () => {
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
     res.json({ data: { entries: EXTRAS.filter((e) => e.date_key >= req.query.from && e.date_key <= day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
   });
-  app.get('/api/v1/schedule/extras', (_req, res) => { loads.extras += 1; if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
+  app.get('/api/v1/schedule/extras', async (_req, res) => { loads.extras += 1; if (raceLoads) { const first = loads.extras === 1; if (first) await new Promise((r) => setTimeout(r, 500)); return res.json({ data: first ? [] : EXTRAS }); } if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
@@ -97,6 +98,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}
   loads.extras = 0;
   failDelete = null;
   failLoad = false;
+  raceLoads = false;
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
@@ -263,4 +265,18 @@ test('m11: ein Tageseintrag ueber einen Override mit Notiz fragt vorher, Abbrech
   await answer(page, 'Save');
   await page.waitForFunction(() => window.__toasts.length === 1);
   assert.equal(calls.filter((c) => c[0] === 'PUT').length, 1, 'nach der Bestaetigung genau ein Schreibvorgang');
+}));
+
+// Endpruefung m15: ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
+test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (page) => {
+  await page.keyboard.press('Escape');
+  raceLoads = true;
+  loads.extras = 0;
+  await page.evaluate(async () => {
+    const first = window.__shared.requestReload(); // langsam, alter Stand
+    await new Promise((r) => setTimeout(r, 50));
+    const second = window.__shared.requestReload(); // schnell, neuer Stand
+    await Promise.all([first, second]);
+  });
+  assert.equal(await page.evaluate(() => window.__shared.state.extras.length), 4, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
 }));

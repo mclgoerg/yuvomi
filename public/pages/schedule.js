@@ -140,7 +140,12 @@ function reportReversedRange(form, data) {
   return true;
 }
 
+// Nummer des juengsten Ladevorgangs: ein aelterer, spaeter eintreffender Abruf darf den Stand nicht ueberschreiben (ein schnelles
+// Rueckgaengig laedt gleich nach dem Schreiben noch einmal, und der alte Stand steuerte sonst die naechste Aenderung).
+let loadSeq = 0;
+
 async function load() {
+  const seq = ++loadSeq;
   const day = todayKey();
   const [users, types, customFields, patternResult, overrides, extras, entries, preferences, householdPrefs, householdMembers] = await Promise.all([
     api.get('/auth/users'),
@@ -161,6 +166,7 @@ async function load() {
   ]);
   const patterns = patternResult.data ?? [];
   const days = await Promise.all(patterns.map((pattern) => api.get(`/schedule/patterns/${pattern.id}/days`)));
+  if (seq !== loadSeq) return;
   setState({
     users: users.data ?? [],
     types: types.data ?? [],
