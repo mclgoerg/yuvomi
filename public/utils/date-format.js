@@ -114,6 +114,12 @@ function withOptionalSuffix(text, suffix) {
   return suffix ? withTimeSuffix(text) : text;
 }
 
+/** „8:00 AM" -> „8 AM"; alles andere (24-Stunden-Schreibweisen) bleibt. */
+export function compactHourLabel(full) {
+  const twelve = String(full).match(/^(\d{1,2}):00 ([AP]M)$/);
+  return twelve ? `${twelve[1]} ${twelve[2]}` : full;
+}
+
 /**
  * Eine Uhrzeit fuer dichte Raster, ohne Nullen: "6", "14", "16:30" in 24 Stunden,
  * "6 AM", "4:30 PM" in 12. Wie `clockText` aus der Einstellung des Nutzers.
@@ -123,7 +129,7 @@ function gridClock(value) {
   const text = formatTime(value);
   if (!parts || !text) return text;
   const whole = Number(parts[2]) === 0;
-  if (getTimeFormat() === '12h') return whole ? text.replace(':00 ', ' ') : text;
+  if (getTimeFormat() === '12h') return whole ? compactHourLabel(text) : text;
   if (whole) return getNumberFormat({ useGrouping: false }).format(Number(parts[1]));
   // Die Minuten bleiben, nur die fuehrende Null der Stunde faellt ("06:30" -> "6:30").
   return Number(parts[1]) < 10 && /^\p{Nd}\p{Nd}/u.test(text) ? text.slice(1) : text;

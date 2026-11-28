@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
-import { dateRangeText, dateText, shiftTimeText, clockText } from '/utils/date-format.js';
+import { dateRangeText, dateText, hourAxisText, shiftTimeText, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
@@ -11,13 +11,12 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.js';
 import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.js';
-import { hourGutterLabel } from '/utils/time-grid.js';
 import { nowFields } from '/utils/timezone.js';
 import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, isOffDay,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -139,7 +138,6 @@ export function householdDays(weekCursor = overview.weekCursor, weeks = visibleW
   return Array.from({ length: count }, (_, i) => addLocalDays(from, i));
 }
 
-const isTimedType = (type) => Boolean(type?.start_time && type?.end_time);
 const isWeekend = (dateKey) => [0, 6].includes(parseLocalDateKey(dateKey).getDay());
 
 /**
@@ -155,7 +153,7 @@ export function indexEntries(entries) {
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(entry);
   }
-  const start = (entry) => (isTimedType(entry.shift_type) ? clockMinutes(entry.shift_type.start_time) : -1);
+  const start = (entry) => (hasClockTimes(entry.shift_type) ? clockMinutes(entry.shift_type.start_time) : -1);
   for (const [key, list] of byKey) {
     const typed = list.filter((entry) => entry.shift_type);
     byKey.set(key, (typed.length ? typed : list).sort((a, b) => start(a) - start(b)));
@@ -178,13 +176,13 @@ export function laneBars(index, dateKey, userId) {
   for (const entry of dayEntries(index, dateKey, userId)) {
     const type = entry.shift_type;
     if (!type) continue;
-    if (!isTimedType(type)) { bars.push({ entry, type, start: 0, end: MINUTES_PER_DAY, band: true, cont: false }); continue; }
+    if (!hasClockTimes(type)) { bars.push({ entry, type, start: 0, end: MINUTES_PER_DAY, band: true, cont: false }); continue; }
     const start = clockMinutes(type.start_time);
     bars.push({ entry, type, start, end: Math.min(start + shiftMinutes(type), MINUTES_PER_DAY), band: false, cont: false });
   }
   for (const entry of dayEntries(index, addLocalDays(dateKey, -1), userId)) {
     const type = entry.shift_type;
-    if (!isTimedType(type)) continue;
+    if (!hasClockTimes(type)) continue;
     const end = clockMinutes(type.start_time) + shiftMinutes(type);
     if (end > MINUTES_PER_DAY) bars.push({ entry, type, start: 0, end: end - MINUTES_PER_DAY, band: false, cont: true });
   }
@@ -229,7 +227,7 @@ export function personHeadHtml(userId, { surname = sharedSurname(overview.people
   return `<div class="schedule-household__who${className ? ` ${className}` : ''}" title="${esc(name)}" data-user="${Number(userId)}">${personDiscHtml(overviewPerson(userId), { size })}<span class="schedule-household__who-text"><span class="schedule-household__name">${esc(short)}${full}</span>${hours ? `<span class="schedule-household__meta" title="${esc(hours.label)}">${esc(hours.text)}<span class="sr-only">. ${esc(hours.label)}</span></span>` : ''}</span></div>`;
 }
 
-const entryTimeText = (type) => (isTimedType(type) ? shiftTimeText(type) : t('schedule.allDay'));
+const entryTimeText = (type) => (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay'));
 
 function describeEntries(list) {
   if (!list.length) return t('schedule.household.nothingPlanned');
@@ -339,7 +337,7 @@ function barHtml(bar, rows, userId) {
 function linesHtml({ days, people, index, today, loading }) {
   const surname = sharedSurname(overview.people);
   const now = nowOverride ?? nowFields();
-  const axis = `<div class="schedule-household__axis" aria-hidden="true"><span></span><div>${AXIS_HOURS.map((h) => `<span style="inset-inline-start:${pct(h * 60)}">${esc(hourGutterLabel(h))}</span>`).join('')}</div></div>`;
+  const axis = `<div class="schedule-household__axis" aria-hidden="true"><span></span><div>${AXIS_HOURS.map((h) => `<span style="inset-inline-start:${pct(h * 60)}">${esc(hourAxisText(h))}</span>`).join('')}</div></div>`;
   const cards = days.map((dateKey) => {
     const lanes = people.map((userId) => {
       const { bars, rows, free } = loading ? { bars: [], rows: 1, free: false } : laneBars(index, dateKey, userId);

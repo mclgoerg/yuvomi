@@ -10,13 +10,13 @@ import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { safeHexColor } from '/utils/color.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, startOfLocalWeekKey } from '/utils/date.js';
+import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 import { loadErrorHTML } from '/utils/empty-state.js';
 import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
@@ -33,16 +33,8 @@ const UPCOMING_DAYS = 120;
 export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
 
 const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
 
 // ---------------------------------------------------------------- Modell
-
-/** 'YYYY-MM' um `delta` Monate verschoben. */
-export function shiftMonth(month, delta) {
-  const [year, number] = month.split('-').map(Number);
-  const date = new Date(Date.UTC(year, number - 1 + delta, 1));
-  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0');
-}
 
 /** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts. */
 export function monthGridDays(month, weekStartPref = state.weekStartPref) {
@@ -81,10 +73,7 @@ export function buildMonthModel(entries, days) {
   return byDay;
 }
 
-const startMinutes = (entry) => {
-  const start = entry.shift_type?.start_time;
-  return start ? Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) : 0;
-};
+const startMinutes = (entry) => (entry.shift_type?.start_time ? clockMinutes(entry.shift_type.start_time) : 0);
 
 /** Die naechste Schicht mit Uhrzeit ab jetzt (heute nur, wenn sie noch nicht zu Ende ist). */
 export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = {}) {
@@ -92,13 +81,13 @@ export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = 
   const over = (entry) => {
     if (entry.date_key !== today) return false;
     const type = entry.shift_type;
-    if (!hasClock(type) || isNightShift(type) || isFullDayShift(type)) return false;
+    if (!hasClockTimes(type) || isNightShift(type) || isFullDayShift(type)) return false;
     // Ende 00:00 heisst Mitternacht: 1440 Minuten, nicht 0 (eine Spaetschicht 16-24 Uhr ist um 17 Uhr nicht vorbei).
-    const end = Number(type.end_time.slice(0, 2)) * 60 + Number(type.end_time.slice(3, 5)) || 24 * 60;
+    const end = clockMinutes(type.end_time) || 24 * 60;
     return end <= minutes;
   };
   return upcoming
-    .filter((entry) => hasClock(entry.shift_type) && entry.date_key >= today && !over(entry))
+    .filter((entry) => hasClockTimes(entry.shift_type) && entry.date_key >= today && !over(entry))
     .sort((a, b) => a.date_key.localeCompare(b.date_key) || startMinutes(a) - startMinutes(b))[0] ?? null;
 }
 
@@ -258,7 +247,7 @@ function extrasCard(userId, month, extras = state.extras) {
     .sort((a, b) => a.date_key.localeCompare(b.date_key));
   const list = rows.map((row) => {
     const type = state.types.find((item) => Number(item.id) === Number(row.shift_type_id));
-    const meta = [dateText(row.date_key, { weekday: true }), type && hasClock(type) ? shiftTimeText(type) : null, row.note].filter(Boolean).join(' · ');
+    const meta = [dateText(row.date_key, { weekday: true }), type && hasClockTimes(type) ? shiftTimeText(type) : null, row.note].filter(Boolean).join(' · ');
     return '<li><button type="button" class="mine-extra-row" data-action="mine-open-day" data-date="' + esc(row.date_key) + '">'
       + shiftUnitHtml(type ?? null, { variant: 'tile', free: !type }) + '<span class="mine-extra-row__text"><span class="mine-extra-row__name">' + esc(type ? shiftTypeLabel(type) : t('schedule.extraBadgeLabel')) + '</span>'
       + '<span class="mine-extra-row__sub">' + esc(meta) + '</span></span></button></li>';

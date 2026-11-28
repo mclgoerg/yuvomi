@@ -13,12 +13,11 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
 import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
 const QUICK_OWN_LIMIT = 8;
-const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
 
 /** Der Schreibweg der Mein-Plan-Aktionen: ein Aufruf, eine Transaktion (PUT /schedule/overrides/bulk). */
 export function writeOverrides({ userId, days = [], clear = [] }) {
@@ -55,8 +54,8 @@ export function quickTypes(userId, { types = state.types, patterns = state.patte
   const entered = (row) => row.updated_at ?? row.created_at ?? '';
   const recent = overrides.filter((row) => Number(row.user_id) === Number(userId)).sort((a, b) => entered(b).localeCompare(entered(a)) || b.date_key.localeCompare(a.date_key));
   for (const row of recent) if (own.length < QUICK_OWN_LIMIT) remember(row.shift_type_id);
-  if (!own.length) types.filter(hasClock).slice(0, QUICK_FALLBACK_LIMIT).forEach((type) => remember(type.id));
-  for (const type of types) if (!hasClock(type)) remember(type.id);
+  if (!own.length) types.filter(hasClockTimes).slice(0, QUICK_FALLBACK_LIMIT).forEach((type) => remember(type.id));
+  for (const type of types) if (!hasClockTimes(type)) remember(type.id);
   return own;
 }
 

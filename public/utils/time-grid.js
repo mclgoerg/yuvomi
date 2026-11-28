@@ -22,6 +22,7 @@
  * Tastaturwege des Kalenders haengen an ihnen, und ein Baustein, der beim
  * Teilen seinen Namen wechselt, waere ein zweiter.
  */
+import { compactHourLabel } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { formatTime } from '/i18n.js';
 
@@ -183,11 +184,7 @@ export function hourGutterLabel(hour) {
   return compactHourLabel(formatTime(`${String(hour).padStart(2, '0')}:00`));
 }
 
-/** „8:00 AM" -> „8 AM"; alles andere (24-Stunden-Schreibweisen) bleibt. */
-export function compactHourLabel(full) {
-  const twelve = String(full).match(/^(\d{1,2}):00 ([AP]M)$/);
-  return twelve ? `${twelve[1]} ${twelve[2]}` : full;
-}
+export { compactHourLabel };
 
 /**
  * Die Stundenachse: 24 Zeilen, die erste ohne Beschriftung (00:00 steht an

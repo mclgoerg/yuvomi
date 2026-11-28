@@ -3,7 +3,7 @@
 import { formatDayMonth } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/utils/date.js';
-import { attachedFieldValues, canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from '/pages/schedule/shared.js';
+import { hasClockTimes, isFullDayShift, attachedFieldValues, canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
 // ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
@@ -291,7 +291,7 @@ const TIME_WINDOWS = {
 
 /** Welche vorhandene Schichtart steht fuer diese Rolle? null, wenn keine passt. */
 export function typeForRole(role, types = state.types) {
-  const timed = types.filter((type) => type.start_time && type.end_time && type.start_time !== type.end_time);
+  const timed = types.filter((type) => hasClockTimes(type) && !isFullDayShift(type));
   const named = (list) => list.find((type) => NAME_HINTS[role].test(`${type.name ?? ''}`));
   // Der Name gewinnt - unter Schichtarten mit Uhrzeit, 24-h-Dienste nie.
   const byName = named(timed);

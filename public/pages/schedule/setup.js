@@ -3,7 +3,7 @@ import { esc } from '/utils/html.js';
 import { api } from '/api.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { dateText, hourAxisText, weekdayShort } from '/utils/date-format.js';
-import { addLocalDays } from '/utils/date.js';
+import { addLocalDays, monthPeriodKeys } from '/utils/date.js';
 import { safeHexColor } from '/utils/color.js';
 import { confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
@@ -242,16 +242,10 @@ export function countUsage(entries) {
   return counts;
 }
 
-function monthBounds(month) {
-  const [year, value] = month.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(year, value, 0)).getUTCDate();
-  return { from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0') };
-}
-
 async function loadUsage() {
   const requestId = ++usageRequestId;
   if (!state.types.length) { usage = null; return; }
-  const { from, to } = monthBounds(monthKey());
+  const { from, to } = monthPeriodKeys(monthKey());
   try {
     const result = await api.get(`/schedule/entries?from=${from}&to=${to}`);
     if (requestId === usageRequestId) usage = countUsage(result.data?.entries);

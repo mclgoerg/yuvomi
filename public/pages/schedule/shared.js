@@ -344,7 +344,7 @@ export const clockMinutes = (value) => {
   return hours * 60 + minutes;
 };
 
-const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
+export const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
 
 /** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
 export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;

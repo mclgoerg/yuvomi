@@ -5,7 +5,7 @@
 //
 // Ein Wert ist 'type:<id>' (Schichtart), FREE (freier Tag, Override ohne
 // Schichtart) oder CLEAR (Override loeschen, zurueck zum Rhythmus).
-import { addLocalDays, startOfLocalWeekKey } from '/utils/date.js';
+import { addLocalDays, monthPeriodKeys, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 
 export const FREE = 'free';
 export const CLEAR = 'clear';
@@ -18,16 +18,9 @@ export const typeIdOf = (value) => (typeof value === 'string' && value.startsWit
 export const monthOf = (dateKey) => dateKey.slice(0, 7);
 export const monthStart = (month) => `${month}-01`;
 
-export function monthEnd(month) {
-  const [year, number] = month.split('-').map(Number);
-  return `${month}-${String(new Date(year, number, 0).getDate()).padStart(2, '0')}`;
-}
+export const monthEnd = (month) => monthPeriodKeys(month).to;
 
-export function shiftMonth(month, delta) {
-  const [year, number] = month.split('-').map(Number);
-  const date = new Date(year, number - 1 + delta, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
+export { shiftMonth };
 
 /** Alle Tage des Rasters: volle Wochen um den Monat, ab `weekStartsOn` (getDay-Index). */
 export function gridDays(month, weekStartsOn = 1) {

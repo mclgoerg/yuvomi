@@ -4,7 +4,7 @@ import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { renderSkeletonList } from '/utils/skeleton.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, parseLocalDateKey, addLocalDays, weekStartIndex, weekdayOrder } from '/utils/date.js';
+import { todayKey, parseLocalDateKey, addLocalDays, monthPeriodKeys, shiftMonth, weekStartIndex, weekdayOrder } from '/utils/date.js';
 import { reportFieldErrors, constraintErrors } from '/components/modal.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
@@ -25,16 +25,8 @@ const cursorMonth = () => (/^\d{4}-\d{2}$/.test(statistics.month || '') ? statis
 
 function monthBounds(month) {
   if (!/^\d{4}-\d{2}$/.test(month || '')) return null;
-  const [year, value] = month.split('-').map(Number);
-  if (value < 1 || value > 12) return null;
-  const lastDay = new Date(Date.UTC(year, value, 0)).getUTCDate();
-  return { from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0') };
-}
-
-function shiftMonth(month, delta) {
-  const [year, value] = month.split('-').map(Number);
-  const index = year * 12 + (value - 1) + delta;
-  return Math.floor(index / 12) + '-' + String((index % 12) + 1).padStart(2, '0');
+  const value = Number(month.slice(5));
+  return value < 1 || value > 12 ? null : monthPeriodKeys(month);
 }
 
 function statisticBounds() {
