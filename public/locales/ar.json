@@ -7403,6 +7403,8 @@
         "typesWithTime": "بمواعيد",
         "errorShiftTypeGone": "نوع المناوبة هذا لم يعد موجودًا.",
         "errorSelectedShiftTypeGone": "نوع المناوبة المختار لم يعد موجودًا.",
+        "bulkErrorTooManyDays": "يمكن حفظ 366 يومًا على الأكثر دفعة واحدة.",
+        "bulkErrorDuplicateDay": "يظهر يوم واحد مرتين في هذا التغيير.",
         "errorCustomFieldGone": "هذا الحقل لم يعد موجودًا.",
         "errorSelectedCustomFieldGone": "أحد الحقول المختارة لم يعد موجودًا.",
         "errorPatternGone": "دورة المناوبات هذه لم تعد موجودة.",

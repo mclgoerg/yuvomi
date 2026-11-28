@@ -6888,6 +6888,8 @@
         "typesWithTime": "با ساعت",
         "errorShiftTypeGone": "این نوع شیفت دیگر وجود ندارد.",
         "errorSelectedShiftTypeGone": "نوع شیفت انتخاب‌شده دیگر وجود ندارد.",
+        "bulkErrorTooManyDays": "حداکثر ۳۶۶ روز را می‌توان یکجا ذخیره کرد.",
+        "bulkErrorDuplicateDay": "یک روز در این تغییر دو بار آمده است.",
         "errorCustomFieldGone": "این فیلد دیگر وجود ندارد.",
         "errorSelectedCustomFieldGone": "یکی از فیلدهای انتخاب‌شده دیگر وجود ندارد.",
         "errorPatternGone": "این چرخه شیفت دیگر وجود ندارد.",

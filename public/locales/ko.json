@@ -6888,6 +6888,8 @@
         "typesWithTime": "시간 지정",
         "errorShiftTypeGone": "이 근무 유형은 더 이상 존재하지 않습니다.",
         "errorSelectedShiftTypeGone": "선택한 근무 유형은 더 이상 존재하지 않습니다.",
+        "bulkErrorTooManyDays": "한 번에 최대 366일까지 저장할 수 있습니다.",
+        "bulkErrorDuplicateDay": "이 변경에 같은 날짜가 두 번 들어 있습니다.",
         "errorCustomFieldGone": "이 필드는 더 이상 존재하지 않습니다.",
         "errorSelectedCustomFieldGone": "선택한 필드 중 하나는 더 이상 존재하지 않습니다.",
         "errorPatternGone": "이 근무 패턴은 더 이상 존재하지 않습니다.",

@@ -6888,6 +6888,8 @@
         "typesWithTime": "有时间",
         "errorShiftTypeGone": "此班次类型已不存在。",
         "errorSelectedShiftTypeGone": "所选的班次类型已不存在。",
+        "bulkErrorTooManyDays": "一次最多只能保存 366 天。",
+        "bulkErrorDuplicateDay": "此更改中有一天重复出现。",
         "errorCustomFieldGone": "此字段已不存在。",
         "errorSelectedCustomFieldGone": "所选字段中有一个已不存在。",
         "errorPatternGone": "此排班周期已不存在。",

@@ -6888,6 +6888,8 @@
         "typesWithTime": "May oras",
         "errorShiftTypeGone": "Wala na ang uri ng shift na ito.",
         "errorSelectedShiftTypeGone": "Wala na ang napiling uri ng shift.",
+        "bulkErrorTooManyDays": "Hanggang 366 araw lang ang puwedeng i-save nang sabay.",
+        "bulkErrorDuplicateDay": "May araw na dalawang beses lumalabas sa pagbabagong ito.",
         "errorCustomFieldGone": "Wala na ang field na ito.",
         "errorSelectedCustomFieldGone": "Wala na ang isa sa mga napiling field.",
         "errorPatternGone": "Wala na ang pattern ng shift na ito.",

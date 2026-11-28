@@ -7230,6 +7230,8 @@
         "typesWithTime": "З часом",
         "errorShiftTypeGone": "Цього типу зміни більше немає.",
         "errorSelectedShiftTypeGone": "Вибраного типу зміни більше немає.",
+        "bulkErrorTooManyDays": "За один раз можна зберегти не більше 366 днів.",
+        "bulkErrorDuplicateDay": "Один день зустрічається в цій зміні двічі.",
         "errorCustomFieldGone": "Цього поля більше немає.",
         "errorSelectedCustomFieldGone": "Одного з вибраних полів більше немає.",
         "errorPatternGone": "Цього циклу змін більше немає.",

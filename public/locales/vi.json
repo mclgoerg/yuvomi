@@ -6888,6 +6888,8 @@
         "typesWithTime": "Có giờ",
         "errorShiftTypeGone": "Loại ca này không còn tồn tại.",
         "errorSelectedShiftTypeGone": "Loại ca đã chọn không còn tồn tại.",
+        "bulkErrorTooManyDays": "Mỗi lần chỉ có thể lưu tối đa 366 ngày.",
+        "bulkErrorDuplicateDay": "Một ngày xuất hiện hai lần trong thay đổi này.",
         "errorCustomFieldGone": "Trường này không còn tồn tại.",
         "errorSelectedCustomFieldGone": "Một trong các trường đã chọn không còn tồn tại.",
         "errorPatternGone": "Chu kỳ ca này không còn tồn tại.",

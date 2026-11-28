@@ -7230,6 +7230,8 @@
         "typesWithTime": "Со временем",
         "errorShiftTypeGone": "Этого типа смены больше нет.",
         "errorSelectedShiftTypeGone": "Выбранного типа смены больше нет.",
+        "bulkErrorTooManyDays": "За один раз можно сохранить не более 366 дней.",
+        "bulkErrorDuplicateDay": "Один день встречается в этом изменении дважды.",
         "errorCustomFieldGone": "Этого поля больше нет.",
         "errorSelectedCustomFieldGone": "Одного из выбранных полей больше нет.",
         "errorPatternGone": "Этого цикла смен больше нет.",
