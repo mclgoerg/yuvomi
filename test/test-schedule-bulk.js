@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { get } from '../server/db.js';
 import scheduleRouter from '../server/routes/schedule.js';
+import { shiftDateKey, todayKey } from '../server/utils/timezone.js';
 
 const database = get();
 database.prepare("INSERT INTO users (username, display_name, password_hash, role) VALUES ('bulk-alice', 'Alice', 'x', 'member')").run();
@@ -141,7 +142,7 @@ test('a member may not write for someone else (403 before validation); an admin 
 test('refuses more than 366 dates, duplicates, bad dates, unknown types and unknown users - and writes nothing', async () => {
   reset();
   seed(ALICE.id, '2027-02-01', early);
-  const dates = (n) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+  const dates = (n) => Array.from({ length: n }, (_, i) => shiftDateKey('2027-01-01', i));
   const day = (date_key, shift_type_id = early) => ({ date_key, shift_type_id });
   const refused = async (body, reason) => {
     const res = await bulk({ user_id: ALICE.id, ...body });
@@ -218,7 +219,7 @@ test('resyncs the reminders once for the whole batch, not once per day', async (
   database.prepare("INSERT INTO sync_config (key, value) VALUES ('disabled_modules', '[]') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   database.prepare('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?').run(ALICE.id);
   const timed = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Timed', '09:00', '17:00', '#0a0a0a')").run().lastInsertRowid;
-  const upcoming = (offset) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+  const upcoming = (offset) => shiftDateKey(todayKey(database), offset);
   const original = database.prepare.bind(database);
   let syncs = 0;
   database.prepare = (sql, ...rest) => {
