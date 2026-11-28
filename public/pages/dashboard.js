@@ -4035,7 +4035,7 @@ function renderScheduleWidget(schedule, users, size) {
 
   if (!entries.length) {
     return `<div class="widget widget--schedule"${span}>
-      ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/patterns')}
+      ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/mine')}
       ${widgetEmptyHtml(t('schedule.empty'))}
     </div>`;
   }
@@ -4091,7 +4091,7 @@ function renderScheduleWidget(schedule, users, size) {
   }).join('');
 
   return `<div class="widget widget--schedule"${span}>
-    ${widgetHeader('schedule', t('nav.schedule'), onShift, '/schedule/patterns')}
+    ${widgetHeader('schedule', t('nav.schedule'), onShift, '/schedule/mine')}
     <div class="widget__body widget__body--rows">${widgetRows(rows, { className: 'schedule-widget' })}</div>
   </div>`;
 }

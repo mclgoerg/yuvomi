@@ -6707,6 +6707,12 @@
         "unavailable": "आइकन अभी उपलब्ध नहीं हैं।"
     },
     "schedule": {
+        "tabs": {
+            "mine": "मेरी योजना",
+            "household": "घर",
+            "statistics": "आँकड़े",
+            "setup": "सेटअप"
+        },
         "title": "शिफ़्ट शेड्यूल",
         "today": "आज",
         "shiftTypes": "शिफ़्ट के प्रकार",

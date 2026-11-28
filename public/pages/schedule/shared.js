@@ -23,7 +23,7 @@ export let canManageOthers = false;
 export const setCanManageOthers = (value) => { canManageOthers = value; };
 // Der Vorgabewert gilt nur, bevor jemals entschieden wurde (render() in
 // pages/schedule.js entscheidet beim ersten Laden und danach nie wieder).
-export let activeView = 'overview';
+export let activeView = 'mine';
 export const setActiveView = (value) => { activeView = value; };
 export let state = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
 export const setState = (value) => { state = value; };
@@ -273,7 +273,7 @@ export function emptyPatternState() {
     icon: 'calendar-clock',
     title: t('schedule.emptyPatternsTitle'),
     description,
-    action: readOnly() ? null : { label: t('schedule.addPattern'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create', 'data-view': 'patterns' } },
+    action: readOnly() ? null : { label: t('schedule.addPattern'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create', 'data-view': 'mine' } },
   });
 }
 

@@ -6707,6 +6707,12 @@
         "unavailable": "Icons are unavailable right now."
     },
     "schedule": {
+        "tabs": {
+            "mine": "My plan",
+            "household": "Household",
+            "statistics": "Statistics",
+            "setup": "Setup"
+        },
         "title": "Schedule",
         "today": "Today",
         "shiftTypes": "Shift types",

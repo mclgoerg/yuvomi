@@ -6707,6 +6707,12 @@
         "unavailable": "Os ícones não estão disponíveis neste momento."
     },
     "schedule": {
+        "tabs": {
+            "mine": "O meu plano",
+            "household": "Casa",
+            "statistics": "Estatísticas",
+            "setup": "Configuração"
+        },
         "title": "Turnos",
         "today": "Hoje",
         "shiftTypes": "Tipos de turno",

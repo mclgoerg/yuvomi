@@ -7041,6 +7041,12 @@
         "unavailable": "Значки сейчас недоступны."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Мой график",
+            "household": "Дом",
+            "statistics": "Статистика",
+            "setup": "Настройка"
+        },
         "title": "График смен",
         "today": "Сегодня",
         "shiftTypes": "Типы смен",

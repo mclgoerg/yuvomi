@@ -223,7 +223,7 @@ async function activateView(view, { step = null } = {}) {
     if (direction === null) renderPage();
     else swapContent(bodyEl(), renderPage, { direction });
   };
-  if (view === 'overview') {
+  if (view === 'household') {
     if (step === null) setOverviewAlignPending(true);
     const requestId = bumpOverviewRequestId();
     const hold = step !== null && !overview.loading && !overview.error;
@@ -407,10 +407,10 @@ function scheduleHeadHtml(current = activeView) {
   // letzter Reiter hinter drei Reitern Stammdaten und verlangte dort erst eine
   // Personenwahl. Die Adressen der Reiter bleiben (utils/schedule-tabs.js).
   const tabs = [
-    ['overview', t('schedule.overview')],
-    ['shifts', t('schedule.shiftTypes')],
-    ['patterns', t('schedule.planning')],
-    ['statistics', t('schedule.statistics')],
+    ['mine', t('schedule.tabs.mine')],
+    ['household', t('schedule.tabs.household')],
+    ['statistics', t('schedule.tabs.statistics')],
+    ['setup', t('schedule.tabs.setup')],
   ];
   // DER KOPF DER KALENDER-BAUART (R24 S7b, Entscheidung S7-F1): Zeitraum,
   // Woche/Tag und Personen der Uebersicht stehen im Center-Slot des Kopfs
@@ -536,13 +536,13 @@ function renderPage() {
   // zu ueberblicken, und der Start liegt auf "Schichtarten" (render()). Die
   // Uebersicht erscheint, sobald etwas angelegt ist - und bleibt sichtbar,
   // solange sie selbst gewaehlt ist (eine Adresse /schedule/overview).
-  const overviewTab = root.querySelector('#schedule-tab-overview');
-  if (overviewTab) overviewTab.hidden = planningNeedsShiftTypes() && activeView !== 'overview';
-  const panel = activeView === 'shifts'
+  const householdTab = root.querySelector('#schedule-tab-household');
+  if (householdTab) householdTab.hidden = planningNeedsShiftTypes() && activeView !== 'household';
+  const panel = activeView === 'setup'
     ? shiftTypesPanel()
-    : activeView === 'patterns'
+    : activeView === 'mine'
       ? planningPanel()
-      : activeView === 'overview'
+      : activeView === 'household'
         ? renderOverview()
         : renderStatistics();
   const body = root.querySelector('.schedule-body');
@@ -550,7 +550,7 @@ function renderPage() {
   // Das Raster der Uebersicht bringt seinen Port selbst mit (renderOverview);
   // jeder andere Inhalt - auch Leer-, Start- und Fehlerzustand der
   // Uebersicht - scrollt im Inhaltsport.
-  const grid = activeView === 'overview' && panel.includes('schedule-overview--grid');
+  const grid = activeView === 'household' && panel.includes('schedule-overview--grid');
   body.insertAdjacentHTML('beforeend', grid
     ? `<div class="schedule-content schedule-content--grid">${panel}</div>`
     : `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`);
@@ -622,8 +622,8 @@ function scheduleFabIntent(view = activeView) {
   // DIE UEBERSICHT HAT EINEN ANLEGEWEG (R23 S10, Critique G1 P3): sie ist der
   // Startreiter, und wer dort eine Luecke sieht, legt den Plan von hier an -
   // derselbe Dialog wie in der Planung, kein Umweg ueber den Reiter.
-  const planned = view === 'overview' ? 'patterns' : view;
-  const target = planned === 'patterns' && planningNeedsShiftTypes() ? 'shifts' : planned;
+  const planned = view === 'household' ? 'mine' : view;
+  const target = planned === 'mine' && planningNeedsShiftTypes() ? 'setup' : planned;
   return { view: target };
 }
 
@@ -640,18 +640,18 @@ function updateScheduleFab() {
   // Schichtplaene an (Muster, Ausnahme, Zusatzschicht); das Nomen ist dasselbe
   // Wort, das die Ueberlappungswarnung schon benutzt.
   const labels = {
-    shifts: t('schedule.createShiftType'),
-    patterns: t('schedule.addPlan'),
+    setup: t('schedule.createShiftType'),
+    mine: t('schedule.addPlan'),
   };
   const nouns = {
-    shifts: t('newLabel.scheduleShiftType'),
-    patterns: t('newLabel.schedulePlan'),
+    setup: t('newLabel.scheduleShiftType'),
+    mine: t('newLabel.schedulePlan'),
   };
   setPageFabAction(scheduleFab, {
     label: labels[intent.view],
     // Auf den Lese-Tabs versteckt, aber mit Nomen: ohne `data-dock-label`
     // dockte der Knopf nach einem Einstieg ueber Statistik/Uebersicht nie an.
-    dockLabel: nouns[intent.view] || scheduleFab.dataset.dockLabel || nouns.shifts,
+    dockLabel: nouns[intent.view] || scheduleFab.dataset.dockLabel || nouns.setup,
     // Die Auswertung ist eine reine Leseansicht - kein "Anlegen"; die
     // Uebersicht legt seit R23 einen Plan an (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
     // action()) - der Handler bleibt trotzdem gesperrt.
@@ -760,13 +760,13 @@ function openExtraGroupEditModal(group) {
 function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
   let title;
   let content;
-  if (view === 'shifts') {
+  if (view === 'setup') {
     title = t('schedule.createShiftType');
     content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="shift-create">'
       + formField(t('schedule.preset'), '<select class="form-input" name="shift_preset">' + shiftPresetOptions() + '</select>')
       + shiftFields()
       + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary">' + esc(t('common.add')) + '</button></div></form>';
-  } else if (view === 'patterns') {
+  } else if (view === 'mine') {
     // EIN Formular fuer drei Faelle statt drei getrennter Modale: eine
     // wiederkehrende Rotation (Muster), eine einmalige ERSETZUNG eines Tages
     // (frueher "Override", ersetzt was das Muster sagt - NULL ist ein
@@ -1459,11 +1459,11 @@ async function action(event) {
       return;
     }
     if (button.dataset.action === 'open-create') {
-      openScheduleCreateModal(button.dataset.view || activeView);
+      openScheduleCreateModal(button.dataset.view || scheduleFabIntent(activeView).view);
       return;
     }
     if (button.dataset.action === 'go-to-shift-types') {
-      navigateToView('shifts');
+      navigateToView('setup');
       return;
     }
     if (button.dataset.action === 'view-schedule-entry') {
@@ -1610,11 +1610,11 @@ async function action(event) {
       await api.delete(`/schedule/overrides?user_id=${userId}&from=${from}&to=${to}`);
     }
     if (button.dataset.action === 'open-create-extra') {
-      openScheduleCreateModal('patterns', { mode: 'add' });
+      openScheduleCreateModal('mine', { mode: 'add' });
       return;
     }
     if (button.dataset.action === 'open-create-override') {
-      openScheduleCreateModal('patterns', { mode: 'replace' });
+      openScheduleCreateModal('mine', { mode: 'replace' });
       return;
     }
     if (button.dataset.action === 'edit-extra-range') {
@@ -1666,7 +1666,7 @@ async function action(event) {
  */
 async function reloadAfterWrite() {
   await load();
-  if (activeView !== 'overview') return;
+  if (activeView !== 'household') return;
   const requestId = bumpOverviewRequestId();
   try { await refreshOverview(); }
   catch (error) {
@@ -1743,7 +1743,7 @@ export async function render(container, { user } = {}) {
     // „Vergleich" - einer Leseansicht ohne FAB, mit vier gleichrangigen
     // Knoepfen im Leerzustand. Auf „Schichtarten" ist der FAB „+ Schichtart"
     // der eine Anlege-Weg, die Vorlagen stehen leiser darunter.
-    setActiveView(planningNeedsShiftTypes() ? 'shifts' : 'overview');
+    setActiveView(planningNeedsShiftTypes() ? 'setup' : 'mine');
     initialViewDecided = true;
   }
   // `statistics`/`overview`/`activeView` sind Modul-globaler Zustand, der eine
@@ -1805,4 +1805,4 @@ export async function update({ path } = {}) {
 // bereits pur bzw. nehmen ihre Eingabe jetzt als Parameter statt sie fest aus
 // `state` zu lesen - ein Test kann so echte Tage hineingeben und das Ergebnis
 // pruefen, statt nur zu belegen, dass der Funktionsname im Quelltext steht.
-export const __test = { reportMissingShiftTypes, shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); }, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, editorAction, shiftTypeRow, patternRow, patternDaysEditorHtml, patternSaveOrder, initialOverviewSelection, renderOverview, overviewLaneHeader, planningPanel, scheduleFabIntent, renderStatistics, patternFields, formField, shiftFields, reminderOffsetField, emptyShiftTypesState, emptyPatternState, emptyOverrideState, emptyExtraShiftsState, emptyCustomFieldsState, customFieldsSection, scheduleState: () => state, userOptions, setOwnerContext, overrideGroups, extraGroups, patternsInMemberOrder, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, overtimeInfo, sameFieldValues, overlayMeta, buildOverviewLanes, normalizeOverviewSelection, setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); }, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, renderOverviewNav, overviewFetchRange, patternDaysExceedingCycleLength, scheduleErrorMessage, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId, scheduleEntryMatchKey };
+export const __test = { reportMissingShiftTypes, shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); }, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, editorAction, shiftTypeRow, patternRow, patternDaysEditorHtml, patternSaveOrder, initialOverviewSelection, renderOverview, overviewLaneHeader, planningPanel, scheduleFabIntent, renderStatistics, patternFields, formField, shiftFields, reminderOffsetField, emptyShiftTypesState, emptyPatternState, emptyOverrideState, emptyExtraShiftsState, emptyCustomFieldsState, customFieldsSection, scheduleState: () => state, userOptions, setOwnerContext, overrideGroups, extraGroups, patternsInMemberOrder, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit, setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, overtimeInfo, sameFieldValues, overlayMeta, buildOverviewLanes, normalizeOverviewSelection, setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); }, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, renderOverviewNav, overviewFetchRange, patternDaysExceedingCycleLength, scheduleErrorMessage, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId, scheduleEntryMatchKey };

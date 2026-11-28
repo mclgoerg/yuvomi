@@ -8,24 +8,34 @@
 // gemeinsamen Leisten-Renderer.
 export const SCHEDULE_ROUTES = Object.freeze([
   '/schedule',
+  '/schedule/mine',
+  '/schedule/household',
+  '/schedule/statistics',
+  '/schedule/setup',
+  // Alte Adressen (Lesezeichen, Erinnerungen, Dashboard-Kachel vor dem Umbau):
+  // sie bleiben Routen und leiten auf ihren neuen Reiter um (LEGACY_TABS).
+  '/schedule/overview',
   '/schedule/shifts',
   '/schedule/patterns',
-  '/schedule/statistics',
-  '/schedule/overview',
 ]);
 
-const TAB_IDS = new Set(['shifts', 'patterns', 'statistics', 'overview']);
+const TAB_IDS = new Set(['mine', 'household', 'statistics', 'setup']);
+
+// Alter Reiter -> neuer Reiter. schedule.js ersetzt die Adresse beim Aufruf
+// (history.replaceState), es entsteht also kein zusaetzlicher Verlaufseintrag.
+const LEGACY_TABS = new Map([['overview', 'household'], ['shifts', 'setup'], ['patterns', 'mine']]);
 
 /**
- * Tab-Id aus einem Pfad, oder null fuer die nackte Wurzel bzw. einen
- * unbekannten Pfad - beide Faelle entscheidet der Aufrufer (schedule.js:
+ * Tab-Id aus einem Pfad (eine alte Adresse liefert ihren neuen Reiter), oder
+ * null fuer die nackte Wurzel bzw. einen unbekannten Pfad - beide Faelle entscheidet der Aufrufer (schedule.js:
  * S-07s Datenlage-Vorgabe fuer den allerersten Besuch, sonst der aktuell
  * aktive Tab unveraendert).
  */
 export function scheduleViewFromPath(path) {
   if (typeof path !== 'string') return null;
   const tab = path.slice('/schedule'.length).replace(/^\/+/, '');
-  return TAB_IDS.has(tab) ? tab : null;
+  if (TAB_IDS.has(tab)) return tab;
+  return LEGACY_TABS.get(tab) ?? null;
 }
 
 export function scheduleRouteForView(view) {

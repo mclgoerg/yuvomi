@@ -1422,7 +1422,8 @@ test('R22 D6: die Uebersicht baut Kopf, Achse und Jetzt-Linie aus dem geteilten 
     __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-nav' ? slot : null) });
     const priorWindow = globalThis.window;
     globalThis.window ??= {};
-    try { __test.renderOverviewNav(); } finally { __test.setRootForTest(null); globalThis.window = priorWindow; }
+    __test.setActiveViewForTest('household');
+    try { __test.renderOverviewNav(); } finally { __test.setActiveViewForTest('mine'); __test.setRootForTest(null); globalThis.window = priorWindow; }
     assert.equal((nav.match(/class="schedule-overview__stepper"/g) || []).length, 1, 'EIN Zeitraum im Kopf');
     assert.equal((nav.match(/data-action="overview-view-mode"/g) || []).length, 2, 'Woche/Tag im Kopf');
     assert.match(nav, /data-action="overview-people"[^>]*aria-label="schedule\.overviewPeopleCount/, 'die Personenwahl ist ein Knopf, ihre Zahl im Namen');
@@ -1460,7 +1461,7 @@ test('R22 D6: das Raster steht beim Oeffnen auf der laufenden Stunde, der Morgen
   // ausserhalb (scrollLeft 0, x 560).
   assert.match(align, /\.schedule-overview__day\[data-date="\$\{todayKey\(\)\}"\]/, 'waagerecht auf heute');
   assert.match(align, /port\.scrollLeft = /, 'das Raster rollt auf heute');
-  assert.match(src, /if \(view === 'overview'\) \{\n    if \(step === null\) setOverviewAlignPending\(true\);/, 'beim Oeffnen, nicht beim Blaettern');
+  assert.match(src, /if \(view === 'household'\) \{\n    if \(step === null\) setOverviewAlignPending\(true\);/, 'beim Oeffnen, nicht beim Blaettern');
 });
 
 // R24 S7b: die Tab-Leiste unten zaehlt nicht als sichtbar - der geteilte Weg
@@ -1697,13 +1698,13 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
   const schedulePage = scheduleSource();
   const tabsBlock = schedulePage.slice(schedulePage.indexOf('const tabs = ['), schedulePage.indexOf('];', schedulePage.indexOf('const tabs = [')));
   assert.doesNotMatch(tabsBlock, /'overrides'/, 'overrides must not be its own tab anymore');
-  assert.match(tabsBlock, /'shifts'/);
-  assert.match(tabsBlock, /'patterns'/);
+  assert.match(tabsBlock, /'setup'/);
+  assert.match(tabsBlock, /'mine'/);
   assert.match(tabsBlock, /'statistics'/);
 
   // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
   // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
-  assert.match(schedulePage.slice(schedulePage.indexOf("activeView === 'patterns'"), schedulePage.indexOf(': renderStatistics()')), /planningPanel\(\)/);
+  assert.match(schedulePage.slice(schedulePage.indexOf("activeView === 'mine'"), schedulePage.indexOf(': renderStatistics()')), /planningPanel\(\)/);
   const mineView = scheduleSource('mine');
   const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
   assert.match(patternsBranch, /schedule-library--patterns/);
@@ -1928,7 +1929,7 @@ test('calendar defaults to Schedule time blocks, keeps compact strips as a choic
 
 test('schedule statistics tab uses the computed entries API and includes overnight and 24-hour durations', () => {
   const schedulePage = scheduleSource();
-  assert.match(schedulePage, /\['statistics', t\('schedule\.statistics'\)\]/);
+  assert.match(schedulePage, /\['statistics', t\('schedule\.tabs\.statistics'\)\]/);
   assert.match(schedulePage, /\/schedule\/entries\?from=/);
   assert.match(schedulePage, /if \(end <= start\) end \+= 24 \* 60/);
   assert.match(schedulePage, /monthBounds\(statistics\.monthFrom\)/);
@@ -2093,7 +2094,7 @@ test('switching the statistics range outdates any request in flight, matching th
     householdView.indexOf("'overview-week': async"),
     householdView.indexOf("'overview-view-mode': async"),
   );
-  assert.match(overviewBranch, /await requestActivate\('overview'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId - unlike statistics-range it does not need its own bump here');
+  assert.match(overviewBranch, /await requestActivate\('household'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId - unlike statistics-range it does not need its own bump here');
 });
 
 test('R17/E1: shift types and plans are rows, edited in the create dialog with ONE save - no accordion, no inline form', async () => {
@@ -2303,7 +2304,7 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
   assert.equal(loads.length, 2, 'load() is awaited in reloadAfterWrite() and in render(), nowhere else');
   const start = schedulePage.indexOf('async function reloadAfterWrite() {');
   const helper = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
-  assert.match(helper, /await load\(\);\s*\n\s*if \(activeView !== 'overview'\) return;\s*\n\s*const requestId = bumpOverviewRequestId\(\);\s*\n\s*try \{ await refreshOverview\(\); \}/);
+  assert.match(helper, /await load\(\);\s*\n\s*if \(activeView !== 'household'\) return;\s*\n\s*const requestId = bumpOverviewRequestId\(\);\s*\n\s*try \{ await refreshOverview\(\); \}/);
   // Behind a write it runs through reloadAfterSave() (#2069): a failed reload
   // there is not a failed save.
   assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?reloadAfterWrite\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
@@ -2319,17 +2320,17 @@ test('R17/E1 + D3: the first visit lands on the comparison view - an empty house
   // FAB "+ Shift type" is the one way forward - the comparison view is a
   // read-only tab without a FAB, and landed a first-time user on four equal
   // buttons (Critique 2026-10-16, Jordan).
-  assert.match(fallbackBranch, /\n\s*setActiveView\(planningNeedsShiftTypes\(\) \? 'shifts' : 'overview'\);\n/);
+  assert.match(fallbackBranch, /\n\s*setActiveView\(planningNeedsShiftTypes\(\) \? 'setup' : 'mine'\);\n/);
   assert.match(fallbackBranch, /initialViewDecided = true;/);
 
   // The comparison view is the first tab; the tab addresses stay. The tabs
   // live in scheduleHeadHtml() since the load error builds the same head
   // (re-critique 2026-10-17), so the slice starts there.
   const shellFn = schedulePage.slice(schedulePage.indexOf('function scheduleHeadHtml('), schedulePage.indexOf('scheduleTablist = wireTablist('));
-  const order = [...shellFn.matchAll(/^\s*\['(\w+)', t\('schedule\.\w+'\)\],$/gm)].map((m) => m[1]);
-  assert.deepEqual(order, ['overview', 'shifts', 'patterns', 'statistics']);
+  const order = [...shellFn.matchAll(/^\s*\['(\w+)', t\('schedule\.tabs\.\w+'\)\],$/gm)].map((m) => m[1]);
+  assert.deepEqual(order, ['mine', 'household', 'statistics', 'setup']);
   const tabsJs = readFileSync(new URL('../public/utils/schedule-tabs.js', import.meta.url), 'utf8');
-  for (const route of ['/schedule', '/schedule/shifts', '/schedule/patterns', '/schedule/statistics', '/schedule/overview']) {
+  for (const route of ['/schedule', '/schedule/mine', '/schedule/household', '/schedule/statistics', '/schedule/setup', '/schedule/overview', '/schedule/shifts', '/schedule/patterns']) {
     assert.ok(tabsJs.includes(`'${route}',`), `${route} stays a route`);
   }
 });
@@ -2362,13 +2363,14 @@ test('R17/E1: without anything to compare the start tab leads to the first actio
 
     st.types = [{ id: 1, name: 'Frueh', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
     const noPlan = __test.renderOverview();
-    assert.match(noPlan, /data-action="open-create"[^>]*data-view="patterns"|data-view="patterns"[^>]*data-action="open-create"/, 'shift types but no plan: the button adds a plan');
+    assert.match(noPlan, /data-action="open-create"[^>]*data-view="mine"|data-view="mine"[^>]*data-action="open-create"/, 'shift types but no plan: the button adds a plan');
     assert.doesNotMatch(noPlan, /schedule-overview__stepper/);
     // R24 S7b: Zeitraum, Woche/Tag und Personen stehen im Kopf - und nur dort,
     // wo es etwas zu vergleichen gibt.
     let nav = '';
     const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(_, h) { nav += h; }, querySelector: () => null };
     __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-nav' ? slot : null) });
+    __test.setActiveViewForTest('household');
     try {
       __test.renderOverviewNav();
       assert.equal(nav, '', 'no stepper in the head while there is nothing to compare');
@@ -2376,6 +2378,7 @@ test('R17/E1: without anything to compare the start tab leads to the first actio
       __test.renderOverviewNav();
       assert.match(nav, /class="schedule-overview__stepper"/, 'with a plan the comparison tools stand in the head');
     } finally {
+      __test.setActiveViewForTest('mine');
       __test.setRootForTest(null);
     }
     assert.doesNotMatch(__test.renderOverview(), /schedule-overview--start/, 'with a plan the comparison itself stands');
@@ -2459,23 +2462,33 @@ test('.schedule-body carries the same tabpanel ARIA wiring as budget.js\'s #budg
 test('the schedule-tabs helper resolves a path to exactly one of the four known tab ids, and back again (S-10)', async () => {
   const { scheduleViewFromPath, scheduleRouteForView, SCHEDULE_ROUTES } = await import('../public/utils/schedule-tabs.js');
   assert.strictEqual(scheduleViewFromPath('/schedule'), null, 'the bare root has no specific tab - the caller decides the default');
-  assert.strictEqual(scheduleViewFromPath('/schedule/shifts'), 'shifts');
-  assert.strictEqual(scheduleViewFromPath('/schedule/patterns'), 'patterns');
+  assert.strictEqual(scheduleViewFromPath('/schedule/mine'), 'mine');
+  assert.strictEqual(scheduleViewFromPath('/schedule/household'), 'household');
   assert.strictEqual(scheduleViewFromPath('/schedule/statistics'), 'statistics');
-  assert.strictEqual(scheduleViewFromPath('/schedule/overview'), 'overview');
+  assert.strictEqual(scheduleViewFromPath('/schedule/setup'), 'setup');
+  // The pre-redesign addresses stay routes and resolve to their new tab.
+  assert.strictEqual(scheduleViewFromPath('/schedule/overview'), 'household');
+  assert.strictEqual(scheduleViewFromPath('/schedule/shifts'), 'setup');
+  assert.strictEqual(scheduleViewFromPath('/schedule/patterns'), 'mine');
+  assert.strictEqual(scheduleViewFromPath('/schedule/constructor'), null, 'Object.prototype names are no tabs');
   assert.strictEqual(scheduleViewFromPath('/schedule/nonsense'), null, 'an unknown sub-path is not a known tab');
   assert.strictEqual(scheduleViewFromPath('/other'), null);
   assert.strictEqual(scheduleViewFromPath(null), null);
   assert.strictEqual(scheduleRouteForView('statistics'), '/schedule/statistics');
-  for (const route of SCHEDULE_ROUTES.filter((r) => r !== '/schedule')) {
+  const legacy = ['/schedule/overview', '/schedule/shifts', '/schedule/patterns'];
+  for (const route of SCHEDULE_ROUTES.filter((r) => r !== '/schedule' && !legacy.includes(r))) {
     assert.strictEqual(scheduleRouteForView(scheduleViewFromPath(route)), route, `${route} must round-trip through scheduleViewFromPath/scheduleRouteForView`);
+  }
+  for (const route of legacy) {
+    assert.ok(SCHEDULE_ROUTES.includes(route), `${route} stays a route so old links keep working`);
+    assert.notStrictEqual(scheduleRouteForView(scheduleViewFromPath(route)), route, `${route} resolves to a different, new address`);
   }
 });
 
-test('a shift reminder deep-links into the Planning tab, not the bare module root (S-10)', () => {
+test('a shift reminder deep-links into the My plan tab, not the bare module root (S-10)', () => {
   const notifications = readFileSync(new URL('../server/services/notifications.js', import.meta.url), 'utf8');
-  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/patterns' \}/);
-  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/patterns' \}/);
+  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/mine' \}/);
+  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/mine' \}/);
 });
 
 test('the empty Planning state points to creating shift types first when the household has none, reusing the existing hint key (S-07)', () => {
@@ -3057,15 +3070,15 @@ test('P4: planning without any shift type is ONE empty state that leads to the s
     assert.equal((html.match(/class="empty-state[\s"]/g) || []).length, 1, 'genau ein Leerzustand');
     assert.match(html, /data-action="go-to-shift-types"/, 'der eine Weg fuehrt zu den Schichtarten');
     assert.doesNotMatch(html, /data-action="open-create(?:-override|-extra)?"/, 'keine Anlege-Sackgasse ohne Schichtart');
-    assert.equal(__test.scheduleFabIntent('patterns').view, 'shifts', 'der FAB legt dann die fehlende Schichtart an');
+    assert.equal(__test.scheduleFabIntent('mine').view, 'setup', 'der FAB legt dann die fehlende Schichtart an');
 
     st.types = [{ id: 1, name: 'Frueh', color: '#0891B2', fields: [] }];
     const withType = __test.planningPanel();
     assert.match(withType, /schedule-library--overrides/, 'mit Schichtart kommen die drei Abschnitte zurueck');
     assert.doesNotMatch(withType, /go-to-shift-types/);
-    assert.equal(__test.scheduleFabIntent('patterns').view, 'patterns');
+    assert.equal(__test.scheduleFabIntent('mine').view, 'mine');
     // R23 S10: die Uebersicht legt einen Plan an (vorher kein Anlegeweg).
-    assert.equal(__test.scheduleFabIntent('overview').view, 'patterns', 'die Uebersicht oeffnet denselben Plan-Dialog');
+    assert.equal(__test.scheduleFabIntent('household').view, 'mine', 'die Uebersicht oeffnet denselben Plan-Dialog');
   } finally {
     Object.assign(st, before);
   }
@@ -3686,13 +3699,9 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
 // Er heisst jetzt wie die Uebersicht der anderen Module und erscheint erst,
 // wenn es etwas zu ueberblicken gibt. Der Abschnittstitel "Schichtarten"
 // unter dem Reiter "Schichtarten" steht nur noch im Baum.
-test('R21: der erste Reiter heisst Uebersicht, fehlt solange nichts geplant ist, und kein Titel wiederholt den Reiter', () => {
+test('R21: der Haushalt-Reiter fehlt solange nichts geplant ist, und kein Titel wiederholt den Reiter', () => {
   const src = scheduleSource();
-  for (const file of ['de', 'en', 'fr', 'ja']) {
-    const loc = JSON.parse(readFileSync(new URL(`../public/locales/${file}.json`, import.meta.url), 'utf8'));
-    assert.equal(loc.schedule.overview, loc.health.tabs.overview, `${file}: der erste Reiter heisst wie die Uebersicht der Gesundheit`);
-  }
-  assert.match(src, /overviewTab\.hidden = planningNeedsShiftTypes\(\) && activeView !== 'overview';/, 'ohne Schichtart steht kein leerer Reiter vorn');
+  assert.match(src, /householdTab\.hidden = planningNeedsShiftTypes\(\) && activeView !== 'household';/, 'ohne Schichtart steht kein leerer Reiter vorn');
   assert.match(src, /<h2 class="u-section-title sr-only">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Titel unter dem gleichnamigen Reiter steht nur im Baum');
   const tablist = readFileSync(new URL('../public/utils/tablist.js', import.meta.url), 'utf8');
   assert.match(tablist, /const buttons = \(\) => \[\.\.\.container\.querySelectorAll\('\[data-tab-id\]'\)\]\.filter\(\(b\) => !b\.hidden\);/,
@@ -3810,8 +3819,8 @@ test('R24 G1-Schichtplan-P2-1: das Ausrichten rollt nur den Port, der Kopf bleib
 test('FAB nennt den Schichtplan und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', () => {
   const js = scheduleSource();
   const fab = js.slice(js.indexOf('function updateScheduleFab()'), js.indexOf('function updateScheduleFab()') + 2600);
-  assert.match(fab, /patterns: t\('schedule\.addPlan'\)/);
-  assert.match(fab, /patterns: t\('newLabel\.schedulePlan'\)/);
+  assert.match(fab, /mine: t\('schedule\.addPlan'\)/);
+  assert.match(fab, /mine: t\('newLabel\.schedulePlan'\)/);
   assert.match(fab, /hidden: readOnly\(\) \|\| activeView === 'statistics',/, 'die Uebersicht behaelt ihren Anlegeweg');
   const stats = js.slice(js.indexOf('function renderStatistics()'), js.indexOf('function renderStatistics()') + 6000);
   assert.doesNotMatch(stats, /countItems\.push/, 'kein Balken fuer freie Tage');

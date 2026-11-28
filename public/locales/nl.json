@@ -6707,6 +6707,12 @@
         "unavailable": "Pictogrammen zijn nu niet beschikbaar."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Mijn rooster",
+            "household": "Huishouden",
+            "statistics": "Statistieken",
+            "setup": "Instellen"
+        },
         "title": "Dienstrooster",
         "today": "Vandaag",
         "shiftTypes": "Diensttypes",

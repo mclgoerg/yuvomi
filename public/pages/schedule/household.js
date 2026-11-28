@@ -467,7 +467,7 @@ function overviewIsStart() {
 export function renderOverviewNav() {
   const slot = root?.querySelector('.schedule-nav');
   if (!slot) return;
-  const shows = activeView === 'overview' && !planningNeedsShiftTypes() && !overviewIsStart();
+  const shows = activeView === 'household' && !planningNeedsShiftTypes() && !overviewIsStart();
   slot.replaceChildren();
   if (!shows) return;
   slot.insertAdjacentHTML('beforeend', overviewToolbarHtml(overviewVisibleDays()));
@@ -578,7 +578,7 @@ function openOverviewPeople() {
  */
 export const householdActions = {
   'retry-overview': async () => {
-    await requestActivate('overview');
+    await requestActivate('household');
     return;
   },
   'overview-week': async (button) => {
@@ -599,7 +599,7 @@ export const householdActions = {
     // Links auf "weiter" auf <body> (gemessen R24 S7b).
     const focused = document.activeElement?.closest?.('[data-action="overview-week"]');
     const keepFocus = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
-    await requestActivate('overview', { step: towards });
+    await requestActivate('household', { step: towards });
     if (keepFocus) root?.querySelector(`[data-action="overview-week"][data-direction="${keepFocus}"]`)?.focus();
     return;
   },

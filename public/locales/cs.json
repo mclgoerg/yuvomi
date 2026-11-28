@@ -6885,6 +6885,12 @@
         "unavailable": "Ikony nejsou momentálně dostupné."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Můj plán",
+            "household": "Domácnost",
+            "statistics": "Statistika",
+            "setup": "Nastavení"
+        },
         "title": "Rozpis směn",
         "today": "Dnes",
         "shiftTypes": "Typy směn",

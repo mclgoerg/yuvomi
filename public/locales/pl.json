@@ -7041,6 +7041,12 @@
         "unavailable": "Ikony są teraz niedostępne."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Mój plan",
+            "household": "Dom",
+            "statistics": "Statystyki",
+            "setup": "Konfiguracja"
+        },
         "title": "Grafik",
         "today": "Dzisiaj",
         "shiftTypes": "Rodzaje zmian",

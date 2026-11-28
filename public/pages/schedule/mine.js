@@ -423,7 +423,7 @@ export function planningPanel() {
         // emptyExtraShiftsState(), nur ohne Eintraege) und zum globalen FAB
         // ("Add entry", oeffnet dasselbe Formular mit demselben Modus - siehe
         // 'open-create-override'/'open-create-extra' weiter unten, die schon
-        // vorher nur openScheduleCreateModal('patterns', {mode}) aufriefen).
+        // vorher nur openScheduleCreateModal('mine', {mode}) aufriefen).
         // Bei leerem Abschnitt standen so ZWEI identische Knoepfe uebereinander.
         // DESIGN.md untersagt genau das ("kein zweiter Anlege-Weg neben einem
         // sichtbaren, es sei denn unter DERSELBEN Bedingung") - jetzt EIN

@@ -6707,6 +6707,12 @@
         "unavailable": "Simgeler şu anda kullanılamıyor."
     },
     "schedule": {
+        "tabs": {
+            "mine": "Planım",
+            "household": "Ev",
+            "statistics": "İstatistikler",
+            "setup": "Kurulum"
+        },
         "title": "Vardiya planı",
         "today": "Bugün",
         "shiftTypes": "Vardiya türleri",
