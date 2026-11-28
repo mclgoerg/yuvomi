@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getNumberFormat } from '/i18n.js';
-import { shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
+import { clockText, dayNumberText, shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
 import { esc, REQUIRED_MARK } from '/utils/html.js';
 import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
@@ -39,29 +39,19 @@ export const setStatistics = (value) => { statistics = value; };
 // Ergebnis uebernehmen.
 export let statisticsRequestId = 0;
 export const bumpStatisticsRequestId = () => ++statisticsRequestId;
-// Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
-// (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
+// Der naechste fertige Haushalt-Zeichenvorgang rollt auf den heutigen Tag (afterRender() in household.js) -
+// beim Oeffnen des Reiters und bei "Heute".
 export let overviewAlignPending = false;
 export const setOverviewAlignPending = (value) => { overviewAlignPending = value; };
 export let overviewRequestId = 0;
 export const bumpOverviewRequestId = () => ++overviewRequestId;
 
-export const OVERVIEW_VIEW_KEY = 'yuvomi:schedule:overview:mode';
-
-export function loadSavedOverviewViewMode() {
-  try { return localStorage.getItem(OVERVIEW_VIEW_KEY) === 'day' ? 'day' : 'week'; } catch { return 'week'; }
-}
-
-export function saveOverviewViewMode(mode) {
-  try { localStorage.setItem(OVERVIEW_VIEW_KEY, mode); } catch {}
-}
-
-// "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
-// (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
+// Zustand des Haushalt-Tabs (intern weiter `overview`, wie die Route `/schedule/overview`, die dorthin umleitet): mehrere
+// Haushaltsmitglieder nebeneinander (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
 // Server (GET /schedule/household-members, householdMemberSql()); selectedIds
 // ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
 // tut das (siehe refreshOverview()).
-export let overview = { people: [], selectedIds: [], weekCursor: todayKey(), viewMode: loadSavedOverviewViewMode(), entries: [], holidays: [], loading: false, error: false };
+export let overview = { people: [], selectedIds: [], weekCursor: todayKey(), entries: [], holidays: [], loading: false, error: false };
 export const setOverview = (value) => { overview = value; };
 
 // Die Huelle haengt hier ihre Neuzeichnen-/Aktivieren-Funktionen ein, damit ein
@@ -151,12 +141,8 @@ export function monthKey(dateKey = todayKey()) { return dateKey.slice(0, 7); }
 
 export function shiftMinutes(shiftType) {
   if (!shiftType?.start_time || !shiftType?.end_time) return null;
-  const toMinutes = (value) => {
-    const [hours, minutes] = value.split(':').map(Number);
-    return hours * 60 + minutes;
-  };
-  const start = toMinutes(shiftType.start_time);
-  let end = toMinutes(shiftType.end_time);
+  const start = clockMinutes(shiftType.start_time);
+  let end = clockMinutes(shiftType.end_time);
   if (end <= start) end += 24 * 60;
   return end - start;
 }
@@ -170,6 +156,12 @@ export function formatHours(minutes) {
   // bleibt bei 0), genau das vorherige "9" statt "9.0".
   const value = getNumberFormat({ maximumFractionDigits: 1 }).format(hours);
   return t('schedule.hoursValue', { value });
+}
+
+/** Zeit und Dauer einer Schichtart in einer Zeile ("06:00 - 14:00 · 8 h"); ein 24-h-Dienst nennt seine Dauer selbst, ohne Zeiten steht "ganztaegig". */
+export function shiftTimeLine(type) {
+  if (!hasClockTimes(type)) return t('schedule.allDay');
+  return shiftTimeText(type) + (isFullDayShift(type) ? '' : ' · ' + formatHours(shiftMinutes(type)));
 }
 
 /**
@@ -280,14 +272,11 @@ export function editDeleteMenu({ key, name, edit, remove }) {
 }
 
 /**
- * Der Planung-Tab. OHNE eine einzige Schichtart und ohne irgendetwas Geplantes
- * (Re-Critique 2026-09-28, A2 P2-6) stand hier ein Stapel aus drei
- * Leerzustaenden - Schichtplaene, Ausnahmen, Zusatzschichten - mit je einem
- * Anlege-Knopf, der FAB "Eintrag" daneben: vier Wege in dieselbe Sackgasse,
- * nur der erste nannte die Vorbedingung. Jetzt EIN Leerzustand mit EINEM Weg
- * ("Zu den Schichtarten"), und der FAB legt dort die fehlende Schichtart an
- * (scheduleFabIntent()). Sobald es eine Schichtart gibt - oder schon etwas
- * geplant ist, etwa ein freier Tag -, kommen die drei Abschnitte zurueck.
+ * OHNE eine einzige Schichtart und ohne irgendetwas Geplantes (Re-Critique 2026-09-28, A2 P2-6) zeigt jeder Reiter ausser
+ * Einrichten EINEN Leerzustand mit EINEM Weg (zu Einrichten), und der FAB legt dort die fehlende Schichtart an
+ * (scheduleFabIntent()): mehrere Leerzustaende mit je einem Anlege-Knopf waeren vier Wege in dieselbe Sackgasse, nur der erste
+ * nennte die Vorbedingung. Sobald es eine Schichtart gibt - oder schon etwas geplant ist, etwa ein freier Tag -, kommen die
+ * Reiter mit ihrem Inhalt zurueck.
  */
 export function planningNeedsShiftTypes() {
   return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
@@ -298,7 +287,7 @@ export function emptyPlanningNeedsTypesState() {
     icon: 'calendar-clock',
     title: t('schedule.planningNeedsTypesTitle'),
     description: t('schedule.planningNeedsTypesDescription'),
-    action: { label: t('schedule.goToShiftTypes'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
+    action: { label: t('schedule.goToSetup'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
   });
 }
 
@@ -328,15 +317,31 @@ export function formValue(form, name, fallback = '') {
 }
 
 // ---------------------------------------------------------------------------
-// Bausteine des Schichtplan-Umbaus (WP-A): die EINE Schichteinheit, Personen-
+// Bausteine des Schichtplans: die EINE Schichteinheit, Personen-
 // scheibe, Tageskopf und die Zaehlung. Alle Reiter benutzen sie, keiner baut
 // eine eigene Fassung. Markup + Regeln: schedule.css (`.schedule-shift`).
 // ---------------------------------------------------------------------------
 
 const SHIFT_VARIANTS = ['block', 'bar', 'pill', 'tile'];
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
+// Wochentag nach Index (0 = Sonntag, wie Date#getDay). Die Woerterbuchschluessel stehen ausgeschrieben da:
+// test:i18n findet nur vollstaendige Schluessel, keine zusammengesetzten.
+export const weekdayShortByIndex = (index) => [
+  t('calendar.dayShortSunday'), t('calendar.dayShortMonday'), t('calendar.dayShortTuesday'), t('calendar.dayShortWednesday'),
+  t('calendar.dayShortThursday'), t('calendar.dayShortFriday'), t('calendar.dayShortSaturday'),
+][((index % 7) + 7) % 7];
+export const weekdayLongByIndex = (index) => [
+  t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
+  t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
+][((index % 7) + 7) % 7];
+
+/** Minuten seit Mitternacht aus "HH:MM" (auch "HH:MM:SS"). */
+export const clockMinutes = (value) => {
+  const [hours, minutes] = String(value).split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+export const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
 
 /** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
 export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;
@@ -410,8 +415,8 @@ export function personDiscHtml(person, { size = 24 } = {}) {
 export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs = {} } = {}) {
   const date = parseLocalDateKey(dateKey);
   return timeGridDayHeadHtml({
-    dayName: t(`calendar.dayShort${WEEKDAY_KEYS[date.getDay()]}`),
-    dayNum: date.getDate(),
+    dayName: weekdayShortByIndex(date.getDay()),
+    dayNum: dayNumberText(date.getDate()),
     isToday: dateKey === today,
     className,
     attrs,
@@ -459,3 +464,53 @@ export function tally(entries) {
     .sort((a, b) => b.count - a.count || String(a.type.name ?? '').localeCompare(String(b.type.name ?? '')));
   return result;
 }
+
+// Ein Absenden zur Zeit je Formular: der Modal-Knopf sperrt nur einen Frame, und Enter ruft ihn ueber `click()` an der
+// Sperre vorbei - zwei Rotationen, Schichtarten oder Zusatzschichten waren die Folge. Gesperrt wird fuer die Dauer des Aufrufs
+// (Eingabe und Doppelklick), der Absenden-Knopf steht in dieser Zeit still.
+const submitting = new WeakSet();
+
+/** Ruft `save(event)` hoechstens einmal gleichzeitig je Formular; `event.currentTarget` ist das Formular. */
+export async function submitOnce(event, save) {
+  const form = event.currentTarget;
+  if (form && typeof form === 'object') {
+    if (submitting.has(form)) { event.preventDefault?.(); return undefined; }
+    submitting.add(form);
+  }
+  const buttons = [...(form?.querySelectorAll?.('[type="submit"]') ?? []), ...(form?.id ? document.querySelectorAll('[type="submit"][form="' + form.id + '"]') : [])];
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    return await save(event);
+  } finally {
+    if (form && typeof form === 'object') submitting.delete(form);
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+/**
+ * Die Feldwerte, die zur Schichtart noch gehoeren: ein abgehaengtes Feld laesst seine Werte stehen, und der Server lehnt jeden
+ * Schreibvorgang mit "field N is not attached" ab, der sie zurueckschickt (Undo, Rotation speichern).
+ */
+export function attachedFieldValues(typeId, values = {}, types = state.types) {
+  const type = types.find((item) => Number(item.id) === Number(typeId));
+  const allowed = new Set((type?.fields ?? []).map((field) => String(field.id)));
+  return Object.fromEntries(Object.entries(values ?? {}).filter(([fieldId]) => allowed.has(String(fieldId))));
+}
+
+/**
+ * EINE Regel fuer "hat frei" (Haushalt: Zeile "Frei" im Raster, freie Leiste; Statistik: gemeinsam freie Tage): eine Person hat am
+ * Tag D frei, wenn D keinen Eintrag mit Schichtart hat (gar keinen oder nur "freier Tag") UND keine Nacht- oder 24-h-Schicht von
+ * D-1 in D hineinreicht. Ganztaegiges ohne Uhrzeit (Urlaub, krank) ist NICHT frei: es steht mit eigenem Kuerzel im Plan. Das ist
+ * der Begriff von `tally().freeDays` plus die Fortsetzung.
+ * `dayEntries` und `previousEntries` sind die Eintraege DIESER Person an D und an D-1.
+ */
+export function isOffDay(dayEntries = [], previousEntries = []) {
+  if (dayEntries.some((entry) => entry.shift_type)) return false;
+  return continuesInto(previousEntries).length === 0;
+}
+
+/** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Die Regel von Mein Plan, Tagesblatt und Haushalt. */
+export const continuesInto = (previousEntries = []) => previousEntries.filter((entry) => entry.shift_type && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
+
+/** "bis 08:00": das Ende einer fortgesetzten Schicht, in der Zeiteinstellung des Nutzers. */
+export const untilText = (entry) => t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });

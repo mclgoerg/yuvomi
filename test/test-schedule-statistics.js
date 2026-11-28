@@ -1,5 +1,5 @@
 /**
- * Modul: Schichtplan, Reiter "Statistik" (WP-F)
+ * Modul: Schichtplan, Reiter "Statistik"
  * Zweck: Verhalten der Auswertung - Monatskennzahlen (24-h-Dienst ist keine
  *        Nacht), Wochensoll nur fuer die angemeldete Person, Ueberstunden,
  *        Verlauf je Monat, "Alle" (Haushalt), freier Zeitraum, Drucken und das
@@ -81,6 +81,13 @@ test('Monat: Schichtarten ohne Uhrzeit (Urlaub) zaehlen keine Stunden und keine 
   assert.equal(metrics(html).get('schedule.stats.hours'), H(8));
   assert.equal(metrics(html).get('schedule.stats.shifts'), '1');
   assert.match(html, /schedule\.stats\.otherDays\{&quot;n&quot;:2\}/);
+});
+
+test('die Stundenleiste spricht im Ton des Moduls, nicht im Markenakzent', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const { scheduleCss } = await import('./schedule-source.js');
+  const rule = [...eachRule(scheduleCss())].find((r) => r.selector.trim() === '.schedule-stat-metrics .metric-card__progress > span');
+  assert.match(rule?.body ?? '', /background:\s*var\(--module-accent\)/);
 });
 
 test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst der Hinweis statt einer erfundenen Zahl', () => {
@@ -272,6 +279,34 @@ test('Verlauf: Balken oben gerundet, als ein Pfad', () => {
   assert.equal((svg.match(/<rect class="schedule-stat-chart__seg"/g) ?? []).length, 1, 'das Stueck darunter ist eckig');
 });
 
+// Endpruefung M4: der Morgen nach einer Nacht oder einem 24-h-Dienst ist kein gemeinsam freier Tag.
+test('Alle: die Fortsetzung einer Nacht und eines 24-h-Dienstes macht den Folgetag nicht frei', () => {
+  const bounds = { from: '2026-11-10', to: '2026-11-14' };
+  const free = (entries) => __test.commonFreeDays(entries, bounds, PEOPLE).join();
+  assert.equal(free([entry('2026-11-10', NIGHT, 1)]), '2026-11-12,2026-11-13,2026-11-14', 'die Nacht vom 10. reicht in den 11.');
+  assert.equal(free([entry('2026-11-10', FULL24, 1)]), '2026-11-12,2026-11-13,2026-11-14', 'ebenso der 24-h-Dienst');
+  assert.equal(free([entry('2026-11-10', VACATION, 1)]), '2026-11-11,2026-11-12,2026-11-13,2026-11-14', 'Urlaub steht nur am eigenen Tag im Plan');
+});
+
+// Endpruefung m9: die Karten zaehlten 24-h-Dienste, die Tabelle des Verlaufs nicht.
+test('Verlauf: die Tabelle hat eine Spalte fuer 24-h-Dienste', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 1, range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-04', FULL24, 1), entry('2026-11-05', EARLY, 1)]);
+  const html = __test.renderStatistics();
+  assert.match(html, /<th scope="col" class="schedule-stat-table__num">schedule\.stats\.full24<\/th>/);
+  const row = html.match(/<tr><th scope="row">[^]*?<\/tr>/)?.[0] ?? '';
+  assert.match(row, /<td>2<\/td><td>0<\/td><td>1<\/td><td>0<\/td><\/tr>/, 'shifts 2, nights 0, 24-h 1, weekends 0');
+});
+
+test('eine Schichtfarbe, die kein Hex ist, gelangt nie in das style-Attribut', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 1, range: 'month', month: '2026-11' });
+  __test.setStatisticsEntries([entry('2026-11-04', { ...EARLY, color: 'red;background:url(x)' }, 1)]);
+  const html = __test.renderStatistics();
+  assert.doesNotMatch(html, /url\(x\)/);
+});
+
 test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen niemand eine Schicht hat', () => {
   setup();
   __test.setStatisticsForTest({ userId: 'all', range: 'month', month: '2026-11' });
@@ -288,9 +323,9 @@ test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen nie
   assert.match(cards[1], new RegExp(`schedule-stat-person__hours">${H(8).replace(/[{}]/g, '\\$&')}<`));
   assert.match(cards[2], new RegExp(`schedule-stat-person__hours">${H(0).replace(/[{}]/g, '\\$&')}<`));
   assert.equal((cards[0].match(/schedule-stat-mix__seg/g) ?? []).length, 3, 'Mix: drei Arten');
-  // Frei fuer alle: 30 Tage - 02., 03., 04. (Schichten); Urlaub am 05. hat keine Uhrzeit und zaehlt als frei
-  assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:27\}/);
-  assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-03,2026-11-04');
+  // Frei fuer alle: 30 Tage - 02., 03., 04. (Schichten) - 05. (Urlaub steht mit eigenem Kuerzel im Plan, und der 24-h-Dienst vom 04. reicht hinein)
+  assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:26\}/);
+  assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-04', 'Urlaub am 03. ist nicht frei');
   assert.doesNotMatch(html, /schedule-stat-heat/, 'keine Monatsansicht eines Einzelnen');
 });
 

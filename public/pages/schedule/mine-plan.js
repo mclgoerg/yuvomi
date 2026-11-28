@@ -1,21 +1,22 @@
-// MEIN PLAN (WP-C): der Monat EINER Person als Kalender, daneben (ab ~900px) bzw.
+// MEIN PLAN: der Monat EINER Person als Kalender, daneben (ab ~900px) bzw.
 // darunter die Leiste mit "Naechste Schicht", Rotation, Aenderungen und
 // Extraschichten. Modell und Markup sind reine Funktionen (Eingaben als
 // Parameter), damit Tests Rendering und Regeln ohne Browser belegen; der Zustand
 // (Person, Monat, geladene Eintraege) lebt in `mine`.
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
-import { clockText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
+import { clockText, dayNumberText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
+import { safeHexColor } from '/utils/color.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, startOfLocalWeekKey } from '/utils/date.js';
+import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 import { loadErrorHTML } from '/utils/empty-state.js';
 import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
@@ -25,14 +26,6 @@ const monthName = (number) => [
   t('calendar.monthJanuary'), t('calendar.monthFebruary'), t('calendar.monthMarch'), t('calendar.monthApril'), t('calendar.monthMay'), t('calendar.monthJune'),
   t('calendar.monthJuly'), t('calendar.monthAugust'), t('calendar.monthSeptember'), t('calendar.monthOctober'), t('calendar.monthNovember'), t('calendar.monthDecember'),
 ][number - 1];
-const weekdayShort = (index) => [
-  t('calendar.dayShortSunday'), t('calendar.dayShortMonday'), t('calendar.dayShortTuesday'), t('calendar.dayShortWednesday'),
-  t('calendar.dayShortThursday'), t('calendar.dayShortFriday'), t('calendar.dayShortSaturday'),
-][index];
-const weekdayLong = (index) => [
-  t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
-  t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
-][index];
 const CELL_MAX_ENTRIES = 3;
 const STRIP_MAX_DAYS = 14;
 const UPCOMING_DAYS = 120;
@@ -40,16 +33,8 @@ const UPCOMING_DAYS = 120;
 export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
 
 const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
 
 // ---------------------------------------------------------------- Modell
-
-/** 'YYYY-MM' um `delta` Monate verschoben. */
-export function shiftMonth(month, delta) {
-  const [year, number] = month.split('-').map(Number);
-  const date = new Date(Date.UTC(year, number - 1 + delta, 1));
-  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0');
-}
 
 /** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts. */
 export function monthGridDays(month, weekStartPref = state.weekStartPref) {
@@ -75,7 +60,7 @@ export function buildMonthModel(entries, days) {
   for (const entry of entries) {
     const cell = byDay.get(entry.date_key);
     if (cell) (entry.source === 'extra' ? cell.extras : cell.primary).push(entry);
-    if (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)) {
+    if (continuesInto([entry]).length) {
       const next = addLocalDays(entry.date_key, 1);
       if (!previous.has(next)) previous.set(next, []);
       previous.get(next).push(entry);
@@ -88,10 +73,7 @@ export function buildMonthModel(entries, days) {
   return byDay;
 }
 
-const startMinutes = (entry) => {
-  const start = entry.shift_type?.start_time;
-  return start ? Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) : 0;
-};
+const startMinutes = (entry) => (entry.shift_type?.start_time ? clockMinutes(entry.shift_type.start_time) : 0);
 
 /** Die naechste Schicht mit Uhrzeit ab jetzt (heute nur, wenn sie noch nicht zu Ende ist). */
 export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = {}) {
@@ -99,13 +81,13 @@ export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = 
   const over = (entry) => {
     if (entry.date_key !== today) return false;
     const type = entry.shift_type;
-    if (!hasClock(type) || isNightShift(type) || isFullDayShift(type)) return false;
+    if (!hasClockTimes(type) || isNightShift(type) || isFullDayShift(type)) return false;
     // Ende 00:00 heisst Mitternacht: 1440 Minuten, nicht 0 (eine Spaetschicht 16-24 Uhr ist um 17 Uhr nicht vorbei).
-    const end = Number(type.end_time.slice(0, 2)) * 60 + Number(type.end_time.slice(3, 5)) || 24 * 60;
+    const end = clockMinutes(type.end_time) || 24 * 60;
     return end <= minutes;
   };
   return upcoming
-    .filter((entry) => hasClock(entry.shift_type) && entry.date_key >= today && !over(entry))
+    .filter((entry) => hasClockTimes(entry.shift_type) && entry.date_key >= today && !over(entry))
     .sort((a, b) => a.date_key.localeCompare(b.date_key) || startMinutes(a) - startMinutes(b))[0] ?? null;
 }
 
@@ -118,11 +100,14 @@ export function rotationFor(userId, patterns = state.patterns, today = todayKey(
   const pattern = valid.find((item) => Number(item.id) === Number(winner)) ?? own[0] ?? null;
   if (!pattern) return null;
   const length = Math.min(Number(pattern.cycle_length) || 0, STRIP_MAX_DAYS);
-  const strip = Array.from({ length }, (_, position) => {
-    const day = (pattern.days ?? []).find((row) => Number(row.position) === position && row.shift_type_id != null);
-    return day ? state.types.find((type) => Number(type.id) === Number(day.shift_type_id)) ?? null : null;
-  });
-  return { pattern, strip, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
+  const typesAt = (position) => (pattern.days ?? [])
+    .filter((row) => Number(row.position) === position && row.shift_type_id != null)
+    .map((row) => state.types.find((type) => Number(type.id) === Number(row.shift_type_id)) ?? null)
+    .filter(Boolean);
+  const strip = Array.from({ length }, (_, position) => typesAt(position)[0] ?? null);
+  // Ein Stundenplan-Tag traegt mehrere Eintraege: der Streifen zeigt den ersten und merkt sich die weiteren (`also`).
+  const also = Array.from({ length }, (_, position) => typesAt(position).slice(1));
+  return { pattern, strip, also, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
 }
 
 // ---------------------------------------------------------------- Markup
@@ -131,10 +116,6 @@ function entryUnit(entry, variant = 'block') {
   const type = entry.shift_type;
   const plan = entry.source === 'pattern';
   return shiftUnitHtml(type, { variant, plan, free: !type });
-}
-
-function untilText(entry) {
-  return t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });
 }
 
 function entryName(entry) {
@@ -162,18 +143,20 @@ export function dayCellHtml(dateKey, cell, { month, today = todayKey(), focusKey
   const units = shown.map((entry) => entryUnit(entry)).join('')
     + (hidden > 0 ? '<span class="mine-day__more">+' + hidden + '</span>' : '');
   const extras = cell.extras.map((entry) => '<span class="mine-day__extra" title="' + esc(entryName(entry)) + '">+ ' + esc(entry.shift_type ? shiftCode(entry.shift_type) : '?') + '</span>').join('');
-  const cont = cell.cont.map((entry) => '<span class="mine-day__cont" title="' + esc(entryName(entry)) + '">' + esc(untilText(entry)) + '</span>').join('');
+  // Die Fortsetzung traegt Kuerzel und Ton ihrer Schicht ("24 bis 08:00"); schmal bleibt das Kuerzel mit gestrichelter Kante.
+  const cont = cell.cont.map((entry) => '<span class="mine-day__cont" style="--shift-color:' + esc(safeHexColor(entry.shift_type.color, 'currentColor')) + '" title="' + esc(entryName(entry)) + '">'
+    + '<span class="mine-day__cont-code">' + esc(shiftCode(entry.shift_type)) + '</span><span class="mine-day__cont-text">' + esc(untilText(entry)) + '</span></span>').join('');
   return '<div class="' + classes.join(' ') + '" role="gridcell" data-action="mine-open-day" data-date="' + dateKey + '"'
     + ' tabindex="' + (dateKey === focusKey ? '0' : '-1') + '"' + (isToday ? ' aria-current="date"' : '') + '>'
     + '<span class="sr-only">' + esc(dayLabel(dateKey, cell)) + '</span>'
-    + '<div class="mine-day__visual" aria-hidden="true"><span class="mine-day__num">' + date.getDate() + '</span>'
+    + '<div class="mine-day__visual" aria-hidden="true"><span class="mine-day__num">' + esc(dayNumberText(date.getDate())) + '</span>'
     + '<div class="mine-day__entries">' + units + extras + cont + '</div></div></div>';
 }
 
 /** Das Raster: Wochentagskopf, eine Zeile je Woche. */
 export function monthGridHtml(model, days, { month, today = todayKey(), weekStartPref = state.weekStartPref, focusKey } = {}) {
   const order = weekdayOrder(weekStartIndex(weekStartPref));
-  const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLong(index)) + '">' + esc(weekdayShort(index)) + '</div>').join('');
+  const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLongByIndex(index)) + '">' + esc(weekdayShortByIndex(index)) + '</div>').join('');
   const weeks = [];
   for (let i = 0; i < days.length; i += 7) {
     weeks.push('<div class="mine-week" role="row">' + days.slice(i, i + 7).map((key) => dayCellHtml(key, model.get(key), { month, today, focusKey })).join('') + '</div>');
@@ -210,10 +193,13 @@ function rotationCard(userId) {
   } else {
     const { pattern } = rotation;
     const validity = validityText(pattern);
-    const tiles = rotation.strip.map((type) => shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type })).join('');
+    const tiles = rotation.strip.map((type, index) => {
+      const unit = shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type });
+      return rotation.also[index]?.length ? '<span class="mine-multi">' + unit + '<span class="mine-multi__plus">+' + rotation.also[index].length + '</span></span>' : unit;
+    }).join('');
     body = '<p class="mine-card__headline">' + esc(pattern.name) + '</p>'
       + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { days: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
-      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type) => (type ? shiftTypeLabel(type) : t('schedule.freeDay'))).join(', ')) + '">' + tiles
+      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type, index) => (type ? [type, ...rotation.also[index]].map(shiftTypeLabel).join(' + ') : t('schedule.freeDay'))).join(', ')) + '">' + tiles
       + (rotation.truncated ? '<span class="mine-strip__more" aria-hidden="true">…</span>' : '') + '</div>';
   }
   return '<section class="mine-card mine-card--rotation"><header class="mine-card__head"><h2 class="mine-card__title">' + esc(t('schedule.mine.rotation')) + '</h2>' + edit + '</header>' + body + '</section>';
@@ -240,9 +226,10 @@ function changesCard(userId, month, days, model) {
   const rotation = hasRotation(userId);
   const rows = weeks.map((week) => {
     const tiles = week.days.map((key) => {
-      const entry = model.get(key)?.primary[0];
+      const cell = model.get(key)?.primary ?? [];
+      const entry = cell[0];
       if (!entry) return '<span class="schedule-shift schedule-shift--tile mine-tile-empty" aria-hidden="true"></span>';
-      return entryUnit(entry, 'tile');
+      return cell.length > 1 ? '<span class="mine-multi" title="' + esc(cell.map(entryName).join(' + ')) + '">' + entryUnit(entry, 'tile') + '<span class="mine-multi__plus">+' + (cell.length - 1) + '</span></span>' : entryUnit(entry, 'tile');
     }).join('');
     const label = dateRangeText(week.from, week.to);
     const menu = writable ? rowMenuHtml({
@@ -267,7 +254,7 @@ function extrasCard(userId, month, extras = state.extras) {
     .sort((a, b) => a.date_key.localeCompare(b.date_key));
   const list = rows.map((row) => {
     const type = state.types.find((item) => Number(item.id) === Number(row.shift_type_id));
-    const meta = [dateText(row.date_key, { weekday: true }), type && hasClock(type) ? shiftTimeText(type) : null, row.note].filter(Boolean).join(' · ');
+    const meta = [dateText(row.date_key, { weekday: true }), type && hasClockTimes(type) ? shiftTimeText(type) : null, row.note].filter(Boolean).join(' · ');
     return '<li><button type="button" class="mine-extra-row" data-action="mine-open-day" data-date="' + esc(row.date_key) + '">'
       + shiftUnitHtml(type ?? null, { variant: 'tile', free: !type }) + '<span class="mine-extra-row__text"><span class="mine-extra-row__name">' + esc(type ? shiftTypeLabel(type) : t('schedule.extraBadgeLabel')) + '</span>'
       + '<span class="mine-extra-row__sub">' + esc(meta) + '</span></span></button></li>';
@@ -530,4 +517,4 @@ export const actions = {
 
 export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-retry', 'mine-go-setup'];
 
-export const __test = { mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
+export const __test = { rotationCard, mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };

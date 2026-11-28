@@ -1,5 +1,5 @@
 /**
- * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau, WP-G2)
+ * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau)
  * Zweck: Verhalten statt Quelltext. Die reinen Teile (Vorlagen auf Schichtarten abbilden, Zyklusmodell,
  *        Malen, Zeilen fuer PUT /patterns/:id/days) laufen mit echten Eingaben; der Speichern-Weg laeuft
  *        gegen einen Api-Stub (Reihenfolge der Schreibvorgaenge, Rueckfrage bei Ueberlappung, kein
@@ -85,6 +85,9 @@ test('Malen: ersetzen, dazumalen (Stundenplan), frei machen', () => {
 });
 
 test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte laufen hin und zurueck', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES; // Feld 9 gehoert zu "Buero" (Id 4)
   const pattern = {
     cycle_length: 14,
     days: [
@@ -105,6 +108,30 @@ test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte lauf
   // Schrumpfen schreibt nur, was in der Laenge liegt - die Zelle bleibt im Modell, wenn der Zyklus wieder waechst.
   assert.deepEqual(rotation.cellsToDays(cells, 7).map((row) => row.position), [0, 0]);
   assert.equal(rotation.cellsToDays(cells, 14).length, 3);
+  state.types = typesBefore;
+});
+
+// Endpruefung M2: ein abgehaengtes Feld laesst seine Werte in der Rotation stehen; sie wuerden jeden Speichervorgang scheitern lassen.
+test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch traegt', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const cells = new Map([[0, [{ shiftTypeId: 4, fieldValues: { 9: 'R3', 77: 'stale' } }]]]);
+    assert.deepEqual(rotation.cellsToDays(cells, 7), [{ position: 0, shift_type_id: 4, field_values: { 9: 'R3' } }]);
+  } finally { state.types = typesBefore; }
+});
+
+test('rotationTypeIdsOn: der gueltige aktive Plan nennt die Schichtarten seines Zyklustags, ein Stundenplan-Tag alle', () => {
+  const patterns = [
+    { id: 1, user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_from: null, valid_until: null, days: [{ position: 0, shift_type_id: 1 }, { position: 1, shift_type_id: 4 }, { position: 1, shift_type_id: 5 }] },
+    { id: 2, user_id: 7, is_active: 0, anchor_date: '2026-11-30', cycle_length: 7, days: [{ position: 0, shift_type_id: 9 }] },
+  ];
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-07', patterns), [1], 'Montag = Position 0; der inaktive Plan zaehlt nicht');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-01', patterns), [4, 5], 'beide Eintraege des Tages');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-03', patterns), [], 'ein freier Zyklustag');
+  assert.deepEqual(rotation.rotationTypeIdsOn(8, '2026-12-07', patterns), [], 'eine andere Person');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-07', [{ ...patterns[0], valid_until: '2026-12-01' }]), [], 'ausserhalb der Gueltigkeit');
 });
 
 test('Wochenstunden je Zeile und Zyklusposition eines Datums', () => {
@@ -260,6 +287,20 @@ test('M3: die Leseansicht laesst jeden Tag anwaehlen und lesen - Eintraege und F
     assert.match(row, /value="R3"/, 'der Feldwert ist zu lesen');
     assert.match(row, /data-field-value="9"[^>]*disabled/);
     assert.match(editor.entryRowHtml(entry, 0, 2, true), /rotation-remove-entry/);
+  } finally { state.types = typesBefore; }
+});
+
+test('Tagesblatt: jede Zeile nennt die Zeit ihrer Schichtart - auch dort, wo die Zelle sie nicht zeigt (390 px)', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const timeOf = (shiftTypeId) => /schedule-day-row__time[^>]*>([^<]*)</.exec(editor.entryRowHtml({ shiftTypeId, fieldValues: {} }, 0, 1, true))?.[1];
+    assert.match(timeOf(1), /06:00.*14:00/, 'die Fruehschicht nennt von-bis');
+    assert.match(timeOf(1), /schedule\.hoursValue/, 'und ihre Dauer');
+    assert.match(timeOf(3), /22:00.*06:00/, 'die Nacht ebenso');
+    assert.equal(timeOf(5), 'schedule.allDay', 'ohne Zeiten steht "ganztaegig"');
+    assert.equal(timeOf(99), undefined, 'eine unbekannte Schichtart traegt keine Zeile');
   } finally { state.types = typesBefore; }
 });
 
@@ -480,7 +521,7 @@ test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und 
     add.chooseAddIntent('extra', { userId: 8 });
     assert.match(content, /name="mode" value="add"/);
     assert.match(content, /<option value="8" selected>/);
-    // Tagesblatt (WP-C): Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
+    // Tagesblatt: Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
     for (const [mode, view] of [['add', 'patterns'], ['replace', 'mine']]) {
       content = '';
       openDialog('create', view, { mode, userId: 8, dateKey: '2026-12-24' });

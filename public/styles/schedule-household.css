@@ -139,6 +139,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Die Zeit eines Blocks im Raster bricht um, statt auf "8 AM-1..." zu kuerzen: im 12-Stunden-Format
+ * ist die Spanne laenger als die Zelle, und das Ende der Schicht ist genau, was man dort lesen will. */
+.schedule-household .schedule-shift--block .schedule-shift__time {
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 /* Der Tageskopf des Kalenders, hier hochkant (Name ueber Ziffer) und ohne
  * Sprung in den Tag: das Tagesblatt oeffnet die Zelle. */
 .schedule-household__day-head .week-view__day-header,
@@ -665,4 +674,11 @@ button.schedule-household__cell:focus-visible,
   .schedule-overview__people-count {
     display: inline-flex;
   }
+}
+
+/* Die Marke der Zusatzschicht: ein "+" hinter dem Kuerzel. */
+.schedule-household__extra {
+  margin-inline-start: var(--space-0h);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
 }

@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
-import { dateRangeText, dateText, shiftTimeText, clockText } from '/utils/date-format.js';
+import { dateRangeText, dateText, hourAxisText, shiftTimeText, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
@@ -11,13 +11,12 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.js';
 import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.js';
-import { hourGutterLabel } from '/utils/time-grid.js';
 import { nowFields } from '/utils/timezone.js';
 import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -139,11 +138,6 @@ export function householdDays(weekCursor = overview.weekCursor, weeks = visibleW
   return Array.from({ length: count }, (_, i) => addLocalDays(from, i));
 }
 
-const toMinutes = (time) => {
-  const [h, m] = String(time).split(':').map(Number);
-  return h * 60 + m;
-};
-const isTimedType = (type) => Boolean(type?.start_time && type?.end_time);
 const isWeekend = (dateKey) => [0, 6].includes(parseLocalDateKey(dateKey).getDay());
 
 /**
@@ -159,7 +153,7 @@ export function indexEntries(entries) {
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(entry);
   }
-  const start = (entry) => (isTimedType(entry.shift_type) ? toMinutes(entry.shift_type.start_time) : -1);
+  const start = (entry) => (hasClockTimes(entry.shift_type) ? clockMinutes(entry.shift_type.start_time) : -1);
   for (const [key, list] of byKey) {
     const typed = list.filter((entry) => entry.shift_type);
     byKey.set(key, (typed.length ? typed : list).sort((a, b) => start(a) - start(b)));
@@ -182,14 +176,14 @@ export function laneBars(index, dateKey, userId) {
   for (const entry of dayEntries(index, dateKey, userId)) {
     const type = entry.shift_type;
     if (!type) continue;
-    if (!isTimedType(type)) { bars.push({ entry, type, start: 0, end: MINUTES_PER_DAY, band: true, cont: false }); continue; }
-    const start = toMinutes(type.start_time);
+    if (!hasClockTimes(type)) { bars.push({ entry, type, start: 0, end: MINUTES_PER_DAY, band: true, cont: false }); continue; }
+    const start = clockMinutes(type.start_time);
     bars.push({ entry, type, start, end: Math.min(start + shiftMinutes(type), MINUTES_PER_DAY), band: false, cont: false });
   }
   for (const entry of dayEntries(index, addLocalDays(dateKey, -1), userId)) {
     const type = entry.shift_type;
-    if (!isTimedType(type)) continue;
-    const end = toMinutes(type.start_time) + shiftMinutes(type);
+    if (!hasClockTimes(type)) continue;
+    const end = clockMinutes(type.start_time) + shiftMinutes(type);
     if (end > MINUTES_PER_DAY) bars.push({ entry, type, start: 0, end: end - MINUTES_PER_DAY, band: false, cont: true });
   }
   bars.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -200,12 +194,12 @@ export function laneBars(index, dateKey, userId) {
     rowEnds[row] = bar.end;
     bar.row = row;
   }
-  return { bars, rows: Math.max(1, rowEnds.length), free: !bars.length };
+  return { bars, rows: Math.max(1, rowEnds.length), free: isOffDay(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId)) };
 }
 
-/** Wer an diesem Tag keine Schicht mit Uhrzeit hat. */
+/** Wer an diesem Tag frei hat (`isOffDay`, shared.js): auch Urlaub und krank sind nicht frei, eine laufende Nacht oder ein 24-h-Dienst ebenso. */
 export function freePeopleOn(index, dateKey, userIds) {
-  return userIds.filter((id) => !dayEntries(index, dateKey, id).some((entry) => isTimedType(entry.shift_type)));
+  return userIds.filter((id) => isOffDay(dayEntries(index, dateKey, id), dayEntries(index, addLocalDays(dateKey, -1), id)));
 }
 
 // ---------------------------------------------------------------------------
@@ -233,12 +227,12 @@ export function personHeadHtml(userId, { surname = sharedSurname(overview.people
   return `<div class="schedule-household__who${className ? ` ${className}` : ''}" title="${esc(name)}" data-user="${Number(userId)}">${personDiscHtml(overviewPerson(userId), { size })}<span class="schedule-household__who-text"><span class="schedule-household__name">${esc(short)}${full}</span>${hours ? `<span class="schedule-household__meta" title="${esc(hours.label)}">${esc(hours.text)}<span class="sr-only">. ${esc(hours.label)}</span></span>` : ''}</span></div>`;
 }
 
-const entryTimeText = (type) => (isTimedType(type) ? shiftTimeText(type) : t('schedule.allDay'));
+const entryTimeText = (type) => (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay'));
 
 function describeEntries(list) {
   if (!list.length) return t('schedule.household.nothingPlanned');
   return list.map((entry) => (entry.shift_type
-    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`
+    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`
     : t('schedule.freeDay'))).join(', ');
 }
 
@@ -262,9 +256,17 @@ const dayClass = (dateKey, today) => `${dateKey === today ? ' is-today' : ''}${i
 // Raster: Personen x Tage (breit), Tage x Personen mit Kuerzel-Kacheln (schmal)
 // ---------------------------------------------------------------------------
 
+// Haengt etwas an das Ende der Einheit (ihr letztes </span>), damit die Fortsetzung
+// in derselben Kante steht wie die Schicht selbst.
+const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
+
 function cellUnits(list, variant) {
   if (!list.length) return '<span class="schedule-household__empty" aria-hidden="true"></span>';
-  return list.map((entry) => shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type })).join('');
+  return list.map((entry) => {
+    const unit = shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type });
+    // Eine Zusatzschicht traegt ein "+": sie kommt zu dem dazu, was geplant ist, und sieht sonst aus wie ein zweiter Eintrag.
+    return entry.source === 'extra' ? withTail(unit, '<span class="schedule-household__extra" aria-hidden="true">+</span>') : unit;
+  }).join('');
 }
 
 // Stunden je Woche: die Zeile nennt nur die Werte, das Etikett (title, Screenreader) welche Woche welcher ist.
@@ -327,15 +329,13 @@ function legendHtml(days, entries) {
 
 const pct = (minutes) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(3)}%`;
 
-// Haengt etwas an das Ende der Einheit (ihr letztes </span>), damit die Fortsetzung
-// in derselben Kante steht wie die Schicht selbst.
-const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
-
 function barHtml(bar, rows, userId) {
   const { type, entry, cont, band } = bar;
-  const unit = shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
+  const unit = entry.source === 'extra'
+    ? withTail(shiftUnitHtml(type, { variant: 'pill' }), '<span class="schedule-household__extra" aria-hidden="true">+</span>')
+    : shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
   const until = cont ? `<span class="schedule-household__until">${esc(t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }))}</span>` : '';
-  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`;
+  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`;
   const place = `inset-inline-start:min(${pct(bar.start)}, calc(100% - var(--bar-min)));inline-size:${pct(bar.end - bar.start)};inset-block-start:${(bar.row * 100) / rows}%;block-size:${100 / rows}%`;
   return `<button type="button" class="schedule-household__bar${cont ? ' is-cont' : ''}${band ? ' is-band' : ''}" style="${place}" ${openDayAttrs(userId, entry.date_key)} aria-label="${esc(cellLabel(userId, entry.date_key, what))}">${until ? withTail(unit, until) : unit}</button>`;
 }
@@ -343,7 +343,7 @@ function barHtml(bar, rows, userId) {
 function linesHtml({ days, people, index, today, loading }) {
   const surname = sharedSurname(overview.people);
   const now = nowOverride ?? nowFields();
-  const axis = `<div class="schedule-household__axis" aria-hidden="true"><span></span><div>${AXIS_HOURS.map((h) => `<span style="inset-inline-start:${pct(h * 60)}">${esc(hourGutterLabel(h))}</span>`).join('')}</div></div>`;
+  const axis = `<div class="schedule-household__axis" aria-hidden="true"><span></span><div>${AXIS_HOURS.map((h) => `<span style="inset-inline-start:${pct(h * 60)}">${esc(hourAxisText(h))}</span>`).join('')}</div></div>`;
   const cards = days.map((dateKey) => {
     const lanes = people.map((userId) => {
       const { bars, rows, free } = loading ? { bars: [], rows: 1, free: false } : laneBars(index, dateKey, userId);
@@ -389,15 +389,13 @@ function toolbarHtml(days) {
     ${overviewPeopleButtonHtml()}`;
 }
 
-/** Ohne Plan, Ausnahme und Zusatzschicht ist der Haushalt sein Startzustand (R17/E1). */
+/** Ohne Plan, Ausnahme und Zusatzschicht zeigt der Haushalt den Leerzustand, der den ersten Plan anlegt. */
 function overviewIsStart() {
   return !state.patterns.length && !state.overrides.length && !state.extras.length && !overview.loading && !overview.error && !overview.entries.length;
 }
 
 export function renderOverview() {
-  // DER STARTREITER FUEHRT ZUR ERSTEN HANDLUNG (Entscheidung R17, E1): ohne
-  // Schichtart und ohne Plan gibt es nichts zu vergleichen, der Reiter zeigt den
-  // Leerzustand, der das Fehlende anlegt.
+  // OHNE Schichtart und ohne Plan gibt es nichts zu vergleichen: der Reiter zeigt den Leerzustand, der das Fehlende anlegt.
   if (planningNeedsShiftTypes()) return `<section class="schedule-household schedule-household--start">${emptyPlanningNeedsTypesState()}</section>`;
   if (overviewIsStart()) return `<section class="schedule-household schedule-household--start">${emptyPatternState()}</section>`;
   if (overview.error) {
@@ -507,7 +505,7 @@ const actions = {
     renderSchedulePage();
     if (hadFocus) root?.querySelector(`[data-action="household-layout"][data-layout="${layout}"]`)?.focus();
   },
-  // Zelle, Block oder Balken: das Tagesblatt der Person (WP-C).
+  // Zelle, Block oder Balken: das Tagesblatt der Person.
   'household-open-day': async (button) => {
     await openDaySheet({ userId: Number(button.dataset.user), dateKey: button.dataset.date });
   },

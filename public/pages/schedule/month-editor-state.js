@@ -5,7 +5,7 @@
 //
 // Ein Wert ist 'type:<id>' (Schichtart), FREE (freier Tag, Override ohne
 // Schichtart) oder CLEAR (Override loeschen, zurueck zum Rhythmus).
-import { addLocalDays, startOfLocalWeekKey } from '/utils/date.js';
+import { addLocalDays, monthPeriodKeys, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 
 export const FREE = 'free';
 export const CLEAR = 'clear';
@@ -18,16 +18,9 @@ export const typeIdOf = (value) => (typeof value === 'string' && value.startsWit
 export const monthOf = (dateKey) => dateKey.slice(0, 7);
 export const monthStart = (month) => `${month}-01`;
 
-export function monthEnd(month) {
-  const [year, number] = month.split('-').map(Number);
-  return `${month}-${String(new Date(year, number, 0).getDate()).padStart(2, '0')}`;
-}
+export const monthEnd = (month) => monthPeriodKeys(month).to;
 
-export function shiftMonth(month, delta) {
-  const [year, number] = month.split('-').map(Number);
-  const date = new Date(year, number - 1 + delta, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
+export { shiftMonth };
 
 /** Alle Tage des Rasters: volle Wochen um den Monat, ab `weekStartsOn` (getDay-Index). */
 export function gridDays(month, weekStartsOn = 1) {
@@ -81,8 +74,9 @@ export function buildBaseline(entries, days) {
   return map;
 }
 
-export function createEditorState() {
-  return { baseline: new Map(), pending: new Map(), history: [], stroke: null };
+/** `rotationOf(userId, dateKey)` nennt die Schichtarten, die die Rotation an dem Tag vorsieht: ein geleerter Tag zaehlt sie. */
+export function createEditorState({ rotationOf = () => [] } = {}) {
+  return { baseline: new Map(), pending: new Map(), history: [], stroke: null, rotationOf };
 }
 
 export function setBaseline(st, userId, days) {
@@ -105,7 +99,7 @@ export function viewOf(st, userId, dateKey) {
   const value = st.pending.get(Number(userId))?.get(dateKey);
   const common = { extras: base.extras, extraValues: base.extraValues, hasNote: base.hasNote, hasFields: base.hasFields };
   if (value === undefined) return { ...common, value: base.value, source: base.source, rowValues: base.rowValues, pending: false };
-  if (value === CLEAR) return { ...common, value: null, source: 'cleared', rowValues: [], pending: true };
+  if (value === CLEAR) return { ...common, value: null, source: 'cleared', rowValues: [], rotationValues: (st.rotationOf?.(userId, dateKey) ?? []).map(typeValue), pending: true };
   return { ...common, value, source: 'override', rowValues: [value], pending: true };
 }
 
@@ -175,7 +169,8 @@ export function valueCounts(st, userId, month) {
   for (const day of daysOfMonth(month)) {
     // Wie die Summen: jede Zeile eines Stundenplan-Tages und jede Zusatzschicht zaehlt.
     const view = viewOf(st, userId, day);
-    const values = view.pending ? (view.value ? [view.value] : []) : view.rowValues;
+    // Ein auf "Zurueck zum Plan" gesetzter Tag zaehlt die Schichten seiner Rotation.
+    const values = view.pending ? (view.value ? [view.value] : (view.rotationValues ?? [])) : view.rowValues;
     for (const value of [...values, ...view.extraValues]) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   return counts;
@@ -192,7 +187,7 @@ export function monthEntries(st, userId, month, typeById) {
   const typeOf = (value) => (value === FREE ? null : (typeById.get(typeIdOf(value)) ?? null));
   for (const day of daysOfMonth(month)) {
     const view = viewOf(st, userId, day);
-    const values = view.pending ? (view.value ? [view.value] : []) : view.rowValues;
+    const values = view.pending ? (view.value ? [view.value] : (view.rotationValues ?? [])) : view.rowValues;
     for (const value of [...values, ...view.extraValues]) entries.push({ date_key: day, shift_type: typeOf(value) });
   }
   return entries;

@@ -14,14 +14,15 @@ import { periodStepperHtml, syncPeriodReset } from '/utils/period-stepper.js';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/utils/date.js';
 import { dateText } from '/utils/date-format.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { state as pageState, canWrite, readOnly, shiftCode, shiftUnitHtml, tally, formatHours, clockLabel, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups } from '/pages/schedule/shared.js';
+import { state as pageState, canWrite, readOnly, shiftCode, shiftUnitHtml, tally, formatHours, clockLabel, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex } from '/pages/schedule/shared.js';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
   pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from '/pages/schedule/month-editor-state.js';
+import { safeHexColor } from '/utils/color.js';
+import { rotationTypeIdsOn } from '/pages/schedule/rotation.js';
 
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const EDITOR_NS = 'schedule.editor.';
 const te = (key, params) => t(EDITOR_NS + key, params);
 
@@ -104,22 +105,23 @@ function cellClasses(dateKey, view) {
   return classes.join(' ');
 }
 
+// Ein Tag ausserhalb des Monats ist nur Orientierung (kein Pinsel, keine Schicht): auch Notiz- und Zusatzmarke bleiben weg.
 function cellHtml(dateKey) {
   const view = viewOf(ed.st, ed.userId, dateKey);
   const outside = monthOf(dateKey) !== ed.month;
   return `<button type="button" role="gridcell" class="${cellClasses(dateKey, view)}" data-date="${dateKey}"`
     + ` tabindex="${dateKey === ed.cursor ? '0' : '-1'}"${outside ? ' aria-disabled="true"' : ''}`
-    + ` aria-label="${esc(cellLabel(dateKey, view))}">`
+    + ` aria-label="${esc(outside ? dateText(dateKey, { weekday: true, year: true }) : cellLabel(dateKey, view))}">`
     + `<span class="month-editor__head"><span class="month-editor__num">${Number(dateKey.slice(8))}</span>`
-    + (view.hasNote || view.hasFields ? `<i data-lucide="sticky-note" class="month-editor__note" title="${esc(te('hasNote'))}" aria-hidden="true"></i>` : '')
-    + (view.extras ? `<span class="month-editor__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
+    + (!outside && (view.hasNote || view.hasFields) ? `<i data-lucide="sticky-note" class="month-editor__note" title="${esc(te('hasNote'))}" aria-hidden="true"></i>` : '')
+    + (!outside && view.extras ? `<span class="month-editor__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
     + '</span>'
     + `<span class="month-editor__body">${outside ? '' : shiftHtml(view)}</span></button>`;
 }
 
 function gridHtml() {
   const days = gridDays(ed.month, ed.weekStart);
-  const head = weekdayOrder(ed.weekStart).map((index) => `<span role="columnheader" class="month-editor__weekday">${esc(t(`calendar.dayShort${WEEKDAY_KEYS[index]}`))}</span>`).join('');
+  const head = weekdayOrder(ed.weekStart).map((index) => `<span role="columnheader" class="month-editor__weekday">${esc(weekdayShortByIndex(index))}</span>`).join('');
   let html = `<div class="month-editor__week month-editor__week--head" role="row">${head}</div>`;
   for (let index = 0; index < days.length; index += 7) {
     html += `<div class="month-editor__week" role="row">${days.slice(index, index + 7).map(cellHtml).join('')}</div>`;
@@ -138,7 +140,7 @@ function brushHtml(value, { code, name, meta = '', color = null, icon = null, ki
 }
 
 function paletteHtml() {
-  const brushes = ed.types.map((type, index) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: type.color, key: index < 9 ? String(index + 1) : '' }))
+  const brushes = ed.types.map((type, index) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: safeHexColor(type.color), key: index < 9 ? String(index + 1) : '' }))
     .join('')
     + brushHtml(FREE, { code: '\u2013', name: t('schedule.freeDay'), kind: 'free', key: '0' })
     + brushHtml(CLEAR, { name: te('brushClear'), meta: te('brushClearMeta'), icon: 'eraser', kind: 'clear' });
@@ -259,6 +261,8 @@ function refreshChrome() {
     button.setAttribute('aria-pressed', String(active));
   }
   p.querySelector('.month-editor').dataset.editorMode = ed.mode;
+  // Waehrend des Speicherns ist das Raster gesperrt: ein Strich jetzt wuerde vom Schreibvorgang geloescht oder vom Schliessen verworfen.
+  p.querySelector('[data-grid]')?.toggleAttribute('inert', Boolean(ed.saving));
   ed.segment?.place();
   p.querySelector('[data-hint]').textContent = hintText();
   const totals = tally(monthEntries(ed.st, ed.userId, ed.month, ed.typeById));
@@ -286,7 +290,7 @@ function commitStroke() {
 }
 
 function paint(dateKey, value) {
-  if (monthOf(dateKey) !== ed.month) return false;
+  if (ed.saving || monthOf(dateKey) !== ed.month) return false;
   if (!applyValue(ed.st, ed.userId, dateKey, value)) return false;
   updateCell(dateKey);
   return true;
@@ -320,6 +324,7 @@ function fillCursor(value, { focus = false } = {}) {
 }
 
 function undo() {
+  if (ed.saving) return;
   const touched = undoStroke(ed.st);
   if (!touched) return;
   const first = touched[0];
@@ -469,14 +474,16 @@ async function save(event) {
     await closeModal({ force: true, context });
   } catch (error) {
     const savedIds = error.savedUserIds ?? [];
-    // Die App haelt EINEN Rueckmelde-Toast: wer schon gespeichert ist und wer offen bleibt, steht im selben Satz wie der Fehler.
+    // Die App haelt EINEN Rueckmelde-Toast, und der zuletzt gezeigte gewinnt: erst nachladen (scheitert das, warnt der Helfer),
+    // dann EIN Satz zuletzt - wer schon gespeichert ist, wer offen bleibt, der Fehler und, falls noetig, das gescheiterte Nachladen.
+    const reloaded = savedIds.length ? await reloadAfterSave(async () => { await requestReload(); renderSchedulePage(); return true; }) : true;
     let message = scheduleErrorMessage(error);
     if (savedIds.length && ed === session) {
       const open = pendingByUser(ed.st).map(({ userId }) => nameOf(userId));
       message = `${te('savedPartial', { saved: savedIds.map(nameOf).join(', '), open: open.join(', ') })} ${message}`;
     }
+    if (!reloaded) message = `${message} ${t('common.savedReloadFailed')}`;
     window.yuvomi?.showToast?.(message, 'danger');
-    if (savedIds.length) { await reloadAfterSave(() => requestReload()); renderSchedulePage(); }
     if (ed !== session) return;
     // Wer schon geschrieben ist, steht nicht mehr als ungespeichert da - sein Grundstand muss neu geladen werden.
     for (const userId of savedIds) for (const key of [...ed.loaded]) if (key.startsWith(`${userId}|`)) ed.loaded.delete(key);
@@ -497,11 +504,13 @@ export async function openMonthEditor({ userId = null, month = null, mode = 'pai
   if (readOnly()) return;
   const people = await loadPeople();
   if (!people.length) return;
+  // Eine Person, deren Plan man nicht schreiben darf, oeffnet nie still den eigenen Monat.
+  if (userId != null && !people.some((person) => Number(person.id) === Number(userId))) return;
   const startMonth = month ?? monthOf(todayKey());
   // Reihenfolge und Tasten 1-9 wie in Einrichten: mit Uhrzeit nach Beginn, dann ganztaegig.
   const types = shiftTypeGroups().flatMap((group) => group.types);
   ed = {
-    st: createEditorState(),
+    st: createEditorState({ rotationOf: (userId, dateKey) => rotationTypeIdsOn(userId, dateKey, pageState.patterns) }),
     people,
     types,
     typeById: new Map(types.map((type) => [Number(type.id), type])),

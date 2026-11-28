@@ -23,6 +23,7 @@ const TYPES = [
 ];
 const writes = [];
 let failUser = null;
+let slowSave = false;
 let server;
 let baseUrl;
 let browser;
@@ -34,9 +35,17 @@ before(async () => {
   app.get('/api/v1/schedule/entries', (req, res) => res.json({ data: { entries: Number(req.query.user_id) === 1
     ? [{ user_id: 1, date_key: '2026-12-02', source: 'override', shift_type_id: 2, note: null, field_values: {} },
       { user_id: 1, date_key: '2026-12-03', source: 'override', shift_type_id: 1, note: null, field_values: { 5: 'Station 3' } },
-      { user_id: 1, date_key: '2026-12-04', source: 'override', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] : [], warnings: [] } }));
-  app.put('/api/v1/schedule/overrides/bulk', (req, res) => {
+      { user_id: 1, date_key: '2026-12-04', source: 'override', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} },
+      // Eine Zusatzschicht und ein Stundenplan-Tag mit zwei Zeilen: die Zaehler der Pinsel muessen beides mitzaehlen.
+      { user_id: 1, date_key: '2026-12-10', source: 'extra', shift_type_id: 1, note: null, field_values: {} },
+      { user_id: 1, date_key: '2026-12-11', source: 'pattern', shift_type_id: 1, note: null, field_values: {} },
+      { user_id: 1, date_key: '2026-12-11', source: 'pattern', shift_type_id: 2, note: null, field_values: {} },
+      // Der 30.11. steht als Randtag im Dezember-Raster: Notiz und Zusatzschicht dort bleiben unsichtbar.
+      { user_id: 1, date_key: '2026-11-30', source: 'override', shift_type_id: 1, note: 'Randtag', field_values: {} },
+      { user_id: 1, date_key: '2026-11-30', source: 'extra', shift_type_id: 2, note: null, field_values: {} }] : [], warnings: [] } }));
+  app.put('/api/v1/schedule/overrides/bulk', async (req, res) => {
     writes.push(req.body);
+    if (slowSave) await new Promise((resolve) => setTimeout(resolve, 600));
     if (failUser === req.body.user_id) return res.status(500).json({ error: 'boom', code: 500 });
     res.json({ data: { written: req.body.days.length, cleared: req.body.clear.length } });
   });
@@ -56,7 +65,7 @@ before(async () => {
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
   window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
-  shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
+  shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; if (window.__failReload) throw new Error('offline'); }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
   window.__open = async (options) => {
     const { openMonthEditor } = await import('/pages/schedule/month-editor.js');
     window.__done = false;
@@ -228,6 +237,27 @@ test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Fussze
   assert.equal(await pending(page), '');
 }));
 
+test('Teilfehler mit gescheitertem Neuladen: EIN Toast nennt die Gespeicherte, den Offenen, den Fehler und das Neuladen', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  await page.click(cell('2026-12-08'));
+  await page.select('[name="user"]', '2');
+  await page.waitForFunction(() => document.querySelector('[name="user"]').value === '2');
+  await page.click('[data-brush="type:2"]');
+  await page.click(cell('2026-12-09'));
+  await page.select('[name="user"]', '1');
+  await page.waitForFunction(() => document.querySelector('[name="user"]').value === '1');
+  failUser = 2;
+  await page.evaluate(() => { window.__failReload = true; });
+  await page.click('[data-save]');
+  await page.waitForFunction(() => window.__calls.reload === 1);
+  await page.waitForFunction(() => window.__toasts.length === 1 && window.__toasts[0][1] === 'danger');
+  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  assert.equal(tone, 'danger', 'der zuletzt gezeigte Toast ist der kombinierte, nicht die Warnung des Neuladens');
+  assert.match(message, /Alex/, 'er nennt, wer gespeichert ist');
+  assert.match(message, /Sam/, 'wer offen bleibt');
+  assert.match(message, /reload|refresh/i, 'und dass das Neuladen scheiterte');
+}));
+
 const answer = async (page, label) => {
   await page.waitForFunction(() => { const p = [...document.querySelectorAll('.modal-panel')].at(-1); return p && !p.classList.contains('month-editor-panel'); });
   // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
@@ -261,5 +291,48 @@ test('Notiz/Feldwerte: Abbrechen schickt nichts und laesst alles ungespeichert, 
 }));
 
 test('Zaehler der Pinsel zaehlen wie die Summen (Zusatz-/Mehrfachzeilen), nicht nur den ersten Eintrag', () => withEditor(async (page) => {
-  assert.equal(await page.$eval('[data-brush="type:1"] [data-count]', (el) => el.textContent), '2', 'Dec 3 und Dec 4');
+  const count = (brush) => page.$eval(`[data-brush="${brush}"] [data-count]`, (el) => el.textContent);
+  assert.equal(await count('type:1'), '4', 'Dec 3, Dec 4, die Zusatzschicht am 10. und die erste Zeile des 11.');
+  assert.equal(await count('type:2'), '2', 'Dec 2 und die zweite Zeile des 11.');
 }));
+
+test('Tage ausserhalb des Monats tragen weder Notiz- noch Zusatzmarke und keine Schicht', () => withEditor(async (page) => {
+  assert.equal(await page.$eval(cell('2026-11-30'), (el) => el.classList.contains('is-outside')), true, 'Vorbedingung: der 30.11. ist ein Randtag');
+  assert.equal(await page.$eval(cell('2026-11-30'), (el) => el.querySelectorAll('.month-editor__note, .month-editor__extra, .schedule-shift').length), 0);
+  assert.equal(await page.$eval(cell('2026-12-04'), (el) => el.querySelectorAll('.month-editor__note').length), 1, 'ein Tag im Monat zeigt seine Notizmarke weiter');
+}));
+
+// Endpruefung m12: das Raster blieb waehrend des Speicherns bedienbar; ein Strich dort wurde vom Schreibvorgang geloescht oder verworfen.
+test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an', () => withEditor(async (page) => {
+  slowSave = true;
+  try {
+    await page.click('[data-brush="type:1"]');
+    await page.click(cell('2026-12-08'));
+    await page.click('[data-save]');
+    await page.waitForFunction(() => document.querySelector('[data-grid]')?.hasAttribute('inert'));
+    await page.$eval(cell('2026-12-09'), (el) => el.click());
+    await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+    await closed(page);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0].days.map((day) => day.date_key), ['2026-12-08'], 'der Strich waehrend des Speicherns gehoert nicht dazu');
+  } finally { slowSave = false; }
+}));
+
+// Nits der Endpruefung: ein Randtag nennt in seinem Namen keine Schicht, und eine Person ohne Schreibrecht oeffnet nie still den eigenen Monat.
+test('Randtag: der Name nennt nur das Datum', () => withEditor(async (page) => {
+  const label = await page.$eval(cell('2026-11-30'), (el) => el.getAttribute('aria-label'));
+  assert.doesNotMatch(label, /Early|Late|Randtag|Note/i, label);
+}));
+
+test('openMonthEditor fuer eine Person ohne Schreibrecht oeffnet nichts', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+    await page.goto(`${baseUrl}/__editor-probe.html`);
+    await page.waitForFunction(() => window.__ready === true);
+    await page.evaluate(() => window.__open({ userId: 99, month: '2026-12' }));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.equal(await page.$('.month-editor-panel'), null);
+  } finally { await page.close(); }
+});

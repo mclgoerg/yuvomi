@@ -4,18 +4,18 @@ import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { renderSkeletonList } from '/utils/skeleton.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, parseLocalDateKey, addLocalDays, weekStartIndex, weekdayOrder } from '/utils/date.js';
+import { todayKey, parseLocalDateKey, addLocalDays, monthPeriodKeys, shiftMonth, weekStartIndex, weekdayOrder } from '/utils/date.js';
 import { reportFieldErrors, constraintErrors } from '/components/modal.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, tally, state, statistics, statisticsRequestId, userName } from '/pages/schedule/shared.js';
+import { safeHexColor } from '/utils/color.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
 const MODES = [['month', 'schedule.stats.modeMonth'], ['trend', 'schedule.stats.modeTrend'], ['custom', 'schedule.stats.modeRange']];
 const TREND_SPANS = [6, 12];
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ALL = 'all';
 // Ab dieser Spanne zeigt "Tage, an denen alle frei haben" nur noch die Zahl.
 const COMMON_FREE_LIST_MAX_DAYS = 62;
@@ -26,16 +26,8 @@ const cursorMonth = () => (/^\d{4}-\d{2}$/.test(statistics.month || '') ? statis
 
 function monthBounds(month) {
   if (!/^\d{4}-\d{2}$/.test(month || '')) return null;
-  const [year, value] = month.split('-').map(Number);
-  if (value < 1 || value > 12) return null;
-  const lastDay = new Date(Date.UTC(year, value, 0)).getUTCDate();
-  return { from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0') };
-}
-
-function shiftMonth(month, delta) {
-  const [year, value] = month.split('-').map(Number);
-  const index = year * 12 + (value - 1) + delta;
-  return Math.floor(index / 12) + '-' + String((index % 12) + 1).padStart(2, '0');
+  const value = Number(month.slice(5));
+  return value < 1 || value > 12 ? null : monthPeriodKeys(month);
 }
 
 function statisticBounds() {
@@ -211,7 +203,7 @@ function monthHeatHtml(entries, bounds) {
   const weekStart = weekStartIndex(state.weekStartPref);
   const lead = (parseLocalDateKey(bounds.from).getDay() - weekStart + 7) % 7;
   const today = todayKey();
-  const heads = weekdayOrder(weekStart).map((index) => '<li class="schedule-stat-heat__head" aria-hidden="true">' + esc(t(`calendar.dayShort${WEEKDAY_KEYS[index]}`)) + '</li>').join('');
+  const heads = weekdayOrder(weekStart).map((index) => '<li class="schedule-stat-heat__head" aria-hidden="true">' + esc(weekdayShortByIndex(index)) + '</li>').join('');
   const cells = [];
   for (let i = 0; i < lead; i += 1) cells.push('<li class="schedule-stat-day schedule-stat-day--blank" aria-hidden="true"></li>');
   for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) {
@@ -223,7 +215,7 @@ function monthHeatHtml(entries, bounds) {
     }
     const type = day.types[0];
     const label = dateText(key, { weekday: true }) + ': ' + day.types.map((item) => shiftTypeLabel(item)).join(', ') + (day.minutes ? ', ' + formatHours(day.minutes) : '');
-    cells.push('<li class="schedule-stat-day schedule-stat-day--shift" data-heat="' + heatLevel(day.minutes) + '" style="--shift-color:' + esc(type.color) + '" aria-label="' + esc(label) + '">'
+    cells.push('<li class="schedule-stat-day schedule-stat-day--shift" data-heat="' + heatLevel(day.minutes) + '" style="--shift-color:' + esc(safeHexColor(type.color)) + '" aria-label="' + esc(label) + '">'
       + num
       + '<span class="schedule-stat-day__code">' + esc(shiftCode(type)) + (day.types.length > 1 ? '+' : '') + '</span>'
       + (day.minutes ? '<span class="schedule-stat-day__hours">' + esc(formatHours(day.minutes)) + '</span>' : '')
@@ -249,7 +241,7 @@ function typeBarsHtml(counts) {
       + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill' }) + '</span>'
       + '<strong>' + esc(t('schedule.stats.byTypeValue', { hours: formatHours(item.minutes), shifts: item.count })) + '</strong>'
       + '</div>'
-      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(item.type.color) + '; --bar-scale:' + scale + '"></div></div>'
+      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(safeHexColor(item.type.color)) + '; --bar-scale:' + scale + '"></div></div>'
       + '</div>';
   }).join('');
   const other = untimed.length
@@ -327,7 +319,7 @@ function trendChartHtml(rows) {
       base += item.hours;
       const y2 = chartY(base, 0, axis.max, geo);
       const x = cx - barWidth / 2;
-      const color = ' style="--shift-color:' + esc(item.type.color) + '"';
+      const color = ' style="--shift-color:' + esc(safeHexColor(item.type.color)) + '"';
       if (at === stack.length - 1) return '<path class="schedule-stat-chart__seg" d="' + roundedTopPath(x, y2, barWidth, Math.max(0, y1 - y2), 3) + '"' + color + '/>';
       return '<rect class="schedule-stat-chart__seg" x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '"' + color + '/>';
     }).join('');
@@ -354,13 +346,13 @@ function trendTableHtml(rows) {
   const hasTarget = rows.some((row) => row.target != null);
   const head = ['schedule.stats.colMonth', 'schedule.stats.hours']
     .concat(hasTarget ? ['schedule.stats.colTarget', 'schedule.stats.colDifference'] : [])
-    .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.weekends']);
+    .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.full24', 'schedule.stats.weekends']);
   const body = rows.slice().reverse().map((row) => {
     const [year, value] = row.month.split('-').map(Number);
     return '<tr><th scope="row">' + esc(formatMonthYear(year, value)) + '</th>'
       + '<td>' + esc(formatHours(row.counts.minutes)) + '</td>'
       + (hasTarget ? '<td>' + (row.target == null ? '\u2013' : esc(formatHours(row.target))) + '</td><td>' + (row.diff == null ? '\u2013' : esc(signedHours(row.diff))) + '</td>' : '')
-      + '<td>' + row.counts.shifts + '</td><td>' + row.counts.nights + '</td><td>' + row.counts.weekends + '</td></tr>';
+      + '<td>' + row.counts.shifts + '</td><td>' + row.counts.nights + '</td><td>' + row.counts.full24 + '</td><td>' + row.counts.weekends + '</td></tr>';
   }).join('');
   return '<div class="schedule-stat-table-wrap" role="region" tabindex="0" aria-label="' + esc(t('schedule.stats.tableLabel')) + '">'
     + '<table class="schedule-stat-table"><thead><tr>' + head.map((key, index) => '<th scope="col"' + (index === 0 ? '' : ' class="schedule-stat-table__num"') + '>' + esc(t(key)) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
@@ -393,19 +385,27 @@ function trendHtml(entries, bounds, userId) {
 // Alle: eine Karte je Person + gemeinsame freie Tage
 // ---------------------------------------------------------------------------
 
-/** Tage im Zeitraum, an denen niemand eine Schicht mit Uhrzeit hat. */
+/** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.js). */
 export function commonFreeDays(entries, bounds, people) {
-  const ids = new Set(people.map((person) => Number(person.id)));
-  const busy = new Set(entries.filter((entry) => ids.has(Number(entry.user_id)) && entry.shift_type?.start_time && entry.shift_type?.end_time).map((entry) => entry.date_key));
+  const ids = people.map((person) => Number(person.id));
+  const byDay = new Map();
+  for (const entry of entries) {
+    const key = entry.date_key + ':' + Number(entry.user_id);
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(entry);
+  }
+  const of = (dateKey, id) => byDay.get(dateKey + ':' + id) ?? [];
   const free = [];
-  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) if (!busy.has(key)) free.push(key);
+  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) {
+    if (ids.every((id) => isOffDay(of(key, id), of(addLocalDays(key, -1), id)))) free.push(key);
+  }
   return free;
 }
 
 function personCardHtml(person, entries) {
   const counts = tally(entries);
   const mix = counts.perType.filter((item) => item.minutes > 0)
-    .map((item) => '<span class="schedule-stat-mix__seg" style="--shift-color:' + esc(item.type.color) + '; flex-grow:' + item.minutes + '" title="' + esc(shiftTypeLabel(item.type) + ' · ' + formatHours(item.minutes)) + '"></span>').join('');
+    .map((item) => '<span class="schedule-stat-mix__seg" style="--shift-color:' + esc(safeHexColor(item.type.color)) + '; flex-grow:' + item.minutes + '" title="' + esc(shiftTypeLabel(item.type) + ' · ' + formatHours(item.minutes)) + '"></span>').join('');
   const stat = (label, value) => '<div class="schedule-stat-mini"><span class="schedule-stat-mini__label">' + esc(label) + '</span><span class="schedule-stat-mini__value">' + value + '</span></div>';
   return '<article class="card card--padded schedule-stat-person">'
     + '<div class="schedule-stat-person__head">' + personDiscHtml(person, { size: 28 }) + '<h3 class="schedule-stat-person__name">' + esc(person.display_name) + '</h3><strong class="schedule-stat-person__hours">' + esc(formatHours(counts.minutes)) + '</strong></div>'

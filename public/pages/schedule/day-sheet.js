@@ -1,4 +1,4 @@
-// DER TAG ALS BLATT (WP-C, Mein Plan). Vertrag (Brief, Entscheidung 7):
+// DER TAG ALS BLATT (Mein Plan). Vertrag (Brief, Entscheidung 7):
 // openDaySheet({ userId, dateKey }) -> Promise, aufgeloest nach dem Schliessen.
 // Ein Tipp in der Zeile "Aendern zu" schreibt SOFORT (ein Tag, ein
 // Bulk-Aufruf) und bietet "Rueckgaengig" an, das den vorigen Stand genau
@@ -6,18 +6,18 @@
 // zurueckgeschrieben, ein Tag aus der Rotation wird wieder ohne Ausnahme.
 import { api } from '/api.js';
 import { t } from '/i18n.js';
-import { dateText, shiftTimeText } from '/utils/date-format.js';
+import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { addLocalDays } from '/utils/date.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
+import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
-import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { canWrite, formatHours, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { openModal, closeModal, confirmModal, confirmOverModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
+import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
 const QUICK_OWN_LIMIT = 8;
-const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
 
 /** Der Schreibweg der Mein-Plan-Aktionen: ein Aufruf, eine Transaktion (PUT /schedule/overrides/bulk). */
 export function writeOverrides({ userId, days = [], clear = [] }) {
@@ -54,8 +54,8 @@ export function quickTypes(userId, { types = state.types, patterns = state.patte
   const entered = (row) => row.updated_at ?? row.created_at ?? '';
   const recent = overrides.filter((row) => Number(row.user_id) === Number(userId)).sort((a, b) => entered(b).localeCompare(entered(a)) || b.date_key.localeCompare(a.date_key));
   for (const row of recent) if (own.length < QUICK_OWN_LIMIT) remember(row.shift_type_id);
-  if (!own.length) types.filter(hasClock).slice(0, QUICK_FALLBACK_LIMIT).forEach((type) => remember(type.id));
-  for (const type of types) if (!hasClock(type)) remember(type.id);
+  if (!own.length) types.filter(hasClockTimes).slice(0, QUICK_FALLBACK_LIMIT).forEach((type) => remember(type.id));
+  for (const type of types) if (!hasClockTimes(type)) remember(type.id);
   return own;
 }
 
@@ -88,19 +88,63 @@ function shiftCard(entry, dateKey, { extra = false } = {}) {
   const type = entry.shift_type;
   const free = !type;
   const name = free ? t('schedule.freeDay') : (type.name ?? '');
-  let time = '';
-  if (type) {
-    time = hasClock(type) ? shiftTimeText(type) + (isFullDayShift(type) ? '' : ' · ' + formatHours(shiftMinutes(type))) : t('schedule.allDay');
-  }
+  const time = type ? shiftTimeLine(type) : '';
   const ends = type && (isNightShift(type) || isFullDayShift(type))
     ? '<span class="day-sheet__ends">' + esc(t('schedule.day.endsOn', { day: dateText(addLocalDays(dateKey, 1), { weekday: true }) })) + '</span>' : '';
   const badge = extra ? '<span class="day-sheet__badge">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
   const note = entry.note ? '<span class="day-sheet__note">' + esc(entry.note) + '</span>' : '';
-  return '<div class="day-sheet__shift">' + shiftUnitHtml(type, { variant: 'tile', free })
+  // Aus der Rotation = zurueckgenommen (gestrichelt), wie in der Zelle und im Streifen: das Blatt sagt "Aus der Rotation".
+  return '<div class="day-sheet__shift">' + shiftUnitHtml(type, { variant: 'tile', free, plan: entry.source === 'pattern' })
     + '<div class="day-sheet__shift-text"><span class="day-sheet__shift-name">' + esc(name) + badge + '</span>'
     + (time ? '<span class="day-sheet__shift-time">' + esc(time) + '</span>' : '') + ends + note
-    + '<span class="day-sheet__tags">' + (type ? fieldTags(entry) : '') + '</span></div></div>';
+    + '<span class="day-sheet__tags">' + (type ? fieldTags(entry) : '') + '</span>'
+    + (extra && canWrite(entry.user_id) ? extraActions(entry) : '') + '</div></div>';
 }
+
+// Bearbeiten und Loeschen einer Zusatzschicht, wie in der alten Planungsliste: sie gelten fuer die ganze Gruppe
+// aufeinanderfolgender gleicher Tage, zu der der Eintrag gehoert (extraGroups()).
+function extraActions(entry) {
+  const id = esc(String(entry.extra_id));
+  return '<span class="day-sheet__extra-actions">'
+    + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra-edit" data-extra-id="' + id + '">' + esc(t('common.edit')) + '</button>'
+    + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra-delete" data-extra-id="' + id + '">' + esc(t('schedule.delete')) + '</button></span>';
+}
+
+/** Zwei field_values gelten als gleich, wenn sie dieselben Schluessel UND Werte tragen (Reihenfolge egal). */
+export function sameFieldValues(a = {}, b = {}) {
+  const keysA = Object.keys(a);
+  return keysA.length === Object.keys(b).length && keysA.every((key) => a[key] === b[key]);
+}
+
+/**
+ * Zusatzschichten zu Gruppen zusammengefasst: aufeinanderfolgende Tage derselben Person mit gleicher Schichtart, Notiz,
+ * Erinnerung und Feldwerten sind EINE Gruppe (Anzeige- und Sammelaktionsebene, die Tabelle bleibt eine Zeile je Tag). Zwei
+ * Zusatzschichten am selben Tag verschmelzen nie.
+ */
+export function extraGroups(extras = state.extras, people = state.users) {
+  const ranks = memberRanks(people);
+  const sorted = [...extras].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
+    || Number(a.user_id) - Number(b.user_id) || a.date_key.localeCompare(b.date_key));
+  const groups = [];
+  for (const row of sorted) {
+    const last = groups[groups.length - 1];
+    const sameSeries = last
+      && Number(last.user_id) === Number(row.user_id)
+      && Number(last.shift_type_id) === Number(row.shift_type_id)
+      && (last.note ?? '') === (row.note ?? '')
+      && (last.reminder_offset_minutes ?? null) === (row.reminder_offset_minutes ?? null)
+      && sameFieldValues(last.field_values, row.field_values);
+    if (sameSeries && addLocalDays(last.to, 1) === row.date_key) {
+      last.to = row.date_key;
+      last.ids.push(row.id);
+    } else {
+      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, from: row.date_key, to: row.date_key, ids: [row.id] });
+    }
+  }
+  return groups;
+}
+
+const extraGroupOf = (id) => extraGroups().find((group) => group.ids.some((item) => Number(item) === Number(id))) ?? null;
 
 function quickButton(type, selected) {
   const free = !type;
@@ -111,8 +155,16 @@ function quickButton(type, selected) {
     + '<span class="day-sheet__type-name" aria-hidden="true">' + esc(free ? t('schedule.day.freeShort') : (type.name ?? '')) + '</span></button>';
 }
 
+// Die Fortsetzung von gestern (Nacht, 24-h-Dienst), leise unter den Eintraegen des Tages: dieselbe Regel wie die Zelle in Mein Plan
+// (`continuesInto`), sonst sagte die Zelle "bis 08:00" und das Blatt "Freier Tag".
+function continuationHtml(previous, dateKey) {
+  return continuesInto(previous).map((entry) => '<div class="day-sheet__shift day-sheet__shift--cont">' + shiftUnitHtml(entry.shift_type, { variant: 'tile', plan: true })
+    + '<div class="day-sheet__shift-text"><span class="day-sheet__shift-name">' + esc(entry.shift_type.name ?? '') + '</span>'
+    + '<span class="day-sheet__shift-time">' + esc(t('schedule.day.continuesFrom', { day: dateText(addLocalDays(dateKey, -1), { weekday: true }) }) + ' \u00b7 ' + untilText(entry)) + '</span></div></div>').join('');
+}
+
 /** Der Inhalt des Blatts; rein, damit ein Test ihn ohne Modal prueft. */
-export function daySheetHtml({ userId, dateKey, entries }) {
+export function daySheetHtml({ userId, dateKey, entries, previous = [] }) {
   const writable = canWrite(userId);
   const primary = entries.filter((entry) => entry.source !== 'extra');
   const extras = entries.filter((entry) => entry.source === 'extra');
@@ -134,7 +186,8 @@ export function daySheetHtml({ userId, dateKey, entries }) {
       + '</div></div>'
       + '<div class="day-sheet__actions">'
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra"><i data-lucide="calendar-plus" aria-hidden="true"></i>' + esc(t('schedule.day.extraShift')) + '</button>'
-      + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t('schedule.note')) + '</button>'
+      // Ein Stundenplan-Tag traegt mehrere Eintraege, eine Ausnahme nur einen: die Notiz kaeme einer Ersetzung gleich.
+      + (primary.length > 1 ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t('schedule.note')) + '</button>')
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="fill"><i data-lucide="paintbrush" aria-hidden="true"></i>' + esc(t('schedule.mine.fillMonth')) + '</button>'
       + '</div>'
     : '';
@@ -146,7 +199,7 @@ export function daySheetHtml({ userId, dateKey, entries }) {
   return '<div class="day-sheet" data-user-id="' + esc(String(userId)) + '" data-date="' + esc(dateKey) + '">'
     + '<div class="day-sheet__who">' + discHtml + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
     + '<span class="day-sheet__origin">' + esc(originText(origin, writable)) + '</span></div></div>'
-    + cards + extraCards + quick
+    + cards + continuationHtml(previous, dateKey) + extraCards + quick
     + '<div class="modal-panel__footer modal-panel__footer--plain">' + revert
     + '<button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.close')) + '</button></div></div>';
 }
@@ -163,14 +216,18 @@ async function refreshPage() {
  * Schichtart, Notiz UND Feldwerten - der Bulk-Aufruf laesst Notiz und Feldwerte nicht mitschreiben.
  */
 export async function restoreOverrides(userId, rows) {
+  const failures = [];
   for (const row of rows) {
-    await api.put('/schedule/overrides/' + row.date_key, {
-      user_id: Number(userId),
-      shift_type_id: row.shift_type_id ?? null,
-      note: row.note ?? null,
-      field_values: row.field_values ?? {},
-    });
+    try {
+      await api.put('/schedule/overrides/' + row.date_key, {
+        user_id: Number(userId),
+        shift_type_id: row.shift_type_id ?? null,
+        note: row.note ?? null,
+        field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+      });
+    } catch (error) { failures.push({ row, error }); }
   }
+  return { restored: rows.length - failures.length, total: rows.length, failures };
 }
 
 // Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
@@ -183,15 +240,31 @@ async function reloadAfterWrite(refresh, offer = null) {
   }
 }
 
+// EIN Toast: ein Fehler beim Zurueckschreiben, ein Fehler beim Neuladen und die Zahl der wiederhergestellten Tage stehen in einem
+// Satz (ein zweiter Toast ersetzte den ersten).
+function undoReport({ failure, reloadError, restored = null }) {
+  const parts = [];
+  if (restored && restored.failures.length) parts.push(t('schedule.day.restoredPartial', { restored: restored.restored, total: restored.total }));
+  if (failure) parts.push(scheduleErrorMessage(failure));
+  if (reloadError) parts.push(t('common.savedReloadFailed'));
+  if (parts.length) window.yuvomi?.showToast(parts.join(' '), 'danger');
+}
+
 function undoOffer({ message, previous, userId, clear = [], refresh }) {
   const offer = offerUndo({
     message,
     undo: async () => {
       if (clear.length) await writeOverrides({ userId, clear });
-      await restoreOverrides(userId, previous);
-      await refresh();
+      const restored = await restoreOverrides(userId, previous);
+      let reloadError = null;
+      try { await refresh(); } catch (error) { reloadError = error; }
+      undoReport({ failure: restored.failures[0]?.error, reloadError, restored });
     },
-    onError: async (error) => { toastError(error); await reloadAfterWrite(refresh); },
+    onError: async (error) => {
+      let reloadError = null;
+      try { await refresh(); } catch (inner) { reloadError = inner; }
+      undoReport({ failure: error, reloadError });
+    },
   });
   return { ...offer, message };
 }
@@ -229,43 +302,33 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
   return true;
 }
 
-// Seit WP-G2 nimmt der Anlege-Dialog `userId`/`dateKey` selbst. Bis dahin (und falls er sie
-// nicht uebernommen hat) traegt das Blatt Person und Tag in die geoeffnete Form nach.
-// WP-H entfernt diesen Rueckgriff.
-function prefillCreateDialog(userId, dateKey, { focusNote = false } = {}) {
-  const form = document.getElementById('schedule-create-form');
-  if (!form) return;
-  const owner = form.elements?.namedItem('user_id');
-  if (owner && owner.value !== String(userId)) owner.value = String(userId);
-  for (const name of ['range_from', 'range_to']) {
-    const field = form.querySelector('[name="' + name + '"]');
-    if (field && field.value !== dateKey) field.value = dateKey;
-  }
-  if (focusNote) form.querySelector('[name="note"]')?.focus?.();
-}
-
 // Die Ansicht, mit der die Huelle ihren Anlege-Dialog fuer Schichten oeffnet.
 const CREATE_VIEW = 'mine';
 
-function openCreate(mode, userId, dateKey, options = {}) {
-  openDialog('create', CREATE_VIEW, { mode, userId, dateKey });
-  prefillCreateDialog(userId, dateKey, options);
+function openCreate(mode, userId, dateKey, { focusNote = false, typeId = null } = {}) {
+  openDialog('create', CREATE_VIEW, { mode, userId, dateKey, typeId });
+  if (focusNote) document.getElementById('schedule-create-form')?.querySelector('[name="note"]')?.focus?.();
 }
 
-function openNote(userId, dateKey) {
+// Die Notiz behaelt die Schicht des Tages: ohne `typeId` stuende im Formular "Freier Tag", und Speichern machte aus der
+// Schicht einen freien Tag.
+function openNote(userId, dateKey, entries = []) {
   const row = overrideOn(userId, dateKey);
   if (row) {
     openDialog('override-edit', { user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, field_values: row.field_values ?? {}, from: dateKey, to: dateKey, ids: [row.id] });
     return;
   }
-  openCreate('replace', userId, dateKey, { focusNote: true });
+  const primary = entries.filter((entry) => entry.source !== 'extra');
+  openCreate('replace', userId, dateKey, { focusNote: true, typeId: primary.length === 1 ? (primary[0].shift_type?.id ?? null) : null });
 }
 
 // Ein Schreibvorgang zur Zeit: ein zweiter Tipp, waehrend der erste laeuft, schreibt nichts.
 let writing = false;
 
-async function onAction(button, { userId, dateKey }) {
+async function onAction(button, { userId, dateKey, entries = [] }) {
   const action = button.dataset.dayAction;
+  // Die Knoepfe fehlen im Nur-Lesen-Blatt; diese Sperre ist die zweite Linie (ein per Devtools wiederbelebter Knopf).
+  if (!canWrite(userId)) return;
   if (action === 'change' || action === 'revert') {
     if (writing || button.getAttribute('aria-pressed') === 'true') return;
     writing = true;
@@ -298,16 +361,65 @@ async function onAction(button, { userId, dateKey }) {
     return;
   }
   if (action === 'extra') { openCreate('add', userId, dateKey); return; }
-  if (action === 'note') { openNote(userId, dateKey); return; }
+  if (action === 'extra-edit') {
+    const group = extraGroupOf(button.dataset.extraId);
+    // Das Blatt kommt zurueck, wenn der Dialog zugeht (Abbrechen oder gespeichert): man bleibt auf dem Tag.
+    if (group) openDialog('extra-edit', group, { onClose: () => { openDaySheet({ userId, dateKey }); } });
+    return;
+  }
+  if (action === 'extra-delete') { await deleteExtraGroup(extraGroupOf(button.dataset.extraId)); return; }
+  if (action === 'note') { openNote(userId, dateKey, entries); return; }
   if (action === 'fill') openMonthEditor({ userId, month: dateKey.slice(0, 7) });
+}
+
+/**
+ * Loescht eine Gruppe Zusatzschichten nach Rueckfrage (wie die alte Planungsliste: Extras haben keinen Bereichs-Delete, die
+ * Schleife loescht Zeile fuer Zeile). Die Rueckfrage parkt das Blatt (confirmOverModal): "Abbrechen" laesst es stehen, erst nach dem
+ * Loeschen schliesst es. Es steht EIN Toast, zuletzt: erst neu laden, dann melden - der Fehler, der schon Zeilen entfernt hat, und ein
+ * gescheitertes Neuladen stehen im selben Satz, auch ein gelungenes Loeschen sagt, wenn die Seite danach nicht neu geladen werden konnte.
+ */
+export async function deleteExtraGroup(group) {
+  if (!group) return false;
+  const context = captureModalContext();
+  const single = group.from === group.to;
+  const ok = await confirmOverModal(t(single ? 'schedule.deleteExtraTitle' : 'schedule.deleteOverrideRangeTitle'), {
+    danger: true,
+    confirmLabel: t('schedule.delete'),
+    detail: single
+      ? t('schedule.deleteExtraDetail', { date: dateText(group.from), user: userName(group.user_id) })
+      : t('schedule.deleteOverrideRangeDetail', { from: dateText(group.from), to: dateText(group.to), user: userName(group.user_id) }),
+    closeOnConfirm: false,
+  });
+  if (!ok) return false;
+  let failure = null;
+  try {
+    for (const id of group.ids) await deleteUnlessGone('/schedule/extras/' + id, 'schedule_extra_shift_not_found');
+  } catch (error) { failure = error; }
+  // Erst das Blatt schliessen, dann neu laden und zeichnen, dann den Fokus nachziehen (sonst wuerde das Neuzeichnen ihn wegnehmen).
+  await closeModal({ force: true, context });
+  let reloadError = null;
+  try { await refreshPage(); } catch (error) { reloadError = error; }
+  refocusAfterRender();
+  const parts = [];
+  if (failure) parts.push(scheduleErrorMessage(failure));
+  if (reloadError) parts.push(t('common.savedReloadFailed'));
+  if (failure) window.yuvomi?.showToast(parts.join(' '), 'danger');
+  else if (reloadError) window.yuvomi?.showToast(parts.join(' '), 'warning');
+  else window.yuvomi?.showToast(t('schedule.deleted'), 'success');
+  return !failure;
 }
 
 /** Oeffnet das Tag-Blatt; loest nach dem Schliessen auf. */
 export async function openDaySheet({ userId, dateKey }) {
   let entries = [];
+  let previous = [];
   try {
-    const result = await api.get('/schedule/entries?from=' + dateKey + '&to=' + dateKey + '&user_id=' + Number(userId));
-    entries = result.data?.entries ?? [];
+    // Auch der Vortag: eine Nacht oder ein 24-h-Dienst von gestern reicht in diesen Tag.
+    const yesterday = addLocalDays(dateKey, -1);
+    const result = await api.get('/schedule/entries?from=' + yesterday + '&to=' + dateKey + '&user_id=' + Number(userId));
+    const all = result.data?.entries ?? [];
+    entries = all.filter((entry) => entry.date_key === dateKey);
+    previous = all.filter((entry) => entry.date_key === yesterday);
   } catch (error) {
     toastError(error);
     return;
@@ -317,16 +429,16 @@ export async function openDaySheet({ userId, dateKey }) {
       title: dateText(dateKey, { weekday: true }),
       size: 'sm',
       dirtyGuard: false,
-      content: daySheetHtml({ userId, dateKey, entries }),
+      content: daySheetHtml({ userId, dateKey, entries, previous }),
       onClose: () => resolve(),
       onSave: (panel) => {
         panel.addEventListener('click', (event) => {
           const button = event.target.closest('[data-day-action]');
-          if (button) onAction(button, { userId, dateKey });
+          if (button) onAction(button, { userId, dateKey, entries });
         });
       },
     });
   });
 }
 
-export const __test = { daySheetHtml, quickTypes, changeDay, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };
+export const __test = { extraGroups, daySheetHtml, quickTypes, changeDay, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };

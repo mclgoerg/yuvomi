@@ -1,4 +1,4 @@
-// Mein Plan + Tag-Blatt (WP-C): Rendering von Rotation / Ausnahme / frei, 24-h- und
+// Mein Plan + Tag-Blatt: Rendering von Rotation / Ausnahme / frei, 24-h- und
 // Nacht-Fortsetzung, Schnellzeile samt Rueckgaengig, "Zurueck zur Rotation".
 // Modell und Markup sind reine Funktionen (public/pages/schedule/mine-plan.js,
 // day-sheet.js); geschrieben wird gegen einen Stub von /api.js.
@@ -6,6 +6,7 @@ process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret';
 process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
+import { scheduleSource } from './schedule-source.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
@@ -18,7 +19,7 @@ const sheet = await import('../public/pages/schedule/day-sheet.js');
 
 const EARLY = { id: 1, name: 'Early', short_code: 'E', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] };
 const LATE = { id: 2, name: 'Late', short_code: 'L', color: '#c026d3', start_time: '14:00', end_time: '00:00', fields: [] };
-const NIGHT = { id: 3, name: 'Night', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [] };
+const NIGHT = { id: 3, name: 'Night', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [{ id: 7, name: 'Ward' }, { id: 8, name: 'Room' }] };
 const DUTY = { id: 4, name: '24-h duty', short_code: '24', color: '#b45309', start_time: '08:00', end_time: '08:00', fields: [] };
 const VACATION = { id: 5, name: 'Vacation', short_code: 'V', color: '#64748b', start_time: null, end_time: null, fields: [] };
 const TYPES = [EARLY, LATE, NIGHT, DUTY, VACATION];
@@ -73,7 +74,8 @@ test('a 24-h duty and a night shift continue quietly on the next day, a late shi
   setUp();
   const entries = [entry('2026-11-14', DUTY), entry('2026-11-20', NIGHT), entry('2026-11-22', LATE)];
   const duty = cellOf('2026-11-15', entries);
-  assert.match(duty, /class="mine-day__cont"[^>]*>schedule\.mine\.until\{"time":"08:00"\}</, '"bis 08:00"');
+  assert.match(duty, /mine-day__cont-code">24<\/span><span class="mine-day__cont-text">schedule\.mine\.until\{"time":"08:00"\}</, '"24 bis 08:00": Kuerzel und Ende (m10)');
+  assert.match(duty, /class="mine-day__cont" style="--shift-color:#b45309"/, 'im Ton der Schicht');
   assert.match(duty, /mine-day--cont/);
   const night = cellOf('2026-11-21', entries);
   assert.match(night, /schedule\.mine\.until\{"time":"06:00"\}/);
@@ -238,6 +240,55 @@ test('the shift card names the shift without repeating the code its tile already
   assert.doesNotMatch(html, /day-sheet__shift-name">E \u00b7/);
 });
 
+// Endpruefung M5: die Zelle sagte "bis 08:00", das Blatt "Freier Tag". Das Blatt zeigt die Fortsetzung von gestern nach derselben Regel.
+test('the day sheet shows what continues from yesterday: night and 24-h duty yes, a shift ending at midnight no', () => {
+  setUp();
+  const fromYesterday = (type) => [entry('2026-11-13', type)];
+  const html = (previous) => sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-14', entries: [], previous });
+  assert.match(html(fromYesterday(DUTY)), /day-sheet__shift--cont/, '24-h duty continues');
+  assert.match(html(fromYesterday(DUTY)), /schedule\.day\.continuesFrom/);
+  assert.match(html(fromYesterday(DUTY)), /schedule\.mine\.until\{[^}]*08:00/, 'with its end');
+  assert.match(html(fromYesterday(NIGHT)), /day-sheet__shift--cont/, 'a night continues');
+  assert.doesNotMatch(html(fromYesterday(LATE)), /day-sheet__shift--cont/, 'ending at 00:00 is no continuation');
+  assert.doesNotMatch(html(fromYesterday(EARLY)), /day-sheet__shift--cont/);
+  assert.doesNotMatch(html([]), /day-sheet__shift--cont/);
+});
+
+// Endpruefung m4/m5: der Wochenstreifen zeigt auch die weiteren Eintraege eines Stundenplan-Tags, und was aus der Rotation kommt, ist ueberall
+// zurueckgenommen (gestrichelt), auch im Tagesblatt und im Streifen von Einrichten.
+test('the rotation strip keeps every entry of a timetable day; rotation shifts are dashed in the sheet and in Setup', () => {
+  const pattern = { id: 9, user_id: 1, name: 'School', cycle_length: 7, is_active: 1, days: [{ position: 1, shift_type_id: 1 }, { position: 1, shift_type_id: 2 }] };
+  setUp({ patterns: [pattern] });
+  const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
+  assert.deepEqual(rotation.also[1].map((type) => type.id), [2], 'the second entry of day 2 is kept');
+  assert.match(plan.__test.rotationCard(1), /mine-multi__plus">\+1</, 'the strip marks the extra entry');
+  assert.match(plan.__test.rotationCard(1), /aria-label="[^"]*Early \+ [^"]*Late/, 'and names both');
+  const fromPlan = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-04', entries: [entry('2026-11-04', EARLY, 'pattern')] });
+  assert.match(fromPlan, /schedule-shift--tile schedule-shift--plan/, 'the sheet draws a rotation shift dashed');
+  const entered = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-04', entries: [entry('2026-11-04', EARLY, 'override')] });
+  assert.doesNotMatch(entered, /schedule-shift--plan/, 'an entered shift is solid');
+  assert.match(shell.rotationStripHtml(pattern), /schedule-shift--plan/, 'Setup draws the rotation strip dashed');
+});
+
+// x2: die Gruppierung entscheidet, wie viele Zeilen Bearbeiten und Loeschen treffen - ein falscher Verbund loescht fremde Tage.
+test('extraGroups(): consecutive identical days merge; a different note, type, offset, field value or a gap splits; same-day extras never merge', () => {
+  const row = (id, dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'On call', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
+  const groups = (rows) => sheet.__test.extraGroups(rows, []);
+  assert.deepEqual(groups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]).map((g) => [g.from, g.to, g.ids]), [['2027-03-01', '2027-03-03', [1, 2, 3]]]);
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-01')]).length, 2, 'two extras on one day are a split shift');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { note: 'Other' })]).length, 2, 'a different note splits (it would delete the other note\'s days)');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { shift_type_id: 4 })]).length, 2, 'a different type splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { reminder_offset_minutes: 15 })]).length, 2, 'a different reminder offset splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { field_values: { 1: 'R202' } })]).length, 2, 'different field values split');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-03')]).length, 2, 'a gap day splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { user_id: 8 })]).length, 2, 'another person never merges');
+});
+
+// m2: die Tageszahl der Zelle steht in den Ziffern der Sprache, wie die Uhrzeit daneben.
+test('the day number of a cell comes from the language numbering helper', () => {
+  assert.match(scheduleSource('mine-plan'), /mine-day__num">' \+ esc\(dayNumberText\(date\.getDate\(\)\)\)/);
+});
+
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
   setUp({ overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 }], me: 1 });
   const html = sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-04', entries: [entry('2026-11-04', LATE, 'override', { user_id: 2 })] });
@@ -267,6 +318,30 @@ function stubWrites({ failPut = null } = {}) {
 }
 const done = () => { delete globalThis.__apiStub; delete globalThis.window; };
 const refreshed = () => { const calls = { n: 0 }; calls.fn = async () => { calls.n += 1; }; return calls; };
+
+// Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, ein gescheiterter Tag bricht den Rest
+// nicht ab, und "x von y" steht in EINEM Toast zusammen mit dem Fehler und einem gescheiterten Neuladen.
+test('Undo drops values of detached fields, restores the other days after a failed one and reports once', async () => {
+  const rows = [
+    { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: null, field_values: { 7: '3B', 9: 'stale' } },
+    { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {} },
+    { id: 7, user_id: 1, date_key: '2026-11-06', shift_type_id: 3, note: null, field_values: {} },
+  ];
+  setUp({ overrides: rows });
+  const { writes, undo } = stubWrites({ failPut: (path) => path.endsWith('2026-11-05') });
+  const toasts = [];
+  try {
+    await sheet.revertDays({ userId: 1, rows, refresh: async () => { throw new Error('offline'); }, ask: async () => true });
+    const showToast = globalThis.window.yuvomi.showToast;
+    globalThis.window.yuvomi.showToast = (message, type, duration, action) => { if (!action) toasts.push([message, type]); return showToast(message, type, duration, action); };
+    await undo()();
+    assert.deepEqual(writes.filter((w) => w.path.startsWith('/schedule/overrides/2')).map((w) => w.path), ['/schedule/overrides/2026-11-04', '/schedule/overrides/2026-11-05', '/schedule/overrides/2026-11-06'], 'the rest is restored after the failed day');
+    assert.deepEqual(writes.find((w) => w.path.endsWith('2026-11-04')).body.field_values, { 7: '3B' }, 'the detached field 9 is not sent back');
+    assert.equal(toasts.length, 1, 'ONE toast');
+    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":2[^}]*"total":3/, 'x of y');
+    assert.match(toasts[0][0], /common\.savedReloadFailed/, 'with the failed reload in the same sentence');
+  } finally { done(); }
+});
 
 const PREVIOUS = { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } };
 

@@ -1173,8 +1173,21 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 - `scrollGridToNow()` in `public/utils/time-grid.js` aligns both grids to the current hour, from
   the earliest block in the morning, without counting the area behind the tab bar; the calendar's
   week and day and the shift overview call it.
-- `npm run test:schedule` ("Compare/Overview tab", "R22 D6", "R22-F", "R24 S7b") and
-  `npm run test:calendar` ("R24 G1 P1-1").
+- `npm run test:schedule` ("Household tab on phones", "Haushalt Kopf: Personenwahl kompakt",
+  "Household tab: Werkzeuge im Kopf", "R24 S7b: scrollGridToNow rechnet ohne die verdeckte
+  Tab-Leiste", "R24 S7b: ein kurzer Reiter braucht keinen Nachlauf") and `npm run test:calendar`
+  ("R24 G1 P1-1").
+
+### Update, 2026-11 (Schedule redesign)
+
+The shift overview stopped being a time grid: the **Household** tab (`household`) now shows a roster
+(people by days, one or two weeks) or per-day timelines, so the schedule no longer lays its
+hours out on the calendar's grid (it still takes the day head and the hour labels from
+`public/utils/time-grid.js`), `#schedule-week-scroll` is gone and the timelines view scrolls today's day card into view in place of the hour alignment. What this decision settled about
+the **head** still holds and is unchanged: the page is capped, every tab scrolls in its own port
+(`.schedule-content.page-scrollport`), the period stepper, view switch and people stand in the
+center slot `.schedule-nav` that each tab fills (`renderNav`), and the head folds by class while the
+port scrolls.
 
 ### What counts as undoing it
 

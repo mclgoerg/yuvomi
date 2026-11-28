@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **"Fill in a month" for a schedule that changes month by month.** On My plan, the button opens
+  the month editor: pick a shift and tap or drag over days, or step through the month day by day
+  (digits pick the shift, arrows move, Ctrl+Z undoes). It counts shifts and hours as you go,
+  warns before notes or custom fields would be lost, and asks before you leave with unsaved
+  days. A month is saved in one request, and if some people could not be saved the message names
+  who was and who is still open.
+- **A "+ Entry" button on My plan and Household.** It asks what you want to enter: shifts for
+  single days (opens the month editor), a repeating rhythm (opens the rotation editor), an extra
+  shift, or time off such as vacation (a range of days, with the person and day already filled in).
+  This is also where single-day changes, ranges and vacation went when the Planning tab was
+  removed (see "Changed").
+- **The rotation editor paints a cycle on a grid.** It starts from templates built from your own
+  shift types (a template whose shift cannot be matched is left out, never created), keeps
+  days with several entries such as a timetable, and shows the shift time on each day. Changing
+  the "cycle starts on" date keeps a weekday template on the same weekdays. Saving twice in a row
+  (a double click, Enter twice) creates one rotation, shift type or extra shift, never two.
+- **The day sheet.** A tap on a day (or on an entry anywhere in the schedule) opens it: where the
+  entry comes from (rotation, changed for this day, entered), the continuation of a night or
+  24-hour shift from the day before, and a row of shift types where one tap changes the day at
+  once and **Undo** brings it back exactly, with its note and custom fields. Whoever may only
+  read sees the same sheet without the buttons.
+- **`PUT /api/v1/schedule/overrides/bulk` for your own API clients.** It writes or clears up to
+  366 days of one person in one transaction (`{ user_id, days: [{ date_key, shift_type_id }],
+  clear: [date_key] }`) and answers `{ data: { written, cleared } }`. A body naming a day twice,
+  more than 366 days, or another person's days (for a non-admin) is refused and nothing is written.
+
+### Changed
+- **The Schedule has four tabs: My plan, Household, Statistics and Setup.** Compare, Shift types
+  and Planning are gone, and `/schedule` opens My plan. The old addresses keep working and
+  redirect: `/schedule/overview` opens Household, `/schedule/shifts` Setup and
+  `/schedule/patterns` My plan. Custom fields now live in **Setup**, with the shift types that
+  carry them; taking a field off a shift type removes the values stored for it. The entry detail
+  window is gone; its content is in the day sheet.
+- **My plan shows one person's month as a calendar.** Days that come from the rotation are drawn
+  lighter than days changed for that date. Beside it are the next shift, the rotation as a week
+  strip, the month's changes by week and the extra shifts. Days of the neighbouring months are
+  washed out. People who may see other people's schedules get a chip per person.
+- **Where the old features went.** Single-day changes, ranges and vacation are entered in the
+  day sheet or with "+ Entry"; the Overrides list is gone. Removing a range for one week is
+  "Back to rotation" in the week's row on My plan (after a confirm; a single day needs none,
+  because Undo restores it). Extra shifts are created from the day sheet or "+ Entry", and edited
+  or deleted on the extra shift's card in the day sheet.
+- **Household shows everyone side by side** as a grid of one or two weeks or as a timeline per
+  day, with a row for who is off, and on a phone with the days running down. A person is off on
+  a day when nothing with a shift is entered and no night or 24-hour shift runs over from the
+  day before; Vacation and Sick show with their own code instead. The same rule is used for the
+  common days off in Statistics.
+- **Statistics has Month, Trend and Range**, a counter for 24-hour duties, and, for people who
+  may see other people's schedules (admins), a chip **All** for the household with the days on
+  which everyone is off. Setup shows the shift types on a day map with their use this month, the
+  rotations with a week strip, and a type's dialog previews how it looks in the roster, the
+  calendar and today's chip.
+- **24-hour duties** (start equals end) count 24 hours, are no longer counted as night shifts,
+  and continue on the next day ("until 08:00"). A night shift crosses midnight and ends after
+  00:00. A shift that ends at midnight reads "16-24" in dense cells, and time labels follow
+  the 12- or 24-hour setting.
+
 ## [2.96.0] - 2026-11-26
 
 ### Foundation

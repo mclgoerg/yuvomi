@@ -110,8 +110,8 @@ const REMINDER_ORIGINS = {
   // '/schedule/mine', nicht bloss '/schedule' (S-10, UX-Audit): Schedule
   // hat inzwischen einen Tab-Deep-Link (public/utils/schedule-tabs.js), anders
   // als die obige Budget-Begruendung das fuer Abonnements noch feststellt -
-  // die Planung ist der Tab, auf dem sowohl die eigene Schicht (Heute-Karte)
-  // als auch ihre Ausnahmen/Zusatzschichten stehen.
+  // "Mein Plan" ist der Tab, auf dem die eigene Schicht samt ihren
+  // Ausnahmen/Zusatzschichten steht (die alte Adresse /schedule/patterns leitet dorthin um).
   schedule_entry:         { titleKey: 'nav.schedule',           url: '/schedule/mine' },
   schedule_extra_entry:   { titleKey: 'nav.schedule',           url: '/schedule/mine' },
   // url here is only the fallback used when waste_type_id/waste_date_key are

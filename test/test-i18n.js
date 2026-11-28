@@ -872,7 +872,6 @@ const NUMBER_UNIT_KEYS = new Map([
   ['inventory.trackedDateInDays', { numbers: ['count'], locales: ['ru', 'uk'] }],
   ['inventory.trackedDateOverdueDays', { numbers: ['count'], locales: ['ru', 'uk'] }],
   ['inventory.warrantyStatusExpiringSoon', { numbers: ['count'], locales: ['ru', 'uk'] }],
-  ['schedule.cycleDaysHint', { numbers: ['count'], locales: ['ru'] }],
   ['schedule.deletePatternDetail', { numbers: ['count'], locales: ['ru', 'uk'] }],
   ['subscriptions.dueInDays', { numbers: ['count'], locales: ['ru', 'uk'] }],
   ['subscriptions.overdueDays', { numbers: ['count'], locales: ['ru', 'uk'] }],

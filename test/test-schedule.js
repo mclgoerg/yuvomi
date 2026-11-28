@@ -3,7 +3,7 @@ process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { register } from 'node:module';
 import express from 'express';
 import { get } from '../server/db.js';
@@ -1008,20 +1008,12 @@ test('PUT /api/v1/preferences: a non-admin payload mixing schedule_hidden_templa
 // The date arithmetic itself (rangeDifference) is exercised end-to-end by the
 // server test above - deleting the middle of a filled range and asserting the
 // exact remaining days IS the same computation the client runs locally before
-// calling DELETE. This test only pins the wiring: the client groups before
-// rendering, an edit reopens with editable bounds instead of a fixed date, and
-// a range delete asks first (a single day did not, until it became a group of
-// its own - one confirm dialog now covers both, so there is exactly one place
-// that can forget to ask before deleting many days at once).
-test('the Overrides section groups consecutive same-type days and edits/deletes them as a range', () => {
+// calling DELETE. This test only pins the wiring: an edit reopens with
+// editable bounds instead of a fixed date and confirms before it deletes.
+test('editing an override range reopens with editable bounds and removes what fell outside it', () => {
   const schedulePage = scheduleSource();
-  assert.match(schedulePage, /function overrideGroups\(overrides = state\.overrides\)/);
   assert.match(schedulePage, /function rangeDifference\(oldFrom, oldTo, newFrom, newTo\)/);
   assert.match(schedulePage, /data-form="override-edit"/);
-  // Seit R18 (2026-10-07) ein Eintrag im Mehr-Knopf der Zeile (editDeleteMenu),
-  // mit denselben data-Attributen, die action() liest.
-  assert.match(schedulePage, /remove: \{ action: 'delete-override-range', attrs: \{ 'data-from': group\.from, 'data-to': group\.to, 'data-user-id': group\.user_id \} \}/);
-  assert.match(schedulePage, /overrideGroups\(\)\.find\(/);
   const editBranch = schedulePage.slice(schedulePage.indexOf("form.dataset.form === 'override-edit'"), schedulePage.indexOf('await reloadAfterSave(() => reloadAfterWrite());', schedulePage.indexOf("form.dataset.form === 'override-edit'")));
   // confirmOverModal(), not confirmModal(): the create/edit form is still open
   // behind this confirm, and confirmModal() force-closes whatever modal is
@@ -1039,8 +1031,6 @@ test('the Overrides section groups consecutive same-type days and edits/deletes 
   // shared success path at the end of saveCreatedSchedule().
   assert.match(editBranch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/, 'a failed save must find the form still parked, not already closed by the confirmation itself');
   assert.match(editBranch, /rangeDifference\(/, 'shrinking a range removes what fell outside it, not just fills the new span');
-  const deleteBranch = actionBody('delete-override-range');
-  assert.match(deleteBranch, /confirmModal\(/, 'deleting a range confirms first, unlike the old single-day delete');
 });
 
 // Review of #1099: the "replace" branch's own fill-range confirmation has the
@@ -1192,60 +1182,6 @@ test('#1775: ein entferntes eigenes Feld kehrt in die Auswahl des Schichtart-Dia
   }
 });
 
-// Real behaviour instead of a name-in-source check (PR #930 review): a text
-// guard stays green if overrideGroups() is renamed or gutted to return [].
-// Both functions now take their input as a parameter (overrideGroups(overrides),
-// already pure for rangeDifference), so a test can hand them real days and
-// check the actual grouping/diff instead of asserting on the identifier.
-test('overrideGroups() merges consecutive same-series days and splits on a gap or a change', async () => {
-  const { __test } = await import('../public/pages/schedule.js');
-  const row = (id, date_key, overrides = {}) => ({ id, user_id: 1, date_key, shift_type_id: typeId, note: null, ...overrides });
-
-  // Drei aufeinanderfolgende Tage derselben Person/Schicht -> eine Gruppe.
-  const consecutive = __test.overrideGroups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]);
-  assert.equal(consecutive.length, 1, 'three consecutive days of the same type must merge into one group');
-  assert.deepEqual([consecutive[0].from, consecutive[0].to], ['2027-03-01', '2027-03-03']);
-  assert.deepEqual(consecutive[0].ids, [1, 2, 3]);
-
-  // Eine Luecke (04. fehlt) -> zwei Gruppen, nicht eine ueberspannende.
-  const withGap = __test.overrideGroups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-05')]);
-  assert.equal(withGap.length, 2, 'a gap in the dates must split into two groups');
-  assert.deepEqual([withGap[0].from, withGap[0].to], ['2027-03-01', '2027-03-02']);
-  assert.deepEqual([withGap[1].from, withGap[1].to], ['2027-03-05', '2027-03-05']);
-
-  // Ein Wechsel der Schichtart mitten in der Reihe splittet ebenso, obwohl die
-  // Tage selbst luckenlos sind.
-  const otherTypeId = typeId + 1;
-  const typeChange = __test.overrideGroups([row(1, '2027-03-01'), row(2, '2027-03-02', { shift_type_id: otherTypeId })]);
-  assert.equal(typeChange.length, 2, 'a different shift_type_id must not merge with its neighbour');
-
-  // Migration 189: field_values carry the same "must match to merge" rule as
-  // note already did - two consecutive days with different values are not
-  // one range, even though shift type and note happen to be identical.
-  const differentFieldValues = __test.overrideGroups([
-    row(1, '2027-03-01', { field_values: { 7: 'Room 204' } }),
-    row(2, '2027-03-02', { field_values: { 7: 'Room 99' } }),
-  ]);
-  assert.equal(differentFieldValues.length, 2, 'different field_values must not merge with its neighbour');
-
-  const sameFieldValues = __test.overrideGroups([
-    row(1, '2027-03-01', { field_values: { 7: 'Room 204' } }),
-    row(2, '2027-03-02', { field_values: { 7: 'Room 204' } }),
-  ]);
-  assert.equal(sameFieldValues.length, 1, 'identical field_values must still merge');
-  assert.deepEqual(sameFieldValues[0].field_values, { 7: 'Room 204' });
-});
-
-test('sameFieldValues() compares by key and value, not by object identity or key order', async () => {
-  const { __test } = await import('../public/pages/schedule.js');
-  assert.equal(__test.sameFieldValues(undefined, undefined), true, 'two absent field_values are equal');
-  assert.equal(__test.sameFieldValues({}, {}), true);
-  assert.equal(__test.sameFieldValues({ 1: 'a', 2: 'b' }, { 2: 'b', 1: 'a' }), true, 'key order does not matter');
-  assert.equal(__test.sameFieldValues({ 1: 'a' }, { 1: 'b' }), false, 'same key, different value');
-  assert.equal(__test.sameFieldValues({ 1: 'a' }, { 1: 'a', 2: 'b' }), false, 'a superset is not equal');
-  assert.equal(__test.sameFieldValues({}, undefined), true, 'an empty object and an absent value are both "nothing set"');
-});
-
 // R24 S7b: die Tab-Leiste unten zaehlt nicht als sichtbar - der geteilte Weg
 // zieht den Nachlauf der Shell (`scroll-padding-block-end`) ab, im Kalender
 // wie im Schichtplan. Und ein Block, der um 00:00 beginnt (Fortsetzung von
@@ -1274,7 +1210,7 @@ test('R24 S7b: scrollGridToNow rechnet ohne die verdeckte Tab-Leiste, der Morgen
 });
 
 // ---------------------------------------------------------------------------
-// Haushalt-Reiter (WP-E): Raster (Personen x Tage), Leisten (je Tag eine
+// Haushalt-Reiter: Raster (Personen x Tage), Leisten (je Tag eine
 // 0-24-h-Spur je Person), Werkzeuge im Kopf.
 // ---------------------------------------------------------------------------
 const HH_TYPES = [
@@ -1404,12 +1340,66 @@ test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappe
   assert.equal(__test.laneBars(index, '2026-03-11', 10).free, true, 'ein freier Tag ohne Schicht');
 });
 
-test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chronologisch; freePeopleOn() fragt nach der Uhrzeit', async () => {
+test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chronologisch; freePeopleOn() nutzt die eine Frei-Regel', async () => {
   const { __test } = await import('../public/pages/schedule.js');
   const e = (user_id, type, date_key = '2026-03-11') => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
   const index = __test.indexEntries([e(7, 5), e(7, null), e(7, 1), e(8, null), e(9, 6)]);
   assert.deepEqual(index.get('2026-03-11:7').map((x) => x.shift_type.id), [1, 5], 'frei weicht, Frueh 6-14 vor Schwimmen 15-16');
-  assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 9, 10], 'frei: Frei-Marker, ganztaegig und niemand eingetragen');
+  assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 10], 'frei: Frei-Marker und niemand eingetragen; ganztaegig (Urlaub, krank) ist NICHT frei');
+});
+
+// Endpruefung m3: bei 768px verlor "Schichtplan" (de) im Statistik-Kopf seinen Titel ("Schic...").
+test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit der Titel ganz bleibt', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())].filter((r) => r.at.some((x) => /min-width:\s*768px\)\s*and\s*\(max-width:\s*899px/.test(x)));
+  assert.match(rules.find((r) => r.selector.trim() === '.schedule-stat-stepper__label')?.body ?? '', /min-inline-size:\s*5rem/);
+  assert.match(rules.find((r) => r.selector.trim() === '.schedule-nav .schedule-stat-mode .segmented__item')?.body ?? '', /padding-inline/);
+});
+
+// Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
+test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())].filter((r) => r.at.some((x) => /@container schedule-page \(max-width: 599px\)/.test(x)));
+  const cont = rules.find((r) => r.selector.trim() === '.mine-day__cont');
+  assert.doesNotMatch(cont?.body ?? '', /font-size:\s*0|block-size:\s*0/, 'kein Strich ohne Schrift');
+  assert.match(rules.find((r) => r.selector.trim() === '.mine-day__cont-text')?.body ?? '', /display:\s*none/, 'nur der Text weicht, das Kuerzel bleibt');
+  const base = [...eachRule(readScheduleCss())].find((r) => r.selector.trim() === '.mine-day__cont' && r.at.length === 0);
+  assert.match(base?.body ?? '', /--shift-color/, 'im Ton der Schicht');
+});
+
+// Endpruefung m7: eine Zusatzschicht sah im Raster und in den Leisten aus wie ein zweiter regulaerer Eintrag.
+test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra" - Raster und Leisten', async () => {
+  for (const layout of ['grid', 'lines']) {
+    await withHousehold({ withEntries: false, layout }, ({ __test, days }) => {
+      __test.setOverviewForTest({ entries: [
+        { user_id: 7, date_key: days[0], source: 'override', shift_type: hhType(1) },
+        { user_id: 7, date_key: days[0], source: 'extra', shift_type: hhType(5) },
+      ] });
+      const html = __test.renderOverview();
+      assert.ok((html.match(/schedule-household__extra"/g) || []).length >= 1, `${layout}: die Marke steht`);
+      assert.match(html, /schedule\.extraBadgeLabel/, `${layout}: im Namen der Zelle`);
+    });
+  }
+});
+
+// Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
+// kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
+test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
+  const { isOffDay } = await import('../public/pages/schedule/shared.js');
+  const type = (patch) => ({ shift_type: { id: 1, start_time: '06:00', end_time: '14:00', ...patch } });
+  const night = type({ start_time: '22:00', end_time: '06:00' });
+  const duty = type({ start_time: '08:00', end_time: '08:00' });
+  const lateToMidnight = type({ start_time: '16:00', end_time: '00:00' });
+  const sick = type({ start_time: null, end_time: null });
+  assert.equal(isOffDay([], []), true, 'kein Eintrag');
+  assert.equal(isOffDay([{ shift_type: null }], []), true, 'ein freier Tag');
+  assert.equal(isOffDay([], [night]), false, 'die Nacht vom Vortag reicht herein');
+  assert.equal(isOffDay([], [duty]), false, 'der 24-h-Dienst vom Vortag reicht herein');
+  assert.equal(isOffDay([], [lateToMidnight]), true, 'bis 00:00 ist keine Fortsetzung');
+  assert.equal(isOffDay([sick], []), false, 'krank steht mit eigenem Kuerzel im Plan');
+  assert.equal(isOffDay([type({ start_time: null, end_time: null, id: 5 })], []), false, 'Urlaub ebenso');
+  assert.equal(isOffDay([{ shift_type: null }], [night]), false, 'ein freier Tag nach einer Nacht ist am Morgen noch nicht frei');
+  assert.equal(isOffDay([type({})], []), false, 'eine Schicht');
 });
 
 test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
@@ -1437,14 +1427,14 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
     assert.match(hhCell(html, 'schedule-household__cell', 7, days[5]), /schedule-household__empty/, 'nichts eingetragen: leere Zelle');
     // Jede Zelle ist ein benannter Knopf, der das Tagesblatt der Person oeffnet.
     assert.match(html, new RegExp(`data-user="9" data-date="${days[2]}"[^>]*aria-label="schedule\\.household\\.cellLabel`), 'Zelle mit Namen im Etikett');
-    // "Frei": wer an dem Tag keine Schicht mit Uhrzeit hat.
+    // "Frei" (isOffDay): kein Eintrag mit Schichtart und keine hineinreichende Nacht oder 24-h-Schicht; Urlaub ist nicht frei.
     const freeCells = [...html.matchAll(/schedule-household__cell schedule-household__cell--free[^"]*"(?: role="img" aria-label="([^"]*)")?>/g)].map((m) => m[1] ?? '');
     assert.equal(freeCells.length, 7);
     const freeNames = (label) => ['Ada', 'Bo', 'Cy'].filter((n) => label.includes(`${n} Lovelace`));
     assert.match(freeCells[0], /^schedule\.household\.freeNames/, 'die Namen stehen in einem uebersetzbaren Satz, ohne eingebauten Doppelpunkt');
     assert.deepEqual(freeNames(freeCells[0]), ['Cy'], 'Tag 1: Ada und Bo arbeiten, nur Cy ist frei');
-    assert.deepEqual(freeNames(freeCells[1]), ['Bo', 'Cy'], 'Tag 2: Bo hat nur Urlaub (ohne Uhrzeit), Ada arbeitet');
-    assert.deepEqual(freeNames(freeCells[3]), ['Ada', 'Bo', 'Cy'], 'Tag 4: Ada hat frei');
+    assert.deepEqual(freeNames(freeCells[1]), ['Cy'], 'Tag 2: Bo hat Urlaub (steht im Plan, nicht frei), Ada arbeitet');
+    assert.deepEqual(freeNames(freeCells[3]), ['Bo', 'Cy'], 'Tag 4: Ada hat frei im Plan, aber ihr 24-h-Dienst von Tag 3 reicht herein');
     // Legende: nur benutzte Arten, plus "aus der Rotation".
     assert.match(html, /schedule-household__legend/);
     assert.match(html, /schedule\.household\.fromRotation/);
@@ -1747,26 +1737,15 @@ test('rangeDifference() finds exactly what fell outside a shrunk range, and noth
   assert.deepEqual(__test.rangeDifference('2027-04-03', '2027-04-07', '2027-04-01', '2027-04-10'), []);
 });
 
-// Extras used to render one row per day even for a range created via
-// /extras/fill - the same "nice summary" overrides already had was missing
-// here (user feedback). Extras have no ON CONFLICT like overrides though (no
-// unique (user_id, date_key) to upsert against), so editing a group can't
-// reuse rangeDifference()/fill-in-place - it creates fresh rows for the new
-// range first and only deletes the old ids afterwards, so a failed second
-// step leaves a duplicate rather than losing data.
-test('the Extra shifts section groups consecutive same-type days and edits/deletes them as a range', () => {
+// Extras have no ON CONFLICT like overrides (no unique (user_id, date_key) to
+// upsert against), so editing a group can't reuse rangeDifference()/fill-in-place
+// - it creates fresh rows for the new range first and only deletes the old ids
+// afterwards, so a failed second step leaves a duplicate rather than losing data.
+test('editing an extra shift range creates the new rows before it deletes the old ones', () => {
   const schedulePage = scheduleSource();
-  assert.match(schedulePage, /function extraGroups\(extras = state\.extras\)/);
   assert.match(schedulePage, /data-form="extra-edit-range"/);
-  // Seit R18 (2026-10-07) Eintraege im Mehr-Knopf der Zeile (editDeleteMenu).
-  assert.match(schedulePage, /edit: \{ action: 'edit-extra-range', attrs: \{ 'data-ids': group\.ids\.join\(','\) \} \}/);
-  assert.match(schedulePage, /remove: \{ action: 'delete-extra-range', attrs: \{ 'data-ids': group\.ids\.join\(','\), 'data-user-id': group\.user_id, 'data-from': group\.from, 'data-to': group\.to \} \}/);
-  assert.match(schedulePage, /extraGroups\(\)\.find\(/);
   assert.doesNotMatch(schedulePage, /function openExtraEditModal\(/, 'the single-row edit modal is fully replaced by the group modal');
   assert.doesNotMatch(schedulePage, /data-action="edit-extra"/, 'no single-row edit action should remain');
-
-  const groupsFn = schedulePage.slice(schedulePage.indexOf('function extraGroups('), schedulePage.indexOf('function extraRows()'));
-  assert.match(groupsFn, /reminder_offset_minutes/, 'grouping must not merge extras with different reminder offsets into one row');
 
   const editBranch = schedulePage.slice(schedulePage.indexOf("form.dataset.form === 'extra-edit-range'"), schedulePage.indexOf('await load();'));
   assert.match(editBranch, /api\.post\('\/schedule\/extras'/, 'a single-day edit still uses the plain create endpoint');
@@ -1775,50 +1754,6 @@ test('the Extra shifts section groups consecutive same-type days and edits/delet
   const postIndex = editBranch.indexOf("api.post('/schedule/extras");
   const deleteIndex = editBranch.indexOf('api.delete');
   assert.ok(postIndex < deleteIndex, 'the new rows must be created before the old ones are deleted, so a failed create never loses data');
-
-  const deleteBranch = actionBody('delete-extra-range');
-  assert.match(deleteBranch, /confirmModal\(/, 'deleting a range confirms first, matching the override range delete');
-});
-
-// extraGroups() was only ever pinned by source-text greps; now that it takes
-// its rows as a parameter (default state.extras, same move overrideGroups()
-// already made for the same reason), its merge rules get behavioral coverage:
-// consecutive same-everything days become one range, a same-day duplicate is
-// never merged (a genuine split shift), and a differing per-extra reminder
-// offset or field_values splits the series even when type and note match.
-test('extraGroups() merges consecutive identical days but never same-day duplicates, offset or field-value changes', async () => {
-  const { __test } = await import('../public/pages/schedule.js');
-  const row = (id, dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'Bereitschaft', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
-
-  const consecutive = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]);
-  assert.equal(consecutive.length, 1);
-  assert.deepEqual({ from: consecutive[0].from, to: consecutive[0].to, ids: consecutive[0].ids }, { from: '2027-03-01', to: '2027-03-03', ids: [1, 2, 3] });
-
-  const sameDayTwice = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-01')]);
-  assert.equal(sameDayTwice.length, 2, 'two extras on one day are two rows (split shift), never one range');
-
-  const offsetChange = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-02', { reminder_offset_minutes: 15 })]);
-  assert.equal(offsetChange.length, 2, 'a differing per-extra reminder offset splits the series');
-
-  const fieldChange = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-02', { field_values: { 1: 'R202' } })]);
-  assert.equal(fieldChange.length, 2, 'differing field_values split the series');
-
-  const gap = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-03')]);
-  assert.equal(gap.length, 2, 'a one-day gap splits the series');
-});
-
-// The three library tabs (shift types, patterns, overrides) are one module,
-// not three, and their empty states used to say otherwise: overrides fell back
-// to a bare paragraph while its siblings already used the shared
-// emptyStateHTML grammar (icon, title, description, CTA). Caught after a user
-// noticed the mismatch directly - the same regression an add-only PR review
-// would not catch, since a bare `<p>` still renders "something."
-test('all three Schedule library tabs share the same empty-state grammar', () => {
-  const schedulePage = scheduleSource();
-  assert.match(schedulePage, /function emptyOverrideState\(\)/);
-  const emptyOverrideBody = schedulePage.slice(schedulePage.indexOf('function emptyOverrideState'), schedulePage.indexOf('function overrideRows'));
-  assert.match(emptyOverrideBody, /emptyStateHTML\(/, 'overrides must use the shared empty-state component, like patterns and shift types');
-  assert.doesNotMatch(schedulePage, /if \(!groups\.length\) return '<p>'/, 'the old bare-paragraph empty state must not come back');
 });
 
 // Vacation/Sick are shift types without a start/end time - the schema already
@@ -1890,16 +1825,13 @@ test('the shift-type icon picker is wired by the type dialog itself, for create 
 });
 
 // Overrides (replaces what a pattern says for a day) and extras (adds
-// alongside it) are NOT folded into the same tab because they're the same
-// thing - a separate Overrides tab was removed in favor of one Patterns tab
-// showing all three lists (patterns, overrides, extras) and one create modal
-// with a single upfront 3-way mode picker (pattern / replace / add) instead
-// of two nested toggles - each mode lives in its own <fieldset> that's
-// `disabled` whenever it isn't the active mode, so FormData and native
-// validation both skip the inactive fields automatically (a hidden-but-still-
-// required field previously blocked Save silently - see the git history for
-// the repro).
-test('the Patterns tab folds patterns, overrides, and extras into one tab; the create form is a 2-way modal, rotations have their own editor', () => {
+// alongside it) share one create modal with a 2-way mode picker (replace /
+// add); each mode lives in its own <fieldset> that's `disabled` whenever it
+// isn't the active mode, so FormData and native validation both skip the
+// inactive fields automatically (a hidden-but-still-required field previously
+// blocked Save silently - see the git history for the repro). Rotations have
+// their own editor.
+test('the tabs stay four; the create form is a 2-way modal, rotations have their own editor', () => {
   const schedulePage = scheduleSource();
   const tabsBlock = schedulePage.slice(schedulePage.indexOf('const tabs = ['), schedulePage.indexOf('];', schedulePage.indexOf('const tabs = [')));
   assert.doesNotMatch(tabsBlock, /'overrides'/, 'overrides must not be its own tab anymore');
@@ -1907,26 +1839,9 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab; the c
   assert.match(tabsBlock, /'mine'/);
   assert.match(tabsBlock, /'statistics'/);
 
-  // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
-  // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
-  // Seit WP-C (Mein Plan) zeichnet der Reiter den Monatskalender (mine-plan.js);
-  // planningPanel() bleibt, bis Einrichten (WP-G) die Rotationszeilen uebernimmt.
   assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: plan\.renderMine,/);
-  const mineView = scheduleSource('mine');
-  const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
-  assert.match(patternsBranch, /schedule-library--patterns/);
-  assert.match(patternsBranch, /schedule-library--overrides/, 'the overrides list must render inside the patterns branch, not a separate view');
-  assert.match(patternsBranch, /schedule-library--extras/, 'the extras list must render inside the patterns branch, not a separate view');
-  // App-weite UX-Durchsicht 2026-09-12 (Batch 4): der Abschnittskopf trug
-  // frueher einen EIGENEN, immer sichtbaren Anlege-Knopf hier - das duplizierte
-  // sich mit der eigenen Leerzustand-CTA (nur ohne Eintraege) und dem globalen
-  // FAB. Siehe die eigene Test-Gruppe unten ("consolidated add affordances")
-  // fuer die volle Begruendung; hier nur die Gegenprobe, dass der Kopf selbst
-  // keinen eigenen Knopf mehr traegt.
-  assert.doesNotMatch(patternsBranch, /data-action="open-create-override"/);
-  assert.doesNotMatch(patternsBranch, /data-action="open-create-extra"/);
 
-  const modalFn = schedulePage.slice(schedulePage.indexOf("function openScheduleCreateModal"), schedulePage.indexOf('async function saveCreatedSchedule'));
+  const modalFn = schedulePage.slice(schedulePage.indexOf("function openScheduleCreateModal"), schedulePage.indexOf('async function saveCreatedScheduleNow'));
   assert.match(modalFn, /name="mode"/, 'a hidden field must carry the active mode');
   assert.match(modalFn, /\[\['replace', 'schedule\.override'\], \['add', 'schedule\.extraBadgeLabel'\]\]/, 'the mode picker offers replace/add - the recurring rotation moved into its own editor (rotation-editor.js)');
   assert.doesNotMatch(modalFn, /mode-pattern|patternFields/, 'no rotation fieldset in the one-time form');
@@ -1941,7 +1856,7 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab; the c
   assert.match(modalFn, /typeOptions\(typeId\)/, 'the replace-mode type select must include the free-day option (default includeFree=true)');
   assert.match(modalFn, /typeOptions\(null, false\)/, 'the add-mode type select must exclude the free-day option - an extra always names a real shift');
 
-  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedSchedule'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedSchedule')));
+  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedScheduleNow'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedScheduleNow')));
   assert.doesNotMatch(saveFn, /data\.mode === 'pattern'|\/schedule\/patterns/, 'the one-time form no longer writes rotations');
   assert.match(saveFn, /data\.mode === 'replace'/, 'must branch on the replace mode');
   assert.match(scheduleSource('rotation-editor'), /api\.post\('\/schedule\/patterns', \{ \.\.\.data, user_id: userId \}\)/, 'the rotation editor still posts a pattern');
@@ -2115,7 +2030,7 @@ test('the Statistics tab offers a print action that leaves nav/tabs/filters off 
   const { eachRule } = await import('./css-rules.js');
   const printSelectors = [...eachRule(scheduleCss)].filter((r) => r.at.some((a) => /print/.test(a))).map((r) => r.selector).join(',');
   assert.match(printSelectors, /\.schedule-tabs/, 'the tab bar has no purpose on a single printed view');
-  assert.match(printSelectors, /\.schedule-stat-filter-actions/, 'Save/Print buttons must not print themselves');
+  assert.match(printSelectors, /\.schedule-stat-filters/, 'the filter card must not print itself');
 });
 
 // R23 D14: Zeitbloecke sind die Vorgabe, die kompakten Chips eine bewusste Wahl;
@@ -2186,7 +2101,7 @@ test('patternDaysExceedingCycleLength() flags exactly the positions a shorter cy
 
 test('saving a rotation writes only the days inside the typed cycle length, in the order the server accepts', () => {
   const editor = scheduleSource('rotation-editor');
-  const start = editor.indexOf('export async function saveRotation(event) {');
+  const start = editor.indexOf('async function saveRotationNow(event) {');
   assert.ok(start !== -1, 'saveRotation() must exist');
   const branch = editor.slice(start, editor.indexOf('\n}\n', start));
   assert.match(branch, /const days = cellsToDays\(ctx\.cells, data\.cycle_length\);/, 'days beyond the length are not collected');
@@ -2255,7 +2170,7 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // an in-flight request from BEFORE the switch still passed its
 // `statisticsRequest === statisticsRequestId` check in refreshStatistics()
 // and drew the OLD range's numbers under the NEW range choice, and a prior
-// error state survived the switch. Fix mirrors the Overview tab's own
+// error state survived the switch. Fix mirrors the Household tab's own
 // week-flip race (++overviewRequestId), which the review's "Verified"
 // section already confirmed correct - same pattern, same file, so this test
 // checks BOTH branches carry it, not just the new one, to catch either
@@ -2296,17 +2211,13 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     st.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', created_by: 7, fields: [] }];
     st.patterns = [{ id: 9, user_id: 7, name: 'Wechselschicht', anchor_date: '2026-10-05', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3, field_values: {} }] }];
     const typeRow = __test.shiftTypeRow(st.types[0]);
-    const patternRow = __test.patternRow(st.patterns[0]);
+    const patternRow = __test.rotationRow(st.patterns[0]);
     for (const [name, row] of [['shift type', typeRow], ['plan', patternRow]]) {
-      assert.match(row, /^<div class="list-row /, `${name}: a list row like overrides and extra shifts`);
+      assert.match(row, /^<div class="list-row /, `${name}: a list row`);
       assert.doesNotMatch(row, /<details|<summary|<form|<input|<select/, `${name}: the row carries no accordion and no inline form`);
     }
     assert.match(typeRow, /data-action="edit-shift-type" data-id="3"/);
     assert.match(typeRow, /data-action="delete-shift" data-id="3"/);
-    assert.match(patternRow, /data-action="edit-pattern" data-id="9"/);
-    assert.match(patternRow, /data-action="delete-pattern" data-id="9"/);
-    assert.match(__test.planningPanel(), /<div class="row-carrier"><div class="list-row schedule-pattern-row"/, 'the plans stand in a row carrier');
-
   } finally {
     Object.assign(st, before);
     __test.setOwnerContext({});
@@ -2331,14 +2242,14 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     assert.match(body, /openModal\(\{/);
   }
   // One save writes both halves.
-  const saveType = typeDialog.slice(typeDialog.indexOf('export async function saveShiftType('), typeDialog.indexOf('export async function deleteTypeInDialog('));
+  const saveType = typeDialog.slice(typeDialog.indexOf('async function saveShiftTypeNow('), typeDialog.indexOf('export async function deleteTypeInDialog('));
   assert.match(saveType, /api\.put\(`\/schedule\/shift-types\/\$\{id\}`, formData\(form\)\);[\s\S]*api\.put\(`\/schedule\/shift-types\/\$\{id\}\/fields`, \{ fields \}\)/);
   // Half written (review of #1767): when the fields request fails after the
   // type was saved, the page reloads the server state instead of staying stale.
   assert.match(saveType, /typeSaved = true;/);
   assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await requestReload\(\); renderSchedulePage\(\);/);
   const rotationSource = scheduleSource('rotation-editor');
-  const savePattern = rotationSource.slice(rotationSource.indexOf('export async function saveRotation('), rotationSource.indexOf('\n}\n', rotationSource.indexOf('export async function saveRotation(')));
+  const savePattern = rotationSource.slice(rotationSource.indexOf('async function saveRotationNow('), rotationSource.indexOf('\n}\n', rotationSource.indexOf('async function saveRotationNow(')));
   assert.match(savePattern, /for \(const step of patternSaveOrder\(existing\.cycle_length, data\.cycle_length\)\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}`, data\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}\/days`, \{ days \}\)/);
@@ -2458,7 +2369,7 @@ test('resolveWinningPatternId() mirrors the server\'s "valid_from DESC, id DESC"
 
 test('a new ACTIVE pattern creation and re-activating one via the Active toggle both guard against silently outranking an existing active pattern (S-05)', () => {
   const editor = scheduleSource('rotation-editor');
-  const start = editor.indexOf('export async function saveRotation(event) {');
+  const start = editor.indexOf('async function saveRotationNow(event) {');
   const branch = editor.slice(start, editor.indexOf('\n}\n', start));
   // One handler for create AND edit: a new plan always asks, an existing one only on an off -> on transition.
   assert.match(branch, /data\.is_active && \(!existing \|\| !existing\.is_active\)/, 'the guard fires for a new active plan and an off -> on switch, not on every save');
@@ -2779,30 +2690,6 @@ test('the warnings slot lives above `.schedule-body` and no longer depends on th
   assert.match(renderPageFn, /renderTodayCard\(\);/);
 });
 
-test('Planning tab: Override/Extra no longer duplicate their "add" affordance in the section head (consolidated add affordances)', () => {
-  const schedulePage = scheduleSource();
-  // Seit R14 (P4) steht die Planung in planningPanel() statt inline in renderPage().
-  const mineView = scheduleSource('mine');
-  const renderPageFn = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')))
-    + schedulePage.slice(schedulePage.indexOf('function renderPage()'), schedulePage.indexOf('function renderTodayCard()'));
-  // The section head must be a bare title (same shape as the Patterns section
-  // right above it) - no unconditional header button competing with the
-  // section's own empty-state CTA and with the page FAB.
-  assert.match(renderPageFn, /<section class="schedule-library schedule-library--overrides"><h2 class="u-section-title">' \+ esc\(t\('schedule\.overrides'\)\) \+ '<\/h2>' \+ overrideRows\(\) \+ '<\/section>'/);
-  assert.match(renderPageFn, /<section class="schedule-library schedule-library--extras"><h2 class="u-section-title">' \+ esc\(t\('schedule\.extraShifts'\)\) \+ '<\/h2>' \+ extraRows\(\) \+ '<\/section>'/);
-  assert.doesNotMatch(renderPageFn, /data-action="open-create-override"/, 'the header must not carry its own always-visible "create override" button anymore');
-  assert.doesNotMatch(renderPageFn, /data-action="open-create-extra"/, 'the header must not carry its own always-visible "add extra shift" button anymore');
-  // The action itself must still exist - only reachable via the FAB and each
-  // section's own (contextual, empty-only) empty-state CTA now (emptyStateHTML's
-  // `attrs` object, not a literal HTML string - it is serialized at runtime).
-  assert.match(schedulePage, /attrs: \{ 'data-action': 'open-create-override' \}/, 'the action must still be reachable, e.g. from the empty state');
-  assert.match(schedulePage, /attrs: \{ 'data-action': 'open-create-extra' \}/, 'the action must still be reachable, e.g. from the empty state');
-  // And the click handler that both the FAB-opened modal and the empty-state
-  // CTA ultimately share must still be wired.
-  assert.match(schedulePage, /'open-create-override': async \(\) => \{/);
-  assert.match(schedulePage, /'open-create-extra': async \(\) => \{/);
-});
-
 test('Shift types quick-start: plain buttons replace the misused `.segmented` control (one-shot actions, not exclusive state)', () => {
   const schedulePage = scheduleSource('setup');
   const shiftsPanel = schedulePage.slice(schedulePage.indexOf('export function shiftTypesPanel'));
@@ -2881,8 +2768,15 @@ test('Einrichten: every list sits in ONE row carrier, and a section is head + ca
   assert.ok(narrow.some((rule) => rule.selector.trim() === '.setup-map-row__ruler' && /grid-row:\s*2/.test(rule.body)), 'and the ruler goes under the text');
 });
 
-// WP-G1 (Einrichten): die Tageskarte der Schichtarten, die Rotationen mit Wochenstreifen,
+// Einrichten: die Tageskarte der Schichtarten, die Rotationen mit Wochenstreifen,
 // die Felder mit ihren Schichtarten und der Schichtart-Dialog mit Vorschau.
+test('Einrichten: the ruler axis labels come from date-format.js (12-hour mode), never hand-padded', () => {
+  const setup = scheduleSource('setup');
+  const axis = setup.slice(setup.indexOf('function axisHtml('), setup.indexOf('\n}\n', setup.indexOf('function axisHtml(')));
+  assert.match(axis, /hourAxisText\(hour\)/, 'the tick text is the shared hour label');
+  assert.doesNotMatch(axis, /padStart/, 'no hand-formatted 24-hour digits');
+});
+
 test('Einrichten: the 0-24 h ruler wraps over midnight, fills for a 24-hour duty and is empty without times', async () => {
   const { __test } = await import('../public/pages/schedule.js');
   const pct = (n) => Math.round(n * 1000) / 1000;
@@ -3197,7 +3091,7 @@ test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after
   }
 });
 
-test('Compare tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
+test('Household tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
   const { eachRule } = await import('./css-rules.js');
   const scheduleCss = readScheduleCss();
   const rules = [...eachRule(scheduleCss)].filter((rule) => rule.at.length === 0);
@@ -3251,8 +3145,6 @@ test('ein Primaerknopf je Tab: jeder Schichtplan-Leerzustand bietet seine Wege i
   const states = {
     shiftTypes: __test.emptyShiftTypesState(),
     patterns: __test.emptyPatternState(),
-    overrides: __test.emptyOverrideState(),
-    extras: __test.emptyExtraShiftsState(),
     customFields: __test.emptyCustomFieldsState(),
   };
   for (const [name, html] of Object.entries(states)) {
@@ -3284,7 +3176,7 @@ test('eigene Felder erscheinen erst, wenn es eine Schichtart gibt', async () => 
 test('ein Anlege-Verb im Schichtplan: jedes Anlegen heisst "hinzufuegen"', () => {
   const de = JSON.parse(readFileSync(new URL('../public/locales/de.json', import.meta.url), 'utf8')).schedule;
   const en = JSON.parse(readFileSync(new URL('../public/locales/en.json', import.meta.url), 'utf8')).schedule;
-  for (const key of ['createShiftType', 'createCustomField', 'createOverride', 'addPattern', 'addExtraShift', 'addEntry']) {
+  for (const key of ['createShiftType', 'createCustomField', 'addPattern', 'addEntry']) {
     assert.match(de[key], /hinzufügen$/, `de ${key}: "${de[key]}" - vorher fuenf Verben (erstellen, anlegen, hinzufuegen)`);
     assert.match(en[key], /^Add /, `en ${key}: "${en[key]}"`);
   }
@@ -3448,30 +3340,20 @@ test('P9: the shift swatch carries an edge in both dark paths', async () => {
   assert.ok(rules.some((r) => /prefers-color-scheme: dark/.test(r.at.join(' ')) && /:root:not\(\[data-theme="light"\]\)/.test(r.selector)), 'System-Dark');
 });
 
-// P4 (Re-Critique 2026-09-28, A2 P2-6): Planung ohne Schichtart stapelte DREI
-// Leerzustaende (Schichtplaene, Ausnahmen, Zusatzschichten) mit je einem
-// Anlege-Knopf - drei Sackgassen, nur der erste nannte die Vorbedingung. Ein
-// leerer Haushalt sieht jetzt EINEN Leerzustand mit EINEM Weg, "Zu den
-// Schichtarten", und der FAB nennt dort das Nomen, das fehlt.
-test('P4: planning without any shift type is ONE empty state that leads to the shift types', async () => {
+// P4 (Re-Critique 2026-09-28, A2 P2-6): ohne Schichtart ist der FAB der Weg zur
+// fehlenden Vorbedingung - er nennt das Nomen, das fehlt (der Leerzustand je
+// Reiter steht in der Reiter-Pruefung unten).
+test('P4: without any shift type the FAB asks for the shift type first', async () => {
   const { installMiniDom } = await import('./mini-dom.js');
   installMiniDom();
   const { __test } = await import('../public/pages/schedule.js');
-  assert.equal(typeof __test.planningPanel, 'function', 'die Planung rendert ueber planningPanel()');
   const st = __test.scheduleState();
   const before = { types: st.types, patterns: st.patterns, overrides: st.overrides, extras: st.extras };
   try {
     Object.assign(st, { types: [], patterns: [], overrides: [], extras: [] });
-    const html = __test.planningPanel();
-    assert.equal((html.match(/class="empty-state[\s"]/g) || []).length, 1, 'genau ein Leerzustand');
-    assert.match(html, /data-action="go-to-shift-types"/, 'der eine Weg fuehrt zu den Schichtarten');
-    assert.doesNotMatch(html, /data-action="open-create(?:-override|-extra)?"/, 'keine Anlege-Sackgasse ohne Schichtart');
     assert.equal(__test.scheduleFabIntent('mine').view, 'setup', 'der FAB legt dann die fehlende Schichtart an');
 
     st.types = [{ id: 1, name: 'Frueh', color: '#0891B2', fields: [] }];
-    const withType = __test.planningPanel();
-    assert.match(withType, /schedule-library--overrides/, 'mit Schichtart kommen die drei Abschnitte zurueck');
-    assert.doesNotMatch(withType, /go-to-shift-types/);
     assert.equal(__test.scheduleFabIntent('mine').view, 'mine');
     // R23 S10: die Uebersicht legt einen Plan an (vorher kein Anlegeweg).
     assert.equal(__test.scheduleFabIntent('household').view, 'mine', 'die Uebersicht oeffnet denselben Plan-Dialog');
@@ -3495,7 +3377,7 @@ test('P12: statistics show each total once, and the hours tile is named for the 
   assert.doesNotMatch(html, /schedule-stat-total/, 'keine zweite Summenzeile unter den Karten');
   const labels = [...html.matchAll(/class="metric-card__label">([^<]+)</g)].map((m) => m[1]);
   assert.ok(labels.includes('schedule.stats.hours'), `die Stunden-Kachel heisst "Stunden" (${labels.join(', ')})`);
-  assert.ok(!labels.includes('schedule.workedHours'), 'nicht "je Schichtart" ueber einer Summe');
+  assert.ok(!labels.includes('schedule.stats.byType'), 'nicht "je Schichtart" ueber einer Summe');
 });
 
 // R19 (Critique 2026-10-16, Schichtplan-Auswertung): kein Anwenden-Knopf
@@ -3557,7 +3439,44 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
-  assert.match(body(all.filter((r) => r.at.some((a) => /min-width:\s*768px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 768px stehen die Chips im Kopf');
+  assert.match(body(all.filter((r) => r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1440px Fensterbreite stehen die Chips im Kopf');
+});
+
+// Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
+test('der Hinweis "zuerst eine Schichtart anlegen" nennt in jeder Sprache den Reiter Einrichten', () => {
+  const dir = new URL('../public/locales/', import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const { schedule } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    assert.ok(schedule.noShiftTypesHint.includes(schedule.tabs.setup), `${file}: "${schedule.noShiftTypesHint}" nennt "${schedule.tabs.setup}"`);
+  }
+});
+
+// 12-Stunden-Format: "8 AM-1:15 PM" ist laenger als eine Zelle des Haushalt-Rasters (zwei Wochen bei 1440px) und kuerzte auf
+// "8 AM-1..."; der Achsentext "12 AM" des Lineals brach am Leerzeichen um. Die Zeit bricht jetzt um, die Achse bleibt eine Zeile.
+test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Lineal-Achse bleibt einzeilig', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())];
+  const time = rules.find((r) => r.selector.trim() === '.schedule-household .schedule-shift--block .schedule-shift__time');
+  assert.match(time?.body ?? '', /white-space:\s*normal/, 'der Block bricht um');
+  assert.doesNotMatch(time?.body ?? '', /text-overflow:\s*ellipsis/, 'und kuerzt nicht mit "..."');
+  const tick = rules.find((r) => r.selector.trim() === '.setup-map__ticks > span');
+  assert.match(tick?.body ?? '', /white-space:\s*nowrap/, '"12 AM" bleibt eine Zeile');
+});
+
+// Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der FAB sprengten den Kopf.
+// Die Chips stehen deshalb erst ab 1440px Fensterbreite im Kopf. Eine Container-Abfrage trifft den Kopf nie (er liegt
+// ausserhalb von `.schedule-content`): auf dem Desktop fehlten die Chips ganz (Endpruefung B1; das Browserbild steht in
+// test:schedule-extras-browser).
+test('Personenchips von Mein Plan und Statistik stehen ab 1440px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())];
+  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a)));
+  assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf');
+  assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
+  assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
+  assert.match(inHead('.schedule-stat-people--content')[0]?.body ?? '', /display:\s*none/, 'Statistik: die Chips in der Flaeche weichen');
+  const byContainer = rules.filter((r) => /^\.(mine-people--nav|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@container/.test(a)));
+  assert.deepEqual(byContainer.map((r) => r.selector), [], 'der Kopf liegt ausserhalb des Containers (die Zeilen-Chips im Inhalt duerfen im Gitter platziert werden)');
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch
@@ -4065,19 +3984,6 @@ test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter',
     'ein ausgeblendeter Reiter ist kein Ziel der Pfeiltasten');
 });
 
-// R21 S7 (Critique a3, 1440): das Auswertungs-Segment lief 788px breit (jedes
-// Segment 260px um ein Wort), und die Planung stapelte drei Leerzustaende
-// (299 + 145 + 145px). Das Segment steht in seiner Inhaltsbreite; Ausnahmen
-// und Zusatzschichten ohne Eintrag sind eine ruhige Zeile (56px).
-test('R21 S7: Nebenabschnitte ohne Eintrag als ruhige Zeile', async () => {
-  const { eachRule } = await import('./css-rules.js');
-  const css = readScheduleCss();
-  const rules = [...eachRule(css)];
-  const row = rules.find((r) => /\.schedule-library--overrides > \.empty-state--compact/.test(r.selector) && /\.schedule-library--extras > \.empty-state--compact$/.test(r.selector.trim()));
-  assert.match(row?.body ?? '', /flex-direction:\s*row/, 'Satz und Aktion nebeneinander');
-  assert.match(row.body, /text-align:\s*start/, 'buendig wie eine Zeile, nicht mittig');
-});
-
 // R22 (Critique a3 Klein, D5): "24 · 24-Stunden-Schicht" und "1 · 1. Stunde" -
 // das Kuerzel wiederholte den Namen. EIN Etikett (utils/shift-label.js) fuer
 // Schichtplan, Kalender, Uebersicht und Heute-Blatt; das Kuerzel steht nur, wo
@@ -4113,32 +4019,9 @@ test('R22 D5: das Kuerzel doppelt den Namen nicht, und kein Ort schreibt das Eti
   }
 });
 
-// R24, Critique G1-Schichtplan-P3-2: in der Planung war das Datum der
-// Zeilentitel und die Schicht nur Meta - eine Liste von Daten. Jetzt ist die
-// Schicht der Titel, Datum und Person stehen darunter.
-test('R24 G1-Schichtplan-P3-2: Ausnahme und Zusatzschicht tragen die Schicht als Titel', async () => {
-  const { __test } = await import('../public/pages/schedule.js');
-  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7 });
-  const st = __test.scheduleState();
-  const before = { types: st.types, overrides: st.overrides, extras: st.extras, patterns: st.patterns };
-  try {
-    st.types = [
-      { id: 5, name: 'Urlaub', short_code: 'U', color: '#6b7280', start_time: null, end_time: null, fields: [] },
-      { id: 6, name: 'Bereitschaft', short_code: 'B', color: '#d97706', start_time: '18:00', end_time: '22:00', fields: [] },
-    ];
-    st.patterns = [];
-    st.overrides = [{ id: 1, user_id: 7, date_key: '2026-11-02', shift_type_id: 5, note: null }];
-    st.extras = [{ id: 2, user_id: 7, date_key: '2026-10-28', shift_type_id: 6, note: null }];
-    const html = __test.planningPanel();
-    const names = [...html.matchAll(/class="list-row__name">([^<]*)</g)].map((m) => m[1]);
-    assert.ok(names.includes('U · Urlaub'), `die Ausnahme heisst nach ihrer Schicht: ${names}`);
-    assert.ok(names.includes('B · Bereitschaft'), `die Zusatzschicht ebenso: ${names}`);
-    const metas = [...html.matchAll(/class="list-row__meta">([^<]*)</g)].map((m) => m[1]);
-    assert.ok(metas.some((m) => /Ada$/.test(m) && !/Urlaub|Bereitschaft/.test(m)), `Datum und Person in der Meta, die Schicht nicht doppelt: ${metas}`);
-  } finally {
-    Object.assign(st, before);
-    __test.setOwnerContext({});
-  }
+// R24, Critique G1-Schichtplan-P3-2: die Schichtartengruppe traegt ihr Label
+// als Gruppenlabel, keine zweite Abschnittsstufe.
+test('R24 G1-Schichtplan-P3-2: das Gruppenlabel der Schichtarten ist klein', async () => {
   const { eachRule } = await import('./css-rules.js');
   const typo = [...eachRule(readFileSync(new URL('../public/styles/typography.css', import.meta.url), 'utf8'))];
   const group = typo.find((r) => r.selector.split(',').map((x) => x.trim()).includes('.schedule-type-group__title'));
@@ -4172,11 +4055,12 @@ test('R24 G1-Schichtplan-P2-1: das Ausrichten rollt nur den Port, der Kopf bleib
 
 // R23 S10 (Critique G1 P3, D14): der FAB nennt den Plan, nicht "Eintrag", und
 // steht auch auf der Uebersicht; freie Tage sind kein Balken unter den Schichten.
-test('FAB nennt den Schichtplan und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', () => {
+test('FAB nennt den Eintrag (Mein Plan, Haushalt) und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', () => {
   const js = scheduleSource();
   const fab = js.slice(js.indexOf('function updateScheduleFab()'), js.indexOf('function updateScheduleFab()') + 2600);
-  assert.match(fab, /mine: t\('schedule\.addPlan'\)/);
-  assert.match(fab, /mine: t\('newLabel\.schedulePlan'\)/);
+  assert.match(fab, /mine: t\('schedule\.addEntry'\)/, 'der FAB-Name auf Mein Plan und Haushalt ist "Eintrag hinzufuegen"');
+  assert.match(fab, /mine: t\('newLabel\.scheduleEntry'\)/, 'das angedockte Wort ist "Eintrag", nicht "Schichtplan"');
+  assert.doesNotMatch(fab, /schedulePlan|addPlan/, 'kein Rest der alten Beschriftung');
   assert.match(fab, /hidden: readOnly\(\) \|\| intent\.view === null,/, 'a tab without a create intent hides the FAB');
   assert.match(scheduleSource('statistics'), /fabIntent: \(\) => null,/, 'the statistics tab has none');
   const stats = scheduleSource('statistics');
@@ -4230,7 +4114,7 @@ function actionBody(name) {
   return src.slice(start, src.indexOf('\n  },\n', start));
 }
 
-// WP-A: die geteilten Bausteine (pages/schedule/shared.js) - die Schichteinheit,
+// Die geteilten Bausteine (pages/schedule/shared.js) - die Schichteinheit,
 // der Tageskopf und die Zaehlung. 24-h-Dienste (Beginn = Ende) zaehlen 24 h und
 // sind KEINE Nachtschicht.
 test('tally(): hours, shifts, nights, weekends and per type - a 24-hour duty counts 24 h and is no night shift', async () => {

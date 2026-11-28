@@ -14,15 +14,14 @@ import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { formSwitchRowHtml } from '/settings/components.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import {
-  canWrite, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
-  selectedOwner, shiftUnitHtml, state, userName,
+  canWrite, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
+  selectedOwner, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
 } from '/pages/schedule/shared.js';
 import {
   availableTemplates, cellsFromPattern, cellsMinutes, cellsToDays, cycleDayHeaderLabel, cyclePositionOf, dayRowFieldsHtml,
   findOverlappingActivePattern, ownerChoices, paintCell, patternSaveOrder, rotateTemplateCells,
 } from '/pages/schedule/rotation.js';
 
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MAX_CYCLE = 366;
 const MAX_WEEKS = Math.floor(MAX_CYCLE / 7);
 const TEMPLATE_NAME_KEYS = {
@@ -35,7 +34,7 @@ const TEMPLATE_NAME_KEYS = {
 // Der Zustand JE DIALOG (nicht je Seite): das Modell der Zellen, der Pinsel, der Cursor.
 const contextByForm = new WeakMap();
 
-const weekdayShort = (index) => t(`calendar.dayShort${WEEKDAY_KEYS[index % 7]}`);
+const weekdayShort = weekdayShortByIndex;
 const setHtml = (element, html) => { element.replaceChildren(); element.insertAdjacentHTML('beforeend', html); };
 const icons = (el) => window.lucide?.createIcons?.({ el });
 
@@ -132,7 +131,7 @@ export function entryRowHtml(entry, index, cycleLabel, writable) {
   return '<div class="schedule-day-row" data-entry-row="' + index + '"><div class="schedule-day-row__main">'
     + '<select class="form-input" data-dirty-ignore data-entry-type aria-label="' + esc(t('schedule.shiftType')) + '"' + (writable ? '' : ' disabled') + '>' + options + '</select>'
     + (writable ? rowActionHtml({ icon: 'x', action: 'rotation-remove-entry', label: t('schedule.removeCycleDayShift', { day: cycleLabel }) }) : '')
-    + '</div>' + fields + '</div>';
+    + '</div>' + (typeById(entry.shiftTypeId) ? '<span class="schedule-day-row__time u-meta">' + esc(shiftTimeLine(typeById(entry.shiftTypeId))) + '</span>' : '') + fields + '</div>';
 }
 
 function detailHtml(ctx, form) {
@@ -460,6 +459,7 @@ export function bindContext(form, ctx) { contextByForm.set(form, ctx); }
  * Id aus ROTATION_TEMPLATES).
  */
 export function openRotationEditor({ pattern = null, userId = null, template = null } = {}) {
+  if (!pattern && readOnly()) return;
   const ctx = createContext({ pattern, userId });
   const { writable, length } = ctx;
   const templates = pattern ? [] : availableTemplates(state.types);
@@ -525,6 +525,9 @@ export function openRotationEditor({ pattern = null, userId = null, template = n
     },
   });
 }
+
+// <yuvomi-datepicker> hat keine `name`-Eigenschaft, nur das Attribut - und der change-Event kommt vom Host.
+const fieldName = (target) => target?.getAttribute?.('name') ?? target?.name ?? '';
 
 function wireEditor(form, ctx) {
   const templates = availableTemplates(state.types);
@@ -650,8 +653,13 @@ function wireEditor(form, ctx) {
       renderDetail(form, ctx);
       touch(form, ctx);
       form.querySelectorAll('[data-entry-type]')[index]?.focus();
-    } else if (target.name === 'anchor_date' || target.name === 'valid_from' || target.name === 'valid_until') {
-      if (target.name === 'anchor_date') renderCycle(form, ctx); else { renderDetail(form, ctx); touch(form, ctx); }
+    } else if (['anchor_date', 'valid_from', 'valid_until'].includes(fieldName(target))) {
+      if (fieldName(target) !== 'anchor_date') { renderDetail(form, ctx); touch(form, ctx); return; }
+      // Wochentags-Vorlagen gelten ab Montag: eine noch unveraenderte, scharfe Vorlage dreht mit dem neuen Beginn mit
+      // (Mo-Fr bleibt Mo-Fr); sonst werden nur die Wochentage der Zellen neu beschriftet.
+      const armed = form.querySelector('[data-template][aria-pressed="true"]');
+      const template = armed && templates.find((item) => item.id === armed.dataset.template);
+      if (template?.weekBound) applyTemplate(form, ctx, template); else renderCycle(form, ctx);
     }
   });
   form.addEventListener('input', (event) => {
@@ -679,7 +687,9 @@ function wireEditor(form, ctx) {
  * "Speichern". Eine aktive Rotation, die eine andere aktive derselben Person ueberschneidet, fragt vorher
  * nach (S-05) - beim Anlegen immer, beim Bearbeiten nur beim Umschalten aus -> an.
  */
-export async function saveRotation(event) {
+export const saveRotation = (event) => submitOnce(event, saveRotationNow);
+
+async function saveRotationNow(event) {
   event.preventDefault();
   const form = event.currentTarget;
   // KEINE BROWSER-BLASEN (Critique R21): das Formular traegt `novalidate`, die Regeln des Markups melden sich am Feld.

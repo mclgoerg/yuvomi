@@ -1,0 +1,300 @@
+/**
+ * Browser-Sonde: Zusatzschichten im Tagesblatt (public/pages/schedule/day-sheet.js) - Bearbeiten und Loeschen wie in der
+ * alten Planungsliste. Echter Chromium gegen die echten Quellmodule, die API ist ein Stub.
+ * Geprueft: Bearbeiten speichert (Gruppe: neue Zeilen zuerst, dann die alten loeschen) und laedt die Seite darunter neu,
+ * Loeschen fragt, loescht JEDE Zeile der Gruppe und zeigt EINEN Toast (auch nach einem Fehler in der Mitte), Nur-Lesen sieht
+ * die Karte ohne Aktionen.
+ * Ausfuehren: npm run test:schedule-extras-browser
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import puppeteer from 'puppeteer';
+import { launchBrowser } from '../scripts/lib/chrome-executable.js';
+import { fileURLToPath } from 'node:url';
+
+const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+const TYPES = [
+  { id: 1, name: 'Early', short_code: 'E', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [] },
+  { id: 2, name: 'On call', short_code: 'B', start_time: '18:00', end_time: '22:00', color: '#D97706', fields: [] },
+];
+// Drei aufeinanderfolgende Tage Bereitschaft = EINE Gruppe (ids 11-13); der 20. ist eine eigene.
+const EXTRAS = [11, 12, 13].map((id, i) => ({ id, user_id: 1, date_key: `2026-12-0${i + 2}`, shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }))
+  .concat([{ id: 20, user_id: 1, date_key: '2026-12-20', shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }]);
+const calls = [];
+const loads = { extras: 0 };
+let failDelete = null;
+let failLoad = false;
+let raceLoads = false;
+let server;
+let baseUrl;
+let browser;
+
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.get('/api/v1/schedule/entries', (req, res) => {
+    const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
+    const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: {} }));
+    if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
+    if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
+    res.json({ data: { entries: EXTRAS.filter((e) => e.date_key >= req.query.from && e.date_key <= day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
+  });
+  app.get('/api/v1/schedule/extras', async (_req, res) => { loads.extras += 1; if (raceLoads) { const first = loads.extras === 1; if (first) await new Promise((r) => setTimeout(r, 500)); return res.json({ data: first ? [] : EXTRAS }); } if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
+  app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
+  app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
+  app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
+  app.post('/api/v1/schedule/shift-types', async (req, res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
+  app.post('/api/v1/schedule/extras/fill', (req, res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
+  app.delete('/api/v1/schedule/extras/:id', (req, res) => {
+    calls.push(['DELETE', `/extras/${req.params.id}`]);
+    if (failDelete === Number(req.params.id)) return res.status(500).json({ error: 'boom', code: 500 });
+    res.json({ data: {} });
+  });
+  app.use('/api/v1', (_req, res) => res.json({ data: [] }));
+  app.get('/__sheet-probe.html', (_req, res) => res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8">${['tokens', 'layout', 'typography', 'panel', 'schedule'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
+<body><main id="c"></main><script type="module">
+  import { initI18n } from '/i18n.js';
+  import { setPermissions } from '/permissions.js';
+  await initI18n();
+  const params = new URLSearchParams(location.search);
+  setPermissions({ admin: !params.get('ro'), modules: { schedule: params.get('ro') ? 'read' : 'write' }, widgets: {}, capabilities: {} });
+  await import('/components/datepicker.js');
+  const shared = await import('/pages/schedule/shared.js');
+  shared.setState({ ...shared.state, types: ${JSON.stringify(TYPES)}, users: [{ id: 1, display_name: 'Alex' }], extras: ${JSON.stringify(EXTRAS)} });
+  shared.setCurrentUserId(1);
+  shared.setCanManageOthers(true);
+  // Die echte Huelle (Dialoge, Speichern, Neuladen) - nur die Anzeige-Folgen zaehlt der Test am Server und am Toast.
+  const page = await import('/pages/schedule.js');
+  await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' } });
+  window.__page = page;
+  window.__shared = shared;
+  window.__toasts = [];
+  // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
+  window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
+  window.__open = async (dateKey) => {
+    const { openDaySheet } = await import('/pages/schedule/day-sheet.js');
+    window.__promise = openDaySheet({ userId: 1, dateKey });
+  };
+  window.__ready = true;
+</script></body></html>`));
+  app.use(express.static(PUBLIC));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.on('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchBrowser(puppeteer, { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}) {
+  calls.length = 0;
+  loads.extras = 0;
+  failDelete = null;
+  failLoad = false;
+  raceLoads = false;
+  const page = await browser.newPage();
+  await page.setViewport({ width, height: 900 });
+  await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    await page.goto(`${baseUrl}/__sheet-probe.html${readOnly ? '?ro=1' : ''}`);
+    await page.waitForFunction(() => window.__ready === true);
+    loads.extras = 0;
+    await page.evaluate((key) => window.__open(key), dateKey);
+    await page.waitForSelector('.day-sheet');
+    await probe(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+// Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
+const answer = async (page, label) => {
+  await page.waitForFunction(() => document.querySelector('.modal-panel--confirm, .confirm-modal, .modal-panel [data-confirm], .modal-panel') !== null);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const clicked = await page.evaluate((text) => {
+    const button = [...[...document.querySelectorAll('.modal-panel')].at(-1).querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+    button?.click();
+    return Boolean(button);
+  }, label);
+  assert.equal(clicked, true, `Knopf "${label}"`);
+};
+const extraButtons = (page) => page.$$eval('.day-sheet__extras [data-day-action]', (list) => list.map((b) => b.dataset.dayAction));
+
+test('Bearbeiten oeffnet den Gruppen-Dialog mit dem ganzen Bereich und speichert: neue Zeilen zuerst, dann die alten loeschen, Seite neu', () => withSheet('2026-12-03', async (page) => {
+  assert.deepEqual(await extraButtons(page), ['extra-edit', 'extra-delete']);
+  await page.click('[data-day-action="extra-edit"]');
+  await page.waitForSelector('form[data-form="extra-edit-range"]');
+  assert.equal(await page.$eval('[name="ids"]', (el) => el.value), '11,12,13', 'der ganze Bereich, nicht nur der Tag des Blatts');
+  assert.equal(await page.$eval('[name="from"]', (el) => el.value), '2026-12-02');
+  assert.equal(await page.$eval('[name="to"]', (el) => el.value), '2026-12-04');
+  await page.$eval('[name="note"]', (el) => { el.value = 'Pager 2'; });
+  await page.evaluate(() => document.querySelector('form[data-form="extra-edit-range"]').requestSubmit());
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.deepEqual(calls.map((c) => c.slice(0, 2).join(' ')), ['POST /extras/fill', 'DELETE /extras/11', 'DELETE /extras/12', 'DELETE /extras/13']);
+  assert.equal(calls[0][2].note, 'Pager 2');
+  assert.deepEqual({ from: calls[0][2].from, to: calls[0][2].to, shift_type_id: calls[0][2].shift_type_id }, { from: '2026-12-02', to: '2026-12-04', shift_type_id: 2 });
+  assert.equal(loads.extras, 1, 'die Seite darunter wurde neu geladen');
+  assert.equal((await page.evaluate(() => window.__toasts))[0][1], 'success');
+}));
+
+test('Loeschen fragt zuerst; Abbrechen loescht nichts', () => withSheet('2026-12-03', async (page) => {
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Cancel');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(calls, []);
+  assert.ok(await page.$('.day-sheet'), 'x3: Abbrechen laesst das Tagesblatt stehen');
+}));
+
+test('x5: eine einzelne Zusatzschicht fragt "Diese Zusatzschicht loeschen?", ein Bereich "Diesen Zeitraum?"', async () => {
+  await withSheet('2026-12-20', async (page) => {
+    await page.click('[data-day-action="extra-delete"]');
+    await page.waitForFunction(() => document.querySelectorAll('.modal-panel').length > 1 || [...document.querySelectorAll('.modal-panel')].some((p) => /extra shift/i.test(p.textContent)));
+    assert.match(await page.evaluate(() => [...document.querySelectorAll('.modal-panel')].at(-1).textContent), /Delete this extra shift\?/);
+  });
+  await withSheet('2026-12-03', async (page) => {
+    await page.click('[data-day-action="extra-delete"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Delete this range\?/.test(p.textContent)));
+  });
+});
+
+test('x3: Abbrechen im Bearbeiten-Dialog bringt das Tagesblatt zurueck', () => withSheet('2026-12-03', async (page) => {
+  await page.click('[data-day-action="extra-edit"]');
+  await page.waitForSelector('form[data-form="extra-edit-range"]');
+  await page.evaluate(() => document.querySelector('.modal-panel [data-action="close-modal"]').click());
+  await page.waitForSelector('.day-sheet');
+  assert.deepEqual(calls, [], 'nichts geschrieben');
+}));
+
+test('Loeschen nimmt jede Zeile der Gruppe, laedt neu und zeigt EINEN Erfolgs-Toast', () => withSheet('2026-12-03', async (page) => {
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Delete');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/11', 'DELETE /extras/12', 'DELETE /extras/13']);
+  assert.equal(loads.extras, 1, 'die Seite darunter wurde neu geladen');
+  assert.equal((await page.evaluate(() => window.__toasts))[0][1], 'success');
+}));
+
+test('Eine Zusatzschicht allein steht fuer sich: der 20. loescht nur seine Zeile', () => withSheet('2026-12-20', async (page) => {
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Delete');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/20']);
+}));
+
+test('Scheitert eine Zeile mitten im Loeschen und das Neuladen auch, bleibt EIN Fehler-Toast (Muster 13)', () => withSheet('2026-12-03', async (page) => {
+  failDelete = 12;
+  failLoad = true;
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Delete');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  await page.waitForFunction(() => window.__toasts[0][1] === 'danger');
+  assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/11', 'DELETE /extras/12'], 'nach dem Fehler wird nicht weiter geloescht');
+  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  assert.equal(tone, 'danger', 'zuletzt steht der Fehler, nicht ein Erfolg');
+  // x1: die Meldung nennt den Fehler des Loeschens (der Satz zum 500 "boom") UND das gescheiterte Neuladen - nicht nur das eine.
+  assert.match(message, /^An error occurred\./, 'zuerst der Fehler des Loeschens');
+  assert.match(message, /view could not be refreshed/, 'dann das gescheiterte Neuladen');
+  assert.equal(loads.extras, 1, 'trotzdem wurde neu geladen');
+}));
+
+test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12-03', async (page) => {
+  assert.equal(await page.$$eval('.day-sheet__extras .day-sheet__shift', (l) => l.length), 1, 'die Karte steht');
+  assert.deepEqual(await extraButtons(page), []);
+}, { readOnly: true }));
+
+// Endpruefung B1: die Personenchips standen auf dem Desktop NIRGENDS (Kopf-Chips hinter einer Container-Abfrage, die den Kopf
+// nie trifft, Zeilen-Chips ausgeblendet). Mindestens ein Satz Chips muss in jeder Breite sichtbar sein.
+for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
+  test(`Personenchips sind bei ${width}px auf Mein Plan und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (page) => {
+    // "Sichtbar" heisst: im ersten Viewport und oberhalb des Monatsrasters bzw. der Kennzahlen - nicht bloss eine Groesse ungleich 0
+    // (bei 1280px lag die Chipzeile in einer Gitterzeile UNTER dem Kalender, y = 1129 bei 900px Hoehe).
+    const place = (below) => page.evaluate((belowSelector) => {
+      const chips = [...document.querySelectorAll('[data-person-chips] button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0);
+      const anchor = document.querySelector(belowSelector);
+      const top = Math.min(...chips.map((el) => el.getBoundingClientRect().top));
+      return { count: chips.length, top, anchorTop: anchor?.getBoundingClientRect().top ?? null, height: window.innerHeight };
+    }, below);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+    await page.waitForSelector('.mine-grid');
+    let found = await place('.mine-grid');
+    assert.ok(found.count >= 2, `Mein Plan: Chips da bei ${width}px`);
+    assert.ok(found.top < found.height, `Mein Plan: Chips im ersten Bild (${found.top} < ${found.height})`);
+    assert.ok(found.top < found.anchorTop, `Mein Plan: Chips ueber dem Monatsraster (${found.top} < ${found.anchorTop})`);
+    await page.evaluate(() => window.__page.update({ path: '/schedule/statistics' }));
+    await page.waitForFunction(() => document.querySelector('.schedule-statistics, .schedule-stat-people'));
+    found = await place('.schedule-stat-metrics, .schedule-stat-people-cards, .schedule-stat-card');
+    assert.ok(found.count >= 2, `Statistik: Chips da bei ${width}px`);
+    assert.ok(found.top < found.height, `Statistik: Chips im ersten Bild`);
+    if (found.anchorTop != null) assert.ok(found.top < found.anchorTop, 'Statistik: Chips ueber den Kennzahlen');
+  }, { width }));
+}
+
+// Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend "Monat ausfuellen" auf demselben Bildschirm Sam nahm.
+test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.waitForSelector('[data-person-chips="mine-person"] [data-value="2"]');
+  await page.evaluate(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]').click());
+  await page.waitForFunction(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]')?.getAttribute('aria-pressed') === 'true');
+  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.waitForSelector('.add-dialog [role="radio"][aria-checked="true"]');
+  assert.equal(await page.$eval('.add-dialog [role="radio"][aria-checked="true"]', (el) => el.getAttribute('data-add-user')), '2');
+}, { width: 1440 }));
+
+// Endpruefung m11: ein Eintrag fuer einen einzelnen Tag ersetzte einen Override samt Notiz und Feldwerten ohne Rueckfrage.
+test('m11: ein Tageseintrag ueber einen Override mit Notiz fragt vorher, Abbrechen schreibt nichts', () => withSheet('2026-12-07', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const state = window.__shared.state;
+    window.__shared.setState({ ...state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] });
+    window.__shared.openDialog('create', 'mine', { mode: 'replace', userId: 1, dateKey: '2026-12-07', typeId: 1 });
+  });
+  await page.waitForSelector('#schedule-create-form [name="note"]');
+  await page.$eval('#schedule-create-form [name="note"]', (el) => { el.value = ''; });
+  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await answer(page, 'Cancel');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.deepEqual(calls.filter((c) => c[0] === 'PUT'), [], 'Abbrechen schreibt nichts');
+  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await answer(page, 'Save');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.equal(calls.filter((c) => c[0] === 'PUT').length, 1, 'nach der Bestaetigung genau ein Schreibvorgang');
+}));
+
+// Endpruefung m15: ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
+test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (page) => {
+  await page.keyboard.press('Escape');
+  raceLoads = true;
+  loads.extras = 0;
+  await page.evaluate(async () => {
+    const first = window.__shared.requestReload(); // langsam, alter Stand
+    await new Promise((r) => setTimeout(r, 50));
+    const second = window.__shared.requestReload(); // schnell, neuer Stand
+    await Promise.all([first, second]);
+  });
+  assert.equal(await page.evaluate(() => window.__shared.state.extras.length), 4, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
+}));
+
+// x4: gelang das Loeschen und scheiterte danach nur das Neuladen, stand "Geloescht." da, waehrend die Zusatzschicht noch in der Liste stand.
+test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansicht nicht aktuell ist', () => withSheet('2026-12-20', async (page) => {
+  failLoad = true;
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Delete');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/20']);
+  assert.notEqual(message, 'Deleted.', 'nicht das nackte "Geloescht."');
+  assert.match(message, /view could not be refreshed/);
+  assert.equal(tone, 'warning');
+}));

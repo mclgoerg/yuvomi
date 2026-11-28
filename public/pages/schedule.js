@@ -17,13 +17,13 @@ import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, activeView, emptyPatternState, formData, formField, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
+import { submitOnce, registerScheduleHost, activeView, emptyPatternState, formData, formField, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
 import { view as householdView } from '/pages/schedule/household.js';
 import { view as statisticsView } from '/pages/schedule/statistics.js';
 import { view as setupView } from '/pages/schedule/setup.js';
 import { openTypeDialog, testApi as typeDialogTestApi } from '/pages/schedule/type-dialog.js';
 import { view as mineView } from '/pages/schedule/mine.js';
-import { dayRowFieldsHtml } from '/pages/schedule/rotation.js';
+import { dayRowFieldsHtml, testApi as rotationTestApi } from '/pages/schedule/rotation.js';
 import { openRotationEditor, saveRotation } from '/pages/schedule/rotation-editor.js';
 import { openAddDialog } from '/pages/schedule/add-dialog.js';
 
@@ -61,7 +61,7 @@ let loadFailed = false;
 
 // Der Vorgabewert oben gilt nur, bevor jemals entschieden wurde - render()
 // setzt ihn beim ALLERERSTEN Laden dieses Moduls (in dieser Sitzung) auf den
-// Startreiter "Vergleich" (R17, siehe dort), aber niemals danach: `activeView` ist ausdruecklich
+// Startreiter "Mein Plan" (siehe dort), aber niemals danach: `activeView` ist ausdruecklich
 // Zustand, der einen Tab-Wechsel und einen Seitenbesuch ueberlebt (Kommentar an
 // render() weiter unten), ein spaeterer Besuch soll die eigene Tab-Wahl der
 // Person nicht wieder ueberschreiben.
@@ -140,7 +140,12 @@ function reportReversedRange(form, data) {
   return true;
 }
 
+// Nummer des juengsten Ladevorgangs: ein aelterer, spaeter eintreffender Abruf darf den Stand nicht ueberschreiben (ein schnelles
+// Rueckgaengig laedt gleich nach dem Schreiben noch einmal, und der alte Stand steuerte sonst die naechste Aenderung).
+let loadSeq = 0;
+
 async function load() {
+  const seq = ++loadSeq;
   const day = todayKey();
   const [users, types, customFields, patternResult, overrides, extras, entries, preferences, householdPrefs, householdMembers] = await Promise.all([
     api.get('/auth/users'),
@@ -155,12 +160,13 @@ async function load() {
     // Quickstart-Vorlagen ueberhaupt angeboten werden, nicht zu verwechseln
     // mit den per-Nutzer-Werten oben aus /schedule/preferences.
     api.get('/preferences').catch(() => ({ data: {} })),
-    // Vorgefiltert (householdMemberSql()) fuer den Uebersicht-Tab - Haushaltshilfen
+    // Vorgefiltert (householdMemberSql()) fuer den Haushalt-Tab - Haushaltshilfen
     // und Split-Expense-Gaeste sollen dort nie eine eigene Spur bekommen.
     api.get('/schedule/household-members').catch(() => ({ data: [] })),
   ]);
   const patterns = patternResult.data ?? [];
   const days = await Promise.all(patterns.map((pattern) => api.get(`/schedule/patterns/${pattern.id}/days`)));
+  if (seq !== loadSeq) return;
   setState({
     users: users.data ?? [],
     types: types.data ?? [],
@@ -207,7 +213,7 @@ let pendingTabDirection = null;
 let renderedView = null;
 
 /**
- * `step` setzt nur das Blaettern in der Uebersicht: dann bleibt der gezeigte
+ * `step` setzt nur das Blaettern im Haushalt-Tab (intern `overview`): dann bleibt der gezeigte
  * Zeitraum stehen, bis die Antwort da ist, und der neue kommt gerichtet herein
  * (swapPeriod) - vorher leerte jeder Schritt die Flaeche in eine Ladekarte.
  */
@@ -289,11 +295,8 @@ function navigateToView(id) {
  * baut diesen Kopf, statt die Seite ohne ihn zu zeigen.
  */
 function scheduleHeadHtml(current = activeView) {
-  // DER PLAN ZUERST (Entscheidung R17, E1). Die Uebersicht - die Woche als Raster,
-  // bis R21 "Vergleich" (Critique a3: anders benannt als der erste Reiter jedes
-  // anderen Moduls) - ist das, wofuer jemand den Schichtplan oeffnet; bis R17 stand er als
-  // letzter Reiter hinter drei Reitern Stammdaten und verlangte dort erst eine
-  // Personenwahl. Die Adressen der Reiter bleiben (utils/schedule-tabs.js).
+  // VIER REITER: Mein Plan (Startreiter), Haushalt, Statistik, Einrichten. Die Adressen der Reiter und die
+  // alten Adressen (overview, shifts, patterns) stehen in utils/schedule-tabs.js.
   const tabs = [
     ['mine', t('schedule.tabs.mine')],
     ['household', t('schedule.tabs.household')],
@@ -301,8 +304,8 @@ function scheduleHeadHtml(current = activeView) {
     ['setup', t('schedule.tabs.setup')],
   ];
   // DER KOPF DER KALENDER-BAUART (R24 S7b, Entscheidung S7-F1): Zeitraum,
-  // Woche/Tag und Personen der Uebersicht stehen im Center-Slot des Kopfs
-  // (renderOverviewNav), in jeder Breite - wie im Kalender und im Budget,
+  // Ansicht und Personen stehen im Center-Slot des Kopfs
+  // (`renderNav` des Reiters), in jeder Breite - wie im Kalender und im Budget,
   // nicht als klebende Inhaltszeile. Die Seite ist gedeckelt (schedule.css),
   // jeder Reiter scrollt in seinem eigenen Port, und der Kopf klappt beim
   // Scrollen per Klasse ein (`--period`, die Kopf-Mechanik der Shell in utils/ux.js).
@@ -331,7 +334,7 @@ function renderShell() {
   // Scroll-Fade-Affordanz gleich mit - eine zusaetzliche wireScrollFade()-Zeile
   // hier waere seither doppelt verdrahtet.
   // manualActivation (Review zu #1099): onChange() hier navigiert echt
-  // (window.yuvomi?.navigate) und fetcht Statistik/Uebersicht neu -
+  // (window.yuvomi?.navigate) und fetcht Statistik/Haushalt neu -
   // ohne manualActivation loeste JEDER Pfeiltastendruck beim blossen
   // Durchblaettern der Tableiste jeweils einen davon aus. Mit
   // manualActivation bewegen Pfeiltasten/Home/End nur den Fokus; erst
@@ -357,7 +360,7 @@ function renderShell() {
   });
   root.addEventListener('change', (event) => VIEWS[activeView]?.onChange?.(event));
   // S-17: Tastaturaktivierung der als role="button" ausgezeichneten
-  // Heute-Zeilen/Uebersicht-Bloecke (Enter/Space) - dasselbe Muster wie
+  // Zellen und Bloecke (Enter/Space) - dasselbe Muster wie
   // calendar.js' Agenda-Ansicht fuer ihre eigenen role="button"-Zeilen.
   root.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -371,13 +374,12 @@ function renderShell() {
 
 function renderPage() {
   // JEDER REITER SCROLLT IN SEINEM EIGENEN PORT (R24 S7b, Bauart der
-  // Kalender-Woche): die Seite ist gedeckelt, `.schedule-content` bzw. das
-  // Raster der Uebersicht tragen die Rolle `.page-scrollport`. Ein Neubau
+  // Kalender-Woche): die Seite ist gedeckelt, `.schedule-content`
+  // traegt die Rolle `.page-scrollport`. Ein Neubau
   // ersetzt den Port, und der Fokus faellt dabei auf <body> - derselbe Reiter
   // neu gezeichnet (Statistik-Felder, Blaettern, Personenwahl) behaelt deshalb
   // seinen Stand, senkrecht und waagerecht. Ein ANDERER Reiter beginnt oben
-  // (R23, Critique G1 P2); die Uebersicht stellt sich danach selbst auf die
-  // laufende Stunde. Der Kopf klappt dabei nicht um: ein Reiterwechsel ist
+  // (R23, Critique G1 P2); der Haushalt stellt sich danach selbst auf heute. Der Kopf klappt dabei nicht um: ein Reiterwechsel ist
   // keine Geste (die Kopf-Mechanik der Shell urteilt nur ueber Nutzer-Scrolls).
   const sameView = renderedView === activeView;
   renderedView = activeView;
@@ -387,24 +389,19 @@ function renderPage() {
   // schon bestehenden Knoepfe selbst nach (sync() loest dabei bewusst KEIN
   // erneutes onChange aus - activeView aendert sich hier ueber Wege, die die
   // Leiste selbst nie angeklickt haben, z. B. den FAB oder "Heute" im
-  // Uebersicht-Tab).
+  // Haushalt-Tab).
   scheduleTablist?.sync(activeView);
   const view = VIEWS[activeView];
   // OHNE SCHICHTART ZEIGT JEDER REITER (ausser Einrichten) DENSELBEN LEERZUSTAND:
-  // der eine Weg fuehrt zu den Schichtarten (Entscheidung "jeder Reiter", WP-A).
+  // der eine Weg fuehrt zu den Schichtarten.
   const panel = needsShiftTypes(activeView)
     ? '<section class="schedule-library schedule-library--empty">' + emptyPlanningNeedsTypesState() + '</section>'
     : view.render();
   const body = root.querySelector('.schedule-body');
   body.replaceChildren();
-  // Ein Reiter mit eigenem Raster bringt seinen Port selbst mit (`isGrid`);
-  // jeder andere Inhalt - auch Leer-, Start- und Fehlerzustand - scrollt im
-  // Inhaltsport.
-  const grid = !needsShiftTypes(activeView) && Boolean(view.isGrid?.(panel));
-  body.insertAdjacentHTML('beforeend', grid
-    ? `<div class="schedule-content schedule-content--grid">${panel}</div>`
-    : `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`);
-  // Der Center-Slot des Kopfs gehoert dem Reiter (Haushalt: Zeitraum, Woche/Tag, Personen).
+  // Jeder Inhalt - auch Leer-, Start- und Fehlerzustand - scrollt im Inhaltsport.
+  body.insertAdjacentHTML('beforeend', `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`);
+  // Der Center-Slot des Kopfs gehoert dem Reiter (Haushalt: Zeitraum, Raster | Leisten, Personen).
   root.querySelector('.schedule-nav')?.replaceChildren();
   if (!needsShiftTypes(activeView)) view.renderNav?.();
   renderTodayCard();
@@ -418,17 +415,9 @@ function renderPage() {
   if (!needsShiftTypes(activeView)) view.afterRender?.(body);
 }
 
-// DER SLOT UEBER DEN REITERN TRAEGT NUR NOCH DIE UEBERSCHNEIDUNGS-WARNUNG.
-// Bis R24 stand hier die Zeile „Heute" mit einer Marke je Eintrag - seit
-// 2026-09-12 ueber JEDEM Reiter, damit der erste Block beim Wechsel nicht
-// springt. Die Critique (G1-Schichtplan-P2-2) fand sie am falschen Ort: auf
-// Schichtarten, Planung und Auswertung klebte sie ohne Abstand unter der
-// Reiterlinie, und auf der Uebersicht - wo „heute" hingehoert - lag sie ueber
-// dem Bild, weil die Seite zur laufenden Stunde rollt. Heute steht jetzt im
-// Raster der Uebersicht (Tageskopf im Akzentkreis, Jetzt-Linie, die Bloecke
-// selbst; jeder oeffnet das Detail), die Konfigurations-Reiter sind ruhig. Der
-// Slot bleibt ein Geschwister von `.schedule-body`, gefuellt unabhaengig vom
-// Reiter: die Warnung gilt fuer alle.
+// DER SLOT UEBER DEN REITERN TRAEGT NUR DIE UEBERSCHNEIDUNGS-WARNUNG: ein Geschwister von `.schedule-body`, gefuellt
+// unabhaengig vom Reiter, weil die Warnung fuer alle gilt. ("Heute" ist der Akzentkreis im Monat von Mein Plan und im
+// Raster des Haushalts, keine Zeile ueber den Reitern.)
 function renderTodayCard() {
   const slot = root?.querySelector('.schedule-today-slot');
   if (!slot) return;
@@ -437,7 +426,7 @@ function renderTodayCard() {
 }
 
 /**
- * Was der FAB auf einem Tab anlegt. Auf der Planung OHNE Schichtart
+ * Was der FAB auf einem Tab anlegt. OHNE Schichtart
  * (planningNeedsShiftTypes(), Re-Critique 2026-09-28 A2 P2-6) nennt er das
  * Nomen, das fehlt - "Schichtart" - und oeffnet dessen Formular, statt in ein
  * Eintrag-Formular zu fuehren, das nichts zum Waehlen hat. Dieselbe Regel wie
@@ -455,29 +444,29 @@ function updateScheduleFab() {
   // hinzufuegen"), das angedockte Wort das NOMEN der Sache ("Schichtart",
   // "Eintrag") - wie jedes Modul (Komponenten-Kanon, Runde 7 D3; die
   // Verbphrase war mit 193px der breiteste Kopfknopf der App, Re-Critique
-  // 2026-09-27 A8 P3-3). Nie der Tabname: ein eigenes Kurzwort ("Planning")
+  // 2026-09-27 A8 P3-3). Nie der Tabname: ein eigenes Kurzwort ("Setup")
   // sah am Docking-Ort aus, als liesse sich der Tab selbst antippen (S-09).
-  // R23 D14: „Eintrag" sagte nicht, was entsteht - die Planung legt
-  // Schichtplaene an (Muster, Ausnahme, Zusatzschicht); das Nomen ist dasselbe
-  // Wort, das die Ueberlappungswarnung schon benutzt.
+  // Mein Plan und Haushalt tragen "Eintrag": der FAB oeffnet den Eintragen-Dialog (add-dialog.js),
+  // der fragt, WAS eingetragen wird (einzelne Tage, Rhythmus, Zusatzschicht, Urlaub).
   const labels = {
     setup: t('schedule.createShiftType'),
-    mine: t('schedule.addPlan'),
+    mine: t('schedule.addEntry'),
   };
   const nouns = {
     setup: t('newLabel.scheduleShiftType'),
-    mine: t('newLabel.schedulePlan'),
+    mine: t('newLabel.scheduleEntry'),
   };
   setPageFabAction(scheduleFab, {
     label: labels[intent.view],
     // Auf den Lese-Tabs versteckt, aber mit Nomen: ohne `data-dock-label`
-    // dockte der Knopf nach einem Einstieg ueber Statistik/Uebersicht nie an.
+    // dockte der Knopf nach einem Einstieg ueber die Statistik nie an.
     dockLabel: nouns[intent.view] || scheduleFab.dataset.dockLabel || nouns.setup,
-    // Die Auswertung ist eine reine Leseansicht - kein "Anlegen"; die
-    // Uebersicht legt seit R23 einen Plan an (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
+    // Die Statistik ist eine reine Leseansicht - kein "Anlegen"; Mein Plan und
+    // Haushalt tragen "+ Eintrag" (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
     // action()) - der Handler bleibt trotzdem gesperrt.
     hidden: readOnly() || intent.view === null,
-    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine'),
+    // Die Person, deren Plan offen steht (Mein Plan), nicht ich: "+ Eintrag" auf dem Plan von Sam traegt Sam ein.
+    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine', { userId: VIEWS[activeView]?.fabUserId?.() ?? null }),
   });
 }
 
@@ -550,7 +539,7 @@ function wireOccurrenceFieldReactivity(scope) {
  * zuerst frische Zeilen an und loescht die alten IDs erst danach - schlaegt
  * das Anlegen fehl, bleiben hoechstens Duplikate statt eines Datenverlusts.
  */
-function openExtraGroupEditModal(group) {
+function openExtraGroupEditModal(group, { onClose } = {}) {
   const content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="extra-edit-range">'
     + '<input type="hidden" name="ids" value="' + esc(group.ids.join(',')) + '">'
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
@@ -566,6 +555,7 @@ function openExtraGroupEditModal(group) {
     title: t('schedule.editExtraShift'),
     size: 'md',
     content,
+    onClose,
     onSave: (modal) => {
       const form = modal.querySelector('#schedule-create-form');
       form?.querySelector('[name="reminder_enabled"]')?.addEventListener('change', (event) => {
@@ -747,7 +737,9 @@ function reportMissingShiftTypes(form) {
   return true;
 }
 
-async function saveCreatedSchedule(event) {
+const saveCreatedSchedule = (event) => submitOnce(event, saveCreatedScheduleNow);
+
+async function saveCreatedScheduleNow(event) {
   event.preventDefault();
   const form = event.currentTarget;
   // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
@@ -771,6 +763,13 @@ async function saveCreatedSchedule(event) {
         // bekommt die Rueckfrage, das entspricht dem bisherigen Verhalten
         // fuer den (haeufigeren) Einzeltag-Fall unveraendert.
         if (data.range_from === data.range_to) {
+          // Ein vorhandener Override mit Notiz oder Feldwerten wird ersetzt: "+ Eintrag" macht das zum Hauptweg, also fragt auch der
+          // Einzeltag nach (wie der Monats-Editor), ueber dem offenen Formular (confirmOverModal, closeOnConfirm: false).
+          const existing = state.overrides.find((row) => Number(row.user_id) === userId && row.date_key === data.range_from);
+          const oldFields = existing?.field_values ?? {};
+          const losesDetails = existing && ((existing.note && existing.note !== (data.note ?? ''))
+            || (Object.keys(oldFields).length > 0 && JSON.stringify(Object.entries(oldFields).sort()) !== JSON.stringify(Object.entries(fieldValues).sort())));
+          if (losesDetails && !(await confirmOverModal(t('schedule.editor.loseDetails', { count: 1 }), { confirmLabel: t('schedule.save'), closeOnConfirm: false }))) return;
           await api.put('/schedule/overrides/' + encodeURIComponent(data.range_from), { user_id: userId, shift_type_id: shiftTypeId, note: data.note, field_values: fieldValues });
         } else {
           const type = state.types.find((item) => Number(item.id) === shiftTypeId);
@@ -888,7 +887,9 @@ function openCustomFieldModal(field = null) {
   });
 }
 
-async function saveCustomField(event, fieldId) {
+const saveCustomField = (event, fieldId) => submitOnce(event, (inner) => saveCustomFieldNow(inner, fieldId));
+
+async function saveCustomFieldNow(event, fieldId) {
   event.preventDefault();
   const form = event.currentTarget;
   // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
@@ -917,7 +918,7 @@ async function saveCustomField(event, fieldId) {
 // veralteter oder per Devtools wiederbelebter Knopf findet denselben Riegel).
 // Selbes Muster wie READ_SAFE_ACTIONS in public/pages/waste.js.
 const READ_SAFE_ACTIONS = new Set([
-  // Reine Navigation zum Schichtarten-Tab (Leerzustand der Planung).
+  // Reine Navigation zu Einrichten (Leerzustand ohne Schichtart).
   'go-to-shift-types',
   // Die Reiter nennen ihre lesenden Aktionen selbst.
   ...Object.values(VIEWS).flatMap((view) => view.readSafeActions),
@@ -963,10 +964,9 @@ async function action(event) {
 }
 
 /**
- * Neu laden nach einem Schreibvorgang. Steht der Vergleich offen, kommt seine
- * Woche mit: er ist seit R17 der Startreiter, und eine dort angelegte
- * Schichtart oder ein dort angelegter Plan muss im Raster stehen, ohne dass
- * jemand erst den Reiter wechselt. Der Aufrufer zeichnet danach (renderPage()).
+ * Neu laden nach einem Schreibvorgang. Steht der Haushalt offen, kommt seine
+ * Woche mit: eine dort angelegte Schichtart oder ein dort angelegter Plan muss
+ * im Raster stehen, ohne dass jemand erst den Reiter wechselt. Der Aufrufer zeichnet danach (renderPage()).
  */
 async function reloadAfterWrite() {
   await load();
@@ -1033,7 +1033,7 @@ export async function render(container, { user } = {}) {
   // S-10: ein ausdruecklicher Tab-Deep-Link (Dashboard-Kachel, Erinnerung,
   // ein gemerkter Browser-Verlaufseintrag) gewinnt IMMER - er ist eine
   // explizite Anfrage, keine geerbte Sitzungsvorgabe. Nur die nackte Wurzel
-  // '/schedule' faellt auf die S-07-Datenlage-Vorgabe zurueck (oder, nach dem
+  // '/schedule' faellt auf "Mein Plan" zurueck (oder, nach dem
   // allerersten Laden, auf die eigene Tab-Wahl der Person - siehe naechster
   // Kommentar).
   const requestedView = scheduleViewFromPath(window.location.pathname);
@@ -1041,20 +1041,11 @@ export async function render(container, { user } = {}) {
     setActiveView(requestedView);
     initialViewDecided = true;
   } else if (!initialViewDecided) {
-    // DER STARTREITER IST DER PLAN (Entscheidung R17, E1): "Vergleich" mit der
-    // eigenen Person vorgewaehlt (load()). Bis R17 entschied hier die Datenlage
-    // zwischen "Planung" und "Schichtarten" (S-07), weil die Planung ohne
-    // Schichtart eine Sackgasse war - der Vergleich ist keine: ohne Schichtart
-    // zeigt er den Leerzustand, der sie anlegt (renderOverview()). Nur beim
-    // allerersten Laden entschieden (initialViewDecided), niemals danach - ein
-    // spaeterer Besuch soll die eigene Tab-Wahl der Person nicht
-    // ueberschreiben (siehe Kommentar an `activeView` oben).
-    //
-    // LEER STARTET ER AUF „SCHICHTARTEN" (Critique 2026-10-16, D3/D5): ohne
-    // eine einzige Schichtart und ohne Geplantes landete ein Erstnutzer auf
-    // „Vergleich" - einer Leseansicht ohne FAB, mit vier gleichrangigen
-    // Knoepfen im Leerzustand. Auf „Schichtarten" ist der FAB „+ Schichtart"
-    // der eine Anlege-Weg, die Vorlagen stehen leiser darunter.
+    // DER STARTREITER IST "MEIN PLAN": die nackte Wurzel '/schedule' oeffnet ihn, auch fuer einen
+    // Haushalt ohne Schichtart (er zeigt dann den Leerzustand, der sie anlegt - wie jeder Reiter
+    // ausser Einrichten). Nur beim allerersten Laden entschieden (initialViewDecided), niemals
+    // danach - ein spaeterer Besuch soll die eigene Tab-Wahl der Person nicht ueberschreiben
+    // (siehe Kommentar an `activeView` oben).
     setActiveView('mine');
     initialViewDecided = true;
   }
@@ -1072,9 +1063,9 @@ export async function render(container, { user } = {}) {
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleShiftType') });
   root.querySelector('.schedule-page')?.appendChild(scheduleFab);
   // activateView() statt eines blossen renderPage(): fuer 'statistics'/
-  // 'overview' raeumt sie den obigen Reset ins Bild UND laedt frisch nach
-  // (genau das, was ein Tab-Wechsel ohnehin tut); fuer 'shifts'/'patterns'
-  // entspricht sie unveraendert einem einzelnen renderPage().
+  // 'household' raeumt sie den obigen Reset ins Bild UND laedt frisch nach
+  // (genau das, was ein Tab-Wechsel ohnehin tut); fuer 'mine'/'setup'
+  // entspricht sie einem einzelnen renderPage().
   // Die Adresse steht VOR dem Laden fest (S-10: die nackte Wurzel und alte
   // Lesezeichen zeigen danach den Reiter, auf dem die Person steht): wer
   // waehrenddessen die Seite verlaesst, soll keinen Verlaufseintrag einer
@@ -1100,7 +1091,7 @@ export async function update({ path } = {}) {
   if (nextView !== activeView) {
     await activateView(nextView);
     // Den Stand des neuen Reiters hat renderPage() in dessen eigenem Port
-    // gesetzt (oben, die Uebersicht auf der laufenden Stunde) - der Router
+    // gesetzt (oben, der Haushalt auf heute) - der Router
     // fasst den Seitenport nicht noch einmal an (utils/router-navigate.js).
     return 'own-scroll';
   }
@@ -1114,6 +1105,7 @@ export async function update({ path } = {}) {
 export const __test = {
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
   ...typeDialogTestApi,
+  ...rotationTestApi,
   reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
   scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,

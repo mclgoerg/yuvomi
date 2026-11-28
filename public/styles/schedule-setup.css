@@ -141,6 +141,8 @@
 .setup-map__ticks > span {
   position: absolute;
   transform: translateX(-50%);
+  /* "12 AM" im 12-Stunden-Format bricht sonst am Leerzeichen um. */
+  white-space: nowrap;
 }
 
 .setup-map__ticks > span:first-child { transform: none; }

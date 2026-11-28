@@ -28,8 +28,7 @@ const LEGACY_TABS = new Map([['overview', 'household'], ['shifts', 'setup'], ['p
 /**
  * Tab-Id aus einem Pfad (eine alte Adresse liefert ihren neuen Reiter), oder
  * null fuer die nackte Wurzel bzw. einen unbekannten Pfad - beide Faelle entscheidet der Aufrufer (schedule.js:
- * S-07s Datenlage-Vorgabe fuer den allerersten Besuch, sonst der aktuell
- * aktive Tab unveraendert).
+ * "Mein Plan" beim allerersten Besuch, sonst der aktuell aktive Tab unveraendert).
  */
 export function scheduleViewFromPath(path) {
   if (typeof path !== 'string') return null;

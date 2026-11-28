@@ -3970,7 +3970,7 @@
  * 2,9:1 auf "Ganztags" (#D97706).
  *
  * Die Antwort ist die des Schichtplans selbst (schedule.css,
- * `.schedule-overview__block`, Reiter "Vergleich"), damit dieselbe Schicht in
+ * `.schedule-shift`, die eine Schichteinheit), damit dieselbe Schicht in
  * beiden Modulen dieselbe Sprache spricht: die Flaeche ist die 16-%-Toenung
  * (`--tint-surface`, Objekt-Sprosse), den Vollton traegt ein Punkt vor dem
  * Namen, und die Schrift ist NEUTRAL (DESIGN.md, "Rangmarke -> Vollton-Punkt,

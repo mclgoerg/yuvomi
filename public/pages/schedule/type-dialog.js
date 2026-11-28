@@ -7,7 +7,7 @@ import { makeSortable } from '/utils/sortable.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { colorField, deleteUnlessGone, formData, formField, formatHours, isFullDayShift, isNightShift, option, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { colorField, deleteUnlessGone, formData, formField, formatHours, isFullDayShift, isNightShift, option, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, submitOnce } from '/pages/schedule/shared.js';
 import { ALL_PRESETS, presetShortCode, shiftPresetLabel, shiftPresetOptions } from '/pages/schedule/setup.js';
 
 // DER SCHICHTART-DIALOG (Anlegen UND Bearbeiten, ein Dialog - Entscheidung R17,
@@ -361,7 +361,9 @@ export function openTypeDialog(type = null) {
  * hinter EINEM Knopf - die Stammdaten und die Felder. Scheitert der zweite (ein
  * gewaehltes Feld wurde inzwischen geloescht), ist der erste schon geschrieben.
  */
-export async function saveShiftType(event) {
+export const saveShiftType = (event) => submitOnce(event, saveShiftTypeNow);
+
+async function saveShiftTypeNow(event) {
   event.preventDefault();
   const form = event.currentTarget;
   if (readOnly()) return;
