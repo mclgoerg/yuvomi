@@ -1,0 +1,381 @@
+/**
+ * Modul: Schichtplan, Reiter "Statistik" (WP-F)
+ * Zweck: Verhalten der Auswertung - Monatskennzahlen (24-h-Dienst ist keine
+ *        Nacht), Wochensoll nur fuer die angemeldete Person, Ueberstunden,
+ *        Verlauf je Monat, "Alle" (Haushalt), freier Zeitraum, Drucken und das
+ *        Wettrennen der Anfragen. Quelltext-Regexe stehen in test-schedule.js.
+ * Ausfuehren: npm run test:schedule-statistics
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./test-browser-loader.mjs', import.meta.url);
+
+const { installMiniDom } = await import('./mini-dom.js');
+installMiniDom();
+const shared = await import('../public/pages/schedule/shared.js');
+const { __test } = await import('../public/pages/schedule.js');
+const { view } = await import('../public/pages/schedule/statistics.js');
+let repaints = 0;
+shared.registerScheduleHost({ renderPage: () => { repaints += 1; }, activateView: async () => {}, dialogs: {} });
+
+// Der Loader-Stub von t() liefert Schluessel plus JSON der Parameter.
+const H = (n) => `schedule.hoursValue{&quot;value&quot;:&quot;${n}&quot;}`;
+const type = (id, name, code, start, end, color = '#0E7490') => ({ id, name, short_code: code, color, start_time: start, end_time: end });
+const EARLY = type(1, 'Frueh', 'F', '06:00', '14:00');
+const NIGHT = type(2, 'Nacht', 'N', '22:00', '06:00', '#7C3AED');
+const FULL24 = type(3, 'Dienst', 'D', '08:00', '08:00', '#D97706');
+const VACATION = { id: 4, name: 'Urlaub', short_code: 'U', color: '#16A34A', start_time: null, end_time: null };
+const entry = (date_key, shift_type, user_id = 1) => ({ user_id, date_key, shift_type });
+
+const PEOPLE = [{ id: 1, display_name: 'Ada' }, { id: 2, display_name: 'Ben' }, { id: 3, display_name: 'Cem' }];
+
+function setup({ me = 1, admin = true, weeklyHours = null, overtimeEnabled = true, people = PEOPLE } = {}) {
+  __test.setOwnerContext({ users: people, people, me, mayManageOthers: admin });
+  const state = __test.scheduleState();
+  state.weeklyHours = weeklyHours;
+  state.overtimeEnabled = overtimeEnabled;
+  __test.setStatisticsForTest({ userId: me, range: 'month', month: '2026-11', span: 6, entries: [], bounds: null, loading: false, error: false, from: '2026-11-01', to: '2026-11-30' });
+}
+
+/** label -> value je Kennzahl-Kachel. */
+function metrics(html) {
+  const out = new Map();
+  for (const m of html.matchAll(/<div class="metric-card__label">([^<]+)<\/div><div class="metric-card__value">([^<]*)<\/div>/g)) out.set(m[1], m[2]);
+  return out;
+}
+
+// 02.11. Mo, 07.11. Sa, 08.11. So, 10.11. Di (2026)
+const NOVEMBER = [
+  entry('2026-11-02', EARLY),
+  entry('2026-11-07', EARLY),
+  entry('2026-11-08', NIGHT),
+  entry('2026-11-10', FULL24),
+  entry('2026-11-11', null),
+];
+
+test('Monat: Stunden, Schichten, Nachtschichten, 24-h-Dienste und Wochenenden - ein 24-h-Dienst ist keine Nacht', () => {
+  setup();
+  __test.setStatisticsEntries(NOVEMBER);
+  const m = metrics(__test.renderStatistics());
+    assert.equal(m.get('schedule.stats.hours'), H(48), '8 + 8 + 8 + 24 Stunden (Nacht 22-06 zaehlt 8, der 24-h-Dienst 24)');
+  assert.equal(m.get('schedule.stats.shifts'), '4', 'der freie Tag ist keine Schicht');
+  assert.equal(m.get('schedule.stats.nights'), '1', 'nur 22-06; der 24-h-Dienst nicht');
+  assert.equal(m.get('schedule.stats.full24'), '1');
+  assert.equal(m.get('schedule.stats.weekends'), '2', 'Sa Frueh, So Nacht - der Dienst am Di nicht; Montag nicht');
+});
+
+test('Monat: die 24-h-Kachel erscheint nur, wenn es einen 24-h-Dienst gibt', () => {
+  setup();
+  __test.setStatisticsEntries(NOVEMBER.filter((e) => e.shift_type?.id !== 3));
+  const html = __test.renderStatistics();
+  assert.ok(!metrics(html).has('schedule.stats.full24'));
+  assert.equal(metrics(html).get('schedule.stats.nights'), '1');
+});
+
+test('Monat: Schichtarten ohne Uhrzeit (Urlaub) zaehlen keine Stunden und keine Schicht, stehen aber in der Notiz', () => {
+  setup();
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY), entry('2026-11-03', VACATION), entry('2026-11-04', VACATION)]);
+  const html = __test.renderStatistics();
+  assert.equal(metrics(html).get('schedule.stats.hours'), H(8));
+  assert.equal(metrics(html).get('schedule.stats.shifts'), '1');
+  assert.match(html, /schedule\.stats\.otherDays\{&quot;n&quot;:2\}/);
+});
+
+test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst der Hinweis statt einer erfundenen Zahl', () => {
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsEntries(NOVEMBER);
+  let html = __test.renderStatistics();
+  // 40 h x 30 Tage / 7 = 171,4 h
+  assert.match(html, /schedule\.stats\.ofTarget[^<]*171,4/, 'Soll = 40 h x 30 Tage / 7 = 171,4 h');
+  assert.match(html, /class="metric-card__progress"[^>]*><span style="--fill:0\.280"/, 'Meter 48 / 171,4');
+
+  setup({ weeklyHours: null });
+  __test.setStatisticsEntries(NOVEMBER);
+  html = __test.renderStatistics();
+  assert.match(html, /schedule\.stats\.targetUnset/);
+  assert.doesNotMatch(html, /metric-card__progress/, 'ohne Soll kein Meter');
+
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsForTest({ userId: 2 });
+  __test.setStatisticsEntries(NOVEMBER.map((e) => ({ ...e, user_id: 2 })));
+  html = __test.renderStatistics();
+  assert.match(html, /schedule\.stats\.targetOwnOnly/, 'fuer eine andere Person ist kein Soll bekannt');
+  assert.doesNotMatch(html, /metric-card__progress/);
+  assert.ok(!metrics(html).has('schedule.overtime'), 'und damit keine Ueberstunden-Kachel');
+});
+
+test('Ueberstunden: dieselbe Regel (7 Tage am Stueck gegen das eigene Wochensoll), Kachel nur fuer mich und nur wenn eingeschaltet', () => {
+  const ten = type(5, 'Lang', 'L', '08:00', '18:00');
+  const week = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'].map((d) => entry(d, ten));
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsEntries(week);
+  let html = __test.renderStatistics();
+  assert.equal(metrics(html).get('schedule.overtime'), '+' + H(20), '60 h in 6 Tagen gegen 40 h');
+  assert.match(html, /metric-card metric-card--warning">[^]*?schedule\.overtime/);
+
+  setup({ weeklyHours: 80 });
+  __test.setStatisticsEntries(week);
+  html = __test.renderStatistics();
+  assert.equal(metrics(html).get('schedule.overtime'), H(0), 'unter dem Soll: Kachel ohne Warnton');
+  assert.doesNotMatch(html, /metric-card--warning/);
+
+  setup({ weeklyHours: 40, overtimeEnabled: false });
+  __test.setStatisticsEntries(week);
+  assert.ok(!metrics(__test.renderStatistics()).has('schedule.overtime'), 'ausgeschaltet: keine Kachel');
+});
+
+test('Tag fuer Tag: ein Feld je Tag des Monats, Kante und Stufe nach Stunden, 24 h in der Spitzenstufe', () => {
+  setup();
+  __test.setStatisticsEntries(NOVEMBER);
+  const html = __test.renderStatistics();
+  const days = html.match(/<li class="schedule-stat-day[^"]*"/g) ?? [];
+  const real = days.filter((d) => !d.includes('--blank'));
+  assert.equal(real.length, 30, 'November hat 30 Tage');
+  assert.match(html, /data-heat="2"[^>]*style="--shift-color:#0E7490"/, '8 h Frueh: mittlere Stufe, Farbe der Art');
+  assert.ok(html.includes(`data-heat="4" style="--shift-color:#D97706"`) && html.includes(`schedule-stat-day__hours">${H(24)}<`), '24-h-Dienst: Spitzenstufe, 24 h');
+  assert.match(html, /schedule-stat-day__code">D</, 'Kuerzel am Tag');
+});
+
+test('Nach Schichtart: Stunden je Art auf neutraler Bahn, groesste zuerst, mit Drucken', () => {
+  setup();
+  __test.setStatisticsEntries(NOVEMBER);
+  const html = __test.renderStatistics();
+  const rows = [...html.matchAll(/schedule-stat-row__fill" style="--schedule-color:(#[0-9A-F]+); --bar-scale:([\d.]+)"/g)];
+  assert.equal(rows.length, 3, 'Frueh, Nacht, 24-h-Dienst');
+  assert.equal(rows.filter((r) => r[2] === '1.000').length, 1, 'der 24-h-Dienst (24 h) fuellt die Bahn');
+  assert.ok(rows.some((r) => Math.abs(Number(r[2]) - 16 / 24) < 0.001), 'Frueh 16 h von 24 h');
+  assert.match(html, /data-action="print-statistics"/);
+});
+
+test('Verlauf: Aggregation je Monat (Stunden, Schichten, Naechte, Wochenenden, Soll, Differenz), auch fuer Monate ohne Eintrag', () => {
+  setup({ weeklyHours: 40 });
+  const bounds = { from: '2026-09-01', to: '2026-11-30' };
+  const rows = __test.trendRows([
+    entry('2026-09-05', EARLY), entry('2026-09-06', NIGHT), entry('2026-09-08', FULL24),
+    entry('2026-11-02', EARLY), entry('2026-11-07', EARLY),
+  ], bounds, 1);
+  assert.deepEqual(rows.map((r) => r.month), ['2026-09', '2026-10', '2026-11']);
+  const [sep, oct, nov] = rows;
+  assert.equal(sep.counts.minutes, (8 + 8 + 24) * 60);
+  assert.equal(sep.counts.shifts, 3);
+  assert.equal(sep.counts.nights, 1, 'der 24-h-Dienst ist keine Nacht');
+  assert.equal(sep.counts.weekends, 2, 'Sa 05. und So 06.');
+  assert.equal(oct.counts.minutes, 0, 'ein Monat ohne Eintrag bleibt als Zeile stehen');
+  assert.equal(nov.counts.minutes, 16 * 60);
+  assert.equal(nov.counts.weekends, 1);
+  assert.equal(sep.target, Math.round((40 * 60 * 30) / 7), 'September: 30 Tage');
+  assert.equal(oct.target, Math.round((40 * 60 * 31) / 7), 'Oktober: 31 Tage');
+  assert.equal(nov.diff, nov.counts.minutes - nov.target);
+  const other = __test.trendRows([entry('2026-09-05', EARLY, 2)], bounds, 2);
+  assert.ok(other.every((r) => r.target === null && r.diff === null), 'fuer andere kein Soll');
+});
+
+test('Verlauf: Balken gegen die Soll-Linie, hoechstens drei Gitterlinien, Achse im SVG, und dieselben Zahlen als Tabelle', () => {
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([
+    entry('2026-06-02', EARLY), entry('2026-07-02', EARLY), entry('2026-07-03', NIGHT), entry('2026-11-02', FULL24),
+  ]);
+  const html = __test.renderStatistics();
+  const svg = html.match(/<svg class="chart schedule-stat-chart"[^]*?<\/svg>/)[0];
+  assert.ok((svg.match(/class="chart__grid"/g) ?? []).length <= 3, 'hoechstens drei Gitterlinien');
+  assert.ok((svg.match(/class="chart__axis chart__axis--y"/g) ?? []).length >= 2, 'die Werteachse steht im SVG');
+  assert.equal((svg.match(/schedule-stat-chart__target/g) ?? []).length, 6, 'eine Soll-Marke je Monat');
+  assert.ok((svg.match(/schedule-stat-chart__seg/g) ?? []).length >= 4, 'gestapelte Segmente je Schichtart');
+  assert.match(svg, /aria-hidden="true"/, 'das Bild ist nie der einzige Traeger');
+  assert.match(html, /<p class="sr-only">schedule\.stats\.chartSummary/, 'eine Zusammenfassung fuer Screenreader');
+  const table = html.match(/<table class="schedule-stat-table">[^]*?<\/table>/)[0];
+  assert.equal((table.match(/<tr>/g) ?? []).length, 1 + 6, 'Kopf + sechs Monate');
+  assert.match(table, /<th scope="row">/);
+  assert.match(table, /schedule\.stats\.colTarget/);
+  // 12 Monate: weiterhin <= 3 Linien
+  __test.setStatisticsForTest({ span: 12 });
+  assert.ok((__test.renderStatistics().match(/class="chart__grid"/g) ?? []).length <= 3);
+});
+
+test('Verlauf: ohne bekanntes Soll keine Soll-Spalten und keine Soll-Linie', () => {
+  setup({ weeklyHours: null });
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY)]);
+  const html = __test.renderStatistics();
+  assert.doesNotMatch(html, /schedule-stat-chart__target|colTarget|colDifference/);
+});
+
+test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen niemand eine Schicht hat', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 'all', range: 'month', month: '2026-11' });
+  __test.setStatisticsEntries([
+    entry('2026-11-02', EARLY, 1), entry('2026-11-03', NIGHT, 1), entry('2026-11-04', FULL24, 1),
+    entry('2026-11-02', EARLY, 2), entry('2026-11-05', VACATION, 2),
+  ]);
+  const html = __test.renderStatistics();
+  const cards = html.match(/<article class="card card--padded schedule-stat-person">[^]*?<\/article>/g) ?? [];
+  assert.equal(cards.length, 3, 'Ada, Ben, Cem - auch wer nichts hat');
+  assert.match(cards[0], /Ada/);
+  assert.match(cards[0], new RegExp(`schedule-stat-person__hours">${H(40).replace(/[{}]/g, '\\$&')}<`), '8 + 8 + 24');
+  assert.match(cards[1], /Ben/);
+  assert.match(cards[1], new RegExp(`schedule-stat-person__hours">${H(8).replace(/[{}]/g, '\\$&')}<`));
+  assert.match(cards[2], new RegExp(`schedule-stat-person__hours">${H(0).replace(/[{}]/g, '\\$&')}<`));
+  assert.equal((cards[0].match(/schedule-stat-mix__seg/g) ?? []).length, 3, 'Mix: drei Arten');
+  // Frei fuer alle: 30 Tage - 02., 03., 04. (Schichten); Urlaub am 05. hat keine Uhrzeit und zaehlt als frei
+  assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:27\}/);
+  assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-03,2026-11-04');
+  assert.doesNotMatch(html, /schedule-stat-heat/, 'keine Monatsansicht eines Einzelnen');
+});
+
+test('Alle: das Wochensoll anderer wird nicht erfunden, die Karte zeigt nur Gezaehltes', () => {
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsForTest({ userId: 'all' });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY, 1)]);
+  assert.doesNotMatch(__test.renderStatistics(), /ofTarget|targetUnset|progress/);
+});
+
+test('Personen-Chips: "Alle" zuerst, dann ich, die Auswahl ist markiert; ein Nicht-Admin sieht keine Chips', () => {
+  setup({ me: 2 });
+  __test.setStatisticsForTest({ userId: 'all' });
+  const nav = __test.statisticsNavHtml();
+  const chips = [...nav.matchAll(/data-action="stats-person" data-person="([^"]+)" aria-pressed="(true|false)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(chips, [['all', 'true'], ['2', 'false'], ['1', 'false'], ['3', 'false']]);
+
+  setup({ me: 2, admin: false });
+  assert.doesNotMatch(__test.statisticsNavHtml(), /stats-person/, 'nur man selbst: keine Auswahl');
+  __test.setStatisticsForTest({ userId: 'all' });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY, 2)]);
+  assert.doesNotMatch(__test.renderStatistics(), /schedule-stat-person"/, 'ein gespeichertes "Alle" faellt auf die eigene Person zurueck');
+});
+
+test('Kopf: Zeitraum-Stepper (Monat / Spanne), Ansichtswahl, im freien Zeitraum kein Stepper', () => {
+  setup();
+  let nav = __test.statisticsNavHtml();
+  assert.match(nav, /data-action="stats-period" data-direction="prev"/);
+  assert.match(nav, /data-action="stats-mode" data-mode="month" aria-pressed="true"/);
+  assert.match(nav, /data-action="stats-mode" data-mode="trend" aria-pressed="false"/);
+  assert.match(nav, /data-action="stats-mode" data-mode="custom" aria-pressed="false"/);
+  __test.setStatisticsForTest({ range: 'custom' });
+  nav = __test.statisticsNavHtml();
+  assert.doesNotMatch(nav, /stats-period/);
+  assert.match(nav, /data-mode="custom" aria-pressed="true"/);
+});
+
+test('Zeitraum: das Formular mit Von/Bis ist erhalten, laedt mit user_id und den eingegebenen Tagen', async () => {
+  setup();
+  const calls = [];
+  const prev = globalThis.__apiStub;
+  globalThis.__apiStub = { get: async (path) => { calls.push(path); return { data: { entries: [entry('2026-10-05', EARLY)] } }; } };
+  try {
+    __test.setStatisticsForTest({ from: '2026-10-05', to: '2026-10-12' });
+    await view.actions['stats-mode']({ dataset: { mode: 'custom' } });
+    assert.deepEqual(calls, ['/schedule/entries?from=2026-10-05&to=2026-10-12&user_id=1']);
+    const html = __test.renderStatistics();
+    assert.match(html, /<form class="card card--padded schedule-stat-filters" novalidate data-form="statistics">/);
+    assert.match(html, /yuvomi-datepicker required name="from" type="date"/);
+    assert.match(html, /yuvomi-datepicker required name="to" type="date"/);
+    assert.equal(metrics(html).get('schedule.stats.hours'), H(8));
+    assert.doesNotMatch(html, /schedule-stat-heat/, 'die Monatsansicht gehoert zum Monat');
+    // Umgekehrter Zeitraum: kein Abruf, der Hinweis statt eines Fehlers
+    calls.length = 0;
+    __test.setStatisticsForTest({ from: '2026-10-12', to: '2026-10-05' });
+    await view.actions['stats-mode']({ dataset: { mode: 'custom' } });
+    assert.deepEqual(calls, []);
+    assert.equal(shared.statistics.error, false);
+    assert.match(__test.renderStatistics(), /schedule\.invalidRange/);
+  } finally {
+    globalThis.__apiStub = prev;
+  }
+});
+
+test('Alle laedt ohne user_id, ein Verlauf mit der Spanne bis zum Monatsende, Personenwahl mit user_id', async () => {
+  setup();
+  const calls = [];
+  const prev = globalThis.__apiStub;
+  globalThis.__apiStub = { get: async (path) => { calls.push(path); return { data: { entries: [] } }; } };
+  try {
+    await view.actions['stats-person']({ dataset: { person: 'all' } });
+    await view.actions['stats-mode']({ dataset: { mode: 'trend' } });
+    await view.actions['stats-person']({ dataset: { person: '2' } });
+    await view.actions['stats-span']({ dataset: { span: '12' } });
+    await view.actions['stats-period']({ dataset: { direction: 'prev' } });
+    assert.deepEqual(calls, [
+      '/schedule/entries?from=2026-11-01&to=2026-11-30',
+      '/schedule/entries?from=2026-06-01&to=2026-11-30',
+      '/schedule/entries?from=2026-06-01&to=2026-11-30&user_id=2',
+      '/schedule/entries?from=2025-12-01&to=2026-11-30&user_id=2',
+      '/schedule/entries?from=2025-11-01&to=2026-10-31&user_id=2',
+    ]);
+  } finally {
+    globalThis.__apiStub = prev;
+  }
+});
+
+test('Anfragen-Zaehler: die aeltere, spaeter eintreffende Antwort ueberschreibt die juengere nicht', async () => {
+  setup();
+  const pending = [];
+  const prev = globalThis.__apiStub;
+  globalThis.__apiStub = { get: (path) => new Promise((resolve) => pending.push({ path, resolve })) };
+  try {
+    const first = view.actions['stats-person']({ dataset: { person: '2' } });
+    const second = view.actions['stats-person']({ dataset: { person: '3' } });
+    assert.equal(pending.length, 2);
+    pending[1].resolve({ data: { entries: [entry('2026-11-02', EARLY, 3)] } });
+    await second;
+    pending[0].resolve({ data: { entries: [entry('2026-11-02', NIGHT, 2), entry('2026-11-03', NIGHT, 2)] } });
+    await first;
+    assert.equal(shared.statistics.userId, 3, 'die juengere Wahl gewinnt');
+    assert.equal(shared.statistics.entries.length, 1, 'und ihre Daten bleiben stehen');
+    assert.equal(shared.statistics.loading, false);
+  } finally {
+    globalThis.__apiStub = prev;
+  }
+});
+
+test('Fehler und Laden: ein fehlgeschlagener Abruf wird nie zu "0 Schichten", eine veraltete Absage schweigt', async () => {
+  setup();
+  const prev = globalThis.__apiStub;
+  try {
+    globalThis.__apiStub = { get: async () => { throw new Error('offline'); } };
+    await view.actions['stats-period']({ dataset: { direction: 'prev' } });
+    assert.ok(shared.statistics.error);
+    const html = __test.renderStatistics();
+    assert.match(html, /data-action="retry-statistics"/);
+    assert.doesNotMatch(html, /schedule-stat-metrics/);
+    assert.doesNotMatch(html, /print-statistics/);
+    // der naechste Wechsel raeumt den Fehler weg
+    globalThis.__apiStub = { get: async () => ({ data: { entries: [] } }) };
+    await view.actions['stats-period']({ dataset: { direction: 'next' } });
+    assert.equal(shared.statistics.error, false);
+    assert.equal(shared.statistics.month, '2026-11');
+  } finally {
+    globalThis.__apiStub = prev;
+  }
+  setup();
+  __test.setStatisticsForTest({ loading: true });
+  assert.match(__test.renderStatistics(), /schedule-stat-loading/);
+});
+
+test('Drucken: nur mit Eintraegen angeboten, in jeder Ansicht, und die Aktion druckt', async () => {
+  for (const [mode, user] of [['month', 1], ['trend', 1], ['custom', 1], ['month', 'all']]) {
+    setup();
+    __test.setStatisticsForTest({ range: mode, userId: user, month: '2026-11', from: '2026-11-01', to: '2026-11-30' });
+    __test.setStatisticsEntries([]);
+    assert.doesNotMatch(__test.renderStatistics(), /data-action="print-statistics"/, `${mode}/${user} leer: kein Drucken`);
+    __test.setStatisticsEntries([entry('2026-11-02', EARLY, 1)]);
+    assert.match(__test.renderStatistics(), /data-action="print-statistics"/, `${mode}/${user}: Drucken`);
+  }
+  let printed = 0;
+  const before = globalThis.window.print;
+  globalThis.window.print = () => { printed += 1; };
+  try {
+    await view.actions['print-statistics']();
+    assert.equal(printed, 1);
+  } finally {
+    globalThis.window.print = before;
+  }
+  assert.ok(view.readSafeActions.includes('print-statistics'));
+});
+
+test('alle Aktionen sind Leseaktionen und heissen anders als die der anderen Reiter', () => {
+  assert.deepEqual([...view.readSafeActions].sort(), Object.keys(view.actions).sort());
+  assert.ok(Object.keys(view.actions).every((name) => /^(stats-|print-statistics|retry-statistics)/.test(name)));
+});

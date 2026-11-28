@@ -1,18 +1,28 @@
 import { api } from '/api.js';
-import { t } from '/i18n.js';
+import { t, getLocale, getNumberFormat, formatMonthYear } from '/i18n.js';
 import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { renderSkeletonList } from '/utils/skeleton.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, parseLocalDateKey } from '/utils/date.js';
+import { todayKey, parseLocalDateKey, addLocalDays, weekStartIndex, weekdayOrder } from '/utils/date.js';
 import { reportFieldErrors, constraintErrors } from '/components/modal.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, renderSchedulePage, root, scheduleErrorMessage, setStatistics, shiftMinutes, state, statistics, statisticsRequestId, userName, userOptions } from '/pages/schedule/shared.js';
+import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
+import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, tally, state, statistics, statisticsRequestId, userName } from '/pages/schedule/shared.js';
 
-// Die drei Berichtszeitraeume der Auswertung - EINE Liste fuer Segment und
-// Auswahlfeld (R9 M11), damit beide nie verschiedene Wahlen anbieten.
-const STATISTICS_RANGES = [['current', 'schedule.currentMonth'], ['months', 'schedule.selectedMonths'], ['custom', 'schedule.customRange']];
+// Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
+const MODES = [['month', 'schedule.stats.modeMonth'], ['trend', 'schedule.stats.modeTrend'], ['custom', 'schedule.stats.modeRange']];
+const TREND_SPANS = [6, 12];
+const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ALL = 'all';
+// Ab dieser Spanne zeigt "Tage, an denen alle frei haben" nur noch die Zahl.
+const COMMON_FREE_LIST_MAX_DAYS = 62;
+
+const modeOf = () => (MODES.some(([id]) => id === statistics.range) ? statistics.range : 'month');
+const spanOf = () => (statistics.span === 12 ? 12 : 6);
+const cursorMonth = () => (/^\d{4}-\d{2}$/.test(statistics.month || '') ? statistics.month : monthKey());
 
 function monthBounds(month) {
   if (!/^\d{4}-\d{2}$/.test(month || '')) return null;
@@ -22,18 +32,25 @@ function monthBounds(month) {
   return { from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0') };
 }
 
+function shiftMonth(month, delta) {
+  const [year, value] = month.split('-').map(Number);
+  const index = year * 12 + (value - 1) + delta;
+  return Math.floor(index / 12) + '-' + String((index % 12) + 1).padStart(2, '0');
+}
+
 function statisticBounds() {
-  const current = monthBounds(monthKey());
-  if (statistics.range === 'current') return current;
-  if (statistics.range === 'months') {
-    const first = monthBounds(statistics.monthFrom);
-    const last = monthBounds(statistics.monthTo);
-    if (!first || !last || first.from > last.from) return null;
-    return { from: first.from, to: last.to };
+  const mode = modeOf();
+  if (mode === 'month') return monthBounds(cursorMonth());
+  if (mode === 'trend') {
+    const first = monthBounds(shiftMonth(cursorMonth(), 1 - spanOf()));
+    const last = monthBounds(cursorMonth());
+    return first && last ? { from: first.from, to: last.to } : null;
   }
   if (!statistics.from || !statistics.to || statistics.from > statistics.to) return null;
   return { from: statistics.from, to: statistics.to };
 }
+
+const daysIn = (bounds) => Math.round((parseLocalDateKey(bounds.to) - parseLocalDateKey(bounds.from)) / 86400000) + 1;
 
 // Personenbezogen und konfigurierbar (users.schedule_weekly_hours), NICHT ein
 // Haushaltsfeld - ein Teilzeit- und ein Vollzeit-Mitglied im selben Haushalt
@@ -62,307 +79,498 @@ export function overtimeInfo(entries, weeklyHours = DEFAULT_WEEKLY_HOURS) {
   return { over: excessMinutes > 0, excessMinutes };
 }
 
-// Vorlauf-Auswahl (Presets, eigene Eingabe): utils/schedule-reminder-offset.js,
-// geteilt mit dem Einstellungsblatt des Moduls (settings/pages/personal-schedule.js).
+// ---------------------------------------------------------------------------
+// Personen: "Alle" (Haushalt) und je Person. Ein Nicht-Admin sieht nur sich
+// selbst (S-13, Entscheidung D-B) - dann gibt es weder Chips noch "Alle".
+// ---------------------------------------------------------------------------
 
-function statisticsSummary() {
-  const types = new Map();
-  let freeDays = 0;
-  for (const entry of statistics.entries) {
-    if (!entry.shift_type) { freeDays += 1; continue; }
-    const id = Number(entry.shift_type.id);
-    const item = types.get(id) || { type: entry.shift_type, count: 0, minutes: 0, hasHours: false };
-    const minutes = shiftMinutes(entry.shift_type);
-    item.count += 1;
-    if (minutes != null) { item.minutes += minutes; item.hasHours = true; }
-    types.set(id, item);
+function statPeople() {
+  const pool = overview.people?.length ? overview.people : state.users;
+  const people = pool
+    .filter((person) => canManageOthers || Number(person.id) === Number(currentUserId))
+    .map((person) => ({ ...person, display_name: person.display_name || person.username || String(person.id) }));
+  if (!people.some((person) => Number(person.id) === Number(currentUserId))) {
+    const me = state.users.find((user) => Number(user.id) === Number(currentUserId));
+    if (me) people.push({ ...me, display_name: me.display_name || me.username });
   }
-  const values = [...types.values()].sort((a, b) => b.count - a.count || a.type.name.localeCompare(b.type.name));
-  return { values, freeDays, totalCount: values.reduce((total, item) => total + item.count, 0), totalMinutes: values.reduce((total, item) => total + item.minutes, 0) };
+  return people.sort((a, b) => (Number(b.id) === Number(currentUserId)) - (Number(a.id) === Number(currentUserId)));
 }
 
-/**
- * `magnitudeOf` gives the raw number the bar length compares (count or
- * minutes); `valueFor` gives its display string ("9" vs "9 h"). The bar
- * scales relative to the largest item in THIS list, not a fixed axis - a
- * floor keeps the smallest bar visible instead of collapsing to a hairline.
- */
-function statisticsRows(items, valueFor, magnitudeOf, emptyLabel) {
-  if (!items.length) return '<p class="schedule-stat-empty">' + esc(emptyLabel) + '</p>';
-  const max = Math.max(...items.map(magnitudeOf), 1);
-  return '<div class="schedule-stat-list">' + items.map((item) => {
-    const scale = Math.max(0.03, magnitudeOf(item) / max).toFixed(3);
-    const color = esc(item.type.color);
-    const name = esc(shiftTypeLabel(item.type));
+const canShowAll = () => statPeople().length > 1;
+
+function selectedPerson() {
+  if (statistics.userId === ALL && canShowAll()) return ALL;
+  const id = Number(statistics.userId);
+  return statPeople().some((person) => Number(person.id) === id) ? id : Number(currentUserId);
+}
+
+function peopleChipsHtml(where) {
+  const people = statPeople();
+  if (people.length < 2) return '';
+  const selected = selectedPerson();
+  const chip = (value, inner, label) => '<button type="button" class="filter-chip schedule-stat-chip' + (selected === value ? ' filter-chip--active' : '') + '" data-action="stats-person" data-person="' + esc(String(value)) + '" aria-pressed="' + (selected === value ? 'true' : 'false') + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inner + '</button>';
+  return '<div class="schedule-stat-people schedule-stat-people--' + where + '" role="group" aria-label="' + esc(t('schedule.owner')) + '">'
+    + chip(ALL, esc(t('common.all')))
+    + people.map((person) => {
+      // Vorname im Chip (kurz genug fuer eine Kopfzeile); der volle Name bleibt der zugaengliche Name.
+      const first = person.display_name.split(/\s+/)[0];
+      const shown = people.filter((other) => other.display_name.split(/\s+/)[0] === first).length > 1 ? person.display_name : first;
+      return chip(Number(person.id), personDiscHtml(person, { size: 20 }) + '<span class="schedule-stat-chip__name">' + esc(shown) + '</span>', person.display_name);
+    }).join('')
+    + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Zahlen
+// ---------------------------------------------------------------------------
+
+const entriesOf = (entries, userId) => entries.filter((entry) => Number(entry.user_id) === Number(userId));
+
+// Das Wochensoll kennt der Client nur fuer die angemeldete Person (Einstellungen,
+// users.schedule_weekly_hours) - fuer andere gibt es keinen Wert, und es wird
+// keiner erfunden.
+function weeklyTargetFor(userId) {
+  if (Number(userId) !== Number(currentUserId)) return null;
+  return state.weeklyHours == null ? null : Number(state.weeklyHours);
+}
+
+const targetMinutes = (weeklyHours, days) => (weeklyHours == null ? null : Math.round((weeklyHours * 60 * days) / 7));
+
+function signedHours(minutes) {
+  if (minutes === 0) return formatHours(0);
+  return (minutes > 0 ? '+' : '−') + formatHours(Math.abs(minutes));
+}
+
+function metricCard({ label, value, note = '', tone = '', meter = null }) {
+  return '<article class="metric-card' + (tone ? ' metric-card--' + tone : '') + '">'
+    + '<div class="metric-card__label">' + esc(label) + '</div>'
+    + '<div class="metric-card__value">' + esc(value) + '</div>'
+    + (meter == null ? '' : '<div class="metric-card__progress" aria-hidden="true"><span style="--fill:' + Math.min(1, Math.max(0, meter)).toFixed(3) + '"></span></div>')
+    + (note ? '<div class="metric-card__note">' + esc(note) + '</div>' : '')
+    + '</article>';
+}
+
+function counterCards(counts) {
+  return metricCard({ label: t('schedule.stats.nights'), value: String(counts.nights), note: t('schedule.stats.nightsNote') })
+    + (counts.full24 ? metricCard({ label: t('schedule.stats.full24'), value: String(counts.full24), note: t('schedule.stats.full24Note') }) : '')
+    + metricCard({ label: t('schedule.stats.weekends'), value: String(counts.weekends), note: t('schedule.stats.weekendsNote') });
+}
+
+function metricsHtml(entries, bounds, userId) {
+  const counts = tally(entries);
+  const weekly = weeklyTargetFor(userId);
+  const target = targetMinutes(weekly, daysIn(bounds));
+  let hoursNote;
+  if (target != null) hoursNote = t('schedule.stats.ofTarget', { target: formatHours(target) });
+  else hoursNote = Number(userId) === Number(currentUserId) ? t('schedule.stats.targetUnset') : t('schedule.stats.targetOwnOnly');
+  // Ueberstunden: dieselbe Regel wie immer (overtimeInfo, 7 Tage am Stueck gegen das
+  // eigene Wochensoll); bei anderen Personen ist kein Soll bekannt, also keine Kachel.
+  const own = Number(userId) === Number(currentUserId);
+  const overtime = state.overtimeEnabled && own ? overtimeInfo(entries, state.weeklyHours ?? DEFAULT_WEEKLY_HOURS) : null;
+  const weeklyForNote = state.weeklyHours ?? DEFAULT_WEEKLY_HOURS;
+  return '<div class="schedule-stat-metrics">'
+    + metricCard({ label: t('schedule.stats.hours'), value: formatHours(counts.minutes), note: hoursNote, meter: target ? counts.minutes / target : null })
+    + (overtime ? (overtime.over
+      ? metricCard({ label: t('schedule.overtime'), value: '+' + formatHours(overtime.excessMinutes), note: t('schedule.overtimeNote', { hours: weeklyForNote }), tone: 'warning' })
+      : metricCard({ label: t('schedule.overtime'), value: formatHours(0), note: t('schedule.stats.overtimeNone', { hours: weeklyForNote }) })) : '')
+    + metricCard({ label: t('schedule.stats.shifts'), value: String(counts.shifts), note: t('schedule.freeDaysCount', { count: counts.freeDays }) })
+    + counterCards(counts)
+    + '</div>';
+}
+
+// ---------------------------------------------------------------------------
+// Monat: "Tag fuer Tag" und "Nach Schichtart"
+// ---------------------------------------------------------------------------
+
+function heatLevel(minutes) {
+  if (minutes <= 0) return 0;
+  if (minutes <= 6 * 60) return 1;
+  if (minutes <= 10 * 60) return 2;
+  if (minutes < 16 * 60) return 3;
+  return 4;
+}
+
+function monthHeatHtml(entries, bounds) {
+  const byDay = new Map();
+  for (const entry of entries) {
+    if (!entry.shift_type) continue;
+    const day = byDay.get(entry.date_key) ?? { minutes: 0, types: [] };
+    day.minutes += shiftMinutes(entry.shift_type) ?? 0;
+    day.types.push(entry.shift_type);
+    byDay.set(entry.date_key, day);
+  }
+  const weekStart = weekStartIndex(state.weekStartPref);
+  const lead = (parseLocalDateKey(bounds.from).getDay() - weekStart + 7) % 7;
+  const today = todayKey();
+  const heads = weekdayOrder(weekStart).map((index) => '<li class="schedule-stat-heat__head" aria-hidden="true">' + esc(t(`calendar.dayShort${WEEKDAY_KEYS[index]}`)) + '</li>').join('');
+  const cells = [];
+  for (let i = 0; i < lead; i += 1) cells.push('<li class="schedule-stat-day schedule-stat-day--blank" aria-hidden="true"></li>');
+  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) {
+    const day = byDay.get(key);
+    const num = '<span class="schedule-stat-day__num' + (key === today ? ' schedule-stat-day__num--today' : '') + '">' + parseLocalDateKey(key).getDate() + '</span>';
+    if (!day) {
+      cells.push('<li class="schedule-stat-day" aria-label="' + esc(dateText(key, { weekday: true })) + '">' + num + '</li>');
+      continue;
+    }
+    const type = day.types[0];
+    const label = dateText(key, { weekday: true }) + ': ' + day.types.map((item) => shiftTypeLabel(item)).join(', ') + (day.minutes ? ', ' + formatHours(day.minutes) : '');
+    cells.push('<li class="schedule-stat-day schedule-stat-day--shift" data-heat="' + heatLevel(day.minutes) + '" style="--shift-color:' + esc(type.color) + '" aria-label="' + esc(label) + '">'
+      + num
+      + '<span class="schedule-stat-day__code">' + esc(shiftCode(type)) + (day.types.length > 1 ? '+' : '') + '</span>'
+      + (day.minutes ? '<span class="schedule-stat-day__hours">' + esc(formatHours(day.minutes)) + '</span>' : '')
+      + '</li>');
+  }
+  return '<section class="card card--padded schedule-stat-card"><div><h2 class="u-section-title">' + esc(t('schedule.stats.dayByDay')) + '</h2><p class="u-meta">' + esc(t('schedule.stats.dayByDayDescription')) + '</p></div>'
+    + '<ol class="schedule-stat-heat">' + heads + cells.join('') + '</ol></section>';
+}
+
+function printAction() {
+  return '<button type="button" class="btn btn--secondary btn--sm" data-action="print-statistics"><i data-lucide="printer" aria-hidden="true"></i>' + esc(t('schedule.print')) + '</button>';
+}
+
+/** Balken in Stunden auf neutraler Bahn; die Zahl steht daneben, der Balken ist nicht ihr einziger Traeger. */
+function typeBarsHtml(counts, { print }) {
+  const timed = counts.perType.filter((item) => item.minutes > 0);
+  const untimed = counts.perType.filter((item) => item.minutes === 0);
+  const max = Math.max(...timed.map((item) => item.minutes), 1);
+  const rows = timed.map((item) => {
+    const scale = Math.max(0.03, item.minutes / max).toFixed(3);
     return '<div class="schedule-stat-row">'
       + '<div class="schedule-stat-row__head">'
-      + '<span class="schedule-swatch" style="--schedule-color:' + color + '"></span>'
-      + '<span class="schedule-stat-row__name">' + name + '</span>'
-      + '<strong>' + esc(valueFor(item)) + '</strong>'
+      + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill' }) + '</span>'
+      + '<strong>' + esc(t('schedule.stats.byTypeValue', { hours: formatHours(item.minutes), shifts: item.count })) + '</strong>'
       + '</div>'
-      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + color + '; --bar-scale:' + scale + '"></div></div>'
+      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(item.type.color) + '; --bar-scale:' + scale + '"></div></div>'
       + '</div>';
-  }).join('') + '</div>';
+  }).join('');
+  const other = untimed.length
+    ? '<p class="u-meta schedule-stat-empty">' + esc(t('schedule.stats.otherDays', { n: untimed.reduce((sum, item) => sum + item.count, 0) })) + '</p>'
+    : '';
+  return '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.byType')) + '</h2><p class="u-meta">' + esc(t('schedule.workedHoursDescription')) + '</p></div>' + (print ? printAction() : '') + '</div>'
+    + (rows ? '<div class="schedule-stat-list">' + rows + '</div>' : '<p class="schedule-stat-empty">' + esc(t('schedule.noStatistics')) + '</p>')
+    + other + '</section>';
 }
 
-// Liest `statisticsRequestId` bewusst OHNE Parameter: der Aufrufer (requestActivate()/
-// submitForm()) erhoeht den geteilten Zaehler synchron, BEVOR er diese Funktion
-// ruft (kein await dazwischen), sodass die hier gelesene Nummer garantiert die
-// ist, die der Aufrufer gerade reserviert hat. Kommt die Antwort zurueck,
-// nachdem ein juengerer Aufruf den Zaehler weitergedreht hat, ist dieses
-// Ergebnis veraltet und darf `statistics` nicht mehr ueberschreiben - sonst
-// gewinnt ein schnelles Doppel-Klicken auf "Anwenden" oder ein rascher
-// Tab-Wechsel manchmal die AELTERE Antwort gegen die juengere.
-export async function refreshStatistics() {
-  const requestId = statisticsRequestId;
-  const bounds = statisticBounds();
-  // S-06: ein ungueltiger Zeitraum (leer oder umgekehrt, from > to) ist kein
-  // Verbindungsfehler - kein Fetch, kein Fehler-Toast, nur der bereits
-  // vorhandene "Waehle einen gueltigen Zeitraum"-Zustand (renderStatistics()'
-  // !bounds-Zweig unten). Vorher warf diese Funktion hier, und beide Aufrufer
-  // (requestActivate()/submitForm()) fingen das im catch als generischen Fehler
-  // auf (statistics.error = true) - der invalidRange-Text existierte zwar
-  // schon lange, war aber ueber keinen der beiden Wege je erreichbar.
-  if (!bounds) {
-    if (requestId !== statisticsRequestId) return; // ueberholt, siehe Kommentar unten
-    setStatistics({ ...statistics, bounds: null, loading: false });
-    return;
-  }
-  const userId = statistics.userId || currentUserId;
-  const result = await api.get('/schedule/entries?from=' + encodeURIComponent(bounds.from) + '&to=' + encodeURIComponent(bounds.to) + '&user_id=' + encodeURIComponent(userId));
-  if (requestId !== statisticsRequestId) return; // ueberholt - eine juengere Anfrage laeuft/liegt bereits vor
-  setStatistics({ ...statistics, userId: Number(userId), entries: result.data?.entries ?? [], bounds, loading: false });
+// ---------------------------------------------------------------------------
+// Verlauf: gestapelte Balken je Monat gegen die Soll-Linie, dieselben Zahlen als Tabelle
+// ---------------------------------------------------------------------------
+
+function trendMonths(bounds) {
+  const months = [];
+  for (let month = bounds.from.slice(0, 7); month <= bounds.to.slice(0, 7); month = shiftMonth(month, 1)) months.push(month);
+  return months;
 }
 
-/**
- * Woche neu laden, wenn overview.weekCursor sich aendert - die Auswahl der
- * Personen (overview.selectedIds) loest NIE einen Fetch aus, nur eine
- * Neuzeichnung; nur der Wochenwechsel tut das (siehe requestActivate()/
- * navigateOverviewWeek()).
- *
- * Liest `overviewRequestId` bewusst OHNE Parameter, aus demselben Grund wie
- * refreshStatistics() oben: der Aufrufer erhoeht den Zaehler synchron direkt
- * vor diesem Aufruf, ohne await dazwischen - was hier gelesen wird, ist also
- * garantiert die gerade reservierte Nummer. Kommt die Antwort zurueck,
- * nachdem ein juengerer Wochen-/Tab-Wechsel den Zaehler weitergedreht hat, ist
- * sie veraltet und darf `overview` nicht mehr ueberschreiben (schnelles
- * Vor-/Zurueck-Klicken liess sonst manchmal die AELTERE Woche gewinnen).
- */
-/* LADEN ZEIGT DIE FORM DES INHALTS, NICHT EINEN SATZ (R16, Bewegung). Hier
- * stand eine Karte mit dem Wort "Laedt..." - die einzige Textkarte der App an
- * der Stelle, an der jedes andere Modul sein Skelett zeigt, und sie sprang
- * beim Eintreffen der Daten auf eine voellig andere Hoehe. Der Satz bleibt
- * fuer Screenreader (`role="status"`), sichtbar ist das geteilte Skelett:
- * eine Zeile je gewaehlter Person in der Uebersicht, drei Bloecke in der
- * Auswertung. */
+/** Je Monat: tally, Soll (falls bekannt) und Differenz. */
+export function trendRows(entries, bounds, userId) {
+  const weekly = weeklyTargetFor(userId);
+  const perMonth = new Map(trendMonths(bounds).map((month) => [month, []]));
+  for (const entry of entries) perMonth.get(String(entry.date_key).slice(0, 7))?.push(entry);
+  return [...perMonth.entries()].map(([month, list]) => {
+    const counts = tally(list);
+    const target = targetMinutes(weekly, daysIn(monthBounds(month)));
+    return { month, counts, target, diff: target == null ? null : counts.minutes - target };
+  });
+}
+
+function monthShort(month) {
+  const [year, value] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat(getLocale(), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, value - 1, 1)));
+}
+
+function trendChartHtml(rows) {
+  // Auf dem Telefon hoeher, damit Balken und Schriften nicht zu einer Zeile zusammenfallen (wie der Budget-Verlauf).
+  const geo = window.matchMedia?.('(max-width: 639px)').matches ? { ...CHART, H: 300 } : CHART;
+  const { left, right } = chartScales(geo);
+  const totals = rows.map((row) => row.counts.minutes / 60);
+  const targets = rows.map((row) => (row.target == null ? 0 : row.target / 60));
+  const axis = calmDomain(Math.max(...totals, ...targets, 1));
+  const slot = (right - left) / rows.length;
+  const barWidth = Math.min(slot * 0.6, 48);
+  // Reihenfolge der Schichtarten im Stapel: gleich in jedem Monat (haeufigste Stunden unten).
+  const typeMinutes = new Map();
+  for (const row of rows) for (const item of row.counts.perType) typeMinutes.set(Number(item.type.id), (typeMinutes.get(Number(item.type.id)) ?? 0) + item.minutes);
+  const order = [...typeMinutes.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const unit = t('schedule.hoursValue', { value: '' }).trim();
+  const bars = rows.map((row, index) => {
+    const cx = left + slot * (index + 0.5);
+    let base = 0;
+    const segments = [...row.counts.perType].filter((item) => item.minutes > 0).sort((a, b) => order.indexOf(Number(a.type.id)) - order.indexOf(Number(b.type.id))).map((item) => {
+      const y1 = chartY(base, 0, axis.max, geo);
+      base += item.hours;
+      const y2 = chartY(base, 0, axis.max, geo);
+      return '<rect class="schedule-stat-chart__seg" x="' + (cx - barWidth / 2).toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '" style="--shift-color:' + esc(item.type.color) + '"/>';
+    }).join('');
+    const target = row.target == null ? '' : '<line class="schedule-stat-chart__target" x1="' + (cx - slot * 0.45).toFixed(1) + '" x2="' + (cx + slot * 0.45).toFixed(1) + '" y1="' + chartY(row.target / 60, 0, axis.max, geo).toFixed(1) + '" y2="' + chartY(row.target / 60, 0, axis.max, geo).toFixed(1) + '" vector-effect="non-scaling-stroke"/>';
+    // Bei vielen Balken traegt nur jeder zweite eine Beschriftung (vom letzten an gezaehlt).
+    const labelled = rows.length <= 8 || (rows.length - 1 - index) % 2 === 0;
+    const label = labelled ? '<text class="chart__axis" x="' + cx.toFixed(1) + '" y="' + (geo.H - 7) + '" text-anchor="middle">' + esc(monthShort(row.month)) + '</text>' : '';
+    return segments + target + label;
+  }).join('');
+  const present = order.map((id) => rows.flatMap((row) => row.counts.perType).find((item) => Number(item.type.id) === id)?.type).filter(Boolean);
+  const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill' }) + '</li>').join('')
+    + (rows.some((row) => row.target != null) ? '<li class="schedule-stat-chart__legend-target"><svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" class="schedule-stat-chart__target" vector-effect="non-scaling-stroke"/></svg>' + esc(t('schedule.stats.targetLine')) + '</li>' : '');
+  const summary = rows.map((row) => monthShort(row.month) + ' ' + formatHours(row.counts.minutes)).join(', ');
+  return '<div class="chart-host">'
+    + '<p class="sr-only">' + esc(t('schedule.stats.chartSummary', { summary })) + '</p>'
+    + '<svg class="chart schedule-stat-chart" viewBox="0 0 ' + geo.W + ' ' + geo.H + '"' + (geo.H === CHART.H ? '' : ' style="aspect-ratio: ' + geo.W + ' / ' + geo.H + '"') + ' aria-hidden="true">'
+    + chartGridMarkup(0, axis.max, (value) => getNumberFormat({ maximumFractionDigits: 1 }).format(value), geo, axis.steps, { unit })
+    + bars + '</svg></div>'
+    + '<ul class="schedule-stat-chart__legend">' + legend + '</ul>';
+}
+
+function trendTableHtml(rows) {
+  const hasTarget = rows.some((row) => row.target != null);
+  const head = ['schedule.stats.colMonth', 'schedule.stats.hours']
+    .concat(hasTarget ? ['schedule.stats.colTarget', 'schedule.stats.colDifference'] : [])
+        .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.weekends']);
+  const body = rows.slice().reverse().map((row) => {
+    const [year, value] = row.month.split('-').map(Number);
+    return '<tr><th scope="row">' + esc(formatMonthYear(year, value)) + '</th>'
+      + '<td>' + esc(formatHours(row.counts.minutes)) + '</td>'
+      + (hasTarget ? '<td>' + (row.target == null ? '\u2013' : esc(formatHours(row.target))) + '</td><td>' + (row.diff == null ? '\u2013' : esc(signedHours(row.diff))) + '</td>' : '')
+      + '<td>' + row.counts.shifts + '</td><td>' + row.counts.nights + '</td><td>' + row.counts.weekends + '</td></tr>';
+  }).join('');
+  return '<div class="schedule-stat-table-wrap" role="region" tabindex="0" aria-label="' + esc(t('schedule.stats.tableLabel')) + '">'
+    + '<table class="schedule-stat-table"><thead><tr>' + head.map((key, index) => '<th scope="col"' + (index === 0 ? '' : ' class="schedule-stat-table__num"') + '>' + esc(t(key)) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+
+function trendHtml(entries, bounds, userId) {
+  const rows = trendRows(entries, bounds, userId);
+  const total = tally(entries);
+  const target = rows.every((row) => row.target != null) ? rows.reduce((sum, row) => sum + row.target, 0) : null;
+  const months = rows.length;
+  const spanSwitch = '<div class="segmented schedule-stat-span" role="group" aria-label="' + esc(t('schedule.stats.span')) + '">'
+    + TREND_SPANS.map((span) => '<button type="button" class="segmented__item' + (spanOf() === span ? ' is-active' : '') + '" data-action="stats-span" data-span="' + span + '" aria-pressed="' + (spanOf() === span ? 'true' : 'false') + '">' + esc(t('schedule.stats.monthsCount', { n: span })) + '</button>').join('')
+    + '</div>';
+  return '<div class="schedule-stat-metrics">'
+    + metricCard({ label: t('schedule.stats.hoursInMonths', { n: months }), value: formatHours(total.minutes), note: target != null ? t('schedule.stats.ofTarget', { target: formatHours(target) }) : (Number(userId) === Number(currentUserId) ? t('schedule.stats.targetUnset') : t('schedule.stats.targetOwnOnly')), meter: target ? total.minutes / target : null })
+    + metricCard({ label: t('schedule.stats.average'), value: formatHours(Math.round(total.minutes / months)), note: target != null ? t('schedule.stats.averageTarget', { target: formatHours(Math.round(target / months)) }) : '' })
+    + counterCards(total)
+    + '</div>'
+    + '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.hoursPerMonth')) + '</h2></div>' + spanSwitch + '</div>'
+    + trendChartHtml(rows) + '</section>'
+    + '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><h2 class="u-section-title">' + esc(t('schedule.stats.numbers')) + '</h2>' + printAction() + '</div>' + trendTableHtml(rows) + '</section>';
+}
+
+// ---------------------------------------------------------------------------
+// Alle: eine Karte je Person + gemeinsame freie Tage
+// ---------------------------------------------------------------------------
+
+/** Tage im Zeitraum, an denen niemand eine Schicht mit Uhrzeit hat. */
+export function commonFreeDays(entries, bounds, people) {
+  const ids = new Set(people.map((person) => Number(person.id)));
+  const busy = new Set(entries.filter((entry) => ids.has(Number(entry.user_id)) && entry.shift_type?.start_time && entry.shift_type?.end_time).map((entry) => entry.date_key));
+  const free = [];
+  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) if (!busy.has(key)) free.push(key);
+  return free;
+}
+
+function personCardHtml(person, entries) {
+  const counts = tally(entries);
+  const mix = counts.perType.filter((item) => item.minutes > 0)
+    .map((item) => '<span class="schedule-stat-mix__seg" style="--shift-color:' + esc(item.type.color) + '; flex-grow:' + item.minutes + '" title="' + esc(shiftTypeLabel(item.type) + ' · ' + formatHours(item.minutes)) + '"></span>').join('');
+  const stat = (label, value) => '<div class="schedule-stat-mini"><span class="schedule-stat-mini__label">' + esc(label) + '</span><span class="schedule-stat-mini__value">' + value + '</span></div>';
+  return '<article class="card card--padded schedule-stat-person">'
+    + '<div class="schedule-stat-person__head">' + personDiscHtml(person, { size: 28 }) + '<h3 class="schedule-stat-person__name">' + esc(person.display_name) + '</h3><strong class="schedule-stat-person__hours">' + esc(formatHours(counts.minutes)) + '</strong></div>'
+    + '<div class="schedule-stat-mix" role="img" aria-label="' + esc(counts.perType.map((item) => shiftTypeLabel(item.type) + ' ' + formatHours(item.minutes)).join(', ') || t('schedule.noStatistics')) + '">' + mix + '</div>'
+    + '<div class="schedule-stat-person__stats">'
+    + stat(t('schedule.stats.shifts'), counts.shifts)
+    + stat(t('schedule.stats.nights'), counts.nights)
+    + (counts.full24 ? stat(t('schedule.stats.full24'), counts.full24) : '')
+    + stat(t('schedule.stats.weekends'), counts.weekends)
+    + '</div></article>';
+}
+
+function householdHtml(entries, bounds) {
+  const people = statPeople();
+  const free = commonFreeDays(entries, bounds, people);
+  const list = daysIn(bounds) <= COMMON_FREE_LIST_MAX_DAYS && free.length
+    ? '<div class="schedule-stat-free">' + free.map((key) => dayHeadHtml(key, { className: 'schedule-stat-free__day' })).join('') + '</div>'
+    : '';
+  return '<div class="schedule-stat-people-cards">' + people.map((person) => personCardHtml(person, entriesOf(entries, person.id))).join('') + '</div>'
+    + '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.commonFree')) + '</h2><p class="u-meta">' + esc(t('schedule.stats.commonFreeCount', { n: free.length })) + '</p></div>' + printAction() + '</div>' + list + '</section>';
+}
+
+// ---------------------------------------------------------------------------
+// Seite
+// ---------------------------------------------------------------------------
+
 function scheduleLoadingHtml({ rows, lines }) {
   return `<div class="schedule-stat-loading" role="status" aria-live="polite"><span class="sr-only">${esc(t('common.loading'))}</span>${renderSkeletonList({ rows, lines })}</div>`;
 }
 
-/**
- * Wechselt den Berichtszeitraum der Auswertung - aus dem Segment wie aus dem
- * schmalen Auswahlfeld (R9 M11).
- *
- * Review zu #1099: ++statisticsRequestId hier, aus demselben Grund wie beim
- * Wochenwechsel in Overview (++overviewRequestId) - ohne den Zaehler
- * weiterzudrehen, besteht eine noch laufende Anfrage von VOR dem Range-Wechsel
- * ihren statisticsRequest === statisticsRequestId-Vergleich weiterhin und
- * zeichnet die Zahlen des ALTEN Bereichs unter der neu gewaehlten Spanne.
- * `error: false` daneben, sonst ueberlebt ein Fehlerzustand vom vorigen
- * Bereich den Wechsel.
- */
-export function setStatisticsRange(range) {
-  if (!STATISTICS_RANGES.some(([value]) => value === range)) return;
-  setStatistics({ ...statistics, range, entries: [], bounds: null, loading: false, error: false });
-  bumpStatisticsRequestId();
-  renderSchedulePage();
-  applyStatistics();
+function periodNoteHtml(person, bounds) {
+  const who = person === ALL ? t('common.all') : userName(person);
+  return '<p class="schedule-stat-period u-meta">' + esc(t('schedule.statisticsFor', { user: who, from: dateText(bounds.from), to: dateText(bounds.to) })) + '</p>';
 }
 
-/**
- * KEIN ANWENDEN-KNOPF (R19, Critique 2026-10-16): wer Person oder Zeitraum
- * wechselte, sah bis zum Tipp auf "Auswertung anzeigen" die alten oder gar
- * keine Zahlen. Jede Aenderung im Filter rechnet jetzt sofort neu - ueber
- * denselben Weg wie vorher das Absenden (submitForm, Generationszaehler).
- */
-export function applyStatistics() {
-  root?.querySelector('form[data-form="statistics"]')?.requestSubmit?.();
+function rangeFormHtml(bounds) {
+  return '<form class="card card--padded schedule-stat-filters" novalidate data-form="statistics">'
+    + '<div class="schedule-stat-dates">'
+    + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(statistics.from || bounds?.from || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
+    + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(statistics.to || bounds?.to || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
+    + '</div></form>';
 }
 
 export function renderStatistics() {
+  const mode = modeOf();
   const bounds = statistics.bounds || statisticBounds();
-  const summary = statisticsSummary();
-  const weeklyHours = state.weeklyHours ?? DEFAULT_WEEKLY_HOURS;
-  // S-24: aus heisst wirklich aus - keine Karte, kein Rechnen, nicht nur ein
-  // verstecktes Ergebnis. `overtime?.over` unten bleibt dieselbe Pruefung wie
-  // zuvor, `null` faellt einfach durch wie ein "kein Ueberschuss"-Ergebnis es
-  // auch schon tat.
-  const overtime = state.overtimeEnabled ? overtimeInfo(statistics.entries, weeklyHours) : null;
-  const selectedUser = statistics.userId || currentUserId;
-  const range = statistics.range;
-  const countItems = [...summary.values];
-  const hourItems = summary.values.filter((item) => item.hasHours);
-  const controls = range === 'months'
-    ? formField(t('schedule.monthFrom'), '<input class="form-input" required type="month" name="month_from" value="' + esc(statistics.monthFrom || monthKey()) + '">', '', { star: false })
-      + formField(t('schedule.monthTo'), '<input class="form-input" required type="month" name="month_to" value="' + esc(statistics.monthTo || monthKey()) + '">', '', { star: false })
-    : range === 'custom'
-      // S-06: "Valid from/until" ist Muster-Vokabular (patternFields() oben) -
-      // ein Berichtszeitraum ist kein Gueltigkeitsfenster. rangeFrom/rangeTo
-      // sind dieselben Schluessel, die Override-/Extra-Bereiche schon tragen.
-      ? formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(statistics.from || bounds?.from || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
-        + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(statistics.to || bounds?.to || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
-      : '';
-  // Ohne `bounds` gibt es keine Auswertung, sondern einen ungueltigen Zeitraum:
-  // `statisticBounds()` antwortet mit null, `refreshStatistics()` wirft, und der
-  // catch-Zweig rendert genau hierher zurueck. Vorher stand da `bounds.from` -
-  // ein TypeError, noch bevor der Fehler-Toast lief. Die Seite blieb auf dem
-  // vorigen Ergebnis stehen und sagte nichts.
-  // Ein fehlgeschlagener Ladevorgang darf NIE als "0 Schichten - 0 h" landen -
-  // das ist von einem echten leeren Monat nicht zu unterscheiden und ohne den
-  // (laengst verschwundenen) Fehler-Toast bliebe der Nutzer bei einer stillen
-  // Falschaussage. Eigener Zweig, denselben Fehlerzustand wie andere Module
-  // (mountLoadError/emptyStateHTML variant:'error') statt erfundener Zahlen.
-  const printable = !statistics.loading && !statistics.error && Boolean(bounds) && statistics.entries.length > 0;
-  const results = statistics.loading
-    ? scheduleLoadingHtml({ rows: 3, lines: 2 })
-    : statistics.error
-      ? loadErrorHTML({ title: t('common.errorGeneric'), error: statistics.error, attrs: { 'data-action': 'retry-statistics' } })
-      : !bounds
-      ? '<p class="card card--padded schedule-stat-empty" role="status">' + esc(t('schedule.invalidRange')) + '</p>'
-      : !statistics.entries.length
-      // LEER IST EIN ZUSTAND, KEINE ZWEI LEEREN KARTEN (R19): ohne einen
-      // Eintrag im Zeitraum standen "0 Schichten", "0 h" und zwei Karten mit
-      // "Keine Daten". Jetzt EIN Leerzustand, der Zeitraum und Person nennt.
-      ? '<p class="schedule-stat-period u-meta">' + esc(t('schedule.statisticsFor', { user: userName(selectedUser), from: dateText(bounds.from), to: dateText(bounds.to) })) + '</p>'
-        + emptyStateHTML({ icon: 'chart-column', title: t('schedule.noStatistics') })
-      : '<p class="schedule-stat-period u-meta">' + esc(t('schedule.statisticsFor', { user: userName(selectedUser), from: dateText(bounds.from), to: dateText(bounds.to) })) + '</p>'
-      + '<div class="metric-grid schedule-stat-metrics' + (overtime?.over ? ' schedule-stat-metrics--with-overtime' : '') + '">'
-      + '<article class="metric-card"><div class="metric-card__label">' + esc(t('schedule.shiftCounts')) + '</div><div class="metric-card__value">' + esc(String(summary.totalCount)) + '</div><div class="metric-card__note">' + esc(summary.freeDays ? t('schedule.shifts') + ' · ' + t('schedule.freeDaysCount', { count: summary.freeDays }) : t('schedule.shifts')) + '</div></article>'
-      // Re-Critique 2026-09-28 (A2 P2-4): die Kachel zeigt die SUMME und heisst
-      // so - vorher "Stunden je Schichtart" ueber einer Gesamtzahl. Die Summen
-      // stehen nur hier; die Karten darunter tragen keine "Gesamt"-Zeile mehr.
-      + '<article class="metric-card"><div class="metric-card__label">' + esc(t('schedule.totalHours')) + '</div><div class="metric-card__value">' + esc(formatHours(summary.totalMinutes)) + '</div><div class="metric-card__note">' + esc(t('schedule.plannedNote')) + '</div></article>'
-      + (overtime?.over ? '<article class="metric-card metric-card--warning"><div class="metric-card__label">' + esc(t('schedule.overtime')) + '</div><div class="metric-card__value">+' + esc(formatHours(overtime.excessMinutes)) + '</div><div class="metric-card__note">' + esc(t('schedule.overtimeNote', { hours: weeklyHours })) + '</div></article>' : '')
-      + '</div>'
-      + '<div class="schedule-stat-sections">'
-      + '<section class="card card--padded schedule-stat-card"><div><h2 class="u-section-title">' + esc(t('schedule.shiftCounts')) + '</h2><p class="u-meta">' + esc(t('schedule.shiftCountsDescription')) + '</p></div>' + statisticsRows(countItems, (item) => String(item.count), (item) => item.count, t('schedule.noStatistics')) + '</section>'
-      + '<section class="card card--padded schedule-stat-card"><div><h2 class="u-section-title">' + esc(t('schedule.workedHours')) + '</h2><p class="u-meta">' + esc(t('schedule.workedHoursDescription')) + '</p></div>' + statisticsRows(hourItems, (item) => formatHours(item.minutes), (item) => item.minutes, t('schedule.noStatistics')) + '</section>'
-      + '</div>';
-  // DIE AUSWERTUNG OEFFNET MIT DEN ZAHLEN (Re-Critique 2026-09-27, A2 P1).
-  // "Meine Einstellungen" stand als erste Karte ueber allem: mobil 525px hoch,
-  // die erste Kennzahl bei y=994 unter einem 844er-Fenster - wer "Auswertung"
-  // antippte, sah Einstellungen. Jetzt: Zeitraum, Zahlen, und die
-  // Einstellungen dahinter. Sie bleiben auf diesem Tab, weil sie die Zahlen
-  // betreffen (Wochenstunden -> Ueberstunden-Kachel).
+  const person = selectedPerson();
+  const entries = statistics.entries;
+  // Ein fehlgeschlagener Ladevorgang darf NIE als "0 Schichten - 0 h" landen: eigener Zweig.
+  let results;
+  if (statistics.loading) results = scheduleLoadingHtml({ rows: 3, lines: 2 });
+  else if (statistics.error) results = loadErrorHTML({ title: t('common.errorGeneric'), error: statistics.error, attrs: { 'data-action': 'retry-statistics' } });
+  else if (!bounds) results = '<p class="card card--padded schedule-stat-empty" role="status">' + esc(t('schedule.invalidRange')) + '</p>';
+  else if (!entries.length) results = periodNoteHtml(person, bounds) + emptyStateHTML({ icon: 'chart-column', title: t('schedule.noStatistics') });
+  else if (person === ALL) results = periodNoteHtml(person, bounds) + householdHtml(entries, bounds);
+  else if (mode === 'trend') results = periodNoteHtml(person, bounds) + trendHtml(entries, bounds, person);
+  else {
+    const counts = tally(entries);
+    results = periodNoteHtml(person, bounds)
+      + metricsHtml(entries, bounds, person)
+      + (mode === 'month' ? monthHeatHtml(entries, bounds) : '')
+      + typeBarsHtml(counts, { print: true });
+  }
   return '<section class="schedule-statistics">'
-    + '<form class="card card--padded schedule-stat-filters" novalidate data-form="statistics">'
-    // S-13 (UX-Audit, Entscheidung D-B): userOptions() statt der vollen
-    // state.users-Liste - ein Nicht-Admin sieht hier nur sich selbst, ein
-    // Admin weiterhin alle. Das ist eine reine Client-Einschraenkung der
-    // AGGREGAT-Ansicht: GET /schedule/entries selbst bleibt fuer jeden mit
-    // Schichtplan-Lesezugriff fuer JEDEN user_id abrufbar (Today-Karte/
-    // Uebersicht/Kalender/Dashboard-Kachel brauchen genau das, absichtlich
-    // haushaltweit) - diese Auswahl versteckt nur die bequeme Auswertungs-
-    // Zusammenfassung fuer fremde Konten, sie sperrt keine Rohdaten.
-    + formField(t('schedule.owner'), '<select class="form-input" required name="user_id">' + userOptions(canManageOthers ? selectedUser : currentUserId) + '</select>')
-    + '<div class="form-field schedule-stat-range"><span class="form-label">' + esc(t('schedule.statisticsRange')) + '</span><div class="segmented schedule-stat-range__choices" role="group" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
-    + STATISTICS_RANGES.map(([value, label]) => '<button type="button" class="segmented__item' + (range === value ? ' is-active' : '') + '" data-action="statistics-range" data-range="' + value + '" aria-pressed="' + (range === value ? 'true' : 'false') + '">' + esc(t(label)) + '</button>').join('')
-    + '</div>'
-    // R9 M11: dieselbe Wahl als Auswahlfeld fuer ein schmales Feld. Drei
-    // Segmente brauchen gemessen 387px; bei 390px stand das Feld auf 324px und
-    // scrollte seitlich ("Eigener Zeitraum" endete bei x=418). Welche der beiden
-    // Formen sichtbar ist, entscheidet die Breite des Felds (schedule.css,
-    // Container `schedule-stat-range`), nicht das Fenster - die unsichtbare ist
-    // `display: none` und damit auch fuer Screenreader weg.
-    + '<select class="form-input schedule-stat-range__select" name="statistics_range" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
-    + STATISTICS_RANGES.map(([value, label]) => '<option value="' + value + '"' + (range === value ? ' selected' : '') + '>' + esc(t(label)) + '</option>').join('')
-    + '</select></div>' + (controls ? '<div class="schedule-stat-dates">' + controls + '</div>' : '')
-    // DRUCKEN NUR, WO ES ETWAS ZU DRUCKEN GIBT (R20, Re-Critique 2026-10-17 a3):
-    // ueber dem Leerzustand druckte der Knopf eine leere Seite.
-    + (printable ? '<div class="schedule-stat-filter-actions">'
-    + '<button type="button" class="btn btn--secondary" data-action="print-statistics"><i data-lucide="printer" aria-hidden="true"></i>' + esc(t('schedule.print')) + '</button></div>' : '') + '</form>'
+    + peopleChipsHtml('content')
+    + (mode === 'custom' ? rangeFormHtml(bounds) : '')
     + results + '</section>';
+}
+
+// ---------------------------------------------------------------------------
+// Laden (Generationszaehler gegen Wettrennen)
+// ---------------------------------------------------------------------------
+
+// Liest `statisticsRequestId` bewusst OHNE Parameter: der Aufrufer erhoeht den
+// geteilten Zaehler synchron, BEVOR er diese Funktion ruft (kein await dazwischen).
+// Kommt die Antwort zurueck, nachdem ein juengerer Aufruf den Zaehler
+// weitergedreht hat, ist sie veraltet und darf `statistics` nicht mehr
+// ueberschreiben.
+export async function refreshStatistics() {
+  const requestId = statisticsRequestId;
+  const bounds = statisticBounds();
+  // S-06: ein ungueltiger Zeitraum ist kein Verbindungsfehler - kein Fetch,
+  // nur der "Waehle einen gueltigen Zeitraum"-Zustand.
+  if (!bounds) {
+    if (requestId !== statisticsRequestId) return;
+    setStatistics({ ...statistics, bounds: null, loading: false });
+    return;
+  }
+  const person = selectedPerson();
+  const user = person === ALL ? '' : '&user_id=' + encodeURIComponent(person);
+  const result = await api.get('/schedule/entries?from=' + encodeURIComponent(bounds.from) + '&to=' + encodeURIComponent(bounds.to) + user);
+  if (requestId !== statisticsRequestId) return;
+  setStatistics({ ...statistics, userId: person, entries: result.data?.entries ?? [], bounds, loading: false });
+}
+
+/** Zustand aendern, Anfrage reservieren, laden, zeichnen - der EINE Weg aller Wechsel (Person, Zeitraum, Ansicht). */
+async function reloadWith(patch) {
+  const requestId = bumpStatisticsRequestId();
+  setStatistics({ ...statistics, ...patch, entries: [], bounds: null, loading: true, error: false });
+  renderSchedulePage();
+  try { await refreshStatistics(); }
+  catch (error) {
+    if (requestId !== statisticsRequestId) return;
+    setStatistics({ ...statistics, loading: false, error });
+  }
+  if (requestId === statisticsRequestId) renderSchedulePage();
+}
+
+export function setStatisticsMode(range) {
+  if (!MODES.some(([id]) => id === range)) return Promise.resolve();
+  return reloadWith({ range });
+}
+
+/** Rechnet mit dem Formular des freien Zeitraums neu (keine Anwenden-Taste). */
+export function applyStatistics() {
+  root?.querySelector('form[data-form="statistics"]')?.requestSubmit?.();
 }
 
 export async function submitStatisticsForm(event) {
   event.preventDefault();
   const form = event.target;
-  // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
-  // traegt `novalidate`, die Regeln des Markups melden sich am Feld.
+  // Keine Browser-Blasen: das Formular traegt `novalidate`, die Regeln melden sich am Feld.
   if (reportFieldErrors(constraintErrors(form))) return;
   const data = formData(form);
-  // Reserviert die Generation dieses Statistik-Ladevorgangs (siehe
-  // refreshStatistics()/requestActivate()) - nur fuer den 'statistics'-Zweig
-  // gesetzt, aber ausserhalb von try/catch deklariert, damit der catch-Zweig
-  // unten denselben Wert lesen kann.
-  let statisticsRequest = null;
-  try {
-    if (form.dataset.form === 'statistics') {
-      statisticsRequest = bumpStatisticsRequestId();
-      setStatistics({
-        ...statistics,
-        userId: Number(formValue(form, 'user_id', data.user_id)),
-        monthFrom: formValue(form, 'month_from', data.month_from || statistics.monthFrom).slice(0, 7),
-        monthTo: formValue(form, 'month_to', data.month_to || statistics.monthTo).slice(0, 7),
-        from: formValue(form, 'from', data.from || statistics.from),
-        to: formValue(form, 'to', data.to || statistics.to),
-        entries: [],
-        bounds: null,
-        loading: true,
-        error: false,
-      });
-      renderSchedulePage();
-      await refreshStatistics();
-      // Ueberholt? Eine juengere Anfrage (Tab-Wechsel, erneutes Absenden) hat
-      // den Zaehler inzwischen weitergedreht - ihr Ergebnis zaehlt, nicht
-      // dieses.
-      if (statisticsRequest === statisticsRequestId) renderSchedulePage();
-      return;
-    }
-    // Kein weiterer Zweig: Anlegen und Bearbeiten laufen in Dialogen (an
-    // document.body, nicht in `root`), die ihr Formular selbst verdrahten
-    // (saveCreatedSchedule(), saveShiftTypeEdit(), savePatternEdit()). Dieser
-    // Delegierte an `root` sieht nur noch den Filter der Auswertung.
-  } catch (error) {
-    if (form.dataset.form === 'statistics') {
-      // Die Flaeche zeigt den Fehler selbst - kein Toast daneben (Critique R19).
-      // Eine ueberholte Anfrage schweigt: die juengere entscheidet.
-      if (statisticsRequest === statisticsRequestId) {
-        setStatistics({ ...statistics, loading: false, error });
-        renderSchedulePage();
-      }
-      return;
-    }
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
-  }
+  if (form.dataset.form !== 'statistics') return;
+  await reloadWith({ from: formValue(form, 'from', data.from || statistics.from), to: formValue(form, 'to', data.to || statistics.to) });
+}
+
+// ---------------------------------------------------------------------------
+// Kopf: Zeitraum, Ansicht, Personen
+// ---------------------------------------------------------------------------
+
+function periodLabel() {
+  const month = cursorMonth();
+  const [year, value] = month.split('-').map(Number);
+  if (modeOf() === 'month') return formatMonthYear(year, value);
+  const [fy, fm] = shiftMonth(month, 1 - spanOf()).split('-').map(Number);
+  return formatMonthYear(fy, fm, { month: 'short' }) + ' \u2013 ' + formatMonthYear(year, value, { month: 'short' });
+}
+
+export function statisticsNavHtml() {
+  const mode = modeOf();
+  const away = cursorMonth() !== monthKey();
+  const stepper = mode === 'custom' ? '' : '<div class="schedule-stat-stepper" role="group" aria-label="' + esc(periodLabel()) + '">' + periodStepperHtml({
+    prev: { label: t('calendar.prevMonth'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'stats-period', 'data-direction': 'prev' } },
+    value: { className: 'schedule-stat-stepper__label' + (away ? ' period-stepper__value--away' : ''), text: periodLabel(), live: true },
+    next: { label: t('calendar.nextMonth'), keys: periodArrowKeys().next, attrs: { 'data-action': 'stats-period', 'data-direction': 'next' } },
+    reset: { label: t('calendar.today'), current: !away, attrs: { 'data-action': 'stats-period', 'data-direction': 'today' } },
+  }) + '</div>';
+  const segmented = '<div class="segmented schedule-stat-mode" role="group" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
+    + MODES.map(([value, label]) => '<button type="button" class="segmented__item' + (mode === value ? ' is-active' : '') + '" data-action="stats-mode" data-mode="' + value + '" aria-pressed="' + (mode === value ? 'true' : 'false') + '">' + esc(t(label)) + '</button>').join('')
+    + '</div>';
+  return stepper + segmented + peopleChipsHtml('nav');
+}
+
+function renderNav() {
+  const slot = root?.querySelector('.schedule-nav');
+  if (!slot) return;
+  slot.replaceChildren();
+  slot.insertAdjacentHTML('beforeend', statisticsNavHtml());
+  window.lucide?.createIcons({ el: slot });
+  const mode = slot.querySelector('.schedule-stat-mode');
+  if (mode) attachSegmentIndicator(mode, { key: 'schedule-stat-mode' });
+}
+
+/** Die Spannen-Wahl im Verlauf entsteht mit jedem Zeichnen neu. */
+function afterRender(body) {
+  const span = body.querySelector('.schedule-stat-span');
+  if (span) attachSegmentIndicator(span, { key: 'schedule-stat-span' });
 }
 
 /**
- * data-action-Handler des Statistik-Reiters (Klick-Delegat in der Huelle).
- * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
- * hier liest nur (READ_SAFE) oder prueft ihr Recht selbst.
+ * data-action-Handler des Statistik-Reiters (Klick-Delegat in der Huelle). Alle
+ * Aktionen lesen nur (READ_SAFE).
  */
 const actions = {
   'print-statistics': async () => {
     window.print();
-    return;
   },
-  'statistics-range': async (button) => {
-    // Zaehler und Zuruecksetzen stehen in setStatisticsRange() (Review zu #1099).
-    setStatisticsRange(button.dataset.range);
-    return;
+  'stats-mode': async (button) => {
+    await setStatisticsMode(button.dataset.mode);
   },
-  // Wiederholen-CTA des Fehlerzustands (renderStatistics()/renderOverview()) -
-  // laeuft ueber activateView(), denselben Weg wie ein Tab-Wechsel, damit
-  // Ladezustand, Generationszaehler und Fehler-Rueckstellung an genau einer
-  // Stelle bleiben statt hier verdoppelt zu werden.
+  'stats-person': async (button) => {
+    const value = button.dataset.person === ALL ? ALL : Number(button.dataset.person);
+    await reloadWith({ userId: value });
+  },
+  'stats-span': async (button) => {
+    await reloadWith({ span: Number(button.dataset.span) === 12 ? 12 : 6 });
+  },
+  'stats-period': async (button) => {
+    const direction = button.dataset.direction;
+    const month = direction === 'today' ? monthKey() : shiftMonth(cursorMonth(), direction === 'prev' ? -1 : 1);
+    await reloadWith({ month });
+  },
+  // Wiederholen-CTA des Fehlerzustands: derselbe Weg wie ein Tab-Wechsel (activateView()).
   'retry-statistics': async () => {
     await requestActivate('statistics');
-    return;
   },
 };
 
-const readSafeActions = ['print-statistics', 'statistics-range', 'retry-statistics'];
+const readSafeActions = Object.keys(actions);
 
 /** Laden beim Oeffnen des Reiters; `paint()` zeichnet (mit Blende beim Reiterwechsel). */
 async function activate({ paint }) {
@@ -377,32 +585,21 @@ async function activate({ paint }) {
   if (requestId === statisticsRequestId) renderSchedulePage();
 }
 
-/** Das schmale Auswahlfeld und jede Aenderung im Filter rechnen sofort neu (kein Anwenden-Knopf). */
+/** Die Tage des freien Zeitraums rechnen sofort neu (kein Anwenden-Knopf). */
 function onChange(event) {
-  if (event.target.matches('.schedule-stat-range__select')) {
-    // Das schmale Gegenstueck zum Segment (R9 M11) - derselbe Wechsel.
-    setStatisticsRange(event.target.value);
-  } else if (event.target.closest('form[data-form="statistics"]')) {
-    // Person, Monate oder Tage: sofort neu rechnen (applyStatistics).
-    applyStatistics();
-  }
+  if (event.target.closest('form[data-form="statistics"]')) applyStatistics();
 }
 
-/** Der Zeitraum entsteht mit jedem Zeichnen neu: der Schluessel laesst die neue Kapsel von der Stelle der alten gleiten. */
-function afterRender(body) {
-  const range = body.querySelector('.schedule-stat-range__choices');
-  if (range) attachSegmentIndicator(range, { key: 'schedule-stat-range' });
-}
-
-/** Bei jedem Seitenbesuch: Person und Zeitraum auf Anfang, nichts vom letzten Besuch (M-5). */
+/** Bei jedem Seitenbesuch: ich, dieser Monat, nichts vom letzten Besuch (M-5). */
 function reset() {
-  setStatistics({ ...statistics, userId: currentUserId, monthFrom: monthKey(), monthTo: monthKey(), from: todayKey(), to: todayKey(), entries: [], bounds: null, error: false });
+  setStatistics({ ...statistics, userId: currentUserId, range: 'month', month: monthKey(), span: 6, from: monthKey() + '-01', to: todayKey(), entries: [], bounds: null, error: false });
 }
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
 export const view = {
   id: 'statistics',
   render: renderStatistics,
+  renderNav,
   activate,
   reset,
   afterRender,
@@ -412,5 +609,9 @@ export const view = {
   fabIntent: () => null,
   actions,
   readSafeActions,
-  testApi: { renderStatistics, overtimeInfo, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); } },
+  testApi: {
+    renderStatistics, statisticsNavHtml, overtimeInfo, trendRows, commonFreeDays,
+    setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); },
+    setStatisticsForTest: (patch) => { setStatistics({ ...statistics, ...patch }); },
+  },
 };
