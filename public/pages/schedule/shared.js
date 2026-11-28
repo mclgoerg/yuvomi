@@ -30,7 +30,7 @@ export let activeView = 'mine';
 export const setActiveView = (value) => { activeView = value; };
 export let state = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
 export const setState = (value) => { state = value; };
-export let statistics = { userId: null, range: 'current', monthFrom: '', monthTo: '', from: '', to: '', entries: [], bounds: null, loading: false, error: false };
+export let statistics = { userId: null, range: 'current', monthFrom: '', monthTo: '', from: '', to: '', entries: [], previous: [], bounds: null, loading: false, error: false };
 export const setStatistics = (value) => { statistics = value; };
 // Generationszaehler gegen ein Wettrennen zweier ueberlappender Ladevorgaenge
 // (schnelles Tab-Wechseln/Woche-Vor-Zurueck/erneutes Absenden des Filters):

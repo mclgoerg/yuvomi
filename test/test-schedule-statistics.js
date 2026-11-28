@@ -411,6 +411,23 @@ test('Zeitraum: das Formular mit Von/Bis ist erhalten, laedt mit user_id und den
   }
 });
 
+// R3-m2: der erste Tag eines Zeitraums prueft die Fortsetzung vom Vortag wie jeder andere, ohne dass der Vortag in die Summen geht.
+test('Alle: der Vortag des Zeitraums zaehlt fuer die freien Tage des ersten Tages, nie fuer die Summen', async () => {
+  setup();
+  const prev = globalThis.__apiStub;
+  globalThis.__apiStub = { get: async () => ({ data: { entries: [entry('2026-10-31', FULL24, 1), entry('2026-11-05', EARLY, 2)] } }) };
+  try {
+    await view.actions['stats-person']({ dataset: { person: 'all' } });
+    const state = shared.statistics;
+    assert.deepEqual(state.entries.map((e) => e.date_key), ['2026-11-05'], 'die Summen sehen den Vortag nicht');
+    assert.deepEqual(state.previous.map((e) => e.date_key), ['2026-10-31']);
+    const free = __test.commonFreeDays(state.entries, state.bounds, PEOPLE, state.previous).slice(0, 3);
+    assert.deepEqual(free, ['2026-11-02', '2026-11-03', '2026-11-04'], 'der 1. ist nach dem 24-h-Dienst vom 31. nicht frei');
+  } finally {
+    globalThis.__apiStub = prev;
+  }
+});
+
 test('Alle laedt ohne user_id, ein Verlauf mit der Spanne bis zum Monatsende, Personenwahl mit user_id', async () => {
   setup();
   const calls = [];
@@ -423,8 +440,8 @@ test('Alle laedt ohne user_id, ein Verlauf mit der Spanne bis zum Monatsende, Pe
     await view.actions['stats-span']({ dataset: { span: '12' } });
     await view.actions['stats-period']({ dataset: { direction: 'prev' } });
     assert.deepEqual(calls, [
-      '/schedule/entries?from=2026-11-01&to=2026-11-30',
-      '/schedule/entries?from=2026-06-01&to=2026-11-30',
+      '/schedule/entries?from=2026-10-31&to=2026-11-30',
+      '/schedule/entries?from=2026-05-31&to=2026-11-30',
       '/schedule/entries?from=2026-06-01&to=2026-11-30&user_id=2',
       '/schedule/entries?from=2025-12-01&to=2026-11-30&user_id=2',
       '/schedule/entries?from=2025-11-01&to=2026-10-31&user_id=2',

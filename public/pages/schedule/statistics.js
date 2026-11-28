@@ -386,10 +386,10 @@ function trendHtml(entries, bounds, userId) {
 // ---------------------------------------------------------------------------
 
 /** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.js). */
-export function commonFreeDays(entries, bounds, people) {
+export function commonFreeDays(entries, bounds, people, previous = []) {
   const ids = people.map((person) => Number(person.id));
   const byDay = new Map();
-  for (const entry of entries) {
+  for (const entry of [...previous, ...entries]) {
     const key = entry.date_key + ':' + Number(entry.user_id);
     if (!byDay.has(key)) byDay.set(key, []);
     byDay.get(key).push(entry);
@@ -434,7 +434,7 @@ function commonFreeListHtml(free) {
 
 function householdHtml(entries, bounds) {
   const people = statPeople();
-  const free = commonFreeDays(entries, bounds, people);
+  const free = commonFreeDays(entries, bounds, people, statistics.previous ?? []);
   const list = daysIn(bounds) <= COMMON_FREE_LIST_MAX_DAYS && free.length ? commonFreeListHtml(free) : '';
   return (modeOf() === 'trend' ? '<div class="schedule-stat-span-row">' + spanSwitchHtml() + '</div>' : '')
     + '<div class="schedule-stat-people-cards">' + people.map((person) => personCardHtml(person, entriesOf(entries, person.id))).join('') + '</div>'
@@ -508,15 +508,19 @@ export async function refreshStatistics() {
   }
   const person = selectedPerson();
   const user = person === ALL ? '' : '&user_id=' + encodeURIComponent(person);
-  const result = await api.get('/schedule/entries?from=' + encodeURIComponent(bounds.from) + '&to=' + encodeURIComponent(bounds.to) + user);
+  // "Alle" prueft die freien Tage auch am ersten Tag des Zeitraums: dafuer braucht es den Vortag (eine Nacht oder ein 24-h-Dienst von dort
+  // reicht herein). Er geht NIE in die Summen: `previous` bleibt getrennt von `entries`.
+  const from = person === ALL ? addLocalDays(bounds.from, -1) : bounds.from;
+  const result = await api.get('/schedule/entries?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(bounds.to) + user);
   if (requestId !== statisticsRequestId) return;
-  setStatistics({ ...statistics, userId: person, entries: result.data?.entries ?? [], bounds, loading: false });
+  const all = result.data?.entries ?? [];
+  setStatistics({ ...statistics, userId: person, entries: all.filter((entry) => entry.date_key >= bounds.from), previous: all.filter((entry) => entry.date_key < bounds.from), bounds, loading: false });
 }
 
 /** Zustand aendern, Anfrage reservieren, laden, zeichnen - der EINE Weg aller Wechsel (Person, Zeitraum, Ansicht). */
 async function reloadWith(patch) {
   const requestId = bumpStatisticsRequestId();
-  setStatistics({ ...statistics, ...patch, entries: [], bounds: null, loading: true, error: false });
+  setStatistics({ ...statistics, ...patch, entries: [], previous: [], bounds: null, loading: true, error: false });
   renderSchedulePage();
   try { await refreshStatistics(); }
   catch (error) {
