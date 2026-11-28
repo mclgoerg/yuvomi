@@ -6713,6 +6713,22 @@
             "statistics": "統計",
             "setup": "設定"
         },
+        "household": {
+            "rosterLabel": "家庭排班表",
+            "linesLabel": "每日時間軸",
+            "layout": "檢視",
+            "layoutGrid": "表格",
+            "layoutLines": "時間軸",
+            "free": "休息",
+            "freeHint": "無定時班次",
+            "fromRotation": "來自輪班週期",
+            "hoursWeek": "每週 {{hours}}",
+            "hoursWeeks": "每週 {{first}} · {{second}}",
+            "until": "至 {{time}}",
+            "nothingPlanned": "沒有安排",
+            "legend": "圖例",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "排班",
         "today": "今天",
         "shiftTypes": "班次類型",

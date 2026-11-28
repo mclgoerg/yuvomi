@@ -7047,6 +7047,22 @@
             "statistics": "Statystyki",
             "setup": "Konfiguracja"
         },
+        "household": {
+            "rosterLabel": "Grafik domowników",
+            "linesLabel": "Osie dnia",
+            "layout": "Widok",
+            "layoutGrid": "Siatka",
+            "layoutLines": "Osie czasu",
+            "free": "Wolne",
+            "freeHint": "bez zmiany z godzinami",
+            "fromRotation": "z rotacji",
+            "hoursWeek": "{{hours}} tygodniowo",
+            "hoursWeeks": "{{first}} · {{second}} tygodniowo",
+            "until": "do {{time}}",
+            "nothingPlanned": "Nic nie zaplanowano",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Grafik",
         "today": "Dzisiaj",
         "shiftTypes": "Rodzaje zmian",

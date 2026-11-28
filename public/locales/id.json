@@ -6713,6 +6713,22 @@
             "statistics": "Statistik",
             "setup": "Pengaturan"
         },
+        "household": {
+            "rosterLabel": "Jadwal rumah tangga",
+            "linesLabel": "Lini masa harian",
+            "layout": "Tampilan",
+            "layoutGrid": "Kisi",
+            "layoutLines": "Lini masa",
+            "free": "Libur",
+            "freeHint": "tanpa shift berjam",
+            "fromRotation": "dari rotasi",
+            "hoursWeek": "{{hours}} per minggu",
+            "hoursWeeks": "{{first}} · {{second}} per minggu",
+            "until": "hingga {{time}}",
+            "nothingPlanned": "Tidak ada rencana",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Jadwal shift",
         "today": "Hari ini",
         "shiftTypes": "Jenis shift",

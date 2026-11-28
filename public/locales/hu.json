@@ -6713,6 +6713,22 @@
             "statistics": "Statisztika",
             "setup": "Beállítás"
         },
+        "household": {
+            "rosterLabel": "Háztartási beosztás",
+            "linesLabel": "Napi idővonalak",
+            "layout": "Nézet",
+            "layoutGrid": "Rács",
+            "layoutLines": "Idővonalak",
+            "free": "Szabad",
+            "freeHint": "időpontos műszak nélkül",
+            "fromRotation": "forgatásból",
+            "hoursWeek": "{{hours}} hetente",
+            "hoursWeeks": "{{first}} · {{second}} hetente",
+            "until": "eddig: {{time}}",
+            "nothingPlanned": "Nincs tervezve semmi",
+            "legend": "Jelmagyarázat",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Műszakbeosztás",
         "today": "Ma",
         "shiftTypes": "Műszaktípusok",

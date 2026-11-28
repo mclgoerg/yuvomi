@@ -6713,6 +6713,22 @@
             "statistics": "Statistik",
             "setup": "Einrichten"
         },
+        "household": {
+            "rosterLabel": "Haushaltsplan",
+            "linesLabel": "Tagesverläufe",
+            "layout": "Ansicht",
+            "layoutGrid": "Raster",
+            "layoutLines": "Leisten",
+            "free": "Frei",
+            "freeHint": "ohne Schicht mit Uhrzeit",
+            "fromRotation": "aus der Rotation",
+            "hoursWeek": "{{hours}} pro Woche",
+            "hoursWeeks": "{{first}} · {{second}} pro Woche",
+            "until": "bis {{time}}",
+            "nothingPlanned": "Nichts geplant",
+            "legend": "Legende",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Schichtplan",
         "today": "Heute",
         "shiftTypes": "Schichtarten",

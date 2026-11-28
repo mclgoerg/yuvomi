@@ -6713,6 +6713,22 @@
             "statistics": "统计",
             "setup": "设置"
         },
+        "household": {
+            "rosterLabel": "家庭排班表",
+            "linesLabel": "每日时间轴",
+            "layout": "视图",
+            "layoutGrid": "表格",
+            "layoutLines": "时间轴",
+            "free": "休息",
+            "freeHint": "无定时班次",
+            "fromRotation": "来自轮班周期",
+            "hoursWeek": "每周 {{hours}}",
+            "hoursWeeks": "每周 {{first}} · {{second}}",
+            "until": "至 {{time}}",
+            "nothingPlanned": "暂无安排",
+            "legend": "图例",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "排班",
         "today": "今天",
         "shiftTypes": "班次类型",

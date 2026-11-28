@@ -6503,6 +6503,22 @@
             "statistics": "Estatísticas",
             "setup": "Configuração"
         },
+        "household": {
+            "rosterLabel": "Escala da casa",
+            "linesLabel": "Linhas do dia",
+            "layout": "Visualização",
+            "layoutGrid": "Grade",
+            "layoutLines": "Linhas do tempo",
+            "free": "Folga",
+            "freeHint": "sem turno com horário",
+            "fromRotation": "de um rodízio",
+            "hoursWeek": "{{hours}} por semana",
+            "hoursWeeks": "{{first}} · {{second}} por semana",
+            "until": "até {{time}}",
+            "nothingPlanned": "Nada planejado",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Turnos",
         "today": "Hoje",
         "shiftTypes": "Tipos de turno",

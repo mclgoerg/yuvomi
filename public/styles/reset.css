@@ -307,9 +307,9 @@ img, svg, video {
     box-shadow: inset 0 0 0 1.5px var(--note-color, var(--module-notes));
   }
 
-  :root .schedule-overview__block {
+  :root .schedule-shift {
     background: var(--color-surface-work);
-    box-shadow: inset 0 0 0 1.5px var(--schedule-color);
+    box-shadow: inset 0 0 0 1.5px var(--shift-color);
   }
 
   /* Die offene Checkbox einer Notiz-Checkliste. */

@@ -6713,6 +6713,22 @@
             "statistics": "Statistik",
             "setup": "Inställning"
         },
+        "household": {
+            "rosterLabel": "Hushållets schema",
+            "linesLabel": "Dagslinjer",
+            "layout": "Vy",
+            "layoutGrid": "Rutnät",
+            "layoutLines": "Tidslinjer",
+            "free": "Ledig",
+            "freeHint": "utan pass med klockslag",
+            "fromRotation": "från en rotation",
+            "hoursWeek": "{{hours}} per vecka",
+            "hoursWeeks": "{{first}} · {{second}} per vecka",
+            "until": "till {{time}}",
+            "nothingPlanned": "Inget planerat",
+            "legend": "Teckenförklaring",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Skiftschema",
         "today": "I dag",
         "shiftTypes": "Skifttyper",

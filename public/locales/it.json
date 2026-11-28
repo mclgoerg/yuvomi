@@ -6713,6 +6713,22 @@
             "statistics": "Statistiche",
             "setup": "Configurazione"
         },
+        "household": {
+            "rosterLabel": "Turni della famiglia",
+            "linesLabel": "Linee del giorno",
+            "layout": "Vista",
+            "layoutGrid": "Griglia",
+            "layoutLines": "Linee",
+            "free": "Libero",
+            "freeHint": "senza turno orario",
+            "fromRotation": "da una rotazione",
+            "hoursWeek": "{{hours}} a settimana",
+            "hoursWeeks": "{{first}} · {{second}} a settimana",
+            "until": "fino alle {{time}}",
+            "nothingPlanned": "Niente in programma",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Turni",
         "today": "Oggi",
         "shiftTypes": "Tipi di turno",

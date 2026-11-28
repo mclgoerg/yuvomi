@@ -7047,6 +7047,22 @@
             "statistics": "Статистика",
             "setup": "Настройка"
         },
+        "household": {
+            "rosterLabel": "График домочадцев",
+            "linesLabel": "Линии по дням",
+            "layout": "Вид",
+            "layoutGrid": "Сетка",
+            "layoutLines": "Линии",
+            "free": "Выходной",
+            "freeHint": "без смены со временем",
+            "fromRotation": "из ротации",
+            "hoursWeek": "{{hours}} в неделю",
+            "hoursWeeks": "{{first}} · {{second}} в неделю",
+            "until": "до {{time}}",
+            "nothingPlanned": "Ничего не запланировано",
+            "legend": "Обозначения",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "График смен",
         "today": "Сегодня",
         "shiftTypes": "Типы смен",

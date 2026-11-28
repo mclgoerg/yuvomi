@@ -6713,6 +6713,22 @@
             "statistics": "آمار",
             "setup": "راه‌اندازی"
         },
+        "household": {
+            "rosterLabel": "برنامه خانواده",
+            "linesLabel": "خط زمانی روزانه",
+            "layout": "نما",
+            "layoutGrid": "جدول",
+            "layoutLines": "خط زمانی",
+            "free": "آزاد",
+            "freeHint": "بدون شیفت زمان‌دار",
+            "fromRotation": "از چرخش شیفت",
+            "hoursWeek": "{{hours}} در هفته",
+            "hoursWeeks": "{{first}} · {{second}} در هفته",
+            "until": "تا {{time}}",
+            "nothingPlanned": "چیزی برنامه‌ریزی نشده",
+            "legend": "راهنما",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "برنامه شیفت",
         "today": "امروز",
         "shiftTypes": "انواع شیفت",

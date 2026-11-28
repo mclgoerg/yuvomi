@@ -509,6 +509,8 @@
 .agenda-event__meta,
 .contact-item__meta,
 .birthday-item__meta,
+/* Schichtplan, Haushalt: die Stunden der Woche unter dem Namen */
+.schedule-household__meta,
 /* Budget, Darlehen, Statistik, Plan */
 .budget-entry__meta,
 .budget-account__meta,

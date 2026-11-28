@@ -6713,6 +6713,22 @@
             "statistics": "Statistieken",
             "setup": "Instellen"
         },
+        "household": {
+            "rosterLabel": "Huishoudrooster",
+            "linesLabel": "Tijdlijnen per dag",
+            "layout": "Weergave",
+            "layoutGrid": "Raster",
+            "layoutLines": "Tijdlijnen",
+            "free": "Vrij",
+            "freeHint": "geen dienst met tijden",
+            "fromRotation": "uit een rotatie",
+            "hoursWeek": "{{hours}} wekelijks",
+            "hoursWeeks": "{{first}} · {{second}} wekelijks",
+            "until": "tot {{time}}",
+            "nothingPlanned": "Niets gepland",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Dienstrooster",
         "today": "Vandaag",
         "shiftTypes": "Diensttypes",

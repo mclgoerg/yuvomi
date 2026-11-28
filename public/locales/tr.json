@@ -6713,6 +6713,22 @@
             "statistics": "İstatistikler",
             "setup": "Kurulum"
         },
+        "household": {
+            "rosterLabel": "Hane vardiya planı",
+            "linesLabel": "Günlük zaman çizgileri",
+            "layout": "Görünüm",
+            "layoutGrid": "Izgara",
+            "layoutLines": "Zaman çizgileri",
+            "free": "Boş",
+            "freeHint": "saatli vardiya yok",
+            "fromRotation": "bir rotasyondan",
+            "hoursWeek": "haftada {{hours}}",
+            "hoursWeeks": "haftada {{first}} · {{second}}",
+            "until": "{{time}} saatine kadar",
+            "nothingPlanned": "Planlanmış bir şey yok",
+            "legend": "Gösterge",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Vardiya planı",
         "today": "Bugün",
         "shiftTypes": "Vardiya türleri",

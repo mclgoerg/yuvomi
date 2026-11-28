@@ -6713,6 +6713,22 @@
             "statistics": "Statistics",
             "setup": "Setup"
         },
+        "household": {
+            "rosterLabel": "Household roster",
+            "linesLabel": "Daily timelines",
+            "layout": "View",
+            "layoutGrid": "Roster",
+            "layoutLines": "Timelines",
+            "free": "Off",
+            "freeHint": "no timed shift",
+            "fromRotation": "from a rotation",
+            "hoursWeek": "{{hours}} per week",
+            "hoursWeeks": "{{first}} · {{second}} per week",
+            "until": "until {{time}}",
+            "nothingPlanned": "Nothing planned",
+            "legend": "Legend",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Schedule",
         "today": "Today",
         "shiftTypes": "Shift types",

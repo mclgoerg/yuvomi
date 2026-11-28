@@ -7047,6 +7047,22 @@
             "statistics": "Статистика",
             "setup": "Налаштування"
         },
+        "household": {
+            "rosterLabel": "Графік домочадців",
+            "linesLabel": "Лінії за днями",
+            "layout": "Вигляд",
+            "layoutGrid": "Сітка",
+            "layoutLines": "Лінії",
+            "free": "Вихідний",
+            "freeHint": "без зміни з часом",
+            "fromRotation": "з ротації",
+            "hoursWeek": "{{hours}} на тиждень",
+            "hoursWeeks": "{{first}} · {{second}} на тиждень",
+            "until": "до {{time}}",
+            "nothingPlanned": "Нічого не заплановано",
+            "legend": "Позначення",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Графік змін",
         "today": "Сьогодні",
         "shiftTypes": "Типи змін",

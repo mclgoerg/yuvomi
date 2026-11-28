@@ -6891,6 +6891,22 @@
             "statistics": "Statistika",
             "setup": "Nastavení"
         },
+        "household": {
+            "rosterLabel": "Rozpis domácnosti",
+            "linesLabel": "Denní osy",
+            "layout": "Zobrazení",
+            "layoutGrid": "Mřížka",
+            "layoutLines": "Osy",
+            "free": "Volno",
+            "freeHint": "bez směny s časem",
+            "fromRotation": "z rotace",
+            "hoursWeek": "{{hours}} týdně",
+            "hoursWeeks": "{{first}} · {{second}} týdně",
+            "until": "do {{time}}",
+            "nothingPlanned": "Nic naplánováno",
+            "legend": "Legenda",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Rozpis směn",
         "today": "Dnes",
         "shiftTypes": "Typy směn",

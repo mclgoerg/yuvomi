@@ -6713,6 +6713,22 @@
             "statistics": "통계",
             "setup": "설정"
         },
+        "household": {
+            "rosterLabel": "가족 근무표",
+            "linesLabel": "일별 타임라인",
+            "layout": "보기",
+            "layoutGrid": "격자",
+            "layoutLines": "타임라인",
+            "free": "쉬는 날",
+            "freeHint": "시간제 근무 없음",
+            "fromRotation": "교대 순환에서",
+            "hoursWeek": "주당 {{hours}}",
+            "hoursWeeks": "주당 {{first}} · {{second}}",
+            "until": "{{time}}까지",
+            "nothingPlanned": "계획 없음",
+            "legend": "범례",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "근무표",
         "today": "오늘",
         "shiftTypes": "근무 유형",

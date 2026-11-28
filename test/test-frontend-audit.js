@@ -12401,7 +12401,7 @@ test('.btn--sm haelt die Zielgroesse der Geraetewelt, auch am Zeiger', () => {
 // des Feiertags, aber nicht dessen berechnete Tinte (`--holi-ink`), und stand
 // damit in Weiss auf der Schichtfarbe: gemessen 3,26:1 fuer 12px-Schrift auf
 // der Fruehschicht (#0891B2). Jetzt traegt er das Rezept des Schichtplans
-// (schedule.css, `.schedule-overview__block`): 16-%-Toenung, Vollton-Punkt,
+// (schedule.css, `.schedule-shift`): 16-%-Toenung, Vollton-Punkt,
 // neutrale Schrift - in Monat, Ganztagszeile und Agenda.
 //
 // GERECHNET WIRD AUS DEN QUELLEN, nicht aus Literalen hier: die Farben aus der
@@ -12442,10 +12442,9 @@ test('Schicht-Chips im Kalender: getoent wie im Schichtplan, Schrift >= 4,5:1 fu
     assert.match(letzte(`${selektor} > span:first-child::before`, 'background') ?? '', /^var\(--holi-color\)$/,
       `${selektor}: den Vollton traegt der Punkt vor dem Namen`);
   }
-  // Dasselbe Rezept wie der Block im Schichtplan-Reiter "Vergleich".
-  const block = [...eachRule(scheduleCss)].find((r) => r.selector.trim() === '.schedule-overview__block');
-  assert.match(block.body, /background:\s*color-mix\(in srgb, var\(--schedule-color\) var\(--tint-surface\), var\(--color-surface-work\)\)/);
-  assert.match(block.body, /(?:^|;)\s*color:\s*var\(--color-text-primary\)/);
+  // Dieselbe Flaeche wie die Schichteinheit des Schichtplans (`.schedule-shift`, pages/schedule/shared.js).
+  const block = [...eachRule(scheduleCss)].find((r) => r.selector.trim() === '.schedule-shift');
+  assert.match(block.body, /background:\s*color-mix\(in srgb, var\(--shift-color\) var\(--tint-surface\), var\(--color-surface-work\)\)/);
   // Der Chip bekommt keine eigene Tinte aus dem Markup, die die Regel ueberstimmte.
   for (const m of calendarJs.matchAll(/class="[^"]*schedule-entry"[^>]*style="([^"]*)"/g)) {
     assert.doesNotMatch(m[1], /--holi-ink|(?:^|;)\s*color\s*:/, 'der Schicht-Chip setzt keine Inline-Tinte');

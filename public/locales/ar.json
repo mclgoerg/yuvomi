@@ -7216,6 +7216,22 @@
             "statistics": "الإحصاءات",
             "setup": "الإعداد"
         },
+        "household": {
+            "rosterLabel": "جدول الأسرة",
+            "linesLabel": "الخطوط الزمنية اليومية",
+            "layout": "العرض",
+            "layoutGrid": "جدول",
+            "layoutLines": "خطوط زمنية",
+            "free": "إجازة",
+            "freeHint": "بلا مناوبة محددة الوقت",
+            "fromRotation": "من دورة تناوب",
+            "hoursWeek": "{{hours}} في الأسبوع",
+            "hoursWeeks": "{{first}} · {{second}} في الأسبوع",
+            "until": "حتى {{time}}",
+            "nothingPlanned": "لا شيء مخطط",
+            "legend": "دليل الرموز",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "جدول المناوبات",
         "today": "اليوم",
         "shiftTypes": "أنواع المناوبات",

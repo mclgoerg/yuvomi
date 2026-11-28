@@ -6713,6 +6713,22 @@
             "statistics": "Statistiques",
             "setup": "Configuration"
         },
+        "household": {
+            "rosterLabel": "Planning du foyer",
+            "linesLabel": "Frises du jour",
+            "layout": "Vue",
+            "layoutGrid": "Grille",
+            "layoutLines": "Frises",
+            "free": "Libre",
+            "freeHint": "sans service horaire",
+            "fromRotation": "issu d’une rotation",
+            "hoursWeek": "{{hours}} par semaine",
+            "hoursWeeks": "{{first}} · {{second}} par semaine",
+            "until": "jusqu’à {{time}}",
+            "nothingPlanned": "Rien de prévu",
+            "legend": "Légende",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Planning",
         "today": "Aujourd'hui",
         "shiftTypes": "Types de poste",

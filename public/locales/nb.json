@@ -6713,6 +6713,22 @@
             "statistics": "Statistikk",
             "setup": "Oppsett"
         },
+        "household": {
+            "rosterLabel": "Husholdningsplan",
+            "linesLabel": "Døgnlinjer",
+            "layout": "Visning",
+            "layoutGrid": "Rutenett",
+            "layoutLines": "Tidslinjer",
+            "free": "Fri",
+            "freeHint": "uten skift med klokkeslett",
+            "fromRotation": "fra en rotasjon",
+            "hoursWeek": "{{hours}} per uke",
+            "hoursWeeks": "{{first}} · {{second}} per uke",
+            "until": "til {{time}}",
+            "nothingPlanned": "Ingenting planlagt",
+            "legend": "Tegnforklaring",
+            "cellLabel": "{{name}}, {{date}}: {{what}}"
+        },
         "title": "Planlegging",
         "today": "I dag",
         "shiftTypes": "Vakttyper",
