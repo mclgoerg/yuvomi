@@ -1703,7 +1703,9 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
 
   // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
   // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
-  assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: planningPanel,/);
+  // Seit WP-C (Mein Plan) zeichnet der Reiter den Monatskalender (mine-plan.js);
+  // planningPanel() bleibt, bis Einrichten (WP-G) die Rotationszeilen uebernimmt.
+  assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: plan\.renderMine,/);
   const mineView = scheduleSource('mine');
   const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
   assert.match(patternsBranch, /schedule-library--patterns/);
@@ -1932,14 +1934,14 @@ test('schedule statistics tab uses the computed entries API and includes overnig
   assert.match(schedulePage, /\['statistics', t\('schedule\.tabs\.statistics'\)\]/);
   assert.match(schedulePage, /\/schedule\/entries\?from=/);
   assert.match(schedulePage, /if \(end <= start\) end \+= 24 \* 60/);
-  assert.match(schedulePage, /monthBounds\(statistics\.monthFrom\)/);
+  assert.match(schedulePage, /monthBounds\(cursorMonth\(\)\)/);
   assert.match(schedulePage, /yuvomi-datepicker required name="from" type="date"/);
   const submitHandler = scheduleSource('statistics').slice(scheduleSource('statistics').indexOf('async function submitStatisticsForm'));
-  assert.match(submitHandler, /form\.dataset\.form === 'statistics'/);
+  assert.match(submitHandler, /form\.dataset\.form !== 'statistics'/);
   assert.match(submitHandler, /formValue\(form, 'from'/);
-  assert.match(submitHandler, /await refreshStatistics\(\)/);
+  assert.match(submitHandler, /await reloadWith\(/);
   assert.match(schedulePage, /schedule-stat-loading/);
-  assert.match(schedulePage, /class="segmented schedule-stat-range__choices"/);
+  assert.match(schedulePage, /class="segmented schedule-stat-mode"/);
 });
 
 
@@ -2036,9 +2038,9 @@ test('a mode-only switch in the Add-entry modal is excluded from the dirty compa
 test('an inverted or incomplete custom statistics range never fetches and never sets the generic error state (S-06)', () => {
   const schedulePage = scheduleSource();
   const statisticsView = scheduleSource('statistics');
-  const fn = statisticsView.slice(statisticsView.indexOf('async function refreshStatistics'), statisticsView.indexOf('function scheduleLoadingHtml'));
+  const fn = statisticsView.slice(statisticsView.indexOf('async function refreshStatistics'), statisticsView.indexOf('async function reloadWith'));
   assert.match(fn, /if \(!bounds\) \{[\s\S]*?return;\s*\}/, 'an invalid range must return early, not throw');
-  assert.doesNotMatch(fn.slice(0, fn.indexOf('const userId')), /api\.get/, 'no fetch must happen before the bounds check passes');
+  assert.doesNotMatch(fn.slice(0, fn.indexOf('const person')), /api\.get/, 'no fetch must happen before the bounds check passes');
   assert.doesNotMatch(fn, /throw new Error/, 'an invalid range is no longer reported as a thrown error (that surfaced as the generic connection-error tile)');
 
   assert.match(schedulePage, /formField\(t\('schedule\.rangeFrom'\), '<yuvomi-datepicker required name="from"/, 'the custom-range field must use rangeFrom/rangeTo, not the pattern-vocabulary validFrom/validUntil');
@@ -2055,42 +2057,28 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // section already confirmed correct - same pattern, same file, so this test
 // checks BOTH branches carry it, not just the new one, to catch either
 // regressing independently.
-test('switching the statistics range outdates any request in flight, matching the Overview week-flip race (S-06/S-14, #1099 finding 5)', () => {
-  const schedulePage = scheduleSource();
+test('every statistics change (view, person, period, span, range form) outdates any request in flight (S-06/S-14, #1099 finding 5)', () => {
   const statisticsView = scheduleSource('statistics');
-  const rangeBranch = statisticsView.slice(
-    statisticsView.indexOf("'statistics-range': async"),
-    statisticsView.indexOf("'retry-statistics': async"),
-  );
-  // Comments stripped before matching - this test's own explanatory comment
-  // right above the code (added alongside the fix) uses the words
-  // "++overviewRequestId" and "error: false" in prose, which would otherwise
-  // satisfy the regexes below even if the real code regressed.
-  // R9 M11: the segment and the narrow <select> share ONE setter, so the
-  // guarantees are checked on it - and both entry points must go through it.
-  assert.match(rangeBranch.replace(/^\s*\/\/.*$/gm, ''), /setStatisticsRange\(button\.dataset\.range\)/, 'the segment must switch through setStatisticsRange()');
-  const changeBranch = schedulePage.slice(schedulePage.indexOf("event.target.matches('.schedule-stat-range__select')"));
-  assert.match(changeBranch.slice(0, 300), /setStatisticsRange\(event\.target\.value\)/, 'the narrow select must switch through the same setter');
-  // Review on #1493: moving "My settings" out of this handler left
-  // `if (select) {} else if (select) { setStatisticsRange(...) }` - the call
-  // stood within 300 characters but in a branch that can never run, so on a
-  // phone the range select did nothing. The FIRST branch on the select must
-  // carry the call, and the handler tests the select once.
-  assert.match(changeBranch.replace(/^\s*\/\/.*$/gm, ''), /^event\.target\.matches\('\.schedule-stat-range__select'\)\)\s*\{\s*setStatisticsRange\(event\.target\.value\)/,
-    'the first branch on the narrow select must switch the range, not an empty body');
-  assert.equal(schedulePage.split("event.target.matches('.schedule-stat-range__select')").length - 1, 1,
-    'the change handler tests the narrow select once - a second test is a dead branch');
-  const setter = schedulePage.slice(schedulePage.indexOf('function setStatisticsRange('), schedulePage.indexOf('function renderStatistics('));
-  const rangeCode = setter.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
-  assert.match(rangeCode, /bumpStatisticsRequestId\(\)/, 'the range switch must bump the request generation counter, exactly like overview-week bumps ++overviewRequestId');
-  assert.match(rangeCode, /error:\s*false/, 'a stale error state from before the switch must not survive it');
-
+  const strip = (text) => text.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
+  const reload = strip(statisticsView.slice(statisticsView.indexOf('async function reloadWith('), statisticsView.indexOf('export function setStatisticsMode(')));
+  assert.match(reload, /bumpStatisticsRequestId\(\)/, 'the generation counter is reserved before the fetch, like overview-week does with ++overviewRequestId');
+  assert.match(reload, /error:\s*false/, 'a stale error state from before the change must not survive it');
+  assert.match(reload, /entries:\s*\[\]/, 'the old numbers must not stay under the new choice');
+  assert.match(reload, /if \(requestId !== statisticsRequestId\) return;/, 'a failure of an outdated request stays silent');
+  assert.match(reload, /if \(requestId === statisticsRequestId\) renderSchedulePage\(\);/, 'only the newest request repaints');
+  // Every control goes through that ONE path.
+  const actions = strip(statisticsView.slice(statisticsView.indexOf('const actions = {'), statisticsView.indexOf('const readSafeActions')));
+  for (const name of ['stats-mode', 'stats-person', 'stats-span', 'stats-period']) {
+    const branch = actions.slice(actions.indexOf(`'${name}': async`));
+    assert.match(branch.slice(0, 400), /await (?:reloadWith|setStatisticsMode)\(/, `${name} reloads through the guarded path`);
+  }
+  assert.match(strip(statisticsView.slice(statisticsView.indexOf('export async function submitStatisticsForm'))), /await reloadWith\(/, 'the range form too');
   const householdView = scheduleSource('household');
   const overviewBranch = householdView.slice(
     householdView.indexOf("'overview-week': async"),
     householdView.indexOf("'overview-view-mode': async"),
   );
-  assert.match(overviewBranch, /await requestActivate\('household'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId - unlike statistics-range it does not need its own bump here');
+  assert.match(overviewBranch, /await requestActivate\('household'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId');
 });
 
 test('R17/E1: shift types and plans are rows, edited in the create dialog with ONE save - no accordion, no inline form', async () => {
@@ -2576,11 +2564,13 @@ test('a read-only Schedule member can still save their own reminder offset and w
   assert.ok(!/req\.path\.startsWith\('\/schedule\/preferences'\)/.test(serverIndex), 'a startsWith comparison would also match a longer path like /schedule/preferencesX');
 });
 
-test('the Statistics owner select is self-only for non-admins, full list for admins (S-13)', () => {
-  const schedulePage = scheduleSource();
-  assert.match(schedulePage, /formField\(t\('schedule\.owner'\), '<select class="form-input" required name="user_id">' \+ userOptions\(canManageOthers \? selectedUser : currentUserId\) \+ '<\/select>'\)/);
-  // Must NOT be the raw, unfiltered state.users list anymore (the original finding).
-  assert.ok(!schedulePage.includes("formField(t('schedule.owner'), '<select class=\"form-input\" required name=\"user_id\">' + state.users.map"));
+test('the Statistics person chips are self-only for non-admins, "Alle" plus every member for admins (S-13)', () => {
+  const view = scheduleSource('statistics');
+  const people = view.slice(view.indexOf('function statPeople()'), view.indexOf('const canShowAll'));
+  assert.match(people, /canManageOthers \|\| Number\(person\.id\) === Number\(currentUserId\)/, 'a non-admin is offered only themselves');
+  assert.match(view, /const canShowAll = \(\) => statPeople\(\)\.length > 1;/, 'no "Alle" without a second person');
+  assert.match(view, /if \(people\.length < 2\) return '';/, 'one person: no chip row at all');
+  assert.match(view, /statistics\.userId === ALL && canShowAll\(\)/, 'a stored "Alle" falls back to the user when it is not offered');
 });
 
 test('the shift-type preset picker groups presets by template, respecting the household template toggles (S-22)', () => {
@@ -2589,7 +2579,10 @@ test('the shift-type preset picker groups presets by template, respecting the ho
   const fnBody = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptgroups()'), schedulePage.indexOf('function shiftPresetOptions()'));
   assert.match(fnBody, /visibleQuickstartTemplates\(\)/, 'must respect the same household toggle as the quick-start buttons');
   assert.match(fnBody, /shared\.add\('exam'\)/, 'exam is identical across School/University and belongs in one shared group, not two');
-  const optionsFn = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptions()'), schedulePage.indexOf('function shiftTypeGroups('));
+  // shiftTypeGroups() wohnt seit dem Umzug in shared.js; das Ende der Funktion ist jetzt der Abschnitt danach (sonst wuerde indexOf -1 den Schnitt leer laufen lassen).
+  const optionsEnd = schedulePage.indexOf('// DIE TAGESKARTE');
+  assert.ok(optionsEnd > schedulePage.indexOf('function shiftPresetOptions()'), 'the slice must be bounded by the next section');
+  const optionsFn = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptions()'), optionsEnd);
   assert.match(optionsFn, /<optgroup label="/, 'the select must actually render optgroups, not a flat list');
 });
 
@@ -2622,8 +2615,8 @@ test('an "overtime tracking" toggle exists separate from the weekly-hours number
   assert.match(settingsFn, /settingSwitchRowHtml\(\{\s*label: t\('schedule\.overtimeTrackingToggle'\), checked: overtimeEnabled,[\s\S]*?attrs: \{ id: 'schedule-overtime-toggle' \},\s*\}\)/);
   assert.match(settingsFn, /id="schedule-weekly-hours" value="\$\{esc\(String\(weeklyHours\)\)\}"\$\{overtimeEnabled \? '' : ' disabled'\}/, 'the weekly-hours input must disable itself when overtime tracking is off, not just visually decorate around it');
 
-  const statsFn = schedulePage.slice(schedulePage.indexOf('function renderStatistics()'), schedulePage.indexOf('function renderStatistics()') + 800);
-  assert.match(statsFn, /const overtime = state\.overtimeEnabled \? overtimeInfo\(statistics\.entries, weeklyHours\) : null;/, 'the overtime card must not just hide visually - it must not compute at all when the toggle is off');
+  assert.match(schedulePage, /if \(!isOwn\(userId\) \|\| !state\.overtimeEnabled\) return null;/, 'target and overtime share ONE rule that does not compute at all when the toggle is off');
+  assert.match(schedulePage, /const weekly = weeklyTargetFor\(userId\);\s*if \(weekly == null\) return '';/, 'the overtime card asks that rule');
 
   // The toggle change handler must save overtimeEnabled and immediately (dis)able the hours input,
   // the same immediate-lock pattern the reminder toggle (S-25) already established.
@@ -3096,32 +3089,6 @@ test('Compare tab on phones: the section track and the week nav may shrink below
   assert.match(label?.body ?? '', /text-overflow:\s*ellipsis/, 'the range label shortens instead of pushing the row sideways');
 });
 
-// R9 M11 (Re-Critique 2026-09-27, A2 P2): the statistics range scrolled
-// sideways below 400px (scrollWidth 387 in a 324px field, "Eigener Zeitraum"
-// ended at x=418). Below the width the segment needs, the same three choices
-// stand as a native <select>; the field itself is the container, not the window.
-test('statistics range: a narrow field shows a select with the same choices instead of a scrolling segment (R9 M11)', async () => {
-  const { eachRule } = await import('./css-rules.js');
-  const schedulePage = scheduleSource('statistics');
-  const scheduleCss = readScheduleCss();
-  const rules = [...eachRule(scheduleCss)];
-  const sel = (r, s) => r.selector.split(',').some((x) => x.trim() === s);
-
-  assert.ok(!rules.some((r) => sel(r, '.schedule-stat-range__choices') && /overflow-x\s*:\s*(auto|scroll)/.test(r.body)),
-    'the range segment must not scroll sideways - a hidden third choice is found only by swiping');
-  assert.ok(rules.some((r) => sel(r, '.schedule-stat-range') && !r.at.length && /container\s*:\s*schedule-stat-range\s*\/\s*inline-size/.test(r.body)),
-    'the range field must be the query container');
-  const narrow = (r) => r.at.some((a) => /@container\s+schedule-stat-range\s*\(max-width:\s*399px\)/.test(a));
-  assert.ok(rules.some((r) => narrow(r) && sel(r, '.schedule-stat-range__choices') && /display\s*:\s*none/.test(r.body)), 'narrow: the segment goes');
-  assert.ok(rules.some((r) => narrow(r) && sel(r, '.schedule-stat-range__select') && /display\s*:\s*block/.test(r.body)), 'narrow: the select comes');
-  assert.ok(rules.some((r) => !r.at.length && sel(r, '.schedule-stat-range__select') && /display\s*:\s*none/.test(r.body)), 'wide: the select stays hidden');
-
-  // Both forms render from ONE list and switch through ONE setter.
-  const render = schedulePage.slice(schedulePage.indexOf('function renderStatistics('));
-  assert.match(render, /class="form-input schedule-stat-range__select"[^>]*aria-label="' \+ esc\(t\('schedule\.statisticsRange'\)\)/);
-  assert.equal((render.match(/STATISTICS_RANGES\.map\(/g) ?? []).length, 2, 'segment and select must both be built from STATISTICS_RANGES');
-});
-
 // ---------------------------------------------------------------------------
 // Re-Critique 2026-09-27 (A2 P1/P2, Detektor side-tab), Runde 11 S3.
 // ---------------------------------------------------------------------------
@@ -3133,11 +3100,11 @@ test('statistics range: a narrow field shows a select with the same choices inst
 test('Auswertung oeffnet mit den Zahlen, und "Meine Einstellungen" stehen im Modulblatt statt im Tab', async () => {
   const { __test } = await import('../public/pages/schedule.js');
   // Seit R19 zeigt ein leerer Zeitraum EINEN Leerzustand - die Zahlen brauchen einen Eintrag.
-  __test.setStatisticsEntries([{ date: '2026-10-01', shift_type: { id: 1, name: 'Frueh', short_code: 'F', color: '#0E7490', start_time: '06:00', end_time: '14:00' } }]);
+  __test.setStatisticsEntries([{ date_key: '2026-10-01', shift_type: { id: 1, name: 'Frueh', short_code: 'F', color: '#0E7490', start_time: '06:00', end_time: '14:00' } }]);
   const html = __test.renderStatistics();
   const at = (needle) => html.indexOf(needle);
   assert.ok(at('schedule-stat-metrics') > 0, 'Vorbedingung: die Kennzahlen stehen im Markup');
-  assert.ok(at('schedule-stat-filters') < at('schedule-stat-metrics'), 'der Zeitraum steht ueber den Zahlen');
+  assert.ok(at('schedule-stat-metrics') < at('schedule-stat-heat'), 'erst die Zahlen, dann der Monat');
   assert.equal(at('schedule-reminder-settings'), -1, 'keine Einstellungen in der Leseansicht');
   assert.doesNotMatch(html, /id="schedule-(?:reminder-toggle|overtime-toggle|weekly-hours)"/);
 
@@ -3435,12 +3402,12 @@ test('P12: statistics show each total once, and the hours tile is named for the 
   const { installMiniDom } = await import('./mini-dom.js');
   installMiniDom();
   const { __test } = await import('../public/pages/schedule.js');
-  __test.setStatisticsEntries([{ date: '2026-10-01', shift_type: { id: 1, name: 'Frueh', short_code: 'F', color: '#0E7490', start_time: '06:00', end_time: '14:00' } }]);
+  __test.setStatisticsEntries([{ date_key: '2026-10-01', shift_type: { id: 1, name: 'Frueh', short_code: 'F', color: '#0E7490', start_time: '06:00', end_time: '14:00' } }]);
   const html = __test.renderStatistics();
   assert.match(html, /schedule-stat-metrics/, 'Vorbedingung: die Kennzahlen stehen im Markup');
   assert.doesNotMatch(html, /schedule-stat-total/, 'keine zweite Summenzeile unter den Karten');
   const labels = [...html.matchAll(/class="metric-card__label">([^<]+)</g)].map((m) => m[1]);
-  assert.ok(labels.includes('schedule.totalHours'), `die Stunden-Kachel heisst "Stunden gesamt" (${labels.join(', ')})`);
+  assert.ok(labels.includes('schedule.stats.hours'), `die Stunden-Kachel heisst "Stunden" (${labels.join(', ')})`);
   assert.ok(!labels.includes('schedule.workedHours'), 'nicht "je Schichtart" ueber einer Summe');
 });
 
@@ -3458,8 +3425,7 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
   assert.doesNotMatch(leer, /schedule\.applyStatistics|<button class="btn btn--primary">/, 'kein Anwenden-Knopf');
   const src = scheduleSource();
   assert.match(src, /function applyStatistics\(\) \{\s*root\?\.querySelector\('form\[data-form="statistics"\]'\)\?\.requestSubmit\?\.\(\);/);
-  assert.match(src, /renderSchedulePage\(\);\s*applyStatistics\(\);\s*\}/, 'der Zeitraum-Wechsel rechnet sofort');
-  assert.match(src, /event\.target\.closest\('form\[data-form="statistics"\]'\)\) \{[\s\S]{0,120}applyStatistics\(\);/, 'Person und Daten ebenso');
+  assert.match(src, /event\.target\.closest\('form\[data-form="statistics"\]'\)\) applyStatistics\(\);/, 'die Tage des freien Zeitraums ebenso');
   const css = readScheduleCss();
   assert.match(css, /\.schedule-stat-card \{\s*align-content: start;/, 'die Zeilen stehen oben, nebeneinander auf einer Linie');
   const list = css.match(/\.schedule-stat-list \{[^}]*\}/)?.[0] ?? '';
@@ -3501,7 +3467,7 @@ test('P12: the comparison fits seven days of one person into the desktop width',
  * 263px (Personenwahl in drei Chipreihen, Ansicht + Stepper + Label auf zwei
  * Zeilen), Auswertung 257px (Formularkarte, je Feld eine Zeile). Beide sind
  * mobil zwei Zeilen: gemessen 110 bzw. 104px, Inhalt ab y=248 bzw. 242. */
-test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Bedienzeilen', async () => {
+test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Kopf', async () => {
   const { eachRule } = await import('./css-rules.js');
   const css = readScheduleCss();
   const src = scheduleSource();
@@ -3532,11 +3498,10 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Bedienzeilen
   const empty = all.find((r) => r.selector === '.schedule-nav:empty');
   assert.match(empty?.body ?? '', /display:\s*none/, 'auf den anderen Reitern oeffnet der leere Slot keine Zeile');
 
-  const narrow = at(/max-width:\s*639px/);
-  assert.match(body(narrow, '.schedule-stat-filters'), /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/,
-    'Person und Zeitraum stehen nebeneinander');
-  const labels = narrow.find((r) => r.selector.includes('.schedule-stat-range > .form-label'));
-  assert.match(labels?.body ?? '', /clip-path:\s*inset\(50%\)/, 'die Feld-Labels bleiben im Baum');
+  // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
+  assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
+  assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
+  assert.match(body(all.filter((r) => r.at.some((a) => /min-width:\s*768px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 768px stehen die Chips im Kopf');
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch
@@ -4054,14 +4019,10 @@ test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter',
 // Segment 260px um ein Wort), und die Planung stapelte drei Leerzustaende
 // (299 + 145 + 145px). Das Segment steht in seiner Inhaltsbreite; Ausnahmen
 // und Zusatzschichten ohne Eintrag sind eine ruhige Zeile (56px).
-test('R21 S7: Segment in Inhaltsbreite, Nebenabschnitte ohne Eintrag als ruhige Zeile', async () => {
+test('R21 S7: Nebenabschnitte ohne Eintrag als ruhige Zeile', async () => {
   const { eachRule } = await import('./css-rules.js');
   const css = readScheduleCss();
   const rules = [...eachRule(css)];
-  const seg = rules.find((r) => r.selector.trim() === '.schedule-stat-range__choices' && !r.at.length);
-  assert.match(seg?.body ?? '', /inline-size:\s*fit-content/, 'das Segment ist so breit wie seine Worte');
-  const item = rules.find((r) => r.selector.trim() === '.schedule-stat-range__choices .segmented__item');
-  assert.match(item?.body ?? '', /flex:\s*0 0 auto/, 'kein Segment waechst in die Breite');
   const row = rules.find((r) => /\.schedule-library--overrides > \.empty-state--compact/.test(r.selector) && /\.schedule-library--extras > \.empty-state--compact$/.test(r.selector.trim()));
   assert.match(row?.body ?? '', /flex-direction:\s*row/, 'Satz und Aktion nebeneinander');
   assert.match(row.body, /text-align:\s*start/, 'buendig wie eine Zeile, nicht mittig');
@@ -4165,9 +4126,9 @@ test('FAB nennt den Schichtplan und fehlt nur in der Auswertung; freie Tage steh
   assert.match(fab, /mine: t\('newLabel\.schedulePlan'\)/);
   assert.match(fab, /hidden: readOnly\(\) \|\| intent\.view === null,/, 'a tab without a create intent hides the FAB');
   assert.match(scheduleSource('statistics'), /fabIntent: \(\) => null,/, 'the statistics tab has none');
-  const stats = js.slice(js.indexOf('function renderStatistics()'), js.indexOf('function renderStatistics()') + 6000);
+  const stats = scheduleSource('statistics');
   assert.doesNotMatch(stats, /countItems\.push/, 'kein Balken fuer freie Tage');
-  assert.match(stats, /t\('schedule\.freeDaysCount', \{ count: summary\.freeDays \}\)/);
+  assert.match(stats, /t\('schedule\.freeDaysCount', \{ count: counts\.freeDays \}\)/);
 });
 
 // R24 S12 (Dialogregel D4, PENDING primary-disabled): "Extra" ohne einen

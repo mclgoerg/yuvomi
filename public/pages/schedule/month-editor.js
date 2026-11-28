@@ -9,6 +9,7 @@ import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { openModal, closeModal, confirmOverModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
+import { isApplePlatform } from '/utils/platform.js';
 import { periodStepperHtml, syncPeriodReset } from '/utils/period-stepper.js';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/utils/date.js';
 import { dateText } from '/utils/date-format.js';
@@ -147,7 +148,7 @@ function paletteHtml() {
       <p class="month-editor__guide" data-hint aria-live="polite"></p>
       <div class="month-editor__brushes" role="group" aria-label="${esc(te('brushLabel'))}">${brushes}</div>
       <p class="month-editor__total" data-total></p>
-      <p class="month-editor__keys">${esc(te('keysHint', { undoKey: /Mac|iPhone|iPad/.test(navigator.platform ?? '') ? '\u2318Z' : 'Ctrl+Z' }))}</p>
+      <p class="month-editor__keys">${esc(te('keysHint', { undoKey: isApplePlatform() ? '\u2318Z' : 'Ctrl+Z' }))}</p>
     </div>`;
 }
 
@@ -450,13 +451,14 @@ async function save(event) {
   event.preventDefault();
   if (ed.saving) return;
   const session = ed;
-  const context = captureModalContext();
   // Nichts zu speichern: der Primaerknopf bleibt aktiv (Kanon), Speichern schliesst dann nur.
-  if (!pendingCount(ed.st)) { await closeModal({ force: true, context }); return; }
+  if (!pendingCount(ed.st)) { await closeModal({ force: true, context: captureModalContext() }); return; }
   // Was Speichern still kostet, wird vorher gesagt: Leeren loescht Notiz und Feldwerte, eine andere Schichtart die Feldwerte.
+  // closeOnConfirm: false - der Editor kehrt auch nach "Speichern" zurueck, gespeichert wird danach hier.
   const lost = detailLoss(ed.st);
-  if (lost.length && !(await confirmOverModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) return;
+  if (lost.length && !(await confirmOverModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save'), closeOnConfirm: false }))) return;
   if (ed !== session) return;
+  const context = captureModalContext();
   ed.saving = true;
   refreshChrome();
   try {
@@ -467,11 +469,13 @@ async function save(event) {
     await closeModal({ force: true, context });
   } catch (error) {
     const savedIds = error.savedUserIds ?? [];
+    // Die App haelt EINEN Rueckmelde-Toast: wer schon gespeichert ist und wer offen bleibt, steht im selben Satz wie der Fehler.
+    let message = scheduleErrorMessage(error);
     if (savedIds.length && ed === session) {
       const open = pendingByUser(ed.st).map(({ userId }) => nameOf(userId));
-      window.yuvomi?.showToast?.(te('savedPartial', { saved: savedIds.map(nameOf).join(', '), open: open.join(', ') }), 'warning');
+      message = `${te('savedPartial', { saved: savedIds.map(nameOf).join(', '), open: open.join(', ') })} ${message}`;
     }
-    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    window.yuvomi?.showToast?.(message, 'danger');
     if (savedIds.length) { await reloadAfterSave(() => requestReload()); renderSchedulePage(); }
     if (ed !== session) return;
     // Wer schon geschrieben ist, steht nicht mehr als ungespeichert da - sein Grundstand muss neu geladen werden.

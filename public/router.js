@@ -10,6 +10,7 @@ import { setExtensionModules, selectThirdPartyModuleList } from '/utils/extensio
 import { initExtensionI18n, moduleDisplayLabel, reloadExtensionLocales } from '/utils/extension-i18n.js';
 import { clearApiCache, onServiceWorkerUpdate, UPDATE_RELOAD_DELAY_MS } from '/sw-register.js';
 import { forgetLayoutHint } from '/utils/dashboard-layout-hint.js';
+import { isApplePlatform } from '/utils/platform.js';
 import { initI18n, getLocale, t, formatTime, setWeekStart } from '/i18n.js';
 import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
@@ -1221,12 +1222,6 @@ function sidebarActionEl({ labelKey, icon, className, onClick }) {
   labelEl.textContent = label;
   button.append(wrap, labelEl);
   return button;
-}
-
-/** Apple-Tastatur? Entscheidet nur, welches Kuerzel die Suche NENNT. */
-function isApplePlatform() {
-  const platform = navigator.userAgentData?.platform || navigator.platform || '';
-  return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
 /** Das Kuerzel der globalen Suche, wie es die Plattform schreibt. */

@@ -306,7 +306,7 @@ test('Zaehlung je Schichtart folgt dem, was die Zellen zeigen (Ungespeichertes u
   paint(st, 7, '2026-12-05', 'type:1');
   paint(st, 7, '2026-12-02', S.CLEAR);
   const counts = S.valueCounts(st, 7, MONTH);
-  assert.equal(counts.get('type:1'), 1, 'der 2. ist geleert, der 5. neu');
+  assert.equal(counts.get('type:1'), 2, 'der 5. neu und die Zusatzschicht am 4.; der 2. ist geleert');
   assert.equal(counts.get('type:2'), 1);
   assert.equal(counts.get('free'), 1);
 });

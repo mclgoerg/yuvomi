@@ -169,12 +169,14 @@ export function pendingSignature(st) {
   return JSON.stringify([...st.pending].filter(([, map]) => map.size).map(([userId, map]) => [userId, [...map]]));
 }
 
-/** Je Wert die Zahl der Tage im Monat (so, wie die Zellen sie jetzt zeigen). */
+/** Je Wert die Zahl der Eintraege im Monat (so, wie die Zellen sie jetzt zeigen). */
 export function valueCounts(st, userId, month) {
   const counts = new Map();
   for (const day of daysOfMonth(month)) {
-    const { value } = viewOf(st, userId, day);
-    if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+    // Wie die Summen: jede Zeile eines Stundenplan-Tages und jede Zusatzschicht zaehlt.
+    const view = viewOf(st, userId, day);
+    const values = view.pending ? (view.value ? [view.value] : []) : view.rowValues;
+    for (const value of [...values, ...view.extraValues]) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   return counts;
 }

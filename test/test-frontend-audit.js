@@ -812,7 +812,7 @@ test('Suche und Einklappen der Seitenleiste folgen dem Sprachwechsel', async () 
       documentElement: { classList: { contains: (c) => c === 'sidebar-collapsed' && collapsed } },
     },
   });
-  const sync = runInContext(`${['isApplePlatform', 'searchShortcutLabel', 'syncSidebarTools'].map(fnSource).join('\n')}\n;syncSidebarTools`, context);
+  const sync = runInContext(`${read('../public/utils/platform.js').replace('export function', 'function')}\n${['searchShortcutLabel', 'syncSidebarTools'].map(fnSource).join('\n')}\n;syncSidebarTools`, context);
 
   sync();
   assert.equal(search.getAttribute('aria-label'), 'de:nav.search (\u2318K)');

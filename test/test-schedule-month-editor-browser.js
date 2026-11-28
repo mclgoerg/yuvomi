@@ -32,7 +32,9 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/entries', (req, res) => res.json({ data: { entries: Number(req.query.user_id) === 1
-    ? [{ user_id: 1, date_key: '2026-12-02', source: 'override', shift_type_id: 2, note: null, field_values: {} }] : [], warnings: [] } }));
+    ? [{ user_id: 1, date_key: '2026-12-02', source: 'override', shift_type_id: 2, note: null, field_values: {} },
+      { user_id: 1, date_key: '2026-12-03', source: 'override', shift_type_id: 1, note: null, field_values: { 5: 'Station 3' } },
+      { user_id: 1, date_key: '2026-12-04', source: 'override', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] : [], warnings: [] } }));
   app.put('/api/v1/schedule/overrides/bulk', (req, res) => {
     writes.push(req.body);
     if (failUser === req.body.user_id) return res.status(500).json({ error: 'boom', code: 500 });
@@ -52,7 +54,8 @@ before(async () => {
   shared.setCanManageOthers(true);
   window.__calls = { reload: 0, render: 0 };
   window.__toasts = [];
-  window.yuvomi = { showToast: (message, tone) => window.__toasts.push([message, tone]) };
+  // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
+  window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
   shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
   window.__open = async (options) => {
     const { openMonthEditor } = await import('/pages/schedule/month-editor.js');
@@ -211,11 +214,10 @@ test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Fussze
   await page.waitForFunction(() => document.querySelector('[name="user"]').value === '1');
   failUser = 2;
   await page.click('[data-save]');
-  await page.waitForFunction(() => window.__toasts.length >= 2);
+  await page.waitForFunction(() => window.__toasts.length === 1 && window.__toasts[0][1] === 'danger');
   const toasts = await page.evaluate(() => window.__toasts);
-  assert.equal(toasts[0][1], 'warning');
-  assert.match(toasts[0][0], /Alex/);
-  assert.match(toasts[0][0], /Sam/);
+  assert.match(toasts[0][0], /Alex/, 'ein Toast nennt, wer gespeichert ist');
+  assert.match(toasts[0][0], /Sam/, 'und wer offen bleibt');
   assert.equal(await page.evaluate(() => window.__done), false, 'der Editor bleibt fuer den Rest offen');
   assert.deepEqual(await page.evaluate(() => window.__calls), { reload: 1, render: 1 });
   assert.match(await text(page, '[data-changes-text]'), /Sam/);
@@ -224,4 +226,40 @@ test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Fussze
   await page.click('[data-undo]');
   await page.waitForFunction(() => document.querySelector('[name="user"]').value === '2');
   assert.equal(await pending(page), '');
+}));
+
+const answer = async (page, label) => {
+  await page.waitForFunction(() => { const p = [...document.querySelectorAll('.modal-panel')].at(-1); return p && !p.classList.contains('month-editor-panel'); });
+  // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const clicked = await page.evaluate((text) => {
+    const panels = [...document.querySelectorAll('.modal-panel')];
+    const button = [...panels.at(-1).querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+    button?.click();
+    return Boolean(button);
+  }, label);
+  assert.equal(clicked, true, `Knopf "${label}" in der Rueckfrage`);
+};
+
+test('Notiz/Feldwerte: Abbrechen schickt nichts und laesst alles ungespeichert, "Save" speichert genau einmal', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:2"]');
+  await page.click(cell('2026-12-03')); // Early mit Feldwert -> Late: Feldwerte gehen verloren
+  await page.click('[data-brush="clear"]');
+  await page.click(cell('2026-12-04')); // Override mit Notiz leeren: Notiz geht verloren
+  assert.equal(await page.$eval(cell('2026-12-04'), (el) => /note|Note/i.test(el.getAttribute('aria-label'))), true, 'der Tag traegt den Notiz-Hinweis im Namen');
+  await page.click('[data-save]');
+  await answer(page, 'Cancel');
+  await page.waitForSelector('.month-editor-panel');
+  assert.deepEqual(writes, [], 'Abbrechen schickt keine Anfrage');
+  assert.equal(await pendingCount(page), 2, 'die Aenderungen bleiben ungespeichert im Editor');
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await page.click('[data-save]');
+  await answer(page, 'Save');
+  await closed(page);
+  assert.deepEqual(writes, [{ user_id: 1, days: [{ date_key: '2026-12-03', shift_type_id: 2 }], clear: ['2026-12-04'] }], 'genau eine Anfrage');
+  assert.deepEqual(await page.evaluate(() => window.__calls), { reload: 1, render: 1 });
+}));
+
+test('Zaehler der Pinsel zaehlen wie die Summen (Zusatz-/Mehrfachzeilen), nicht nur den ersten Eintrag', () => withEditor(async (page) => {
+  assert.equal(await page.$eval('[data-brush="type:1"] [data-count]', (el) => el.textContent), '2', 'Dec 3 und Dec 4');
 }));
