@@ -3475,8 +3475,8 @@ test('Personenchips von Mein Plan und Statistik stehen ab 1440px Fensterbreite i
   assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
   assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
   assert.match(inHead('.schedule-stat-people--content')[0]?.body ?? '', /display:\s*none/, 'Statistik: die Chips in der Flaeche weichen');
-  const byContainer = rules.filter((r) => /^\.(mine-people--(nav|row)|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@container/.test(a)));
-  assert.deepEqual(byContainer.map((r) => r.selector), [], 'der Kopf liegt ausserhalb des Containers');
+  const byContainer = rules.filter((r) => /^\.(mine-people--nav|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@container/.test(a)));
+  assert.deepEqual(byContainer.map((r) => r.selector), [], 'der Kopf liegt ausserhalb des Containers (die Zeilen-Chips im Inhalt duerfen im Gitter platziert werden)');
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch
