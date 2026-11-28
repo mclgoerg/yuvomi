@@ -1,0 +1,106 @@
+/**
+ * Modul: Rotations-Editor, Browser-Sonde (Schichtplan-Umbau, WP-G2)
+ * Zweck: Ein Blick auf einen Tag darf ihn nie ueberschreiben. Gemessen am echten Editor in echtem Chrome: ein Tipp,
+ *        Pfeiltasten und Enter auf eine Zelle mit zwei Eintraegen und Feldwerten (Stundenplan) lassen den Zyklus
+ *        unveraendert und zeigen den Tag im Tagesblatt; erst ein SCHARFER Pinsel malt, ein zweiter Druck auf ihn
+ *        legt ihn weg. Die reinen Teile misst test:schedule-rotation - ob der Editor sie beim Klick auch
+ *        AUFRUFT, sieht nur der Browser (B1 der Pruefung von PR #9 sass genau dort).
+ * Ausfuehren: npm run test:schedule-rotation-browser (haengt an test:document-guards)
+ * AUFBAU: die echte Seitenquelle aus public/ ueber express.static, eine Sonde-Seite ruft openRotationEditor() mit
+ *        einem Stundenplan; keine Anmeldung, kein Server-Router (der Editor schreibt hier nichts).
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import puppeteer from 'puppeteer';
+import { launchBrowser } from '../scripts/lib/chrome-executable.js';
+import { fileURLToPath } from 'node:url';
+
+const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+let server;
+let baseUrl;
+let browser;
+
+before(async () => {
+  const app = express();
+  app.use('/api/v1', (_req, res) => res.json({ data: [] }));
+  app.get('/__rotation-probe.html', (_req, res) => res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles/tokens.css"></head>
+<body><main id="c"></main><script type="module">
+  import { initI18n } from '/i18n.js';
+  import { setPermissions } from '/permissions.js';
+  import '/components/datepicker.js';
+  await initI18n();
+  setPermissions({ admin: false, modules: { schedule: 'write' }, widgets: {}, capabilities: {} });
+  const shared = await import('/pages/schedule/shared.js');
+  const types = [
+    { id: 1, name: 'Frueh', short_code: 'F', color: '#0891B2', start_time: '06:00', end_time: '14:00', fields: [] },
+    { id: 4, name: 'Mathe', short_code: 'M', color: '#16A34A', start_time: '08:00', end_time: '08:45', fields: [{ id: 9, name: 'Raum' }] },
+    { id: 5, name: 'Deutsch', short_code: 'D', color: '#D946EF', start_time: '09:00', end_time: '09:45', fields: [{ id: 9, name: 'Raum' }] },
+  ];
+  shared.setState({ ...shared.state, types, users: [{ id: 7, display_name: 'Ada' }], patterns: [] });
+  shared.setCurrentUserId(7);
+  const { openRotationEditor } = await import('/pages/schedule/rotation-editor.js');
+  openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'Stundenplan', anchor_date: '2026-11-30', cycle_length: 7, is_active: 1, days: [
+    { position: 1, shift_type_id: 4, field_values: { 9: 'R12' } },
+    { position: 1, shift_type_id: 5, field_values: { 9: 'R3' } },
+  ] } });
+  window.__ready = true;
+</script></body></html>`));
+  app.use(express.static(PUBLIC));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.on('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchBrowser(puppeteer, { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+test('B1: Tippen, Pfeiltasten und Enter auf einen Stundenplan-Tag aendern nichts; ein scharfer Pinsel malt', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.setViewport({ width: 1200, height: 1400 });
+    await page.goto(`${baseUrl}/__rotation-probe.html`);
+    await page.waitForFunction(() => window.__ready === true && document.querySelector('.rotation-form [data-pos="1"]'), { timeout: 20000 });
+    const sig = () => page.$eval('[name="cells_sig"]', (el) => el.value);
+    const entries = () => page.$$eval('[data-entry-row]', (rows) => rows.length);
+    const before = await sig();
+    assert.match(before, /"R12"/);
+    assert.match(before, /"R3"/);
+
+    // Tipp auf den Tag: gewaehlt, Tagesblatt mit BEIDEN Eintraegen, Zyklus unveraendert.
+    await page.click('[data-pos="1"]');
+    assert.equal(await sig(), before, 'ein Tipp ueberschreibt den Tag nicht');
+    assert.equal(await entries(), 2, 'das Tagesblatt zeigt beide Eintraege');
+    // Ein anderer Tag und zurueck.
+    await page.click('[data-pos="3"]');
+    assert.equal(await entries(), 0);
+    await page.click('[data-pos="1"]');
+    // Tastatur: Pfeile wechseln den Tag (und das Tagesblatt), Enter malt ohne Pinsel nichts.
+    await page.focus('[data-pos="1"]');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await entries(), 2, 'die Pfeiltasten folgen im Tagesblatt');
+    assert.equal(await sig(), before, 'Pfeile und Enter ueberschreiben nichts');
+
+    // Scharfer Pinsel: der Tipp malt (ersetzt), der zweite Druck auf den Pinsel legt ihn weg.
+    await page.click('[data-brush="1"]');
+    await page.click('[data-pos="1"]');
+    const painted = await sig();
+    assert.notEqual(painted, before);
+    assert.deepEqual(JSON.parse(painted).filter((row) => row.position === 1).map((row) => row.shift_type_id), [1]);
+    await page.click('[data-brush="1"]');
+    await page.click('[data-pos="2"]');
+    assert.equal(await sig(), painted, 'ein abgelegter Pinsel malt nicht mehr');
+    assert.deepEqual(errors, [], 'keine Fehler in der Seite');
+  } finally {
+    await page.close();
+  }
+});
