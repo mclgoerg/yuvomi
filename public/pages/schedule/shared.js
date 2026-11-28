@@ -143,7 +143,7 @@ export function shiftMinutes(shiftType) {
   if (!shiftType?.start_time || !shiftType?.end_time) return null;
   const start = clockMinutes(shiftType.start_time);
   let end = clockMinutes(shiftType.end_time);
-  if (end <= start) end += 24 * 60;
+  if (end <= start) end += MINUTES_PER_DAY;
   return end - start;
 }
 
@@ -334,6 +334,8 @@ export const weekdayLongByIndex = (index) => [
   t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
   t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
 ][((index % 7) + 7) % 7];
+
+export const MINUTES_PER_DAY = 24 * 60;
 
 /** Minuten seit Mitternacht aus "HH:MM" (auch "HH:MM:SS"). */
 export const clockMinutes = (value) => {

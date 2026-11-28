@@ -2054,7 +2054,7 @@ test('schedule statistics tab uses the computed entries API and includes overnig
   const schedulePage = scheduleSource();
   assert.match(schedulePage, /\['statistics', t\('schedule\.tabs\.statistics'\)\]/);
   assert.match(schedulePage, /\/schedule\/entries\?from=/);
-  assert.match(schedulePage, /if \(end <= start\) end \+= 24 \* 60/);
+  assert.match(schedulePage, /if \(end <= start\) end \+= MINUTES_PER_DAY/);
   assert.match(schedulePage, /monthBounds\(cursorMonth\(\)\)/);
   assert.match(schedulePage, /yuvomi-datepicker required name="from" type="date"/);
   const submitHandler = scheduleSource('statistics').slice(scheduleSource('statistics').indexOf('async function submitStatisticsForm'));

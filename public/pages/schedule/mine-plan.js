@@ -10,13 +10,14 @@ import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { safeHexColor } from '/utils/color.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
+import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, monthPeriodKeys, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 import { loadErrorHTML } from '/utils/empty-state.js';
 import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { gridDays } from '/pages/schedule/month-editor-state.js';
 import { rotationOn } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
@@ -36,17 +37,9 @@ const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 // ---------------------------------------------------------------- Modell
 
-/** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts. */
+/** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts (das Raster des Monats-Editors, month-editor-state.js). */
 export function monthGridDays(month, weekStartPref = state.weekStartPref) {
-  const first = month + '-01';
-  const start = startOfLocalWeekKey(first, weekStartIndex(weekStartPref));
-  const last = addLocalDays(shiftMonth(month, 1) + '-01', -1);
-  const days = [];
-  for (let key = start; ; key = addLocalDays(key, 1)) {
-    days.push(key);
-    if (key >= last && days.length % 7 === 0) break;
-  }
-  return days;
+  return gridDays(month, weekStartIndex(weekStartPref));
 }
 
 /**
@@ -83,7 +76,7 @@ export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = 
     const type = entry.shift_type;
     if (!hasClockTimes(type) || isNightShift(type) || isFullDayShift(type)) return false;
     // Ende 00:00 heisst Mitternacht: 1440 Minuten, nicht 0 (eine Spaetschicht 16-24 Uhr ist um 17 Uhr nicht vorbei).
-    const end = clockMinutes(type.end_time) || 24 * 60;
+    const end = clockMinutes(type.end_time) || MINUTES_PER_DAY;
     return end <= minutes;
   };
   return upcoming
@@ -417,7 +410,7 @@ const GRID_STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 /** Derselbe Tag im Nachbarmonat; ein 31. wird zum letzten Tag des kuerzeren Monats. */
 export function sameDayInMonth(dateKey, delta) {
   const month = shiftMonth(dateKey.slice(0, 7), delta);
-  const last = Number(addLocalDays(shiftMonth(month, 1) + '-01', -1).slice(8, 10));
+  const last = Number(monthPeriodKeys(month).to.slice(8, 10));
   return month + '-' + String(Math.min(Number(dateKey.slice(8, 10)), last)).padStart(2, '0');
 }
 

@@ -9,7 +9,7 @@ import { confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName, clockMinutes } from '/pages/schedule/shared.js';
+import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName, clockMinutes, MINUTES_PER_DAY } from '/pages/schedule/shared.js';
 import { patternDaysByPosition } from '/pages/schedule/rotation.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
@@ -188,7 +188,6 @@ export function shiftPresetOptions() {
 // DIE TAGESKARTE (Einrichten, Entwurf "Day map"): jede Schichtart als Zeile mit
 // einem Lineal ueber 0-24 Uhr - Beginn, Ende und Dauer lesen sich als Balken, ein
 // Nachtdienst laeuft ueber Mitternacht, ein 24-h-Dienst fuellt das ganze Lineal.
-const DAY_MINUTES = 24 * 60;
 const AXIS_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
 /**
@@ -201,10 +200,10 @@ export function rulerSegments(type) {
   if (!type?.start_time || !type?.end_time) return [];
   const duration = shiftMinutes(type);
   const start = clockMinutes(type.start_time);
-  const parts = duration >= DAY_MINUTES ? [[0, DAY_MINUTES]]
-    : start + duration > DAY_MINUTES ? [[start, DAY_MINUTES], [0, start + duration - DAY_MINUTES]]
+  const parts = duration >= MINUTES_PER_DAY ? [[0, MINUTES_PER_DAY]]
+    : start + duration > MINUTES_PER_DAY ? [[start, MINUTES_PER_DAY], [0, start + duration - MINUTES_PER_DAY]]
       : [[start, start + duration]];
-  return parts.map(([from, to]) => ({ left: (from / DAY_MINUTES) * 100, width: ((to - from) / DAY_MINUTES) * 100 }));
+  return parts.map(([from, to]) => ({ left: (from / MINUTES_PER_DAY) * 100, width: ((to - from) / MINUTES_PER_DAY) * 100 }));
 }
 
 const percent = (value) => `${Math.round(value * 1000) / 1000}%`;

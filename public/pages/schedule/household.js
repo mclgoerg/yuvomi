@@ -16,7 +16,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -29,7 +29,6 @@ const LAYOUT_KEY = 'yuvomi:schedule:household:layout';
 const TWO_WEEKS_MIN_WIDTH = 1024;
 // Geholt werden immer 14 Tage: Raster-Breite und Leisten-Wochen aendern so nie die Anfrage.
 const FETCH_DAYS = 14;
-const MINUTES_PER_DAY = 24 * 60;
 const AXIS_HOURS = [0, 6, 12, 18];
 
 /**
