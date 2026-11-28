@@ -44,8 +44,8 @@ const actorId = (req) => req.authUserId || req.session?.userId;
 export const RANGE_REVERSED_MESSAGE = 'from must be before to.';
 export const SHIFT_TYPE_GONE_MESSAGE = 'shift_type_id does not exist.';
 export const SHIFT_TYPE_REQUIRED_MESSAGE = 'shift_type_id must be a positive number.';
-export const BULK_TOO_MANY_MESSAGE = `days and clear together may name at most ${MAX_BULK_OVERRIDE_DAYS} dates.`;
-export const BULK_DUPLICATE_MESSAGE = 'A date may appear only once across days and clear.';
+const BULK_TOO_MANY_MESSAGE = `days and clear together may name at most ${MAX_BULK_OVERRIDE_DAYS} dates.`;
+const BULK_DUPLICATE_MESSAGE = 'A date may appear only once across days and clear.';
 const CUSTOM_FIELD_GONE_MESSAGE = 'custom_field_id does not exist.';
 const CYCLE_LENGTH_CONFLICT_MESSAGE = 'cycle_length cannot exclude existing pattern days.';
 // Weitere Faelle, die ein Nutzer erreicht (#1909), nach demselben Muster: der
