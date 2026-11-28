@@ -3,6 +3,7 @@
 // Kuerzel-Kacheln. Danach oeffnet der passende Editor - der Dialog selbst schreibt nichts.
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.js';
+import { defaultDateInPeriod, monthPeriodKeys } from '/utils/date.js';
 import { openModal } from '/components/modal.js';
 import { hasClockTimes, readOnly, monthKey, openDialog, selectedOwner, shiftUnitHtml, state } from '/pages/schedule/shared.js';
 import { ownerChoices } from '/pages/schedule/rotation.js';
@@ -20,12 +21,18 @@ export function absenceType(types = state.types) {
 // Die Ziele hinter den Wahlen; ein Test reicht eigene hinein und sieht, was jede Wahl aufruft.
 const DEFAULT_OPENERS = { monthEditor: openMonthEditor, rotationEditor: openRotationEditor, dialog: openDialog };
 
+// Das Datum eines neuen Eintrags liegt im angesehenen Monat (Hausregel defaultDateInPeriod): heute, wenn der Monat heute enthaelt, sonst sein erster Tag.
+function dateInMonth(month) {
+  const { from, to } = monthPeriodKeys(month);
+  return defaultDateInPeriod(from, to);
+}
+
 /** Wohin fuehrt jede Wahl - eine reine Zuordnung (Wahl -> Aufruf). */
 export const ADD_CHOICES = {
   'single-days': ({ userId, month }, open) => open.monthEditor({ userId, month, mode: 'paint' }),
   rhythm: ({ userId }, open) => open.rotationEditor({ userId }),
-  extra: ({ userId }, open) => open.dialog('create', 'mine', { mode: 'add', userId }),
-  off: ({ userId, types }, open) => open.dialog('create', 'mine', { mode: 'replace', userId, typeId: absenceType(types)?.id ?? null }),
+  extra: ({ userId, month }, open) => open.dialog('create', 'mine', { mode: 'add', userId, dateKey: dateInMonth(month) }),
+  off: ({ userId, month, types }, open) => open.dialog('create', 'mine', { mode: 'replace', userId, dateKey: dateInMonth(month), typeId: absenceType(types)?.id ?? null }),
 };
 
 /** Fuehrt eine Wahl aus: die gewaehlte Person, der Monat (Vorgabe: der laufende) und die Schichtarten fliessen mit. */
@@ -63,7 +70,7 @@ export function addDialogHtml(selectedUser) {
 }
 
 /** Oeffnet den Eintragen-Dialog. `userId` belegt die Person vor (Vorgabe: ich bzw. die erste waehlbare). */
-export function openAddDialog({ userId = null } = {}) {
+export function openAddDialog({ userId = null, month = null } = {}) {
   if (readOnly()) return;
   let chosen = Number(userId ?? selectedOwner());
   const people = ownerChoices();
@@ -79,7 +86,7 @@ export function openAddDialog({ userId = null } = {}) {
       if (group) wireRadioChips(group, '[data-add-user]', (chip) => { chosen = Number(chip.dataset.addUser); });
       modal.addEventListener('click', (event) => {
         const choice = event.target.closest?.('[data-add-choice]');
-        if (choice) chooseAddIntent(choice.dataset.addChoice, { userId: chosen });
+        if (choice) chooseAddIntent(choice.dataset.addChoice, { userId: chosen, month: month ?? monthKey() });
       });
     },
   });

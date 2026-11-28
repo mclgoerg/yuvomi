@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   who was and who is still open.
 - **A "+ Entry" button on My plan and Household.** It asks what you want to enter: shifts for
   single days (opens the month editor), a repeating rhythm (opens the rotation editor), an extra
-  shift, or time off such as vacation (a range of days, with the person and day already filled in).
+  shift, or time off such as vacation (a range of days, with the person and the month you are viewing
+  already filled in).
   This is also where single-day changes, ranges and vacation went when the Planning tab was
   removed (see "Changed").
 - **The rotation editor paints a cycle on a grid.** It starts from templates built from your own
@@ -24,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   days with several entries such as a timetable, and shows the shift time on each day. Changing
   the "cycle starts on" date keeps a weekday template on the same weekdays. Saving twice in a row
   (a double click, Enter twice) creates one rotation, shift type or extra shift, never two.
-- **The day sheet.** A tap on a day (or on an entry anywhere in the schedule) opens it: where the
+- **The day sheet.** A tap on a day (or on an entry anywhere on the Schedule page) opens it: where the
   entry comes from (rotation, changed for this day, entered), the continuation of a night or
   24-hour shift from the day before, and a row of shift types where one tap changes the day at
   once and **Undo** brings it back exactly, with its note and custom fields. Whoever may only
@@ -39,8 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and Planning are gone, and `/schedule` opens My plan. The old addresses keep working and
   redirect: `/schedule/overview` opens Household, `/schedule/shifts` Setup and
   `/schedule/patterns` My plan. Custom fields now live in **Setup**, with the shift types that
-  carry them; taking a field off a shift type removes the values stored for it. The entry detail
-  window is gone; its content is in the day sheet.
+  carry them; taking a field off a shift type removes the values stored for it. On the Schedule
+  page the entry detail window is replaced by the day sheet (the calendar's week and day views
+  still open the entry detail).
 - **My plan shows one person's month as a calendar.** Days that come from the rotation are drawn
   lighter than days changed for that date. Beside it are the next shift, the rotation as a week
   strip, the month's changes by week and the extra shifts. Days of the neighbouring months are
@@ -61,7 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rotations with a week strip, and a type's dialog previews how it looks in the roster, the
   calendar and today's chip.
 - **24-hour duties** (start equals end) count 24 hours, are no longer counted as night shifts,
-  and continue on the next day ("until 08:00"). A night shift crosses midnight and ends after
+  and continue on the next day ("until 08:00") in My plan, the day sheet and the Household
+  timelines. A night shift crosses midnight and ends after
   00:00. A shift that ends at midnight reads "16-24" in dense cells, and time labels follow
   the 12- or 24-hour setting.
 

@@ -122,6 +122,15 @@ test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch trae
   } finally { state.types = typesBefore; }
 });
 
+// R3-m7: EIN Ort fuer "welche Rotation gilt an einem Tag" - bei Ueberschneidung gewinnt der juengste Beginn (Regel des Servers).
+test('rotationOn: bei zwei gueltigen Plaenen gewinnt der mit dem juengeren Beginn; Mein Plan und Monats-Editor fragen dieselbe Funktion', () => {
+  const base = { user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_until: null, days: [] };
+  const patterns = [{ ...base, id: 1, valid_from: '2026-01-01' }, { ...base, id: 2, valid_from: '2026-11-01' }];
+  assert.equal(rotation.rotationOn(7, '2026-12-01', patterns).id, 2);
+  assert.equal(rotation.rotationOn(7, '2026-06-01', patterns).id, 1, 'vor dem Beginn des juengeren gilt der aeltere');
+  assert.equal(rotation.rotationOn(7, '2025-01-01', patterns), null);
+});
+
 test('rotationTypeIdsOn: der gueltige aktive Plan nennt die Schichtarten seines Zyklustags, ein Stundenplan-Tag alle', () => {
   const patterns = [
     { id: 1, user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_from: null, valid_until: null, days: [{ position: 0, shift_type_id: 1 }, { position: 1, shift_type_id: 4 }, { position: 1, shift_type_id: 5 }] },
@@ -478,21 +487,26 @@ test('Speichern: scheitert nach dem POST nur das Neuladen, speichert der zweite 
 
 // ---- Eintragen-Dialog ---------------------------------------------------------------------------
 
-test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', () => {
+test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', async () => {
   const trace = [];
   const openers = {
     monthEditor: (options) => trace.push(['monthEditor', options]),
     rotationEditor: (options) => trace.push(['rotationEditor', options]),
     dialog: (...args) => trace.push(['dialog', ...args]),
   };
-  const context = { userId: '7', month: '2026-12', types: TYPES };
+  const context = { userId: '7', month: '2031-02', types: TYPES };
   for (const choice of ['single-days', 'rhythm', 'extra', 'off']) add.chooseAddIntent(choice, context, openers);
   assert.deepEqual(trace, [
-    ['monthEditor', { userId: 7, month: '2026-12', mode: 'paint' }],
+    ['monthEditor', { userId: 7, month: '2031-02', mode: 'paint' }],
     ['rotationEditor', { userId: 7 }],
-    ['dialog', 'create', 'mine', { mode: 'add', userId: 7 }],
-    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, typeId: 5 }],
+    ['dialog', 'create', 'mine', { mode: 'add', userId: 7, dateKey: '2031-02-01' }],
+    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, dateKey: '2031-02-01', typeId: 5 }],
   ]);
+  // R3-m9: das Datum liegt im angesehenen Monat - heute, wenn der Monat heute enthaelt, sonst sein erster Tag.
+  const { todayKey } = await import('../public/utils/date.js');
+  const here = [];
+  add.chooseAddIntent('extra', { userId: 7, month: todayKey().slice(0, 7) }, { ...openers, dialog: (...args) => here.push(args) });
+  assert.equal(here[0][2].dateKey, todayKey(), 'der laufende Monat nimmt heute');
   assert.equal(add.chooseAddIntent('unbekannt', context, openers), undefined, 'eine unbekannte Wahl tut nichts');
   assert.equal(trace.length, 4);
   assert.deepEqual(Object.keys(add.ADD_CHOICES), ['single-days', 'rhythm', 'extra', 'off']);

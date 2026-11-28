@@ -237,14 +237,19 @@ export function cyclePositionOf(anchor, cycleLength, dateKey) {
 }
 
 /**
- * Die Schichtarten, die die Rotation einer Person an einem Tag vorsieht (Ids; leer ohne Rotation oder an einem freien Zyklustag):
- * der aktive, gueltige Plan, bei Ueberschneidung der gewinnende - die Regel des Servers (resolveWinningPatternId).
+ * Der Plan, der fuer eine Person an einem Tag gilt (der EINE Ort dieser Regel): aktiv, gueltig, bei Ueberschneidung der
+ * gewinnende (resolveWinningPatternId, die Regel des Servers). null ohne einen.
  */
-export function rotationTypeIdsOn(userId, dateKey, patterns = state.patterns) {
+export function rotationOn(userId, dateKey, patterns = state.patterns) {
   const valid = patterns.filter((item) => item.is_active && Number(item.user_id) === Number(userId)
     && (!item.valid_from || item.valid_from <= dateKey) && (!item.valid_until || item.valid_until >= dateKey));
   const winner = valid.length > 1 ? resolveWinningPatternId(patterns, userId, dateKey) : valid[0]?.id;
-  const pattern = valid.find((item) => Number(item.id) === Number(winner));
+  return valid.find((item) => Number(item.id) === Number(winner)) ?? null;
+}
+
+/** Die Schichtarten (Ids), die die Rotation einer Person an einem Tag vorsieht; leer ohne Rotation oder an einem freien Zyklustag. */
+export function rotationTypeIdsOn(userId, dateKey, patterns = state.patterns) {
+  const pattern = rotationOn(userId, dateKey, patterns);
   if (!pattern) return [];
   const position = cyclePositionOf(pattern.anchor_date, pattern.cycle_length, dateKey);
   return (pattern.days ?? []).filter((row) => Number(row.position) === position && row.shift_type_id != null).map((row) => Number(row.shift_type_id));
@@ -352,4 +357,4 @@ export function ownerChoices() {
   return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId)));
 }
 
-export const testApi = { rotationTypeIdsOn, patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId };
+export const testApi = { rotationOn, rotationTypeIdsOn, patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId };
