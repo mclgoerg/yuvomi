@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getNumberFormat } from '/i18n.js';
-import { clockText, shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
+import { clockText, dayNumberText, shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
 import { esc, REQUIRED_MARK } from '/utils/html.js';
 import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
@@ -416,7 +416,7 @@ export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs
   const date = parseLocalDateKey(dateKey);
   return timeGridDayHeadHtml({
     dayName: weekdayShortByIndex(date.getDay()),
-    dayNum: date.getDate(),
+    dayNum: dayNumberText(date.getDate()),
     isToday: dateKey === today,
     className,
     attrs,

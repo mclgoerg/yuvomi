@@ -114,6 +114,20 @@ function withOptionalSuffix(text, suffix) {
   return suffix ? withTimeSuffix(text) : text;
 }
 
+/** Eine Tageszahl in den Ziffern der Sprache (wie die Uhrzeit daneben): in fa "۱۴", nicht lateinisch "14". */
+export function dayNumberText(day) {
+  return getNumberFormat({ useGrouping: false }).format(day);
+}
+
+/**
+ * Ein Bereich "von-bis" bleibt in rechts-nach-links-Sprachen (ar, fa) in Leserichtung der Zahlen: zwei Zahlenfolgen mit einem
+ * neutralen Bindestrich dazwischen stellte der Bidi-Algorithmus sonst um ("6-14" erschiene als "14-6"). U+2066 ... U+2069
+ * isolieren ihn; in links-nach-rechts-Sprachen bleibt der Text unveraendert.
+ */
+function isolateRange(text) {
+  return ['ar', 'fa'].includes(getLocale()) ? `\u2066${text}\u2069` : text;
+}
+
 /** „8:00 AM" -> „8 AM"; alles andere (24-Stunden-Schreibweisen) bleibt. */
 export function compactHourLabel(full) {
   const twelve = String(full).match(/^(\d{1,2}):00 ([AP]M)$/);
@@ -159,7 +173,7 @@ export function shiftTimeShortText(type) {
   // 12 Stunden: "9 - 11 AM" statt "9 AM - 11 AM", wenn beide Enden dieselbe Haelfte tragen.
   const half = /\s(AM|PM)$/.exec(to)?.[1];
   if (half && from.endsWith(` ${half}`)) from = from.slice(0, -(half.length + 1));
-  return `${from}\u2013${to}`;
+  return isolateRange(`${from}\u2013${to}`);
 }
 
 // ---------------------------------------------------------------- Datum

@@ -5,7 +5,7 @@
 // (Person, Monat, geladene Eintraege) lebt in `mine`.
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
-import { clockText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
+import { clockText, dayNumberText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { safeHexColor } from '/utils/color.js';

@@ -119,13 +119,22 @@ test(`TZ=${ZONE}: Schichtspanne fuer dichte Raster ohne Nullen, Zeitwort und +1 
     assert.equal(plain(fmt.shiftTimeShortText({ start_time: '07:00', end_time: '07:00' })), '24 h');
     assert.equal(fmt.shiftTimeShortText({ start_time: null, end_time: null }), 'All day');
   });
+  await as({ locale: 'ar' }, () => {
+    const range = fmt.shiftTimeShortText({ start_time: '22:00', end_time: '06:00' });
+    assert.ok(range.startsWith('\u2066') && range.endsWith('\u2069'), 'ar: "22-6" darf nicht als "6-22" gelesen werden');
+  });
+  await as({ locale: 'de' }, () => {
+    assert.doesNotMatch(fmt.shiftTimeShortText({ start_time: '22:00', end_time: '06:00' }), /[\u2066\u2069]/, 'links-nach-rechts bleibt unveraendert');
+    assert.equal(fmt.dayNumberText(14), '14');
+  });
   await as({ locale: 'fa' }, () => {
     // Die 24 des Rund-um-die-Uhr-Dienstes steht in den Ziffern und der Einheit der Sprache, nicht lateinisch.
     const full = fmt.shiftTimeShortText({ start_time: '08:00', end_time: '08:00' });
     assert.match(full, /\u06F2\u06F4/, 'persische Ziffern');
     assert.doesNotMatch(full, /24/);
     // Ziffern der Sprache, nicht ASCII; die fuehrende Null faellt auch dort.
-    assert.equal(fmt.shiftTimeShortText({ start_time: '06:30', end_time: '14:00' }), `${fmt.clockText('06:30', { suffix: false }).slice(1)}\u2013${new Intl.NumberFormat('fa', { useGrouping: false }).format(14)}`);
+    assert.equal(fmt.shiftTimeShortText({ start_time: '06:30', end_time: '14:00' }), `\u2066${fmt.clockText('06:30', { suffix: false }).slice(1)}\u2013${new Intl.NumberFormat('fa', { useGrouping: false }).format(14)}\u2069`, 'der Bereich ist isoliert (m2)');
+    assert.equal(fmt.dayNumberText(14), new Intl.NumberFormat('fa', { useGrouping: false }).format(14), 'Tageszahlen in den Ziffern der Sprache');
   });
 });
 

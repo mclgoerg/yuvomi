@@ -33,11 +33,11 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
-    const day = req.query.from;
+    const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
     const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: {} }));
     if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
-    res.json({ data: { entries: EXTRAS.filter((e) => e.date_key === day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
+    res.json({ data: { entries: EXTRAS.filter((e) => e.date_key >= req.query.from && e.date_key <= day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
   });
   app.get('/api/v1/schedule/extras', (_req, res) => { loads.extras += 1; if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
@@ -230,3 +230,15 @@ test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', asyn
     assert.equal(calls.filter((c) => c[1] === '/shift-types').length, 1, 'eine Schichtart, nicht zwei');
   });
 });
+
+// Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend "Monat ausfuellen" auf demselben Bildschirm Sam nahm.
+test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.waitForSelector('[data-person-chips="mine-person"] [data-value="2"]');
+  await page.evaluate(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]').click());
+  await page.waitForFunction(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]')?.getAttribute('aria-pressed') === 'true');
+  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.waitForSelector('.add-dialog [role="radio"][aria-checked="true"]');
+  assert.equal(await page.$eval('.add-dialog [role="radio"][aria-checked="true"]', (el) => el.getAttribute('data-add-user')), '2');
+}, { width: 1440 }));
