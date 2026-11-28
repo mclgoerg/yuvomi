@@ -6713,6 +6713,23 @@
             "statistics": "Στατιστικά",
             "setup": "Ρύθμιση"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× αυτόν τον μήνα",
+            "rotations": "Εναλλαγές",
+            "addRotation": "Εναλλαγή",
+            "rotationFrom": "από {{date}}",
+            "rotationUntil": "έως {{date}}",
+            "rotationInactive": "ανενεργή",
+            "fieldUnattached": "Δεν υπάρχει ακόμη σε κανέναν τύπο βάρδιας",
+            "previewLabel": "Προεπισκόπηση",
+            "previewRoster": "Πρόγραμμα",
+            "previewCalendar": "Ημερολόγιο",
+            "previewToday": "Σήμερα",
+            "hintOvernight": "Λήγει το επόμενο πρωί · μετράει {{duration}} την ημέρα έναρξης",
+            "hintFullDay": "Ίδια ώρα έναρξης και λήξης = εικοσιτετράωρη υπηρεσία, μετράει 24 ώρες",
+            "hintAllDay": "Χωρίς ώρες, η βάρδια είναι ετικέτα για ολόκληρη την ημέρα, όπως άδεια ή ασθένεια",
+            "rotationsEmpty": "Δημιουργήστε έναν επαναλαμβανόμενο κύκλο βαρδιών για ένα μέλος του νοικοκυριού."
+        },
         "title": "Βάρδιες",
         "today": "Σήμερα",
         "shiftTypes": "Τύποι βάρδιας",

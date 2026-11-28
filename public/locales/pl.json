@@ -7047,6 +7047,23 @@
             "statistics": "Statystyki",
             "setup": "Konfiguracja"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× w tym miesiącu",
+            "rotations": "Rotacje",
+            "addRotation": "Rotacja",
+            "rotationFrom": "od {{date}}",
+            "rotationUntil": "do {{date}}",
+            "rotationInactive": "nieaktywna",
+            "fieldUnattached": "Jeszcze nie przypisano do żadnego rodzaju zmiany",
+            "previewLabel": "Podgląd",
+            "previewRoster": "Grafik",
+            "previewCalendar": "Kalendarz",
+            "previewToday": "Dziś",
+            "hintOvernight": "Kończy się następnego ranka · liczy się jako {{duration}} w dniu rozpoczęcia",
+            "hintFullDay": "Ta sama godzina rozpoczęcia i zakończenia = dyżur 24-godzinny, liczy się jako 24 godziny",
+            "hintAllDay": "Bez godzin zmiana jest etykietą na cały dzień, na przykład urlop lub choroba",
+            "rotationsEmpty": "Utwórz powtarzający się cykl zmian dla domownika."
+        },
         "title": "Grafik",
         "today": "Dzisiaj",
         "shiftTypes": "Rodzaje zmian",
