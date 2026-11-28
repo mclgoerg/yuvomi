@@ -3996,5 +3996,5 @@ test('the shell holds no tab-specific code: tabs are descriptors, action names n
   assert.doesNotMatch(renderPage, /activeView === '(mine|household|statistics|setup)'/, 'no per-tab branch in renderPage');
   const { emptyPlanningNeedsTypesState } = await import('../public/pages/schedule/shared.js');
   assert.match(emptyPlanningNeedsTypesState(), /data-action="go-to-shift-types"/, 'the empty state leads to Setup');
-  assert.equal(__test.scheduleFabIntent('statistics').view, 'setup', 'with no shift type even the statistics FAB would create one (hidden there)');
+  assert.equal(__test.scheduleFabIntent('statistics').view, 'setup', 'with no shift type the statistics FAB stays visible and creates one, like the other tabs');
 });

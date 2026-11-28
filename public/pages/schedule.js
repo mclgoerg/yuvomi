@@ -23,7 +23,8 @@ import { registerScheduleHost, activeView, canWrite, colorField, emptyPatternSta
 import { view as householdView } from '/pages/schedule/household.js';
 import { view as statisticsView } from '/pages/schedule/statistics.js';
 import { view as setupView, ALL_PRESETS, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, syncTypeFieldPicker } from '/pages/schedule/setup.js';
-import { view as mineView, cycleDayHeaderLabel, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, findOverlappingActivePattern, patternDaysEditorHtml, patternDaysExceedingCycleLength } from '/pages/schedule/mine.js';
+import { view as mineView } from '/pages/schedule/mine.js';
+import { cycleDayHeaderLabel, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, findOverlappingActivePattern, patternDaysEditorHtml, patternDaysExceedingCycleLength } from '/pages/schedule/rotation.js';
 
 // Die Reiter (je ein Deskriptor `view` in pages/schedule/<tab>.js): die Huelle schlaegt nur nach.
 const VIEWS = { mine: mineView, household: householdView, statistics: statisticsView, setup: setupView };

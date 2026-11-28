@@ -18417,9 +18417,12 @@ function compositionScope() {
 
 /** Seiten-CSS im Geltungsbereich; Unterseiten ohne eigene Datei fallen raus. */
 function compositionScopeCss() {
-  return compositionScope()
-    .map((name) => name.replace(/\.js$/, '.css'))
-    .filter((css) => existsSync(new URL(`../public/styles/${css}`, import.meta.url)));
+  // Eine Seite mit Reiter-Blaettern (schedule.css + schedule-<tab>.css) wird mit allen geprueft.
+  const sheets = readdirSync(new URL('../public/styles/', import.meta.url)).filter((f) => f.endsWith('.css'));
+  return compositionScope().flatMap((name) => {
+    const stem = name.replace(/\.js$/, '');
+    return sheets.filter((css) => css === `${stem}.css` || (css.startsWith(`${stem}-`) && existsSync(new URL(`../public/pages/${stem}/`, import.meta.url))));
+  });
 }
 
 const COMPOSITION_BLACKLIST_WIDTH = /max-width\s*:\s*(?!none|100%|var\(--(?:page-measure|layout-|content-max-width))[0-9.]+(?:px|rem|em|vw)/i;
