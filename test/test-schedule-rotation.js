@@ -122,6 +122,15 @@ test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch trae
   } finally { state.types = typesBefore; }
 });
 
+// R3-m7: EIN Ort fuer "welche Rotation gilt an einem Tag" - bei Ueberschneidung gewinnt der juengste Beginn (Regel des Servers).
+test('rotationOn: bei zwei gueltigen Plaenen gewinnt der mit dem juengeren Beginn; Mein Plan und Monats-Editor fragen dieselbe Funktion', () => {
+  const base = { user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_until: null, days: [] };
+  const patterns = [{ ...base, id: 1, valid_from: '2026-01-01' }, { ...base, id: 2, valid_from: '2026-11-01' }];
+  assert.equal(rotation.rotationOn(7, '2026-12-01', patterns).id, 2);
+  assert.equal(rotation.rotationOn(7, '2026-06-01', patterns).id, 1, 'vor dem Beginn des juengeren gilt der aeltere');
+  assert.equal(rotation.rotationOn(7, '2025-01-01', patterns), null);
+});
+
 test('rotationTypeIdsOn: der gueltige aktive Plan nennt die Schichtarten seines Zyklustags, ein Stundenplan-Tag alle', () => {
   const patterns = [
     { id: 1, user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_from: null, valid_until: null, days: [{ position: 0, shift_type_id: 1 }, { position: 1, shift_type_id: 4 }, { position: 1, shift_type_id: 5 }] },
