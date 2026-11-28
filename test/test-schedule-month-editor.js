@@ -26,7 +26,7 @@ function editor() {
   const st = S.createEditorState();
   const days = S.gridDays(MONTH, 1);
   S.setBaseline(st, 7, S.buildBaseline([
-    { date_key: '2026-12-02', source: 'override', shift_type_id: 1 },
+    { date_key: '2026-12-02', source: 'override', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} },
     { date_key: '2026-12-03', source: 'pattern', shift_type_id: 2 },
     { date_key: '2026-12-04', source: 'override', shift_type_id: null },
     { date_key: '2026-12-04', source: 'extra', shift_type_id: 1 },
@@ -54,19 +54,23 @@ test('Monatsrechnung: Ende, Schritt ueber das Jahr, Folgetag nur im Monat', () =
   assert.equal(S.nextDayInMonth('2026-12-31', MONTH), null);
 });
 
-test('Grundstand: erste Zeile steht fuer den Tag, Zusatzschichten zaehlen mit', () => {
+test('Grundstand: erste Zeile steht fuer den Tag, alle Zeilen und Zusatzschichten zaehlen mit', () => {
   const st = editor();
-  assert.deepEqual(S.baseOf(st, 7, '2026-12-02'), { value: 'type:1', source: 'override', extras: 0 });
-  assert.deepEqual(S.baseOf(st, 7, '2026-12-03'), { value: 'type:2', source: 'pattern', extras: 0 });
-  assert.deepEqual(S.baseOf(st, 7, '2026-12-04'), { value: 'free', source: 'override', extras: 1 });
-  assert.deepEqual(S.baseOf(st, 7, '2026-12-05'), { value: null, source: null, extras: 0 });
-  assert.equal(S.baseOf(st, 7, '2026-11-30').value, 'type:1', 'Stundenplan-Tag mit zwei Zeilen: die erste gilt');
+  const base = (day) => S.baseOf(st, 7, day);
+  assert.deepEqual([base('2026-12-02').value, base('2026-12-02').source, base('2026-12-02').hasNote, base('2026-12-02').hasFields], ['type:1', 'override', true, false]);
+  assert.deepEqual([base('2026-12-03').value, base('2026-12-03').source, base('2026-12-03').hasNote], ['type:2', 'pattern', false]);
+  assert.deepEqual([base('2026-12-04').value, base('2026-12-04').extras, base('2026-12-04').extraValues], ['free', 1, ['type:1']]);
+  assert.deepEqual([base('2026-12-05').value, base('2026-12-05').source, base('2026-12-05').rows], [null, null, 0]);
+  assert.equal(base('2026-11-30').value, 'type:1', 'Stundenplan-Tag mit zwei Zeilen: die erste gilt');
+  assert.deepEqual(base('2026-11-30').rowValues, ['type:1', 'type:2']);
+  assert.equal(base('2026-11-30').rows, 2);
 });
 
 test('Eintragen: ein neuer Wert ist ungespeichert und zeigt sich in der Zelle', () => {
   const st = editor();
   assert.equal(paint(st, 7, '2026-12-05', 'type:1'), true);
-  assert.deepEqual(S.viewOf(st, 7, '2026-12-05'), { value: 'type:1', source: 'override', extras: 0, pending: true });
+  const view = S.viewOf(st, 7, '2026-12-05');
+  assert.deepEqual([view.value, view.source, view.pending, view.rowValues], ['type:1', 'override', true, ['type:1']]);
   assert.equal(S.pendingCount(st), 1);
 });
 
@@ -87,12 +91,35 @@ test('Eintragen: auf den Grundwert zurueckmalen nimmt die Aenderung wieder herau
   assert.equal(S.pendingCount(st), 0);
 });
 
+test('Stundenplan-Tag mit zwei Zeilen: die Schichtart der ersten Zeile ist KEIN No-op, ein einzelner Eintrag schon', () => {
+  const st = editor();
+  assert.equal(paint(st, 7, '2026-11-30', 'type:1'), true, 'zwei Zeilen werden auf eine reduziert');
+  assert.equal(S.viewOf(st, 7, '2026-11-30').pending, true);
+  assert.equal(paint(st, 7, '2026-12-03', 'type:2'), false, 'ein einzelner Rhythmus-Eintrag');
+});
+
+test('Notiz und Feldwerte: Leeren kostet beide, eine andere Schichtart nur die Feldwerte', () => {
+  const st = editor();
+  S.setBaseline(st, 8, S.buildBaseline([
+    { date_key: '2026-12-02', source: 'override', shift_type_id: 1, note: null, field_values: { 5: 'Station 3' } },
+    { date_key: '2026-12-03', source: 'override', shift_type_id: 1, note: 'Tausch', field_values: {} },
+    { date_key: '2026-12-04', source: 'pattern', shift_type_id: 1, note: null, field_values: {} },
+  ], S.gridDays(MONTH, 1)));
+  paint(st, 8, '2026-12-02', 'type:2'); // andere Art, Feldwerte weg
+  paint(st, 8, '2026-12-03', 'type:2'); // andere Art, nur die Notiz: bleibt
+  paint(st, 8, '2026-12-04', S.CLEAR); // kein Override: nichts zu verlieren
+  paint(st, 7, '2026-12-02', S.CLEAR); // Notiz weg
+  const lost = S.detailLoss(st).map(({ userId, dateKey }) => `${userId}:${dateKey}`).sort();
+  assert.deepEqual(lost, ['7:2026-12-02', '8:2026-12-02']);
+});
+
 test('Leeren: nur ein gespeicherter Override hat etwas zu leeren', () => {
   const st = editor();
   assert.equal(paint(st, 7, '2026-12-03', S.CLEAR), false, 'Rhythmus-Tag');
   assert.equal(paint(st, 7, '2026-12-05', S.CLEAR), false, 'leerer Tag');
   assert.equal(paint(st, 7, '2026-12-02', S.CLEAR), true, 'Override');
-  assert.deepEqual(S.viewOf(st, 7, '2026-12-02'), { value: null, source: 'cleared', extras: 0, pending: true });
+  const view = S.viewOf(st, 7, '2026-12-02');
+  assert.deepEqual([view.value, view.source, view.pending], [null, 'cleared', true]);
 });
 
 test('Leeren auf einem Rhythmus-Tag mit Ungespeichertem nimmt nur das Ungespeicherte zurueck', () => {
@@ -231,6 +258,18 @@ test('Speichern: scheitert die zweite Person, bleibt nur ihr Rest ungespeichert 
   assert.deepEqual(retry, [8]);
 });
 
+test('Speichern: nach einem Teilfehler hat Undo keine Striche der schon gespeicherten Person mehr', async () => {
+  const st = editor();
+  S.setBaseline(st, 8, S.buildBaseline([], S.gridDays(MONTH, 1)));
+  paint(st, 7, '2026-12-09', 'type:2');
+  paint(st, 8, '2026-12-11', 'type:1');
+  paint(st, 7, '2026-12-12', 'type:1');
+  await assert.rejects(S.savePending(st, async (_path, body) => { if (body.user_id === 8) throw new Error('x'); return { data: {} }; }));
+  assert.equal(st.history.length, 1, 'nur der Strich der Person 8 bleibt');
+  assert.deepEqual(S.undoStroke(st), [{ userId: 8, dateKey: '2026-12-11' }]);
+  assert.equal(S.undoStroke(st), null);
+});
+
 test('Speichern: scheitert schon die erste Anfrage, bleibt alles ungespeichert', async () => {
   const st = editor();
   paint(st, 7, '2026-12-09', 'type:2');
@@ -244,12 +283,22 @@ test('Zaehlung: ein 24-h-Dienst zaehlt 24 Stunden und keine Nachtschicht, frei z
   paint(st, 7, '2026-12-06', 'type:2');
   paint(st, 7, '2026-12-07', 'free');
   const totals = tally(S.monthEntries(st, 7, MONTH, BY_ID));
-  // Frueh (2.) 8 h + Nacht (3., Rhythmus) 8 h + Nacht (6.) 8 h + 24-h-Dienst (5.) 24 h; der 4. ist frei, der 7. auch.
-  assert.equal(totals.minutes, (8 + 8 + 8 + 24) * 60);
-  assert.equal(totals.shifts, 4);
+  // Frueh (2.) 8 h + Nacht (3., Rhythmus) 8 h + Nacht (6.) 8 h + 24-h-Dienst (5.) 24 h + Zusatz-Frueh (4.) 8 h; der 4. ist frei, der 7. auch.
+  assert.equal(totals.minutes, (8 + 8 + 8 + 24 + 8) * 60);
+  assert.equal(totals.shifts, 5);
   assert.equal(totals.full24, 1);
   assert.equal(totals.nights, 2);
   assert.equal(totals.freeDays, 2);
+});
+
+test('Summen zaehlen wie Statistik: alle Zeilen eines Stundenplan-Tages und Zusatzschichten', () => {
+  const st = editor();
+  const totals = tally(S.monthEntries(st, 7, MONTH, BY_ID));
+  // 2. Frueh 8 h, 3. Nacht 8 h, 4. frei + Zusatz-Frueh 8 h. Die zwei Zeilen vom 30.11. liegen ausserhalb des Monats.
+  assert.equal(totals.minutes, 24 * 60);
+  assert.equal(totals.shifts, 3);
+  paint(st, 7, '2026-12-04', 'type:3');
+  assert.equal(tally(S.monthEntries(st, 7, MONTH, BY_ID)).minutes, (8 + 8 + 24 + 8) * 60, 'Zusatzschicht bleibt neben dem Override');
 });
 
 test('Zaehlung je Schichtart folgt dem, was die Zellen zeigen (Ungespeichertes und Leeren eingerechnet)', () => {
@@ -262,11 +311,11 @@ test('Zaehlung je Schichtart folgt dem, was die Zellen zeigen (Ungespeichertes u
   assert.equal(counts.get('free'), 1);
 });
 
-test('Dirty-Signatur: leer ohne Aenderung, wieder leer nach Rueckgaengig', () => {
+test('Dirty-Signatur: leer (wie das Feld im Markup) ohne Aenderung, wieder leer nach Rueckgaengig', () => {
   const st = editor();
-  assert.equal(S.pendingSignature(st), '[]');
+  assert.equal(S.pendingSignature(st), '');
   paint(st, 7, '2026-12-05', 'type:1');
-  assert.notEqual(S.pendingSignature(st), '[]');
+  assert.notEqual(S.pendingSignature(st), '');
   S.undoStroke(st);
-  assert.equal(S.pendingSignature(st), '[]');
+  assert.equal(S.pendingSignature(st), '');
 });

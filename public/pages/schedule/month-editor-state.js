@@ -50,22 +50,33 @@ export function nextDayInMonth(dateKey, month) {
   return monthOf(next) === month ? next : null;
 }
 
-export const blankBase = () => ({ value: null, source: null, extras: 0 });
+export const blankBase = () => ({ value: null, source: null, rows: 0, rowValues: [], extras: 0, extraValues: [], hasNote: false, hasFields: false });
+
+const valueOfEntry = (entry) => (entry.shift_type_id == null ? FREE : typeValue(entry.shift_type_id));
 
 /**
- * Was gespeichert ist: je Tag { value, source: 'override'|'pattern'|null, extras }.
- * Ein Stundenplan-Tag kann mehrere Zeilen tragen - die erste steht fuer den Tag.
- * Zusatzschichten zaehlen nur mit (ein Override ersetzt sie nicht).
+ * Was gespeichert ist: je Tag { value, source: 'override'|'pattern'|null, rows,
+ * rowValues, extras, extraValues, hasNote, hasFields }. Ein Stundenplan-Tag kann
+ * mehrere Zeilen tragen: die erste steht fuer den Tag (`value`), alle stehen in
+ * `rowValues` und zaehlen mit. Zusatzschichten stehen daneben (ein Override
+ * ersetzt sie nicht). Notiz und Feldwerte des Overrides merkt sich der Tag, weil
+ * Umschreiben und Leeren sie kosten koennen (siehe detailLoss()).
  */
 export function buildBaseline(entries, days) {
   const map = new Map(days.map((day) => [day, blankBase()]));
   for (const entry of entries ?? []) {
     const cell = map.get(entry.date_key);
     if (!cell) continue;
-    if (entry.source === 'extra') { cell.extras += 1; continue; }
+    if (entry.source === 'extra') { cell.extras += 1; cell.extraValues.push(valueOfEntry(entry)); continue; }
+    cell.rows += 1;
+    cell.rowValues.push(valueOfEntry(entry));
     if (cell.source) continue;
     cell.source = entry.source;
-    cell.value = entry.shift_type_id == null ? FREE : typeValue(entry.shift_type_id);
+    cell.value = valueOfEntry(entry);
+    if (entry.source === 'override') {
+      cell.hasNote = Boolean(entry.note);
+      cell.hasFields = Object.keys(entry.field_values ?? {}).length > 0;
+    }
   }
   return map;
 }
@@ -92,9 +103,10 @@ function pendingMap(st, userId) {
 export function viewOf(st, userId, dateKey) {
   const base = baseOf(st, userId, dateKey);
   const value = st.pending.get(Number(userId))?.get(dateKey);
-  if (value === undefined) return { value: base.value, source: base.source, extras: base.extras, pending: false };
-  if (value === CLEAR) return { value: null, source: 'cleared', extras: base.extras, pending: true };
-  return { value, source: 'override', extras: base.extras, pending: true };
+  const common = { extras: base.extras, extraValues: base.extraValues, hasNote: base.hasNote, hasFields: base.hasFields };
+  if (value === undefined) return { ...common, value: base.value, source: base.source, rowValues: base.rowValues, pending: false };
+  if (value === CLEAR) return { ...common, value: null, source: 'cleared', rowValues: [], pending: true };
+  return { ...common, value, source: 'override', rowValues: [value], pending: true };
 }
 
 export function beginStroke(st) { st.stroke = []; }
@@ -118,7 +130,8 @@ export function applyValue(st, userId, dateKey, value) {
   const before = map.get(dateKey);
   let next = value;
   if (value === CLEAR) { if (base.source !== 'override') next = undefined; }
-  else if (base.value === value) next = undefined;
+  // Ein Stundenplan-Tag mit zwei Zeilen ist NICHT gleich seiner ersten Zeile: nur ein einzelner Eintrag gilt als "schon so".
+  else if (base.value === value && base.rows <= 1) next = undefined;
   if (next === before) return false;
   if (st.stroke) st.stroke.push([Number(userId), dateKey, before]);
   if (next === undefined) map.delete(dateKey); else map.set(dateKey, next);
@@ -151,6 +164,8 @@ export function pendingByUser(st) {
 
 /** Eine stabile Zeichenkette des Ungespeicherten - das Feld, an dem der Dirty-Wachter des Modals haengt. */
 export function pendingSignature(st) {
+  // Leer ist die leere Zeichenkette: so steht das versteckte Feld schon im Markup, BEVOR das Modal seine Dirty-Basis nimmt.
+  if (!pendingCount(st)) return '';
   return JSON.stringify([...st.pending].filter(([, map]) => map.size).map(([userId, map]) => [userId, [...map]]));
 }
 
@@ -164,15 +179,39 @@ export function valueCounts(st, userId, month) {
   return counts;
 }
 
-/** Die Tage des Monats als Eintraege fuer tally() (shared.js): freie Tage mit shift_type null. */
+/**
+ * Alle Eintraege des Monats fuer tally() (shared.js), wie Statistik sie zaehlt:
+ * jede Zeile eines Stundenplan-Tages und jede Zusatzschicht, freie Tage mit
+ * shift_type null. Ein ungespeicherter Tag zaehlt als der eine Eintrag, den er
+ * ersetzen wird (Zusatzschichten bleiben).
+ */
 export function monthEntries(st, userId, month, typeById) {
   const entries = [];
+  const typeOf = (value) => (value === FREE ? null : (typeById.get(typeIdOf(value)) ?? null));
   for (const day of daysOfMonth(month)) {
-    const { value } = viewOf(st, userId, day);
-    if (!value) continue;
-    entries.push({ date_key: day, shift_type: value === FREE ? null : (typeById.get(typeIdOf(value)) ?? null) });
+    const view = viewOf(st, userId, day);
+    const values = view.pending ? (view.value ? [view.value] : []) : view.rowValues;
+    for (const value of [...values, ...view.extraValues]) entries.push({ date_key: day, shift_type: typeOf(value) });
   }
   return entries;
+}
+
+/**
+ * Tage, an denen Speichern etwas kostet, was die Zelle nicht zeigt: Leeren loescht
+ * einen Override samt Notiz und Feldwerten, eine andere Schichtart verwirft seine
+ * Feldwerte (die Notiz bleibt). Liefert [{ userId, dateKey }].
+ */
+export function detailLoss(st) {
+  const lost = [];
+  for (const [userId, map] of st.pending) {
+    for (const [dateKey, value] of map) {
+      const base = baseOf(st, userId, dateKey);
+      if (base.source !== 'override') continue;
+      const loses = value === CLEAR ? base.hasNote || base.hasFields : base.hasFields && value !== base.value;
+      if (loses) lost.push({ userId, dateKey });
+    }
+  }
+  return lost;
 }
 
 /**
@@ -220,6 +259,8 @@ export async function savePending(st, write) {
     for (const day of payload.days) map?.delete(day.date_key);
     for (const day of payload.clear) map?.delete(day);
     if (!savedUserIds.includes(payload.user_id)) savedUserIds.push(payload.user_id);
+    // Geschriebene Striche sind nicht mehr rueckgaengig zu machen: Undo wuerde sie gegen den neuen Grundstand als Aenderung zurueckholen.
+    st.history = st.history.map((stroke) => stroke.filter(([id]) => id !== payload.user_id)).filter((stroke) => stroke.length);
   }
   st.history = [];
   return total;

@@ -7,16 +7,17 @@
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.js';
-import { openModal, closeModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
+import { openModal, closeModal, confirmOverModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
+import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { periodStepperHtml, syncPeriodReset } from '/utils/period-stepper.js';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/utils/date.js';
 import { dateText } from '/utils/date-format.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { state as pageState, canWrite, readOnly, shiftCode, shiftUnitHtml, tally, formatHours, clockLabel, scheduleErrorMessage, requestReload } from '/pages/schedule/shared.js';
+import { state as pageState, canWrite, readOnly, shiftCode, shiftUnitHtml, tally, formatHours, clockLabel, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups } from '/pages/schedule/shared.js';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
-  pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, savePending, valueForKey,
+  pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from '/pages/schedule/month-editor-state.js';
 
 const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -39,6 +40,8 @@ function replaceHtml(el, html) {
 // Laden
 // ---------------------------------------------------------------------------
 
+// Der Grundstand wird je Person und Monat EINMAL geladen: aendert sich der Rhythmus woanders, waehrend der Editor offen ist,
+// gilt hier der alte Stand (ein Strich, der ihm gleicht, faellt als "nichts zu tun" weg).
 async function ensureBaseline(userId, month) {
   const key = `${userId}|${month}`;
   if (ed.loaded.has(key)) return;
@@ -71,6 +74,7 @@ function whatText(view) {
 function cellLabel(dateKey, view) {
   let text = whatText(view);
   if (view.source === 'pattern') text = te('cellFromPlan', { what: text });
+  if (view.hasNote || view.hasFields) text = te('cellWithNote', { what: text });
   if (view.pending) text = te('cellPending', { what: text });
   return `${dateText(dateKey, { weekday: true, year: true })}: ${text}`;
 }
@@ -79,11 +83,13 @@ function shiftHtml(view) {
   if (view.source === 'cleared') {
     return `<span class="month-editor__cleared" title="${esc(te('backToPlan'))}"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span class="month-editor__cleared-text">${esc(te('backToPlan'))}</span></span>`;
   }
-  if (!view.value) return '';
   const plan = view.source === 'pattern';
-  if (view.value === FREE) return shiftUnitHtml(null, { variant: 'block', free: true, plan });
-  const type = ed.typeById.get(typeIdOf(view.value));
-  return type ? shiftUnitHtml(type, { variant: 'block', plan }) : '';
+  // Ein Stundenplan-Tag zeigt alle seine Zeilen, nicht nur die erste.
+  return view.rowValues.map((value) => {
+    if (value === FREE) return shiftUnitHtml(null, { variant: 'block', free: true, plan });
+    const type = ed.typeById.get(typeIdOf(value));
+    return type ? shiftUnitHtml(type, { variant: 'block', plan }) : '';
+  }).join('');
 }
 
 function cellClasses(dateKey, view) {
@@ -104,6 +110,7 @@ function cellHtml(dateKey) {
     + ` tabindex="${dateKey === ed.cursor ? '0' : '-1'}"${outside ? ' aria-disabled="true"' : ''}`
     + ` aria-label="${esc(cellLabel(dateKey, view))}">`
     + `<span class="month-editor__head"><span class="month-editor__num">${Number(dateKey.slice(8))}</span>`
+    + (view.hasNote || view.hasFields ? `<i data-lucide="sticky-note" class="month-editor__note" title="${esc(te('hasNote'))}" aria-hidden="true"></i>` : '')
     + (view.extras ? `<span class="month-editor__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
     + '</span>'
     + `<span class="month-editor__body">${outside ? '' : shiftHtml(view)}</span></button>`;
@@ -119,19 +126,20 @@ function gridHtml() {
   return html;
 }
 
-function brushHtml(value, { code, name, meta = '', color = null, icon = null, kind = '' }) {
+function brushHtml(value, { code, name, meta = '', color = null, icon = null, kind = '', key = '' }) {
   return `<button type="button" class="month-editor__brush${kind ? ` month-editor__brush--${kind}` : ''}" data-brush="${esc(value)}" aria-pressed="false"${color ? ` style="--shift-color:${esc(color)}"` : ''}>`
     + (icon
-      ? `<span class="month-editor__code month-editor__code--icon"><i data-lucide="${icon}" aria-hidden="true"></i></span>`
-      : `<span class="month-editor__code">${esc(code)}</span>`)
+      ? `<span class="month-editor__code month-editor__code--icon" aria-hidden="true"><i data-lucide="${icon}"></i></span>`
+      : `<span class="month-editor__code" aria-hidden="true">${esc(code)}</span>`)
     + `<span class="month-editor__brush-text"><span class="month-editor__brush-name">${esc(name)}</span>${meta ? `<span class="month-editor__brush-span">${esc(meta)}</span>` : ''}</span>`
-    + '<span class="month-editor__count" data-count hidden></span></button>';
+    + (key ? `<kbd class="month-editor__key" aria-hidden="true">${esc(key)}</kbd>` : '')
+    + '<span class="month-editor__count" data-count hidden aria-hidden="true"></span><span class="sr-only" data-count-sr></span></button>';
 }
 
 function paletteHtml() {
-  const brushes = ed.types.map((type) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: type.color }))
+  const brushes = ed.types.map((type, index) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: type.color, key: index < 9 ? String(index + 1) : '' }))
     .join('')
-    + brushHtml(FREE, { code: '\u2013', name: t('schedule.freeDay'), kind: 'free' })
+    + brushHtml(FREE, { code: '\u2013', name: t('schedule.freeDay'), kind: 'free', key: '0' })
     + brushHtml(CLEAR, { name: te('brushClear'), meta: te('brushClearMeta'), icon: 'eraser', kind: 'clear' });
   const mode = (id, icon, label) => `<button type="button" class="segmented__item" data-mode="${id}" aria-pressed="false"><i data-lucide="${icon}" aria-hidden="true"></i>${esc(label)}</button>`;
   return `<div class="month-editor__palette" data-palette>
@@ -139,7 +147,7 @@ function paletteHtml() {
       <p class="month-editor__guide" data-hint aria-live="polite"></p>
       <div class="month-editor__brushes" role="group" aria-label="${esc(te('brushLabel'))}">${brushes}</div>
       <p class="month-editor__total" data-total></p>
-      <p class="month-editor__keys">${esc(te('keysHint', { max: Math.min(9, ed.types.length) || 1 }))}</p>
+      <p class="month-editor__keys">${esc(te('keysHint', { undoKey: /Mac|iPhone|iPad/.test(navigator.platform ?? '') ? '\u2318Z' : 'Ctrl+Z' }))}</p>
     </div>`;
 }
 
@@ -223,7 +231,8 @@ function changesText() {
   const count = pendingCount(ed.st);
   if (!count) return te('changesNone');
   const people = pendingByUser(ed.st);
-  const who = people.length > 1
+  // Der Name steht, sobald das Ungespeicherte nicht (nur) die Person auf dem Schirm betrifft.
+  const who = people.length > 1 || people.some(({ userId }) => Number(userId) !== ed.userId)
     ? ` · ${people.map(({ userId, count: n }) => `${ed.people.find((person) => Number(person.id) === Number(userId))?.display_name ?? ''} ${n}`).join(', ')}`
     : '';
   return te('changesCount', { count }) + who;
@@ -240,6 +249,7 @@ function refreshChrome() {
     const n = counts.get(brush.dataset.brush) ?? 0;
     badge.hidden = !n;
     badge.textContent = n ? String(n) : '';
+    brush.querySelector('[data-count-sr]').textContent = n ? ` ${te('countLabel', { count: n })}` : '';
     if (n) badge.title = te('countLabel', { count: n });
   }
   for (const button of p.querySelectorAll('[data-mode]')) {
@@ -256,7 +266,8 @@ function refreshChrome() {
   p.querySelector('[data-changes-text]').textContent = changesText();
   p.querySelector('[data-undo]').disabled = !ed.st.history.length;
   const save = p.querySelector('[data-save]');
-  save.textContent = count ? te('saveCount', { count }) : t('common.save');
+  save.textContent = ed.saving ? t('common.saving') : (count ? te('saveCount', { count }) : t('common.save'));
+  save.setAttribute('aria-busy', String(ed.saving));
   // Der Dirty-Waechter des Modals liest Formularfelder: das Ungespeicherte in
   // ein verstecktes Feld zu spiegeln gibt "Aenderungen verwerfen?" beim Schliessen.
   p.querySelector('[data-pending-field]').value = pendingSignature(ed.st);
@@ -310,7 +321,13 @@ function fillCursor(value, { focus = false } = {}) {
 function undo() {
   const touched = undoStroke(ed.st);
   if (!touched) return;
-  for (const { userId, dateKey } of touched) if (Number(userId) === ed.userId) updateCell(dateKey);
+  const first = touched[0];
+  // Ein Strich einer Person oder eines Monats, die nicht auf dem Schirm stehen: dorthin wechseln, sonst aendert sich nichts Sichtbares.
+  if (Number(first.userId) !== ed.userId || monthOf(first.dateKey) !== ed.month) {
+    switchView({ userId: Number(first.userId), month: monthOf(first.dateKey), cursor: first.dateKey });
+    return;
+  }
+  for (const { dateKey } of touched) updateCell(dateKey);
   refreshChrome();
 }
 
@@ -337,6 +354,8 @@ async function switchView({ userId = ed.userId, month = ed.month, cursor }) {
   ed.month = month;
   ed.cursor = cursor ?? (monthOf(todayKey()) === month ? todayKey() : monthStart(month));
   ed.sequenceDone = false;
+  const select = panel()?.querySelector('[name="user"]');
+  if (select) select.value = String(userId);
   renderGrid();
 }
 
@@ -363,7 +382,9 @@ function wireClicks(p) {
     if (event.target.closest('[data-undo]')) { undo(); return; }
     const cell = event.target.closest('[data-date]');
     if (!cell || cell.matches('.is-outside')) return;
-    if (ed.suppressClick) { ed.suppressClick = false; return; }
+    // Ein Klick von der Tastatur (detail 0) hat nie eine Ziehgeste hinter sich.
+    if (ed.suppressClick && event.detail !== 0) { ed.suppressClick = false; return; }
+    ed.suppressClick = false;
     const dateKey = cell.dataset.date;
     if (ed.mode === 'sequence') moveCursor(dateKey, { focus: false });
     else { moveCursor(dateKey, { focus: false }); paintOne(dateKey, ed.brush); }
@@ -400,6 +421,7 @@ function wireKeys(p) {
   p.querySelector('[data-grid]').addEventListener('keydown', (event) => {
     const cell = event.target.closest('[data-date]');
     if (!cell || event.ctrlKey || event.metaKey || event.altKey) return;
+    ed.suppressClick = false;
     const flip = isRtl() ? -1 : 1;
     const moves = { ArrowLeft: -flip, ArrowRight: flip, ArrowUp: -7, ArrowDown: 7 };
     if (moves[event.key]) {
@@ -422,26 +444,38 @@ function wireKeys(p) {
   });
 }
 
+const nameOf = (userId) => ed.people.find((person) => Number(person.id) === Number(userId))?.display_name ?? String(userId);
+
 async function save(event) {
   event.preventDefault();
   if (ed.saving) return;
-  // Nichts zu speichern: der Primaerknopf bleibt aktiv (Kanon), Speichern schliesst dann nur.
-  if (!pendingCount(ed.st)) { await closeModal({ force: true, context: captureModalContext() }); return; }
   const session = ed;
   const context = captureModalContext();
+  // Nichts zu speichern: der Primaerknopf bleibt aktiv (Kanon), Speichern schliesst dann nur.
+  if (!pendingCount(ed.st)) { await closeModal({ force: true, context }); return; }
+  // Was Speichern still kostet, wird vorher gesagt: Leeren loescht Notiz und Feldwerte, eine andere Schichtart die Feldwerte.
+  const lost = detailLoss(ed.st);
+  if (lost.length && !(await confirmOverModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) return;
+  if (ed !== session) return;
   ed.saving = true;
   refreshChrome();
   try {
     const count = await savePending(ed.st, api.put);
     window.yuvomi?.showToast?.(te('saved', { count }), 'success');
-    requestReload();
+    await reloadAfterSave(() => requestReload());
+    renderSchedulePage();
     await closeModal({ force: true, context });
   } catch (error) {
+    const savedIds = error.savedUserIds ?? [];
+    if (savedIds.length && ed === session) {
+      const open = pendingByUser(ed.st).map(({ userId }) => nameOf(userId));
+      window.yuvomi?.showToast?.(te('savedPartial', { saved: savedIds.map(nameOf).join(', '), open: open.join(', ') }), 'warning');
+    }
     window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
-    if (error.savedCount) requestReload();
+    if (savedIds.length) { await reloadAfterSave(() => requestReload()); renderSchedulePage(); }
     if (ed !== session) return;
     // Wer schon geschrieben ist, steht nicht mehr als ungespeichert da - sein Grundstand muss neu geladen werden.
-    for (const userId of error.savedUserIds ?? []) for (const key of [...ed.loaded]) if (key.startsWith(`${userId}|`)) ed.loaded.delete(key);
+    for (const userId of savedIds) for (const key of [...ed.loaded]) if (key.startsWith(`${userId}|`)) ed.loaded.delete(key);
     try { await ensureBaseline(ed.userId, ed.month); } catch { /* der Fehler oben ist schon gemeldet */ }
     if (ed !== session) return;
     ed.saving = false;
@@ -460,7 +494,8 @@ export async function openMonthEditor({ userId = null, month = null, mode = 'pai
   const people = await loadPeople();
   if (!people.length) return;
   const startMonth = month ?? monthOf(todayKey());
-  const types = pageState.types;
+  // Reihenfolge und Tasten 1-9 wie in Einrichten: mit Uhrzeit nach Beginn, dann ganztaegig.
+  const types = shiftTypeGroups().flatMap((group) => group.types);
   ed = {
     st: createEditorState(),
     people,

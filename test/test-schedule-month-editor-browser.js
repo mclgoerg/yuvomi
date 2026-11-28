@@ -1,0 +1,227 @@
+/**
+ * Browser-Sonde des Monats-Editors (public/pages/schedule/month-editor.js): die
+ * Verdrahtung, die kein Unit-Test sieht - Moduswechsel, Pinsel, Malen, Tastatur,
+ * Speichern (ein Bulk-PUT, Neuladen + Neuzeichnen der Seite darunter, Promise),
+ * Teilfehler, Verwerfen-Wacht. Echter Chromium gegen die echten Quellmodule aus
+ * public/, die API ist ein Stub (kein Server-Zustand noetig).
+ * Ausfuehren: npm run test:schedule-month-editor-browser
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import puppeteer from 'puppeteer';
+import { launchBrowser } from '../scripts/lib/chrome-executable.js';
+import { fileURLToPath } from 'node:url';
+
+const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
+
+const TYPES = [
+  { id: 1, name: 'Early', short_code: 'E', start_time: '06:00', end_time: '14:00', color: '#0891B2' },
+  { id: 2, name: 'Late', short_code: 'L', start_time: '14:00', end_time: '22:00', color: '#D946EF' },
+  { id: 3, name: 'Vacation', short_code: 'V', start_time: null, end_time: null, color: '#78808C' },
+  { id: 4, name: 'Day', short_code: 'D', start_time: '08:00', end_time: '16:00', color: '#16A34A' },
+];
+const writes = [];
+let failUser = null;
+let server;
+let baseUrl;
+let browser;
+
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.get('/api/v1/schedule/entries', (req, res) => res.json({ data: { entries: Number(req.query.user_id) === 1
+    ? [{ user_id: 1, date_key: '2026-12-02', source: 'override', shift_type_id: 2, note: null, field_values: {} }] : [], warnings: [] } }));
+  app.put('/api/v1/schedule/overrides/bulk', (req, res) => {
+    writes.push(req.body);
+    if (failUser === req.body.user_id) return res.status(500).json({ error: 'boom', code: 500 });
+    res.json({ data: { written: req.body.days.length, cleared: req.body.clear.length } });
+  });
+  app.use('/api/v1', (_req, res) => res.json({ data: [] }));
+  app.get('/__editor-probe.html', (_req, res) => res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8">${['tokens', 'layout', 'typography', 'panel', 'schedule'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
+<body><main id="c"></main><script type="module">
+  import { initI18n } from '/i18n.js';
+  import { setPermissions } from '/permissions.js';
+  await initI18n();
+  setPermissions({ admin: true, modules: { schedule: 'write' }, widgets: {}, capabilities: {} });
+  const shared = await import('/pages/schedule/shared.js');
+  shared.setState({ ...shared.state, types: ${JSON.stringify(TYPES)}, users: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] });
+  shared.setCurrentUserId(1);
+  shared.setCanManageOthers(true);
+  window.__calls = { reload: 0, render: 0 };
+  window.__toasts = [];
+  window.yuvomi = { showToast: (message, tone) => window.__toasts.push([message, tone]) };
+  shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
+  window.__open = async (options) => {
+    const { openMonthEditor } = await import('/pages/schedule/month-editor.js');
+    window.__done = false;
+    window.__promise = openMonthEditor(options).then(() => { window.__done = true; });
+  };
+  window.__ready = true;
+</script></body></html>`));
+  app.use(express.static(PUBLIC));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.on('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchBrowser(puppeteer, { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function withEditor(probe, options = { month: '2026-12' }) {
+  writes.length = 0;
+  failUser = null;
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    await page.goto(`${baseUrl}/__editor-probe.html`);
+    await page.waitForFunction(() => window.__ready === true);
+    await page.evaluate((o) => window.__open(o), options);
+    await page.waitForSelector('.month-editor-panel [data-date="2026-12-08"]');
+    await probe(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+const cell = (day) => `[data-date="${day}"]`;
+const pending = (page) => page.$eval('[data-pending-field]', (el) => el.value);
+const pendingCount = async (page) => JSON.parse((await pending(page)) || '[]').reduce((n, [, list]) => n + list.length, 0);
+const text = (page, selector) => page.$eval(selector, (el) => el.textContent.trim());
+const focusedDay = (page) => page.evaluate(() => document.activeElement?.dataset?.date ?? null);
+const closed = (page) => page.waitForFunction(() => window.__done === true && !document.querySelector('.month-editor-panel'));
+
+test('Palette: Einrichten-Reihenfolge (mit Uhrzeit nach Beginn, dann ganztaegig), Ziffern an den Pinseln', () => withEditor(async (page) => {
+  const brushes = await page.$$eval('[data-brush]', (list) => list.map((el) => [el.dataset.brush, el.querySelector('.month-editor__key')?.textContent ?? '']));
+  assert.deepEqual(brushes, [['type:1', '1'], ['type:4', '2'], ['type:2', '3'], ['type:3', '4'], ['free', '0'], ['clear', '']]);
+}));
+
+test('Sofort Escape nach dem Oeffnen fragt nicht nach "Aenderungen verwerfen" (Dirty-Basis stimmt)', () => withEditor(async (page) => {
+  assert.equal(await pending(page), '');
+  await page.keyboard.press('Escape');
+  await closed(page);
+}));
+
+test('Moduswechsel und Pinsel: Segment, Hinweis und aria-pressed folgen', () => withEditor(async (page) => {
+  assert.equal(await page.$eval('[data-mode="paint"]', (el) => el.classList.contains('is-active')), true);
+  await page.click('[data-brush="type:2"]');
+  assert.equal(await page.$eval('[data-brush="type:2"]', (el) => el.getAttribute('aria-pressed')), 'true');
+  const paintHint = await text(page, '[data-hint]');
+  await page.click('[data-mode="sequence"]');
+  assert.equal(await page.$eval('[data-mode="sequence"]', (el) => el.classList.contains('is-active')), true);
+  assert.notEqual(await text(page, '[data-hint]'), paintHint);
+  assert.equal(await page.$eval('[data-brush="type:2"]', (el) => el.getAttribute('aria-pressed')), 'false', 'in Tag fuer Tag ist kein Pinsel gewaehlt');
+}));
+
+test('Malen: Pinsel, Tag antippen; gleicher Wert wie gespeichert tut nichts; Ctrl+Z nimmt zurueck', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  await page.click(cell('2026-12-08'));
+  assert.equal(await pendingCount(page), 1);
+  assert.equal(await text(page, '[data-save]'), 'Save (1)');
+  await page.click('[data-brush="type:2"]');
+  await page.click(cell('2026-12-02')); // schon als Late gespeichert
+  assert.equal(await pendingCount(page), 1);
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  assert.equal(await pending(page), '');
+}));
+
+test('Tag fuer Tag: Pinsel fuellt den Cursor-Tag und rueckt weiter', () => withEditor(async (page) => {
+  await page.click('[data-mode="sequence"]');
+  await page.click(cell('2026-12-08'));
+  await page.click('[data-brush="type:1"]');
+  await page.click('[data-brush="free"]');
+  assert.equal(await pendingCount(page), 2);
+  assert.match(await page.$eval(cell('2026-12-09'), (el) => el.getAttribute('aria-label')), /Free day/);
+  assert.equal(await page.$eval(cell('2026-12-10'), (el) => el.classList.contains('is-next')), true);
+}));
+
+test('Tastatur: 1-9 setzt die Schicht und rueckt den Fokus, 0 frei, Backspace verwirft', () => withEditor(async (page) => {
+  await page.focus(cell('2026-12-21'));
+  await page.keyboard.press('1');
+  assert.equal(await focusedDay(page), '2026-12-22');
+  await page.keyboard.press('0');
+  assert.equal(await pendingCount(page), 2);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Backspace');
+  assert.equal(await pendingCount(page), 1, 'Leeren eines ungespeicherten Tags nimmt ihn wieder heraus');
+}));
+
+test('Nach einer Mausgeste, die auf einem anderen Tag endet, malt das naechste Enter auf der Tastatur', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  const centre = async (day) => { const b = await (await page.$(cell(day))).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const [x1, y1] = await centre('2026-12-08');
+  const [x2, y2] = await centre('2026-12-09');
+  await page.mouse.move(x1, y1); await page.mouse.down(); await page.mouse.move(x2, y2, { steps: 4 }); await page.mouse.up();
+  assert.equal(await pendingCount(page), 2, 'der Zug malt beide Tage');
+  await page.focus(cell('2026-12-15'));
+  await page.keyboard.press('Enter');
+  assert.equal(await pendingCount(page), 3, 'das erste Enter wird nicht verschluckt');
+}));
+
+test('Speichern: EIN Bulk-PUT, Seite darunter neu geladen UND neu gezeichnet, Toast mit Zahl, Promise aufgeloest', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  await page.click(cell('2026-12-08')); await page.click(cell('2026-12-09'));
+  await page.click('[data-brush="free"]');
+  await page.click(cell('2026-12-10'));
+  await page.click('[data-brush="clear"]');
+  await page.click(cell('2026-12-02'));
+  await page.click('[data-save]');
+  await closed(page);
+  assert.deepEqual(writes, [{ user_id: 1, days: [{ date_key: '2026-12-08', shift_type_id: 1 }, { date_key: '2026-12-09', shift_type_id: 1 }, { date_key: '2026-12-10', shift_type_id: null }], clear: ['2026-12-02'] }]);
+  assert.deepEqual(await page.evaluate(() => window.__calls), { reload: 1, render: 1 });
+  assert.deepEqual(await page.evaluate(() => window.__toasts), [['4 days saved', 'success']]);
+}));
+
+test('Speichern ohne Aenderung schliesst nur, ohne Anfrage', () => withEditor(async (page) => {
+  await page.click('[data-save]');
+  await closed(page);
+  assert.deepEqual(writes, []);
+}));
+
+test('Verwerfen-Wacht: Escape mit ungespeicherten Tagen fragt, "Discard" schliesst, die Frage haelt den Editor offen', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  await page.click(cell('2026-12-08'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.btn--danger');
+  assert.equal(await page.evaluate(() => window.__done), false);
+  // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  await page.click('.btn--danger');
+  await closed(page);
+  assert.deepEqual(writes, []);
+}));
+
+test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Fusszeile nennt Sam, der Toast nennt beide', () => withEditor(async (page) => {
+  await page.click('[data-brush="type:1"]');
+  await page.click(cell('2026-12-08'));
+  await page.select('[name="user"]', '2');
+  await page.waitForFunction(() => document.querySelector('[name="user"]').value === '2');
+  await page.click('[data-brush="type:2"]');
+  await page.click(cell('2026-12-09'));
+  await page.select('[name="user"]', '1');
+  await page.waitForFunction(() => document.querySelector('[name="user"]').value === '1');
+  failUser = 2;
+  await page.click('[data-save]');
+  await page.waitForFunction(() => window.__toasts.length >= 2);
+  const toasts = await page.evaluate(() => window.__toasts);
+  assert.equal(toasts[0][1], 'warning');
+  assert.match(toasts[0][0], /Alex/);
+  assert.match(toasts[0][0], /Sam/);
+  assert.equal(await page.evaluate(() => window.__done), false, 'der Editor bleibt fuer den Rest offen');
+  assert.deepEqual(await page.evaluate(() => window.__calls), { reload: 1, render: 1 });
+  assert.match(await text(page, '[data-changes-text]'), /Sam/);
+  assert.equal(await pendingCount(page), 1);
+  assert.equal(await page.$eval('[data-undo]', (el) => el.disabled), false, 'Sams Strich ist noch rueckgaengig');
+  await page.click('[data-undo]');
+  await page.waitForFunction(() => document.querySelector('[name="user"]').value === '2');
+  assert.equal(await pending(page), '');
+}));
