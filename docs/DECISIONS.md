@@ -1176,6 +1176,17 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 - `npm run test:schedule` ("Compare/Overview tab", "R22 D6", "R22-F", "R24 S7b") and
   `npm run test:calendar` ("R24 G1 P1-1").
 
+### Update, 2026-11 (Schedule redesign)
+
+The shift overview stopped being a time grid: the **Household** tab (`household`) now shows a roster
+(people by days, one or two weeks) or per-day timelines, so the schedule no longer lays its
+hours out on the calendar's grid (it still takes the day head and the hour labels from
+`public/utils/time-grid.js`), `#schedule-week-scroll` is gone and nothing aligns it to the current hour. What this decision settled about
+the **head** still holds and is unchanged: the page is capped, every tab scrolls in its own port
+(`.schedule-content.page-scrollport`), the period stepper, view switch and people stand in the
+center slot `.schedule-nav` that each tab fills (`renderNav`), and the head folds by class while the
+port scrolls.
+
 ### What counts as undoing it
 
 The page scrolling through the hours of either grid again; a period stepper or view switch of a

@@ -6827,7 +6827,7 @@
         "createShiftType": "Thêm loại ca",
         "emptyShiftTypesTitle": "Chưa có loại ca nào",
         "emptyShiftTypesDescription": "Thêm vài loại ca phổ biến để bắt đầu, hoặc tự tạo loại ca của bạn.",
-        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong tab Loại ca trước.",
+        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong tab Thiết lập trước.",
         "planningNeedsTypesTitle": "Trước tiên thêm một loại ca",
         "planningNeedsTypesDescription": "Lịch, ngoại lệ và ca thêm đều dựa trên loại ca - ví dụ ca sáng, tiết học hoặc nghỉ phép. Hãy thêm một loại trước.",
         "goToShiftTypes": "Đến loại ca",

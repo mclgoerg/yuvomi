@@ -6827,7 +6827,7 @@
         "createShiftType": "Diensttype toevoegen",
         "emptyShiftTypesTitle": "Nog geen diensttypes",
         "emptyShiftTypesDescription": "Voeg een paar gangbare diensttypes toe om te beginnen, of maak je eigen.",
-        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan op het tabblad Diensttypes.",
+        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan op het tabblad Instellen.",
         "planningNeedsTypesTitle": "Eerst een diensttype",
         "planningNeedsTypesDescription": "Roosters, uitzonderingen en extra diensten bouwen op diensttypes - bijvoorbeeld vroege dienst, lesuur of vakantie. Voeg er eerst een toe.",
         "goToShiftTypes": "Naar de diensttypes",

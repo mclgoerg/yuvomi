@@ -6827,7 +6827,7 @@
         "createShiftType": "Ajouter un type de poste",
         "emptyShiftTypesTitle": "Aucun type de poste pour l'instant",
         "emptyShiftTypesDescription": "Ajoutez quelques types de poste courants pour commencer, ou créez les vôtres.",
-        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans l'onglet Types de poste.",
+        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans l'onglet Configuration.",
         "planningNeedsTypesTitle": "D’abord un type de poste",
         "planningNeedsTypesDescription": "Les roulements, exceptions et postes supplémentaires reposent sur les types de poste - par exemple poste du matin, heure de cours ou congé. Ajoutez-en un d’abord.",
         "goToShiftTypes": "Vers les types de poste",

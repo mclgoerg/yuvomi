@@ -6827,7 +6827,7 @@
         "createShiftType": "Add shift type",
         "emptyShiftTypesTitle": "No shift types yet",
         "emptyShiftTypesDescription": "Add a few common shift types to get started, or create your own.",
-        "noShiftTypesHint": "No shift types yet - create one on the Shift types tab first.",
+        "noShiftTypesHint": "No shift types yet - create one on the Setup tab first.",
         "planningNeedsTypesTitle": "Add a shift type first",
         "planningNeedsTypesDescription": "Schedules, exceptions and extra shifts build on shift types - such as an early shift, a school period or vacation. Add one first.",
         "goToShiftTypes": "Go to shift types",

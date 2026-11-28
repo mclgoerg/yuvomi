@@ -6827,7 +6827,7 @@
         "createShiftType": "Műszaktípus hozzáadása",
         "emptyShiftTypesTitle": "Még nincs műszaktípus",
         "emptyShiftTypesDescription": "Kezdésként adjon hozzá néhány gyakori műszaktípust, vagy hozzon létre sajátot.",
-        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet a Műszaktípusok lapon.",
+        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet a Beállítás lapon.",
         "planningNeedsTypesTitle": "Előbb egy műszaktípus",
         "planningNeedsTypesDescription": "A beosztások, kivételek és extra műszakok műszaktípusokra épülnek - például reggeli műszak, tanóra vagy szabadság. Először adj hozzá egyet.",
         "goToShiftTypes": "A műszaktípusokhoz",

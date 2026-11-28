@@ -6617,7 +6617,7 @@
         "createShiftType": "Adicionar tipo de turno",
         "emptyShiftTypesTitle": "Nenhum tipo de turno cadastrado",
         "emptyShiftTypesDescription": "Adicione tipos de turno comuns para começar ou crie os seus personalizados.",
-        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro na aba \"Tipos de turno\".",
+        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro na aba \"Configuração\".",
         "planningNeedsTypesTitle": "Primeiro um tipo de turno",
         "planningNeedsTypesDescription": "Escalas, exceções e turnos extras dependem de tipos de turno - por exemplo turno da manhã, aula ou férias. Crie um primeiro.",
         "goToShiftTypes": "Ir para os tipos de turno",

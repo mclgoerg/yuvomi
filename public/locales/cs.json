@@ -7007,7 +7007,7 @@
         "createShiftType": "Přidat typ směny",
         "emptyShiftTypesTitle": "Zatím žádné typy směn",
         "emptyShiftTypesDescription": "Přidejte několik běžných typů směn pro začátek, nebo si vytvořte vlastní.",
-        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte na kartě Typy směn.",
+        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte na kartě Nastavení.",
         "planningNeedsTypesTitle": "Nejdřív typ směny",
         "planningNeedsTypesDescription": "Rozpisy, výjimky a směny navíc stojí na typech směn - třeba ranní směna, vyučovací hodina nebo dovolená. Nejdřív jeden přidejte.",
         "goToShiftTypes": "K typům směn",

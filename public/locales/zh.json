@@ -6827,7 +6827,7 @@
         "createShiftType": "添加班次类型",
         "emptyShiftTypesTitle": "还没有班次类型",
         "emptyShiftTypesDescription": "添加几种常见的班次类型开始使用，或者自行创建。",
-        "noShiftTypesHint": "还没有班次类型 - 请先在\"班次类型\"标签页中创建一个。",
+        "noShiftTypesHint": "还没有班次类型 - 请先在\"设置\"标签页中创建一个。",
         "planningNeedsTypesTitle": "请先添加班次类型",
         "planningNeedsTypesDescription": "排班、例外和加班都基于班次类型 - 例如早班、课时或休假。请先添加一个。",
         "goToShiftTypes": "前往班次类型",

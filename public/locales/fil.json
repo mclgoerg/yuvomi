@@ -6827,7 +6827,7 @@
         "createShiftType": "Magdagdag ng uri ng shift",
         "emptyShiftTypesTitle": "Wala pang uri ng shift",
         "emptyShiftTypesDescription": "Magdagdag ng ilang karaniwang uri ng shift para makapagsimula, o gumawa ng sarili mo.",
-        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa tab na Mga uri ng shift.",
+        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa tab na Pag-setup.",
         "planningNeedsTypesTitle": "Magdagdag muna ng uri ng shift",
         "planningNeedsTypesDescription": "Nakabatay sa mga uri ng shift ang mga iskedyul, eksepsiyon at dagdag na shift - gaya ng maagang shift, oras ng klase o bakasyon. Magdagdag muna ng isa.",
         "goToShiftTypes": "Pumunta sa mga uri ng shift",
