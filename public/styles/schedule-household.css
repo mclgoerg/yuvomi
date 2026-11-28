@@ -395,7 +395,10 @@ button.schedule-household__cell:focus-visible,
   box-shadow: var(--shadow-sm);
 }
 
-.schedule-household__day.is-weekend {
+/* Das Wochenende steht im Titel des Tages: die Karte bleibt Flaeche, sonst
+ * verschwaenden die Spuren (Mulde auf Mulde). */
+.schedule-household__day.is-weekend .schedule-household__day-title {
+  border-radius: var(--radius-sm);
   background: var(--color-fill-well);
 }
 
@@ -538,7 +541,7 @@ button.schedule-household__cell:focus-visible,
 /* Ab 768px steht die Zeile in der Titelzeile (`--period-inline`, layout.css);
  * dessen Center-Regel nimmt den Abstand zwischen Pfeilen und Wert (`gap: 0`),
  * hier stehen aber drei Werkzeuge nebeneinander. */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1439px) {
   .page-toolbar.page-toolbar--period-inline.page-toolbar--wrap:not(.page-toolbar--in-group) > .page-toolbar__center.schedule-nav {
     gap: var(--space-2);
     flex: 0 1 auto;
@@ -644,6 +647,7 @@ button.schedule-household__cell:focus-visible,
     color: transparent;
   }
 }
+
 /* Die Personenwahl: bis 1439px (neben der Seitenleiste und am Telefon) die Zahl mit Symbol
  * statt dreier Gesichter - sie waren 120px und drueckten Zeitraum und Titel weg. */
 .schedule-overview__people-count {
