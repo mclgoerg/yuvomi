@@ -311,6 +311,22 @@ test('Zaehlung je Schichtart folgt dem, was die Zellen zeigen (Ungespeichertes u
   assert.equal(counts.get('free'), 1);
 });
 
+// Endpruefung m8: ein Tag, der auf "Zurueck zum Plan" gesetzt ist, verschwand aus den Summen, statt seine Rotationsschicht zu zaehlen
+// (Sam blieb bei 19 Schichten, nach dem Speichern waren es 21).
+test('ein auf den Plan zurueckgesetzter Tag zaehlt die Schichten seiner Rotation, in Summen und Pinselzahlen', () => {
+  const st = S.createEditorState({ rotationOf: (userId, dateKey) => (Number(userId) === 7 && dateKey === '2026-12-02' ? [2] : []) });
+  S.setBaseline(st, 7, S.buildBaseline([{ date_key: '2026-12-02', source: 'override', shift_type_id: 1, note: null, field_values: {} }], S.gridDays(MONTH, 1)));
+  const before = S.valueCounts(st, 7, MONTH);
+  assert.equal(before.get('type:1'), 1);
+  paint(st, 7, '2026-12-02', S.CLEAR);
+  const counts = S.valueCounts(st, 7, MONTH);
+  assert.equal(counts.get('type:1') ?? 0, 0, 'der Override ist weg');
+  assert.equal(counts.get('type:2'), 1, 'die Rotation zaehlt wieder (Nacht)');
+  const totals = tally(S.monthEntries(st, 7, MONTH, BY_ID));
+  assert.equal(totals.shifts, 1);
+  assert.equal(totals.nights, 1, 'und in den Summen');
+});
+
 test('Dirty-Signatur: leer (wie das Feld im Markup) ohne Aenderung, wieder leer nach Rueckgaengig', () => {
   const st = editor();
   assert.equal(S.pendingSignature(st), '');

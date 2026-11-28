@@ -345,13 +345,13 @@ function trendTableHtml(rows) {
   const hasTarget = rows.some((row) => row.target != null);
   const head = ['schedule.stats.colMonth', 'schedule.stats.hours']
     .concat(hasTarget ? ['schedule.stats.colTarget', 'schedule.stats.colDifference'] : [])
-    .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.weekends']);
+    .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.full24', 'schedule.stats.weekends']);
   const body = rows.slice().reverse().map((row) => {
     const [year, value] = row.month.split('-').map(Number);
     return '<tr><th scope="row">' + esc(formatMonthYear(year, value)) + '</th>'
       + '<td>' + esc(formatHours(row.counts.minutes)) + '</td>'
       + (hasTarget ? '<td>' + (row.target == null ? '\u2013' : esc(formatHours(row.target))) + '</td><td>' + (row.diff == null ? '\u2013' : esc(signedHours(row.diff))) + '</td>' : '')
-      + '<td>' + row.counts.shifts + '</td><td>' + row.counts.nights + '</td><td>' + row.counts.weekends + '</td></tr>';
+      + '<td>' + row.counts.shifts + '</td><td>' + row.counts.nights + '</td><td>' + row.counts.full24 + '</td><td>' + row.counts.weekends + '</td></tr>';
   }).join('');
   return '<div class="schedule-stat-table-wrap" role="region" tabindex="0" aria-label="' + esc(t('schedule.stats.tableLabel')) + '">'
     + '<table class="schedule-stat-table"><thead><tr>' + head.map((key, index) => '<th scope="col"' + (index === 0 ? '' : ' class="schedule-stat-table__num"') + '>' + esc(t(key)) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';

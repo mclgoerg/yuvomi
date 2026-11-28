@@ -288,6 +288,17 @@ test('Alle: die Fortsetzung einer Nacht und eines 24-h-Dienstes macht den Folget
   assert.equal(free([entry('2026-11-10', VACATION, 1)]), '2026-11-11,2026-11-12,2026-11-13,2026-11-14', 'Urlaub steht nur am eigenen Tag im Plan');
 });
 
+// Endpruefung m9: die Karten zaehlten 24-h-Dienste, die Tabelle des Verlaufs nicht.
+test('Verlauf: die Tabelle hat eine Spalte fuer 24-h-Dienste', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 1, range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-04', FULL24, 1), entry('2026-11-05', EARLY, 1)]);
+  const html = __test.renderStatistics();
+  assert.match(html, /<th scope="col" class="schedule-stat-table__num">schedule\.stats\.full24<\/th>/);
+  const row = html.match(/<tr><th scope="row">[^]*?<\/tr>/)?.[0] ?? '';
+  assert.match(row, /<td>2<\/td><td>0<\/td><td>1<\/td><td>0<\/td><\/tr>/, 'shifts 2, nights 0, 24-h 1, weekends 0');
+});
+
 test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen niemand eine Schicht hat', () => {
   setup();
   __test.setStatisticsForTest({ userId: 'all', range: 'month', month: '2026-11' });

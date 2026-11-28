@@ -20,6 +20,7 @@ import {
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
   pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from '/pages/schedule/month-editor-state.js';
+import { rotationTypeIdsOn } from '/pages/schedule/rotation.js';
 
 const EDITOR_NS = 'schedule.editor.';
 const te = (key, params) => t(EDITOR_NS + key, params);
@@ -503,7 +504,7 @@ export async function openMonthEditor({ userId = null, month = null, mode = 'pai
   // Reihenfolge und Tasten 1-9 wie in Einrichten: mit Uhrzeit nach Beginn, dann ganztaegig.
   const types = shiftTypeGroups().flatMap((group) => group.types);
   ed = {
-    st: createEditorState(),
+    st: createEditorState({ rotationOf: (userId, dateKey) => rotationTypeIdsOn(userId, dateKey, pageState.patterns) }),
     people,
     types,
     typeById: new Map(types.map((type) => [Number(type.id), type])),

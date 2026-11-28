@@ -122,6 +122,18 @@ test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch trae
   } finally { state.types = typesBefore; }
 });
 
+test('rotationTypeIdsOn: der gueltige aktive Plan nennt die Schichtarten seines Zyklustags, ein Stundenplan-Tag alle', () => {
+  const patterns = [
+    { id: 1, user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_from: null, valid_until: null, days: [{ position: 0, shift_type_id: 1 }, { position: 1, shift_type_id: 4 }, { position: 1, shift_type_id: 5 }] },
+    { id: 2, user_id: 7, is_active: 0, anchor_date: '2026-11-30', cycle_length: 7, days: [{ position: 0, shift_type_id: 9 }] },
+  ];
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-07', patterns), [1], 'Montag = Position 0; der inaktive Plan zaehlt nicht');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-01', patterns), [4, 5], 'beide Eintraege des Tages');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-03', patterns), [], 'ein freier Zyklustag');
+  assert.deepEqual(rotation.rotationTypeIdsOn(8, '2026-12-07', patterns), [], 'eine andere Person');
+  assert.deepEqual(rotation.rotationTypeIdsOn(7, '2026-12-07', [{ ...patterns[0], valid_until: '2026-12-01' }]), [], 'ausserhalb der Gueltigkeit');
+});
+
 test('Wochenstunden je Zeile und Zyklusposition eines Datums', () => {
   const cells = new Map([[0, [{ shiftTypeId: 1 }]], [1, [{ shiftTypeId: 3 }]], [8, [{ shiftTypeId: 2 }, { shiftTypeId: 5 }]]]);
   assert.equal(rotation.cellsMinutes(cells, 0, 7, TYPES), 8 * 60 + 8 * 60, 'Frueh 8 h + Nacht 8 h');
