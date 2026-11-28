@@ -7026,6 +7026,7 @@
             "extraShift": "Turno extra",
             "clearDay": "Svuota giorno",
             "cleared": "Giorno svuotato.",
+            "restoredPartial": "Ripristinato: {{restored}} su {{total}}.",
             "freeShort": "Libero",
             "changed": "{{date}} cambiato in {{type}}."
         },

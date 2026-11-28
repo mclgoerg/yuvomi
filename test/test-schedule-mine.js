@@ -18,7 +18,7 @@ const sheet = await import('../public/pages/schedule/day-sheet.js');
 
 const EARLY = { id: 1, name: 'Early', short_code: 'E', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] };
 const LATE = { id: 2, name: 'Late', short_code: 'L', color: '#c026d3', start_time: '14:00', end_time: '00:00', fields: [] };
-const NIGHT = { id: 3, name: 'Night', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [] };
+const NIGHT = { id: 3, name: 'Night', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [{ id: 7, name: 'Ward' }, { id: 8, name: 'Room' }] };
 const DUTY = { id: 4, name: '24-h duty', short_code: '24', color: '#b45309', start_time: '08:00', end_time: '08:00', fields: [] };
 const VACATION = { id: 5, name: 'Vacation', short_code: 'V', color: '#64748b', start_time: null, end_time: null, fields: [] };
 const TYPES = [EARLY, LATE, NIGHT, DUTY, VACATION];
@@ -267,6 +267,30 @@ function stubWrites({ failPut = null } = {}) {
 }
 const done = () => { delete globalThis.__apiStub; delete globalThis.window; };
 const refreshed = () => { const calls = { n: 0 }; calls.fn = async () => { calls.n += 1; }; return calls; };
+
+// Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, ein gescheiterter Tag bricht den Rest
+// nicht ab, und "x von y" steht in EINEM Toast zusammen mit dem Fehler und einem gescheiterten Neuladen.
+test('Undo drops values of detached fields, restores the other days after a failed one and reports once', async () => {
+  const rows = [
+    { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: null, field_values: { 7: '3B', 9: 'stale' } },
+    { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {} },
+    { id: 7, user_id: 1, date_key: '2026-11-06', shift_type_id: 3, note: null, field_values: {} },
+  ];
+  setUp({ overrides: rows });
+  const { writes, undo } = stubWrites({ failPut: (path) => path.endsWith('2026-11-05') });
+  const toasts = [];
+  try {
+    await sheet.revertDays({ userId: 1, rows, refresh: async () => { throw new Error('offline'); }, ask: async () => true });
+    const showToast = globalThis.window.yuvomi.showToast;
+    globalThis.window.yuvomi.showToast = (message, type, duration, action) => { if (!action) toasts.push([message, type]); return showToast(message, type, duration, action); };
+    await undo()();
+    assert.deepEqual(writes.filter((w) => w.path.startsWith('/schedule/overrides/2')).map((w) => w.path), ['/schedule/overrides/2026-11-04', '/schedule/overrides/2026-11-05', '/schedule/overrides/2026-11-06'], 'the rest is restored after the failed day');
+    assert.deepEqual(writes.find((w) => w.path.endsWith('2026-11-04')).body.field_values, { 7: '3B' }, 'the detached field 9 is not sent back');
+    assert.equal(toasts.length, 1, 'ONE toast');
+    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":2[^}]*"total":3/, 'x of y');
+    assert.match(toasts[0][0], /common\.savedReloadFailed/, 'with the failed reload in the same sentence');
+  } finally { done(); }
+});
 
 const PREVIOUS = { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } };
 

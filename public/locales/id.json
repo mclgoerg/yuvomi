@@ -7026,6 +7026,7 @@
             "extraShift": "Shift ekstra",
             "clearDay": "Kosongkan hari",
             "cleared": "Hari dikosongkan.",
+            "restoredPartial": "Dipulihkan: {{restored}} dari {{total}}.",
             "freeShort": "Libur",
             "changed": "{{date}} diubah menjadi {{type}}."
         },

@@ -489,3 +489,13 @@ export async function submitOnce(event, save) {
     buttons.forEach((button) => { button.disabled = false; });
   }
 }
+
+/**
+ * Die Feldwerte, die zur Schichtart noch gehoeren: ein abgehaengtes Feld laesst seine Werte stehen, und der Server lehnt jeden
+ * Schreibvorgang mit "field N is not attached" ab, der sie zurueckschickt (Undo, Rotation speichern).
+ */
+export function attachedFieldValues(typeId, values = {}, types = state.types) {
+  const type = types.find((item) => Number(item.id) === Number(typeId));
+  const allowed = new Set((type?.fields ?? []).map((field) => String(field.id)));
+  return Object.fromEntries(Object.entries(values ?? {}).filter(([fieldId]) => allowed.has(String(fieldId))));
+}

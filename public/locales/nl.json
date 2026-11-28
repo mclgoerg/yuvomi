@@ -7026,6 +7026,7 @@
             "extraShift": "Extra dienst",
             "clearDay": "Dag leegmaken",
             "cleared": "Dag leeggemaakt.",
+            "restoredPartial": "Hersteld: {{restored}} van {{total}}.",
             "freeShort": "Vrij",
             "changed": "{{date}} gewijzigd naar {{type}}."
         },

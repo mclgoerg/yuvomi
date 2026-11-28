@@ -7026,6 +7026,7 @@
             "extraShift": "Extra na shift",
             "clearDay": "Alisin ang araw",
             "cleared": "Naalis ang araw.",
+            "restoredPartial": "Naibalik: {{restored}} sa {{total}}.",
             "freeShort": "Walang pasok",
             "changed": "Ang {{date}} ay binago sa {{type}}."
         },

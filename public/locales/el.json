@@ -7026,6 +7026,7 @@
             "extraShift": "Επιπλέον βάρδια",
             "clearDay": "Εκκαθάριση ημέρας",
             "cleared": "Η ημέρα καθαρίστηκε.",
+            "restoredPartial": "Επαναφορά: {{restored}} από {{total}}.",
             "freeShort": "Ρεπό",
             "changed": "Η {{date}} άλλαξε σε {{type}}."
         },

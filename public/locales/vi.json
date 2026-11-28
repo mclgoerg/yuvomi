@@ -7026,6 +7026,7 @@
             "extraShift": "Ca phụ",
             "clearDay": "Xóa ngày",
             "cleared": "Đã xóa ngày.",
+            "restoredPartial": "Đã khôi phục: {{restored}}/{{total}}.",
             "freeShort": "Nghỉ",
             "changed": "{{date}} đã đổi thành {{type}}."
         },

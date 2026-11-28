@@ -7026,6 +7026,7 @@
             "extraShift": "अतिरिक्त शिफ़्ट",
             "clearDay": "दिन खाली करें",
             "cleared": "दिन खाली किया गया।",
+            "restoredPartial": "वापस किया गया: {{total}} में से {{restored}}।",
             "freeShort": "छुट्टी",
             "changed": "{{date}} को {{type}} में बदला गया।"
         },

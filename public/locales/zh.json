@@ -7026,6 +7026,7 @@
             "extraShift": "额外班次",
             "clearDay": "清空此日",
             "cleared": "已清空此日。",
+            "restoredPartial": "已恢复：{{total}} 天中的 {{restored}} 天。",
             "freeShort": "休息",
             "changed": "{{date}}已更改为{{type}}。"
         },

@@ -7026,6 +7026,7 @@
             "extraShift": "شیفت اضافی",
             "clearDay": "خالی کردن روز",
             "cleared": "روز خالی شد.",
+            "restoredPartial": "بازیابی شد: {{restored}} از {{total}}.",
             "freeShort": "آزاد",
             "changed": "{{date}} به {{type}} تغییر کرد."
         },

@@ -3,7 +3,7 @@
 import { formatDayMonth } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/utils/date.js';
-import { canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from '/pages/schedule/shared.js';
+import { attachedFieldValues, canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
 // ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
@@ -194,7 +194,7 @@ export function cellsToDays(cells, cycleLength) {
   for (let position = 0; position < cycleLength; position += 1) {
     for (const entry of cells.get(position) ?? []) {
       if (entry.shiftTypeId == null) continue;
-      days.push({ position, shift_type_id: Number(entry.shiftTypeId), field_values: { ...(entry.fieldValues ?? {}) } });
+      days.push({ position, shift_type_id: Number(entry.shiftTypeId), field_values: attachedFieldValues(entry.shiftTypeId, entry.fieldValues) });
     }
   }
   return days;

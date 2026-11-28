@@ -7374,6 +7374,7 @@
             "extraShift": "Додаткова зміна",
             "clearDay": "Очистити день",
             "cleared": "День очищено.",
+            "restoredPartial": "Відновлено: {{restored}} з {{total}}.",
             "freeShort": "Вихідний",
             "changed": "{{date}}: змінено на {{type}}."
         },

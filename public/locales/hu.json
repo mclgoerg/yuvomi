@@ -7026,6 +7026,7 @@
             "extraShift": "Extra műszak",
             "clearDay": "Nap törlése",
             "cleared": "Nap törölve.",
+            "restoredPartial": "Visszaállítva: {{restored}} / {{total}}.",
             "freeShort": "Szabad",
             "changed": "{{date}} módosítva erre: {{type}}."
         },

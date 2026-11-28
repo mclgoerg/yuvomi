@@ -7026,6 +7026,7 @@
             "extraShift": "Poste supplémentaire",
             "clearDay": "Vider le jour",
             "cleared": "Jour vidé.",
+            "restoredPartial": "Rétabli : {{restored}} sur {{total}}.",
             "freeShort": "Repos",
             "changed": "{{date}} changé en {{type}}."
         },

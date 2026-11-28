@@ -7026,6 +7026,7 @@
             "extraShift": "추가 근무",
             "clearDay": "날짜 비우기",
             "cleared": "날짜를 비웠습니다.",
+            "restoredPartial": "복원됨: {{total}}일 중 {{restored}}일.",
             "freeShort": "휴무",
             "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다."
         },

@@ -7026,6 +7026,7 @@
             "extraShift": "Ek vardiya",
             "clearDay": "Günü temizle",
             "cleared": "Gün temizlendi.",
+            "restoredPartial": "Geri alındı: {{total}} günden {{restored}}.",
             "freeShort": "İzin",
             "changed": "{{date}} günü {{type}} olarak değiştirildi."
         },

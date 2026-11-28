@@ -7026,6 +7026,7 @@
             "extraShift": "Ekstravakt",
             "clearDay": "Tøm dagen",
             "cleared": "Dagen er tømt.",
+            "restoredPartial": "Gjenopprettet: {{restored}} av {{total}}.",
             "freeShort": "Fri",
             "changed": "{{date}} endret til {{type}}."
         },

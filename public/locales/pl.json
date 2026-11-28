@@ -7374,6 +7374,7 @@
             "extraShift": "Dodatkowa zmiana",
             "clearDay": "Wyczyść dzień",
             "cleared": "Dzień wyczyszczono.",
+            "restoredPartial": "Przywrócono: {{restored}} z {{total}}.",
             "freeShort": "Wolne",
             "changed": "Zmieniono {{date}} na {{type}}."
         },

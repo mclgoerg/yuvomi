@@ -7026,6 +7026,7 @@
             "extraShift": "Extraschicht",
             "clearDay": "Tag leeren",
             "cleared": "Tag geleert.",
+            "restoredPartial": "Wiederhergestellt: {{restored}} von {{total}}.",
             "freeShort": "Frei",
             "changed": "{{date}} geändert zu {{type}}."
         },

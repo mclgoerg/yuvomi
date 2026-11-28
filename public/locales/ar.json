@@ -7550,6 +7550,7 @@
             "extraShift": "مناوبة إضافية",
             "clearDay": "تفريغ اليوم",
             "cleared": "تم تفريغ اليوم.",
+            "restoredPartial": "تمت الاستعادة: {{restored}} من {{total}}.",
             "freeShort": "إجازة",
             "changed": "تم تغيير {{date}} إلى {{type}}."
         },

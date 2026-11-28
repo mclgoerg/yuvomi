@@ -508,6 +508,11 @@ router.put('/shift-types/:id/fields', validateRequest(), (req, res) => {
     db.get().prepare('DELETE FROM schedule_shift_type_fields WHERE shift_type_id=?').run(old.id);
     const add = db.get().prepare('INSERT INTO schedule_shift_type_fields (shift_type_id,custom_field_id,position,show_in_overlay) VALUES (?,?,?,?)');
     rows.forEach((row) => add.run(old.id, ...row));
+    // Werte eines abgehaengten Feldes bleiben sonst stehen (polymorph, kein CASCADE): GET liefert sie weiter, der Client schickt
+    // sie zurueck, und validateFieldValues() lehnt jeden Schreibvorgang mit "field N is not attached" ab.
+    for (const [entryType, table] of [['override', 'schedule_overrides'], ['pattern_day', 'schedule_pattern_days'], ['extra_shift', 'schedule_extra_shifts']]) {
+      db.get().prepare(`DELETE FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id IN (SELECT id FROM ${table} WHERE shift_type_id = ?) AND custom_field_id NOT IN (SELECT custom_field_id FROM schedule_shift_type_fields WHERE shift_type_id = ?)`).run(entryType, old.id, old.id);
+    }
   });
   return res.json({ data: withFields(db.get().prepare(`SELECT ${typeColumns} FROM schedule_shift_types WHERE id = ?`).get(old.id)) });
 });

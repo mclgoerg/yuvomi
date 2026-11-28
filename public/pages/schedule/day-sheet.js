@@ -13,7 +13,7 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
 import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { canWrite, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { attachedFieldValues, canWrite, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
@@ -208,14 +208,18 @@ async function refreshPage() {
  * Schichtart, Notiz UND Feldwerten - der Bulk-Aufruf laesst Notiz und Feldwerte nicht mitschreiben.
  */
 export async function restoreOverrides(userId, rows) {
+  const failures = [];
   for (const row of rows) {
-    await api.put('/schedule/overrides/' + row.date_key, {
-      user_id: Number(userId),
-      shift_type_id: row.shift_type_id ?? null,
-      note: row.note ?? null,
-      field_values: row.field_values ?? {},
-    });
+    try {
+      await api.put('/schedule/overrides/' + row.date_key, {
+        user_id: Number(userId),
+        shift_type_id: row.shift_type_id ?? null,
+        note: row.note ?? null,
+        field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+      });
+    } catch (error) { failures.push({ row, error }); }
   }
+  return { restored: rows.length - failures.length, total: rows.length, failures };
 }
 
 // Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
@@ -228,15 +232,31 @@ async function reloadAfterWrite(refresh, offer = null) {
   }
 }
 
+// EIN Toast: ein Fehler beim Zurueckschreiben, ein Fehler beim Neuladen und die Zahl der wiederhergestellten Tage stehen in einem
+// Satz (ein zweiter Toast ersetzte den ersten).
+function undoReport({ failure, reloadError, restored = null }) {
+  const parts = [];
+  if (restored && restored.failures.length) parts.push(t('schedule.day.restoredPartial', { restored: restored.restored, total: restored.total }));
+  if (failure) parts.push(scheduleErrorMessage(failure));
+  if (reloadError) parts.push(t('common.savedReloadFailed'));
+  if (parts.length) window.yuvomi?.showToast(parts.join(' '), 'danger');
+}
+
 function undoOffer({ message, previous, userId, clear = [], refresh }) {
   const offer = offerUndo({
     message,
     undo: async () => {
       if (clear.length) await writeOverrides({ userId, clear });
-      await restoreOverrides(userId, previous);
-      await refresh();
+      const restored = await restoreOverrides(userId, previous);
+      let reloadError = null;
+      try { await refresh(); } catch (error) { reloadError = error; }
+      undoReport({ failure: restored.failures[0]?.error, reloadError, restored });
     },
-    onError: async (error) => { toastError(error); await reloadAfterWrite(refresh); },
+    onError: async (error) => {
+      let reloadError = null;
+      try { await refresh(); } catch (inner) { reloadError = inner; }
+      undoReport({ failure: error, reloadError });
+    },
   });
   return { ...offer, message };
 }

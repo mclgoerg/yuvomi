@@ -7026,6 +7026,7 @@
             "extraShift": "追加シフト",
             "clearDay": "日をクリア",
             "cleared": "日をクリアしました。",
+            "restoredPartial": "元に戻した日数: {{total}}日中{{restored}}日。",
             "freeShort": "休み",
             "changed": "{{date}}を{{type}}に変更しました。"
         },

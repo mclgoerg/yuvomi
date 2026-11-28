@@ -7026,6 +7026,7 @@
             "extraShift": "Extraskift",
             "clearDay": "Töm dagen",
             "cleared": "Dagen tömd.",
+            "restoredPartial": "Återställt: {{restored}} av {{total}}.",
             "freeShort": "Ledig",
             "changed": "{{date}} ändrad till {{type}}."
         },

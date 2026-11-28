@@ -85,6 +85,9 @@ test('Malen: ersetzen, dazumalen (Stundenplan), frei machen', () => {
 });
 
 test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte laufen hin und zurueck', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES; // Feld 9 gehoert zu "Buero" (Id 4)
   const pattern = {
     cycle_length: 14,
     days: [
@@ -105,6 +108,18 @@ test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte lauf
   // Schrumpfen schreibt nur, was in der Laenge liegt - die Zelle bleibt im Modell, wenn der Zyklus wieder waechst.
   assert.deepEqual(rotation.cellsToDays(cells, 7).map((row) => row.position), [0, 0]);
   assert.equal(rotation.cellsToDays(cells, 14).length, 3);
+  state.types = typesBefore;
+});
+
+// Endpruefung M2: ein abgehaengtes Feld laesst seine Werte in der Rotation stehen; sie wuerden jeden Speichervorgang scheitern lassen.
+test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch traegt', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const cells = new Map([[0, [{ shiftTypeId: 4, fieldValues: { 9: 'R3', 77: 'stale' } }]]]);
+    assert.deepEqual(rotation.cellsToDays(cells, 7), [{ position: 0, shift_type_id: 4, field_values: { 9: 'R3' } }]);
+  } finally { state.types = typesBefore; }
 });
 
 test('Wochenstunden je Zeile und Zyklusposition eines Datums', () => {
