@@ -388,22 +388,25 @@ function dayPaths() {
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({
+          required: ['days', 'clear'],
           properties: {
             user_id: userIdField,
             days: {
               type: 'array',
               maxItems: MAX_BULK_OVERRIDE_DAYS,
-              description: 'The days to upsert; left out means none.',
+              'x-reason': { maxItems: 'schedule_bulk_too_many_days' },
+              description: 'The days to upsert; `[]` for none.',
               items: {
                 type: 'object',
                 required: ['date_key', 'shift_type_id'],
-                properties: { date_key: day('The day'), shift_type_id: optionalShiftTypeId },
+                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }) },
               },
             },
             clear: {
               type: 'array',
               maxItems: MAX_BULK_OVERRIDE_DAYS,
-              description: 'The days whose override is removed; left out means none.',
+              'x-reason': { maxItems: 'schedule_bulk_too_many_days' },
+              description: 'The days whose override is removed; `[]` for none.',
               items: day('The day'),
             },
           },

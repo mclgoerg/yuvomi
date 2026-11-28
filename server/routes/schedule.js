@@ -393,7 +393,8 @@ router.put('/overrides/bulk', refuseForeignOwner('body'), validateRequest(), (re
   }));
   const clear = (req.body?.clear ?? []).map((value) => date(value, 'date_key', true));
   const errors = collectErrors([user, ...days.flatMap((day) => [day.key, day.typeId]), ...clear].filter(Boolean));
-  const keys = [...days.map((day) => day.key.value), ...clear.map((key) => key.value)];
+  // Only valid dates: two bad ones are both null and must not read as a duplicate.
+  const keys = [...days.map((day) => day.key.value), ...clear.map((key) => key.value)].filter((key) => key != null);
   if (keys.length > MAX_BULK_OVERRIDE_DAYS) errors.push(BULK_TOO_MANY_MESSAGE);
   if (new Set(keys).size !== keys.length) errors.push(BULK_DUPLICATE_MESSAGE);
   if (user.value && !userExists(user.value)) errors.push('user_id does not exist.');

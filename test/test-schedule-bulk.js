@@ -79,11 +79,11 @@ test('is not swallowed by /overrides/:dateKey and writes new days, including an 
   ]);
 });
 
-test('user_id left out is the caller; days and clear are both optional', async () => {
+test('user_id left out is the caller', async () => {
   reset();
-  assert.equal((await bulk({ days: [{ date_key: '2027-01-04', shift_type_id: late }] })).status, 200);
+  assert.equal((await bulk({ days: [{ date_key: '2027-01-04', shift_type_id: late }], clear: [] })).status, 200);
   assert.equal(rows().length, 1);
-  assert.deepEqual((await bulk({ clear: ['2027-01-04'] })).body, { data: { written: 0, cleared: 1 } });
+  assert.deepEqual((await bulk({ days: [], clear: ['2027-01-04'] })).body, { data: { written: 0, cleared: 1 } });
   assert.equal(rows().length, 0);
 });
 
@@ -160,10 +160,35 @@ test('refuses more than 366 dates, duplicates, bad dates, unknown types and unkn
   await refused({ days: [], clear: ['2027-03-01', '2027-03-01'] }, 'schedule_bulk_duplicate_day');
   await refused({ days: [day('2027-02-30')], clear: [] });
   await refused({ days: [], clear: ['not-a-date'] });
+  // Two bad dates are not "a date twice".
+  for (const body of [{ days: [day('2027-02-30'), day('2027-02-31')], clear: [] }, { days: [], clear: ['nope', 'nada'] }]) {
+    const res = await bulk({ user_id: ALICE.id, ...body });
+    assert.equal(res.status, 400);
+    assert.notEqual(res.body.reason, 'schedule_bulk_duplicate_day');
+  }
+  // One array over the cap carries the same reason as both together.
+  await refused({ days: dates(367).map((d) => day(d)), clear: [] }, 'schedule_bulk_too_many_days');
+  await refused({ days: [], clear: dates(367) }, 'schedule_bulk_too_many_days');
+  // days and clear are both required: a misspelled key is no silent no-op.
+  await refused({ dayz: [day('2027-03-01')], clear: [] });
+  await refused({ days: [day('2027-03-01')] });
   await refused({ days: [day('2027-03-01', 99999)], clear: [] }, 'schedule_selected_shift_type_not_found');
   await refused({ days: [{ date_key: '2027-03-01' }], clear: [] });
   await refused({ days: [day('2027-03-01', 'abc')], clear: [] });
   assert.equal((await bulk({ user_id: 99999, days: [], clear: [] }, ADMIN)).status, 400, 'unknown user');
+});
+
+test('a new plan for a non-member is refused (#1207); an existing plan of one stays editable', async () => {
+  reset();
+  const workerId = database.prepare("INSERT INTO users (username, display_name, password_hash, role) VALUES ('bulk-worker', 'Worker', 'x', 'member')").run().lastInsertRowid;
+  database.prepare('INSERT INTO housekeeping_workers (user_id) VALUES (?)').run(workerId);
+  const days = [{ date_key: '2027-01-04', shift_type_id: early }];
+  const refused = await bulk({ user_id: workerId, days, clear: [] }, ADMIN);
+  assert.equal(refused.status, 400);
+  assert.equal(rows(workerId).length, 0, 'nothing written');
+  seed(workerId, '2027-01-09', late);
+  assert.equal((await bulk({ user_id: workerId, days, clear: [] }, ADMIN)).status, 200);
+  assert.equal(rows(workerId).length, 2);
 });
 
 test('is all-or-nothing: an error in the middle rolls every write and delete back', async () => {
@@ -197,6 +222,7 @@ test('resyncs the reminders once for the whole batch, not once per day', async (
   const original = database.prepare.bind(database);
   let syncs = 0;
   database.prepare = (sql, ...rest) => {
+    // Counts one internal statement of syncScheduleRemindersForUser(); reword it there and this needs the new text.
     if (typeof sql === 'string' && sql.includes('SELECT id, schedule_reminder_offset_minutes FROM users')) syncs += 1;
     return original(sql, ...rest);
   };
@@ -207,6 +233,9 @@ test('resyncs the reminders once for the whole batch, not once per day', async (
     const res = await bulk({ user_id: ALICE.id, days: [1, 2, 3, 4].map((n) => ({ date_key: upcoming(n), shift_type_id: timed })), clear: [upcoming(5)] });
     assert.equal(res.status, 200);
     assert.equal(syncs, 1, 'four days and a clear still resync once');
+    syncs = 0;
+    assert.deepEqual((await bulk({ user_id: ALICE.id, days: [], clear: [upcoming(40)] })).body, { data: { written: 0, cleared: 0 } });
+    assert.equal(syncs, 0, 'a call that changed nothing does not resync');
   } finally {
     database.prepare = original;
   }
