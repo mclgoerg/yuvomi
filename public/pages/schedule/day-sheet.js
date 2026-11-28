@@ -11,7 +11,7 @@ import { esc } from '/utils/html.js';
 import { addLocalDays } from '/utils/date.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { offerUndo } from '/utils/ux.js';
-import { openModal, closeModal, confirmModal, captureModalContext } from '/components/modal.js';
+import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
 import { canWrite, formatHours, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
@@ -273,14 +273,21 @@ async function onAction(button, { userId, dateKey }) {
     buttons.forEach((item) => { item.disabled = true; });
     // Nur DIESES Blatt schliesst, wenn die Antwort kommt (#1997): in der Zwischenzeit kann ein anderer Dialog offen sein.
     const context = captureModalContext();
+    // Erst schliessen, dann neu laden und zeichnen, dann den Fokus nachziehen (der Focus-Restore des
+    // Schliessens waere sonst weggerendert). Schreibt nichts (Rueckfrage verneint), bleibt das Blatt offen.
+    const refresh = async () => {
+      closeModal({ force: true, context });
+      await requestReload();
+      renderSchedulePage();
+      refocusAfterRender();
+    };
     try {
       if (action === 'change') {
         const raw = button.dataset.typeId;
-        await changeDay({ userId, dateKey, typeId: raw === '' ? null : Number(raw) });
-        closeModal({ force: true, context });
+        await changeDay({ userId, dateKey, typeId: raw === '' ? null : Number(raw), refresh });
       } else {
         const row = overrideOn(userId, dateKey);
-        if (row && await revertDays({ userId, rows: [row] })) closeModal({ force: true, context });
+        if (row) await revertDays({ userId, rows: [row], refresh });
       }
     } catch (error) {
       toastError(error);
