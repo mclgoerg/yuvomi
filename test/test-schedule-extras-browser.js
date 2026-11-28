@@ -43,6 +43,7 @@ before(async () => {
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
   app.post('/api/v1/schedule/shift-types', async (req, res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
   app.post('/api/v1/schedule/extras/fill', (req, res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
@@ -69,6 +70,7 @@ before(async () => {
   const page = await import('/pages/schedule.js');
   await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' } });
   window.__page = page;
+  window.__shared = shared;
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
   window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
@@ -242,3 +244,23 @@ test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => with
   await page.waitForSelector('.add-dialog [role="radio"][aria-checked="true"]');
   assert.equal(await page.$eval('.add-dialog [role="radio"][aria-checked="true"]', (el) => el.getAttribute('data-add-user')), '2');
 }, { width: 1440 }));
+
+// Endpruefung m11: ein Eintrag fuer einen einzelnen Tag ersetzte einen Override samt Notiz und Feldwerten ohne Rueckfrage.
+test('m11: ein Tageseintrag ueber einen Override mit Notiz fragt vorher, Abbrechen schreibt nichts', () => withSheet('2026-12-07', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const state = window.__shared.state;
+    window.__shared.setState({ ...state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] });
+    window.__shared.openDialog('create', 'mine', { mode: 'replace', userId: 1, dateKey: '2026-12-07', typeId: 1 });
+  });
+  await page.waitForSelector('#schedule-create-form [name="note"]');
+  await page.$eval('#schedule-create-form [name="note"]', (el) => { el.value = ''; });
+  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await answer(page, 'Cancel');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.deepEqual(calls.filter((c) => c[0] === 'PUT'), [], 'Abbrechen schreibt nichts');
+  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await answer(page, 'Save');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.equal(calls.filter((c) => c[0] === 'PUT').length, 1, 'nach der Bestaetigung genau ein Schreibvorgang');
+}));

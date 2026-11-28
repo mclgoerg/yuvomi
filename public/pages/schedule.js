@@ -459,7 +459,8 @@ function updateScheduleFab() {
     // Haushalt tragen "+ Eintrag" (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
     // action()) - der Handler bleibt trotzdem gesperrt.
     hidden: readOnly() || intent.view === null,
-    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine'),
+    // Die Person, deren Plan offen steht (Mein Plan), nicht ich: "+ Eintrag" auf dem Plan von Sam traegt Sam ein.
+    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine', { userId: VIEWS[activeView]?.fabUserId?.() ?? null }),
   });
 }
 
@@ -755,6 +756,13 @@ async function saveCreatedScheduleNow(event) {
         // bekommt die Rueckfrage, das entspricht dem bisherigen Verhalten
         // fuer den (haeufigeren) Einzeltag-Fall unveraendert.
         if (data.range_from === data.range_to) {
+          // Ein vorhandener Override mit Notiz oder Feldwerten wird ersetzt: "+ Eintrag" macht das zum Hauptweg, also fragt auch der
+          // Einzeltag nach (wie der Monats-Editor), ueber dem offenen Formular (confirmOverModal, closeOnConfirm: false).
+          const existing = state.overrides.find((row) => Number(row.user_id) === userId && row.date_key === data.range_from);
+          const oldFields = existing?.field_values ?? {};
+          const losesDetails = existing && ((existing.note && existing.note !== (data.note ?? ''))
+            || (Object.keys(oldFields).length > 0 && JSON.stringify(Object.entries(oldFields).sort()) !== JSON.stringify(Object.entries(fieldValues).sort())));
+          if (losesDetails && !(await confirmOverModal(t('schedule.editor.loseDetails', { count: 1 }), { confirmLabel: t('schedule.save'), closeOnConfirm: false }))) return;
           await api.put('/schedule/overrides/' + encodeURIComponent(data.range_from), { user_id: userId, shift_type_id: shiftTypeId, note: data.note, field_values: fieldValues });
         } else {
           const type = state.types.find((item) => Number(item.id) === shiftTypeId);
