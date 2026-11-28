@@ -286,6 +286,10 @@ const PLURAL_EXCEPTIONS = {
   'schedule.overviewPeopleCount': 'PARENTHETICAL',
   // R23 S10: "Freie Tage: 9" - die Notiz der Schicht-Kennzahl.
   'schedule.freeDaysCount': 'PARENTHETICAL',
+  // Monats-Editor: "Ungespeichert: 7", "Speichern (7)", "In diesem Monat: 7" - die Zahl steht hinter Doppelpunkt oder in Klammern.
+  'schedule.editor.changesCount': 'PARENTHETICAL',
+  'schedule.editor.saveCount': 'PARENTHETICAL',
+  'schedule.editor.countLabel': 'PARENTHETICAL',
 
   // --- numerusneutrale Abkuerzung ----------------------------------------
   'settings.calendarDurationMinutes': 'ABBREV',

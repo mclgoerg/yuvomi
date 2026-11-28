@@ -2713,7 +2713,10 @@ test('the shift-type preset picker groups presets by template, respecting the ho
   const fnBody = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptgroups()'), schedulePage.indexOf('function shiftPresetOptions()'));
   assert.match(fnBody, /visibleQuickstartTemplates\(\)/, 'must respect the same household toggle as the quick-start buttons');
   assert.match(fnBody, /shared\.add\('exam'\)/, 'exam is identical across School/University and belongs in one shared group, not two');
-  const optionsFn = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptions()'), schedulePage.indexOf('function shiftTypeGroups('));
+  // shiftTypeGroups() wohnt seit dem Umzug in shared.js; das Ende der Funktion ist jetzt der Abschnitt danach (sonst wuerde indexOf -1 den Schnitt leer laufen lassen).
+  const optionsEnd = schedulePage.indexOf('// DIE TAGESKARTE');
+  assert.ok(optionsEnd > schedulePage.indexOf('function shiftPresetOptions()'), 'the slice must be bounded by the next section');
+  const optionsFn = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptions()'), optionsEnd);
   assert.match(optionsFn, /<optgroup label="/, 'the select must actually render optgroups, not a flat list');
 });
 

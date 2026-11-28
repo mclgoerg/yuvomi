@@ -9,7 +9,7 @@ import { confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { patternDaysByPosition } from '/pages/schedule/rotation.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
@@ -183,25 +183,6 @@ export function shiftPresetOptions() {
     + group.presets.map((preset) => option(preset.key, shiftPresetLabel(preset.key))).join('')
     + '</optgroup>').join('');
   return option('', t('schedule.presetCustom'), true) + groupsHtml;
-}
-
-/**
- * SCHICHTARTEN NACH TAGESZEIT, GANZTAEGIGES FUER SICH (R20, Re-Critique
- * 2026-10-17 a3 P3). Die Liste kam lexikalisch vom Server: "24 · 24-Stunden",
- * "E · Fruehschicht", "S · Krank", "N · Nachtschicht", "LAB · Praktikum" -
- * Urlaub zwischen Vorlesung und Tagschicht. Jetzt zwei Gruppen: mit Uhrzeit,
- * nach Beginn sortiert (dann Name), und ganztaegig (Urlaub, Krank) nach Name.
- * Pure, damit test:schedule die Ordnung ohne DOM prueft.
- */
-export function shiftTypeGroups(types = state.types) {
-  const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''));
-  const timed = types.filter((type) => type.start_time && type.end_time)
-    .sort((a, b) => a.start_time.localeCompare(b.start_time) || byName(a, b));
-  const allDay = types.filter((type) => !(type.start_time && type.end_time)).sort(byName);
-  return [
-    { key: 'timed', label: t('schedule.typesWithTime'), types: timed },
-    { key: 'allDay', label: t('schedule.allDay'), types: allDay },
-  ].filter((group) => group.types.length);
 }
 
 // DIE TAGESKARTE (Einrichten, Entwurf "Day map"): jede Schichtart als Zeile mit

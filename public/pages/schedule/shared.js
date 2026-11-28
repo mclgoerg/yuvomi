@@ -172,6 +172,25 @@ export function formatHours(minutes) {
   return t('schedule.hoursValue', { value });
 }
 
+/**
+ * SCHICHTARTEN NACH TAGESZEIT, GANZTAEGIGES FUER SICH (R20, Re-Critique
+ * 2026-10-17 a3 P3). Die Liste kam lexikalisch vom Server: "24 · 24-Stunden",
+ * "E · Fruehschicht", "S · Krank", "N · Nachtschicht", "LAB · Praktikum" -
+ * Urlaub zwischen Vorlesung und Tagschicht. Jetzt zwei Gruppen: mit Uhrzeit,
+ * nach Beginn sortiert (dann Name), und ganztaegig (Urlaub, Krank) nach Name.
+ * Pure, damit test:schedule die Ordnung ohne DOM prueft.
+ */
+export function shiftTypeGroups(types = state.types) {
+  const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''));
+  const timed = types.filter((type) => type.start_time && type.end_time)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time) || byName(a, b));
+  const allDay = types.filter((type) => !(type.start_time && type.end_time)).sort(byName);
+  return [
+    { key: 'timed', label: t('schedule.typesWithTime'), types: timed },
+    { key: 'allDay', label: t('schedule.allDay'), types: allDay },
+  ].filter((group) => group.types.length);
+}
+
 export function typeOptions(selected, includeFree = true) {
   const free = includeFree ? option('', t('schedule.freeDay'), selected == null || selected === '') : '';
   return `${free}${state.types.map((type) => option(type.id, shiftTypeLabel(type), Number(selected) === Number(type.id))).join('')}`;
