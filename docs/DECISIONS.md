@@ -1173,8 +1173,10 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 - `scrollGridToNow()` in `public/utils/time-grid.js` aligns both grids to the current hour, from
   the earliest block in the morning, without counting the area behind the tab bar; the calendar's
   week and day and the shift overview call it.
-- `npm run test:schedule` ("Household tab on phones", "R22 D6", "R22-F", "R24 S7b") and
-  `npm run test:calendar` ("R24 G1 P1-1").
+- `npm run test:schedule` ("Household tab on phones", "Haushalt Kopf: Personenwahl kompakt",
+  "Household tab: Werkzeuge im Kopf", "R24 S7b: scrollGridToNow rechnet ohne die verdeckte
+  Tab-Leiste", "R24 S7b: ein kurzer Reiter braucht keinen Nachlauf") and `npm run test:calendar`
+  ("R24 G1 P1-1").
 
 ### Update, 2026-11 (Schedule redesign)
 

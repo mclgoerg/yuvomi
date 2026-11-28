@@ -5270,14 +5270,16 @@ computing its own qualifying set — otherwise a same-day extra would collide wi
 anchor slot, which is keyed by `date_key` and `pattern_day_id` (migration 188 allows several
 pattern-day rows on one day).
 
-**Frontend:** a separate "Extra shifts" list on the Schedule page's Patterns tab (not folded into
-the grouped override editor, whose merge key assumes at most one row per `(user_id, date_key)` and
-has no per-day disambiguator), each row shown with a small distinguishing badge (also applied to the
-dashboard "who's working today" widget and the Calendar overlay) so an extra reads as *additional*
-rather than a second primary entry. There is no separate Overrides tab — the Patterns tab shows all
-three lists (patterns, overrides, extras), and one create modal reaches all three kinds via two
-toggles: **Recurring** (a pattern vs. a one-time entry) and, if one-time, **Replace** (an override,
-which may carry a free/no-shift value) vs. **Add** (an extra, which must always name a real shift).
+**Frontend:** extras are listed in the rail of **Mein Plan** ("Extra shifts" of the month), not folded
+into the changes of the month, whose merge key assumes at most one row per `(user_id, date_key)` and
+has no per-day disambiguator. Each extra carries a small distinguishing badge (also on the dashboard
+"who's working today" widget and the Calendar overlay) so it reads as *additional* rather than as a
+second primary entry. The Schedule page has four tabs - **Mein Plan**, **Haushalt**, **Statistik**,
+**Einrichten** - and no separate list of overrides: a changed day is entered and edited in the **day
+sheet** (a tap on a day), and the **"+ Eintrag"** button offers the four kinds - single days, a
+recurring rhythm (a pattern), an extra shift, and free days / vacation (an override with no shift
+value or a range). An extra is created from the day sheet or "+ Eintrag", and edited or deleted from
+its card on the day sheet; it must always name a real shift.
 
 #### Schedule Custom Fields (migration 189)
 
@@ -5453,8 +5455,8 @@ holds three per-user settings (any field may be omitted from a `PUT` to leave it
   for it to affect. A deliberate, separate switch rather than letting `weeklyHours: 0` mean "off" —
   0 keeps its ordinary meaning (an invalid target) either way.
 
-**Overview tab (Schedule v3):** a fifth tab compares several household members' resolved schedules
-side by side, one lane per person, for a whole week or a single day (`GET /schedule/entries`, no new
+**Household view (Schedule v3, now the tab "Haushalt"; its code keeps the internal name
+`overview` in places):** compares several household members' resolved schedules side by side, one lane per person, for a whole week or a single day (`GET /schedule/entries`, no new
 endpoint — the same call every other view already makes, just fetched for the selected people at
 once). Answers the "several fixed timetables, one glance" request from a proposed separate
 Timetables module/feature (#1018) without a second data model, since every resolved entry already
@@ -5477,8 +5479,9 @@ carries a `user_id`.
   first visible day of the new one.
 - **Holidays:** the household's school/public holidays render as a banner above the grid, not inside
   any one lane — a holiday has no `user_id`, so it belongs to the whole view rather than one column.
-- **Frontend only:** `public/pages/schedule.js` (`buildOverviewLanes()`, `computeActiveHours()`,
-  `touchesVisibleDay()`); no new migration, no new route.
+- **Frontend only:** `public/pages/schedule/household.js` (`laneBars()`, `freePeopleOn()`,
+  `overviewFetchRange()`); no new migration. The old `/schedule/overview` route redirects to
+  `/schedule/household`.
 
 ### Access Permissions (migration v74)
 
@@ -6361,12 +6364,12 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   toast (a failed refresh afterwards is folded into the same sentence).
 - **Haushalt:** the household side by side. *Grid* (people × days, one or two weeks) or *Lines*
   (one timeline per day, shifts as bars on a shared day axis); a people button (avatar stack)
-  chooses who is shown, a "Free" row names who has no timed shift, hours per week stand at each
+  chooses who is shown, a "Free" row names who is off (rule above), hours per week stand at each
   person, and on a phone the grid is transposed (days down). A cell, block or bar opens the day
   sheet of that person (read-only for someone else's day).
 - **Statistik:** *Month* (hours, shifts, nights, **24-hour duties**, weekends per shift type, a
   day-by-day strip, weekly target and overtime), *Trend* (hours per month with the target line and
-  a table) and *Range* for one person, or the chip **All** for the household (common free days);
+  a table) and *Range* for one person, or - for people who may see other people's figures (admins) - the chip **All** for the household (common free days);
   print leaves tabs and filters off the page. The hours meter speaks in the module tone.
 - **Einrichten:** the **day map** of the shift types (grouped with time / all day, a 0-24 h ruler
   per type, "used N× this month"), the **rotations** as rows with a week strip, and the custom
@@ -6382,10 +6385,27 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   cycle that is no multiple of seven days) from templates mapped onto the household's shift types
   (by name, then by time of day; one that cannot be mapped is left out, never created), keeps days
   with several entries (a timetable) and the room per entry.
-- **Details:** clicking a schedule entry anywhere it renders (a "today" card, the Haushalt grid, a
-  week/day calendar block) opens a small read-only detail view (shift type, times, owner, note,
-  custom field values and its origin pattern/override/extra) - month-view calendar chips keep
-  navigating to that day instead.
+- **Details:** a tap on a day or an entry anywhere it renders (the Mein Plan calendar and rail,
+  the Haushalt grid and lines) opens the **day sheet** of that person and date: the entries with
+  their shift type, times, note, custom field values and origin (rotation / changed for this day /
+  extra shift). There is no separate read-only detail view; a member who may only read gets the
+  same sheet without the buttons. Month-view calendar chips keep navigating to that day instead.
+- **"Off" (frei):** one rule for the Raster's "free" row, the Lines lane and the common free days
+  in Statistik (`All`). A person is **off** on day D when D has **no entry with a shift type** (no
+  entry at all, or a day off) **and** no night or 24-hour shift continues into D from the day
+  before. All-day types such as Vacation and Sick are therefore **not** "off"; they show with
+  their own code.
+- **Day sheet details:** the sheet also shows the **continuation** of a night or 24-hour shift
+  from the previous day ("24-h duty (from Sat) - until 08:00"), the same pair the tapped cell
+  shows. On a day with **several rotation entries** it offers no "Note", because one changed day
+  cannot keep both entries. **Saving** is guarded against double submission (a double click or
+  Enter twice creates one rotation, one shift type or one extra shift, never two).
+- **Rotation editor:** changing the start date ("Cycle starts on") keeps a weekday template that
+  has not been changed on the same weekdays (Mon-Fri stays Mon-Fri); the grid is redrawn for the
+  new start.
+- **Shift type fields:** detaching a custom field from a shift type removes the values stored for
+  that type's days and rotation entries, so a later Undo or a rotation save never carries a value
+  of a field the type no longer has.
 
 - **Scoping:** every household member may *read* the whole overlay — the family mostly needs to know
   that one person is unavailable on Tuesday evening. A member writes only their own schedule; an
@@ -6394,7 +6414,7 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   narrower than this read scope on purpose: a non-admin sees only themselves there, an admin sees
   everyone. This is a client-side convenience restriction, not a data boundary — `GET
   /schedule/entries` itself stays queryable by any `user_id` for any member with module read access,
-  because the "today" card, Compare, the calendar overlay and the dashboard widget all depend on
+  because the Haushalt tab, the calendar overlay and the dashboard widget all depend on
   that being household-wide by design; Statistics just stops making it as convenient to pull up
   someone else's hour totals as it is to look at their shifts directly.
 - **Calendar overlay:** a separate, explicitly toggleable, **read-only** layer — never ordinary
@@ -6406,11 +6426,12 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   midnight and **stays on its start day**, so it does not smear across two calendar days; it is a
   *night shift* (counted as such in the statistics) when it crosses midnight **and ends after
   00:00** - a shift ending exactly at 00:00 ("16-24") is a late shift, not a night. `end == start`
-  is a **24-hour duty**: it counts 24 hours, is **not** a night shift, shows "24 h" in dense cells
-  and continues on the next day ("until 08:00") in the month and the roster. The compact time text
+  is a **24-hour duty** (start equals end): it counts 24 hours, is **never** a night shift, shows
+  "24 h" in dense cells and continues on the next day ("until 08:00") in the month, the roster and
+  the day sheet. A night shift crosses midnight and ends after 00:00. The compact time text
   of dense grids comes from `shiftTimeShortText()` in `public/utils/date-format.js` ("6-14",
-  "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler from `hourAxisText()`
-  - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
+  "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler (Haushalt's lines and Einrichten's day map) from
+  `hourAxisText()` - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
   **not** part of the module: the day after stays display-only.
 - **Quick-start templates:** Einrichten offers a one-click "quick start" in three
   templates, work, school and university (`PRESET_TEMPLATES` in `public/pages/schedule/setup.js`),
@@ -6438,174 +6459,18 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   edit creates the new rows first and only then deletes the old ones, so a failed second step
   leaves a duplicate rather than losing data; the delete confirms first. The extras list in the
   Mein Plan rail opens the day sheet of its date.
-- **Dashboard widget:** see the Waste entry under Dashboard → Widgets.
-- **Calendar layer:** device-local and off by default (`yuvomi:calendar:layer:waste`), with the
-  per-type list described under [Waste in Calendar](#waste-in-calendar-per-type-visibility-1063-phase-10).
-  Waste never writes `calendar_events`.
-- **Reminders and feed:** each member opts into pickup reminders per type (see Waste Reminder
-  Settings); the personal ICS feed is managed on Settings → Modules → Calendar → Feed subscriptions
-  (`public/settings/pages/personal-feeds.js`), next to the other personal feeds.
-- **Search:** a waste type found through the global search opens `/waste?type=<id>`.
-
-### Health (`/health`)
-
-One page module with nine deep-link routes (pattern like Settings, not like the Kitchen cluster). **Since R10 (2026-09-27) there is no tab bar: the overview is the navigation** - a summary plus an "All areas" list (icon, name, latest value or status, Apple Health's "Browse" pattern). On a phone the overview below the area list is short: the two most recently measured vitals (the card title leads to all of them) and one row "Show all values" that unfolds as-needed medication, adherence, the cycle tile and today's remaining reminders. The CSV export is a button in the module head that opens a dialog, on every width. Each area keeps its own address, and old `/health?tab=<area>` links redirect via `replaceState`. On a phone an area pushes in with "< Health" and the area name as its title (Back returns to the overview at its previous scroll position); from the split threshold (`--layout-split-threshold`, 65rem module surface) the shared list + detail building block shows overview and areas on the left (`--layout-nav-list`, 320px) and the area on the right, selected by path (`address` option of `utils/master-detail.js`). Areas: Overview (`/health`), Vitals (`/health/vitals`), Cycle (`/health/cycle`), Fasting (`/health/fasting`), Medications (`/health/meds`), Prevention (`/health/prevention`), Labs (`/health/labs`), Activity (`/health/activity`), Nutrition (`/health/nutrition`). Toggleable like any module; disabled → router redirects to the dashboard. Health data is sensitive - enable `DB_ENCRYPTION_KEY` (SQLCipher). **Not a medical device; no diagnostic claims.**
-
-- **Per-member scoping:** a person switcher filters to one family member. Since v2.58.0 it is a single button carrying the active person, opening the shared popover menu with `menuitemradio` entries - the same vocabulary and single-select check mark as the recipe source filter. It replaced a permanent 48px pill row that stood above all six views, where a household of four met ten choices before the first piece of content. A household with only one visible person gets no switcher at all. Each row is `private` (owner only) or `family` (all members). Editing is limited to the owner's own view; foreign members show family-visible rows read-only.
-  **Since R23 (D4) the chosen person holds for the whole module:** it is kept per signed-in account
-  for the browser session (`public/utils/health-person.js`, `sessionStorage`), every area (overview,
-  vitals, medications, labs, activity, prevention, nutrition, cycle, fasting) starts with it and
-  checks it against its own member list, falling back to the viewer; fasting also falls back when
-  the chosen person's fasting cannot be read. While another person is chosen, the "All areas" list
-  shows no status lines (they always describe the viewer) and every area, fasting included, names
-  that person in its banner.
-- **Recording for someone else:** a parent can record for a child (fever, medication) once an admin
-  grants it per person under Settings → Family. The person switcher then shows "You are recording for
-  X" instead of the read-only banner, and the capture button appears. Grants cover vitals,
-  medications, labs and activities, never the cycle diary.
-- **Vitals:** capture blood pressure (sys/dia/pulse), glucose, weight, height and head circumference (v1.86.0 · #683 - the infant measurements, kept next to weight because the three are taken together; deliberately raw numbers, since a percentile would need reference data per sex and age and carries medical weight), optional SpO₂/temperature, sleep duration and mood. **Impossible values are refused (R19):** the server rejects a measurement no person can have with 400 - `health_vital_bp_order` when systolic is not above diastolic, `health_vital_out_of_range` outside the possible range of its type and unit (`VITAL_HARD_LIMITS` and `PULSE_HARD_LIMITS` in `server/routes/health/vital-limits.js`; a PATCH is checked as the row would stand after it); the API accepts the units a metric lists plus those the reader can convert, in any capitalisation, and checks the limits on the converted value; any other unit is refused with `health_vital_unit_invalid` (#2375, one source in `public/utils/vital-units.js`, shared by browser and server), while a PATCH checks the unit only when it changes unit or type and the limits only when it changes the measurement (the form does the same), so an older row stays editable; a value that is only unusual is a soft hint in the form (`VITAL_SOFT_RANGES` in `public/utils/health-vitals.js`) and is saved. Per-metric cards with last value + delta; native SVG trend charts with selectable range. **The period that contains today is a rolling window** (the last 30 days for "month", the last 7 for "week", ending on the household's today; `buildVitalBuckets()` in `public/utils/health-vitals.js`), so the 5th of a month does not show five days and "too few readings" over last week's measurements; paging back shows the calendar month or week as before, and the period label names whichever window applies. The year view labels its axis and points with months. A metric declares how its numbers read (`format`: pair, duration, scale) — sleep is entered as hours + minutes and stored as decimal hours, mood as one of five steps on a scale whose chart axis stays clamped to the full 1-5 range. **One unit per series (#2328):** `unit` is free text and the API accepts units the dialog does not offer, so readings of one type are converted to a single display unit before chart, average and change are calculated - the most frequent of the units the dialog offers, otherwise its first (weight kg/g/lb, height and head circumference cm/mm/m/in, temperature °C/°F, glucose mg/dL/mmol/L; `convertVitalValue()` in `public/utils/health-vitals.js`). A unit without a known conversion is left as it is, and the stored rows stay as they were sent.
-- **Medications:** medication list (name, dose, form, active/PRN), schedule editor (time slots + weekday mask + dose), "due today" view with take/skip, 7-day adherence bar (the overview shows the same figure over the same 7 days - `ADHERENCE_WINDOW_DAYS` in `public/pages/health.js`; its streak still looks back 30), and stock/refill warnings. Reminders are delivered through the existing push/notification-channel layer (`server/services/medication-scheduler.js`) — no separate reminder table.
-- **Labs:** reports with multiple analytes (value, unit, reference low/high); `low`/`normal`/`high` flag derived from value + range and colour-coded via tokens; per-analyte trend chart with a reference band; neutral medical disclaimer.
-- **Activity:** training log (preset or custom type, duration, optional distance/intensity/calories, note); weekly summary cards and a native SVG bar chart per weekday. The current week is the last 7 days ending today (`weekSummary()`), so the columns start at whichever weekday that is; paging back shows Monday to Sunday.
-- **Nutrition (#1326):** a daily target per person for up to eight nutrients, every one optional, and a log of entries with a title, a time, an optional meal type and the same eight numbers. The tab shows today's total against the target, per nutrient; a nutrient without a target reads "no target set" rather than "0 of 0". Nothing is computed from recipes or products - the figures are what the household enters (docs/DECISIONS.md #8). An opt-in dashboard tile (`nutrition`, hidden by default, lockable per member like cycle and fasting) shows the same total from the same calculation. The visibility default per person lives under the `nutrition` scope of the Health visibility defaults.
-- **Prevention:** a household-defined vaccination/checkup log (migration 219 — full data-model detail above). The tab shows a "due / overdue" section (`GET /prevention/due`) whose chip tone reuses `DATE_STATUS_ALERT_DAYS` (`public/utils/date-status.js`, the same threshold Documents' expiry chip uses) against the server-computed `days_left`, then records grouped by type with add/edit/delete. Types are managed under Settings → Modules → Health, not on this tab. A caregiver logging for someone they care for gets that record scoped and defaulted through the same `resolveOwner()`/`defaultVisibilityFor()` path as vitals — the visibility follows the **owner's** choice, not the caregiver's. Caregivers also receive the due reminder itself (see the data-model section above for the fan-out rules).
-- **Cycle:** menstrual cycle tracking. Period episodes (start/end + flow), per-day logs (flow intensity, a curated 20-symptom picker with an optional 1–3 severity each, mood), and calendar-method predictions of the next period, ovulation, and fertile window (luteal length, cycle/period averages derived from history or overridden in settings). A native **SVG cycle-ring** shows the current phase, cycle day, and countdown; a month calendar colour-codes logged and predicted periods, the fertile window, and ovulation; plus prediction stat cards, a period history, and CSV export. A **pregnancy mode** (migration 82) in the cycle settings pauses all predictions (next period, ovulation, fertile window, ring, and calendar projection); with an optional estimated due date it instead shows the gestational week (Naegele rule, 280 days), trimester, countdown, and a progress bar, while daily logging stays available. Cycle data defaults to `private`; a per-member **default-visibility** setting (migration 96) can pre-select `family` for newly logged periods and day logs instead, and an **"apply to all"** action in the cycle settings bulk-updates every existing entry to the chosen visibility (`PATCH /health/cycle/visibility`, strictly own-scoped). The visibility of any single period or day log stays overridable in its own modal. The fertile window carries a clear disclaimer that it is not contraception and no substitute for medical advice. Cycle data is deliberately kept out of global search; the only dashboard surface is an **opt-in, owner-only tile** (v0.98.0) that shows the signed-in user's own next-period countdown and current phase — it is never added to the shared dashboard payload. The calendar distinguishes phases with **non-colour cues** (solid fill, diagonal hatch, ringed day, outline) as well as colour, so it stays legible with colour-vision deficiency. **Today carries the app accent, not the module tone (v2.24.1):** its ring used the Health colour, which is the tone in that grid closest to the period colour — and today is frequently a logged day, so both rings met on the same cell. Measured (CIEDE2000, JND 2.3) the distance to `--cycle-period` rose from 17.23 light / 14.33 dark to 31.50 / 25.97, and the grid's smallest pairwise distance from 17.23 / 14.33 to 26.60 / 25.97. It is also the mark the calendar and the datepicker already use for the current day; the 2 px ring width stays, because 1.5 px already belongs to a predicted period.
-- **Overview:** aggregated landing view - due-today medications with inline take/skip, latest vitals cards (deep-link to the Vitals area), adherence rate + streak, upcoming reminders, and a **CSV export** bar (one download per area - vitals, activities, labs, medication logs - with optional date range).
-- **Capturing (R24, E9/E10):** every view has its add button (the FAB, docked into the head from 1024px) - the overview "+ Capture" opens a menu at the button (measurement, training, dose, cycle day; it knows the chosen person and the right), the cycle view adds a day, every other area adds its own kind of entry. The former "quick capture" card on the overview is gone; the FAB is the one way in. The FAB slot keeps the width of its longest label (`--health-fab-slot`), so the person switcher next to it does not move between areas. Taking a dose is the round tick in front of the medication row (planned and as-needed alike, the medication's name in its label), not a filled button per row.
-- **The area list appears with its status lines (R24 S13):** a name without a status stands centred in its row (R18, #1770), and the status arrives after it, one request per area. Until the first round of statuses has settled - the area requests and, where it supplies three of them, the overview - the list holds its place invisibly (`data-health-status-pending`, the same answer as the phone's "Today" region, R22 D4) and then appears once, so no name moves up under the pointer; after `STATUS_WAIT_MS` (800 ms) it shows regardless. Later rounds (person switch, saving) update a visible list.
-- **Search & shortcuts:** medications and activities appear in global search (FTS5) with the same visibility scoping and deep-link to the Meds/Activity area; the `g h` keyboard shortcut jumps to the last-visited Health area.
-- **Accessibility:** the "All areas" list is a list of links with `aria-current` on the open area (arrow keys move the selection in the split, as in every list + detail module); the range chip row exposes `role="tablist"`/`tab` with arrow-key navigation and roving tabindex; the person menu carries the menu keyboard behaviour from the shared `popover-menu` (focus moves onto the active choice on open, arrows wrap, Home/End, Tab leaves) and hands focus back to the freshly rendered trigger after a switch; SVG charts carry `role="img"` + `aria-label`; take/skip/save actions announce via the polite/assertive live regions; modals trap focus and restore it on close.
-- **API:** `GET/POST/PATCH/DELETE /api/v1/health/{vitals,medications,labs,activities}` (+ nested `…/medications/:id/schedules|logs`, `…/logs/:id/take|skip|undo`, lab results; `GET …/medications?include=schedules,logs&logs_from=&logs_to=` brings the plans and dose entries of every listed medication in two queries instead of two requests per medication - R23, the Health entry went from 27 to 21 requests; the rows inherit the medication's visibility), cycle endpoints `…/cycle/periods`, `…/cycle/logs` (upsert per day), `GET/PUT …/cycle/settings`, `GET/POST/PATCH/DELETE /api/v1/health/prevention/{records,types}` (types: admin-only writes) and `GET /api/v1/health/prevention/due?user_id=`, nutrition endpoints `GET/PUT …/nutrition/targets?user_id=`, `GET/POST …/nutrition/entries` (`user_id`, `from`, `to`, `meal_type`; dates filter on the household day of `consumed_at`), `PATCH/DELETE …/nutrition/entries/:id` and `GET …/nutrition/summary?user_id=&date=` (defaults to the household's today), and `GET /api/v1/health/export/{vitals,activities,labs,meds-logs,cycle,nutrition}` (text/csv). All handlers apply `user_id` scoping and `visibility` filtering.
-
-### Schedule (`/schedule`)
-
-Off by default. Four text tabs in the second toolbar row (on a phone they are the second header
-row): **Mein Plan** (`mine`), **Haushalt** (`household`), **Statistik** (`statistics`) and
-**Einrichten** (`setup`). Each tab is its own route (`/schedule/mine`, `/schedule/household`,
-`/schedule/statistics`, `/schedule/setup`) registered like Health's sub-tabs (one exact route per tab,
-`public/utils/schedule-tabs.js`, soft-navigated via the page module's `update()` export) - a reload
-or a shared/deep link lands on the right tab, and the browser Back button walks between tabs
-instead of leaving the page.
-
-**Start-tab rule (S-07, rewritten).** The bare `/schedule` opens **Mein Plan** on the first visit
-of a session and afterwards keeps the person's own tab choice; an explicit tab link always wins.
-It no longer depends on the data: a household without shift types opens on Mein Plan too, and
-**every tab except Einrichten** then shows the one empty state that leads to the shift types
-("Go to shift types"), whose FAB is "+ Shift type". **Old routes redirect** (history is replaced,
-not pushed): `/schedule/overview` → `household`, `/schedule/shifts` → `setup`,
-`/schedule/patterns` → `mine`; bookmarks, reminders and the dashboard tile keep working, and
-notification links point at `/schedule/mine`.
-
-Each tab is a view descriptor in `public/pages/schedule/<tab>.js` (`render`, optional `activate`,
-`fabIntent`, `actions`, `readSafeActions`); `public/pages/schedule.js` is only the shell (header,
-tabs, FAB, data load, routing) and holds no tab-specific code - a test keeps action names unique
-across tabs. The one **shift unit** (`shiftUnitHtml`, `shared.js`) is drawn the same everywhere in
-four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-block recipe.
-
-- **Mein Plan:** the month of **one person** (chips for the household members, the signed-in person
-  first) as a calendar: a rotation day is drawn receded with a dashed edge, a day changed for
-  exactly that date solid, a 24-hour duty continues on the next day ("until 08:00"). Beside it
-  (below it on a phone): the next shift, the rotation as a strip, the changes of the month by
-  week ("Back to the rotation" per week, with a confirm) and the month's extra shifts. A tap on a
-  day opens the **day sheet**: the origin of the entry (rotation / changed for this day / entered),
-  a quick row of the shift types - one tap writes immediately as a single-day bulk call and offers
-  an exact **Undo** (note and custom field values come back too) - plus extra shift, note and
-  "fill the month". A member without write access sees the same sheet read-only. "Fill in a month"
-  opens the **month editor**.
-- **Month editor** (`month-editor.js`, state in `month-editor-state.js`): *Paint* mode (pick a
-  shift, tap or drag over days; digits 1-9 pick the shift in Einrichten order, 0 is free,
-  Backspace clears, arrows move, Enter paints, Ctrl/Cmd+Z undoes) and *Day by day* mode (a shift
-  tap fills the cursor day and moves on). Counts and hours per shift follow the cells; days of the
-  neighbouring months are orientation only (no brush, no shift, no markers). Saving is **one bulk
-  request per person**; leaving with unsaved days asks first, saving over notes or custom field
-  values warns first, and a partial failure names who was saved and who is still open in the one
-  toast (a failed refresh afterwards is folded into the same sentence).
-- **Haushalt:** the household side by side. *Grid* (people × days, one or two weeks) or *Lines*
-  (one timeline per day, shifts as bars on a shared day axis); a people button (avatar stack)
-  chooses who is shown, a "Free" row names who has no timed shift, hours per week stand at each
-  person, and on a phone the grid is transposed (days down). A cell, block or bar opens the day
-  sheet of that person (read-only for someone else's day).
-- **Statistik:** *Month* (hours, shifts, nights, **24-hour duties**, weekends per shift type, a
-  day-by-day strip, weekly target and overtime), *Trend* (hours per month with the target line and
-  a table) and *Range* for one person, or the chip **All** for the household (common free days);
-  print leaves tabs and filters off the page. The hours meter speaks in the module tone.
-- **Einrichten:** the **day map** of the shift types (grouped with time / all day, a 0-24 h ruler
-  per type, "used N× this month"), the **rotations** as rows with a week strip, and the custom
-  fields with the types that carry them. The quick start offers the templates, a type opens in
-  the **type dialog** (create and edit are one dialog; a live preview shows the roster block,
-  calendar bar and today chip) and a rotation in the **rotation editor**. Shift types and
-  rotations are list rows; editing one opens the same dialog as creating it, with one "Save".
-- **Add dialog and FAB:** on Mein Plan and Haushalt the FAB reads "+ Entry" and opens the
-  intent dialog "What do you want to enter?" with four choices: *single days* (month editor),
-  *a recurring rhythm* (rotation editor), *an extra shift* and *free / vacation* (the one form
-  with the person and the day pre-filled). Einrichten adds shift types ("+ Shift type"); Statistik
-  has no FAB. The **rotation editor** paints a cycle grid (weeks × weekdays, or a day strip for a
-  cycle that is no multiple of seven days) from templates mapped onto the household's shift types
-  (by name, then by time of day; one that cannot be mapped is left out, never created), keeps days
-  with several entries (a timetable) and the room per entry.
-- **Details:** clicking a schedule entry anywhere it renders (a "today" card, the Haushalt grid, a
-  week/day calendar block) opens a small read-only detail view (shift type, times, owner, note,
-  custom field values and its origin pattern/override/extra) - month-view calendar chips keep
-  navigating to that day instead.
-
-- **Scoping:** every household member may *read* the whole overlay — the family mostly needs to know
-  that one person is unavailable on Tuesday evening. A member writes only their own schedule; an
-  admin writes for anyone. Shift types are the exception, because they are shared: anyone may add
-  one, only the creator or an admin may change or remove it. The Statistics tab's owner picker is
-  narrower than this read scope on purpose: a non-admin sees only themselves there, an admin sees
-  everyone. This is a client-side convenience restriction, not a data boundary — `GET
-  /schedule/entries` itself stays queryable by any `user_id` for any member with module read access,
-  because the "today" card, Compare, the calendar overlay and the dashboard widget all depend on
-  that being household-wide by design; Statistics just stops making it as convenient to pull up
-  someone else's hour totals as it is to look at their shifts directly.
-- **Calendar overlay:** a separate, explicitly toggleable, **read-only** layer — never ordinary
-  editable events. It defaults to a compact strip rather than a full block, and the choice persists
-  per browser. Its colour comes from `--module-schedule` in `tokens.css`, not from the markup: the
-  holiday layers next to it carry an inline value because theirs is a *user setting*, and this one
-  is not.
-- **Night rule and 24-hour rule.** A shift whose `end_time` is before its `start_time` crosses
-  midnight and **stays on its start day**, so it does not smear across two calendar days; it is a
-  *night shift* (counted as such in the statistics) when it crosses midnight **and ends after
-  00:00** - a shift ending exactly at 00:00 ("16-24") is a late shift, not a night. `end == start`
-  is a **24-hour duty**: it counts 24 hours, is **not** a night shift, shows "24 h" in dense cells
-  and continues on the next day ("until 08:00") in the month and the roster. The compact time text
-  of dense grids comes from `shiftTimeShortText()` in `public/utils/date-format.js` ("6-14",
-  "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler from `hourAxisText()`
-  - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
-  **not** part of the module: the day after stays display-only.
-- **Quick-start templates:** Einrichten offers a one-click "quick start" in three
-  templates, work, school and university (`PRESET_TEMPLATES` in `public/pages/schedule/setup.js`),
-  each creating its preset shift types client-side, sequentially, against the existing
-  unrestricted `POST /shift-types` — reusing the same preset
-  values that already prefill the create-shift-type form, rather than a dedicated bulk-create
-  endpoint. Vacation and Sick carry no start/end time on purpose - a shift type without times is
-  already a valid, "all day" type (`start_time`/`end_time` are nullable as a pair), so an absence
-  reason is just a shift type nobody works, not a new concept or column. Which templates the
-  quick start offers is a household preference, `schedule_hidden_templates` (a subset of the three
-  keys; admin-only to write, like `disabled_modules` and unlike the per-user `hidden_modules`,
-  because the templates create *shared* shift types). Hiding a template never touches shift types
-  it already created.
-- **Fill a date range:** `POST /overrides/fill` writes an override across an inclusive range in one
-  call (e.g. a vacation), instead of one `PUT` per day — see Schedule Overrides above for its cap.
-  The client always confirms before submitting, since it silently overwrites any existing overrides
-  in range the way the single-date `PUT` already does, just at a larger blast radius.
-- **Grouped display and range editing:** the Overrides section (Patterns tab) groups consecutive days for the same
-  member with the same shift type (or free day) and note into a single row — display and
-  bulk-action only, the table stays exactly one row per day. Editing a group shows its current
-  From/To as editable fields; saving reconciles automatically (`POST /overrides/fill` for the new
-  span, `DELETE /overrides` for whatever fell outside it) rather than requiring a manual
-  delete-then-refill. Deleting a group removes its whole span in one `DELETE /overrides` call and
-  always confirms first, unlike the original single-day delete (now just a group of size one).
 - **Dashboard widget:** an opt-in "who's working today" tile (off by default, like the module
-  itself), reusing `GET /entries?from=<today>&to=<today>` (no `user_id` → the whole household) —
-  the same query the page's own "today" card uses. It lists only members who have a resolved entry
-  today (a pattern or an override), matching `resolveEntries()`'s own rule that a member with
-  neither produces no entry at all; a household with shift types but nothing resolved today shows
-  its own "nothing today" state, distinct from "the module isn't set up yet."
+  itself), reusing `GET /entries?from=<today>&to=<today>` (no `user_id` → the whole household).
+  It lists only members who have a resolved entry today (a pattern or an override), matching
+  `resolveEntries()`'s own rule that a member with neither produces no entry at all; a household
+  with shift types but nothing resolved today shows its own "nothing today" state, distinct from
+  "the module isn't set up yet."
 - **API:** `GET /api/v1/schedule/entries?from=&to=&user_id=`, `GET/POST/PUT/DELETE
   /api/v1/schedule/shift-types[/:id]`, `GET/POST/PUT/DELETE /api/v1/schedule/patterns[/:id]`,
   `GET/PUT /api/v1/schedule/patterns/:id/days[/:position]`, `GET /api/v1/schedule/overrides`,
-  `POST /api/v1/schedule/overrides/fill`, `PUT /api/v1/schedule/overrides/bulk` (the write path of the month editor and the day sheet), `DELETE /api/v1/schedule/overrides` (a date range), `PUT/DELETE /api/v1/schedule/overrides/:dateKey`.
+  `POST /api/v1/schedule/overrides/fill`, `PUT /api/v1/schedule/overrides/bulk` (the write path of
+  the month editor and the day sheet), `DELETE /api/v1/schedule/overrides` (a date range),
+  `PUT/DELETE /api/v1/schedule/overrides/:dateKey`.
 
 ### Rewards (`/rewards`)
 
