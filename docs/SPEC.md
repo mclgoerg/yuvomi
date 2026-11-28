@@ -6433,6 +6433,11 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   span, `DELETE /overrides` for whatever fell outside it) rather than requiring a manual
   delete-then-refill. "Back to the rotation" for a week removes that week's overrides in one bulk
   call after a confirm; a single day needs no confirm because **Undo** restores it exactly.
+  An **extra shift** is edited and deleted from its card on the day sheet (people who may edit that
+  person's schedule only), for the whole group of consecutive identical days it belongs to: the
+  edit creates the new rows first and only then deletes the old ones, so a failed second step
+  leaves a duplicate rather than losing data; the delete confirms first. The extras list in the
+  Mein Plan rail opens the day sheet of its date.
 - **Dashboard widget:** see the Waste entry under Dashboard → Widgets.
 - **Calendar layer:** device-local and off by default (`yuvomi:calendar:layer:waste`), with the
   per-type list described under [Waste in Calendar](#waste-in-calendar-per-type-visibility-1063-phase-10).

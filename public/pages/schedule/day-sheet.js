@@ -342,9 +342,9 @@ async function onAction(button, { userId, dateKey }) {
  * Schleife loescht Zeile fuer Zeile). Es steht EIN Toast: zuerst neu laden, zuletzt melden - auch nach einem Fehler in der Mitte,
  * der schon Zeilen entfernt hat.
  */
-export async function deleteExtraGroup(group, { ask = confirmModal } = {}) {
+export async function deleteExtraGroup(group) {
   if (!group) return false;
-  const ok = await ask(t('schedule.deleteOverrideRangeTitle'), {
+  const ok = await confirmModal(t('schedule.deleteOverrideRangeTitle'), {
     danger: true,
     confirmLabel: t('schedule.delete'),
     detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(group.from), to: dateText(group.to), user: userName(group.user_id) }),
