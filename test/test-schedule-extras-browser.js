@@ -46,6 +46,9 @@ before(async () => {
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
+  app.post('/api/v1/schedule/patterns', async (req, res) => { calls.push(['POST', '/patterns', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 77, ...req.body } }); });
+  app.put('/api/v1/schedule/patterns/:id/days', (req, res) => { calls.push(['PUT', `/patterns/${req.params.id}/days`, req.body]); res.json({ data: [] }); });
+  app.post('/api/v1/schedule/custom-fields', async (req, res) => { calls.push(['POST', '/custom-fields', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 66, ...req.body } }); });
   app.post('/api/v1/schedule/shift-types', async (req, res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
   app.post('/api/v1/schedule/extras/fill', (req, res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
   app.delete('/api/v1/schedule/extras/:id', (req, res) => {
@@ -275,6 +278,28 @@ test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', asyn
     await page.evaluate(() => { const form = document.querySelector('form[data-form="shift-create"]'); form.requestSubmit(); form.requestSubmit(); });
     await page.waitForFunction(() => window.__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/shift-types').length, 1, 'eine Schichtart, nicht zwei');
+  });
+});
+
+// M3 (Rotation und eigenes Feld): derselbe Doppelabsender fuer die beiden uebrigen Speicherwege.
+test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async () => {
+  await withSheet('2026-12-07', async (page) => {
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__shared.openDialog('pattern-edit', null, { userId: 1 }));
+    await page.waitForSelector('.rotation-form');
+    await page.$eval('.rotation-form [name="name"]', (el) => { el.value = 'Doppelt'; });
+    await page.evaluate(() => { const form = document.querySelector('.rotation-form'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[0] === 'POST' && c[1] === '/patterns').length, 1, 'eine Rotation, nicht zwei');
+  });
+  await withSheet('2026-12-07', async (page) => {
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__shared.openDialog('custom-field'));
+    await page.waitForSelector('#schedule-custom-field-form');
+    await page.$eval('#schedule-custom-field-form [name="name"]', (el) => { el.value = 'Station'; });
+    await page.evaluate(() => { const form = document.getElementById('schedule-custom-field-form'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/custom-fields').length, 1, 'ein Feld, nicht zwei');
   });
 });
 

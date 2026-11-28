@@ -466,7 +466,7 @@ function updateScheduleFab() {
     // action()) - der Handler bleibt trotzdem gesperrt.
     hidden: readOnly() || intent.view === null,
     // Die Person, deren Plan offen steht (Mein Plan), nicht ich: "+ Eintrag" auf dem Plan von Sam traegt Sam ein.
-    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine', { userId: VIEWS[activeView]?.fabUserId?.() ?? null, month: VIEWS[activeView]?.fabMonth?.() ?? null }),
+    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine', { userId: VIEWS[activeView]?.fabUserId?.() ?? null, month: VIEWS[activeView]?.fabMonth?.() ?? null, dateKey: VIEWS[activeView]?.fabDate?.() ?? null }),
   });
 }
 
@@ -578,7 +578,7 @@ function openExtraGroupEditModal(group, { onClose } = {}) {
 function openCreateEntry(view, options = {}) {
   if (view === 'setup') return openScheduleCreateModal(view);
   if (options.mode === 'pattern') return openRotationEditor({ userId: options.userId ?? null });
-  if (!options.mode && (view === 'mine' || view === 'household')) return openAddDialog({ userId: options.userId ?? null, month: options.month ?? null });
+  if (!options.mode && (view === 'mine' || view === 'household')) return openAddDialog({ userId: options.userId ?? null, month: options.month ?? null, dateKey: options.dateKey ?? null });
   return openScheduleCreateModal(view, options);
 }
 

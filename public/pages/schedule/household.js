@@ -6,7 +6,7 @@ import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-st
 import { initials } from '/utils/initials.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { safeHexColor } from '/utils/color.js';
-import { todayKey, addLocalDays, weekStartIndex, startOfLocalWeekKey, parseLocalDateKey } from '/utils/date.js';
+import { todayKey, addLocalDays, weekStartIndex, startOfLocalWeekKey, parseLocalDateKey, defaultDateInPeriod } from '/utils/date.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.js';
@@ -611,6 +611,11 @@ export const view = {
   // "+ Eintrag" nimmt die angesehene Woche (ihren Monat) und die Person, wenn genau eine gewaehlt ist, sonst mich.
   fabUserId: () => (overview.selectedIds.length === 1 ? Number(overview.selectedIds[0]) : null),
   fabMonth: () => overview.weekCursor.slice(0, 7),
+  // Das Datum liegt in der angesehenen Woche: heute, wenn sie heute enthaelt, sonst ihr erster Tag (Wochenstart des Haushalts).
+  fabDate: () => {
+    const from = startOfLocalWeekKey(overview.weekCursor, weekStartIndex(state.weekStartPref));
+    return defaultDateInPeriod(from, addLocalDays(from, 6));
+  },
   actions,
   readSafeActions,
   testApi: {
