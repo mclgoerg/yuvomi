@@ -467,3 +467,25 @@ export function tally(entries) {
     .sort((a, b) => b.count - a.count || String(a.type.name ?? '').localeCompare(String(b.type.name ?? '')));
   return result;
 }
+
+// Ein Absenden zur Zeit je Formular: der Modal-Knopf sperrt nur einen Frame, und Enter ruft ihn ueber `click()` an der
+// Sperre vorbei - zwei Rotationen, Schichtarten oder Zusatzschichten waren die Folge. Gesperrt wird fuer die Dauer des Aufrufs
+// (Eingabe und Doppelklick), der Absenden-Knopf steht in dieser Zeit still.
+const submitting = new WeakSet();
+
+/** Ruft `save(event)` hoechstens einmal gleichzeitig je Formular; `event.currentTarget` ist das Formular. */
+export async function submitOnce(event, save) {
+  const form = event.currentTarget;
+  if (form && typeof form === 'object') {
+    if (submitting.has(form)) { event.preventDefault?.(); return undefined; }
+    submitting.add(form);
+  }
+  const buttons = [...(form?.querySelectorAll?.('[type="submit"]') ?? []), ...(form?.id ? document.querySelectorAll('[type="submit"][form="' + form.id + '"]') : [])];
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    return await save(event);
+  } finally {
+    if (form && typeof form === 'object') submitting.delete(form);
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}

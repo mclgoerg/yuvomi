@@ -17,7 +17,7 @@ import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, activeView, emptyPatternState, formData, formField, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
+import { submitOnce, registerScheduleHost, activeView, emptyPatternState, formData, formField, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
 import { view as householdView } from '/pages/schedule/household.js';
 import { view as statisticsView } from '/pages/schedule/statistics.js';
 import { view as setupView } from '/pages/schedule/setup.js';
@@ -746,7 +746,9 @@ function reportMissingShiftTypes(form) {
   return true;
 }
 
-async function saveCreatedSchedule(event) {
+const saveCreatedSchedule = (event) => submitOnce(event, saveCreatedScheduleNow);
+
+async function saveCreatedScheduleNow(event) {
   event.preventDefault();
   const form = event.currentTarget;
   // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
@@ -887,7 +889,9 @@ function openCustomFieldModal(field = null) {
   });
 }
 
-async function saveCustomField(event, fieldId) {
+const saveCustomField = (event, fieldId) => submitOnce(event, (inner) => saveCustomFieldNow(inner, fieldId));
+
+async function saveCustomFieldNow(event, fieldId) {
   event.preventDefault();
   const form = event.currentTarget;
   // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular

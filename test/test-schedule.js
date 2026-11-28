@@ -1787,7 +1787,7 @@ test('the tabs stay four; the create form is a 2-way modal, rotations have their
 
   assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: plan\.renderMine,/);
 
-  const modalFn = schedulePage.slice(schedulePage.indexOf("function openScheduleCreateModal"), schedulePage.indexOf('async function saveCreatedSchedule'));
+  const modalFn = schedulePage.slice(schedulePage.indexOf("function openScheduleCreateModal"), schedulePage.indexOf('async function saveCreatedScheduleNow'));
   assert.match(modalFn, /name="mode"/, 'a hidden field must carry the active mode');
   assert.match(modalFn, /\[\['replace', 'schedule\.override'\], \['add', 'schedule\.extraBadgeLabel'\]\]/, 'the mode picker offers replace/add - the recurring rotation moved into its own editor (rotation-editor.js)');
   assert.doesNotMatch(modalFn, /mode-pattern|patternFields/, 'no rotation fieldset in the one-time form');
@@ -1802,7 +1802,7 @@ test('the tabs stay four; the create form is a 2-way modal, rotations have their
   assert.match(modalFn, /typeOptions\(typeId\)/, 'the replace-mode type select must include the free-day option (default includeFree=true)');
   assert.match(modalFn, /typeOptions\(null, false\)/, 'the add-mode type select must exclude the free-day option - an extra always names a real shift');
 
-  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedSchedule'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedSchedule')));
+  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedScheduleNow'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedScheduleNow')));
   assert.doesNotMatch(saveFn, /data\.mode === 'pattern'|\/schedule\/patterns/, 'the one-time form no longer writes rotations');
   assert.match(saveFn, /data\.mode === 'replace'/, 'must branch on the replace mode');
   assert.match(scheduleSource('rotation-editor'), /api\.post\('\/schedule\/patterns', \{ \.\.\.data, user_id: userId \}\)/, 'the rotation editor still posts a pattern');
@@ -2047,7 +2047,7 @@ test('patternDaysExceedingCycleLength() flags exactly the positions a shorter cy
 
 test('saving a rotation writes only the days inside the typed cycle length, in the order the server accepts', () => {
   const editor = scheduleSource('rotation-editor');
-  const start = editor.indexOf('export async function saveRotation(event) {');
+  const start = editor.indexOf('async function saveRotationNow(event) {');
   assert.ok(start !== -1, 'saveRotation() must exist');
   const branch = editor.slice(start, editor.indexOf('\n}\n', start));
   assert.match(branch, /const days = cellsToDays\(ctx\.cells, data\.cycle_length\);/, 'days beyond the length are not collected');
@@ -2188,14 +2188,14 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     assert.match(body, /openModal\(\{/);
   }
   // One save writes both halves.
-  const saveType = typeDialog.slice(typeDialog.indexOf('export async function saveShiftType('), typeDialog.indexOf('export async function deleteTypeInDialog('));
+  const saveType = typeDialog.slice(typeDialog.indexOf('async function saveShiftTypeNow('), typeDialog.indexOf('export async function deleteTypeInDialog('));
   assert.match(saveType, /api\.put\(`\/schedule\/shift-types\/\$\{id\}`, formData\(form\)\);[\s\S]*api\.put\(`\/schedule\/shift-types\/\$\{id\}\/fields`, \{ fields \}\)/);
   // Half written (review of #1767): when the fields request fails after the
   // type was saved, the page reloads the server state instead of staying stale.
   assert.match(saveType, /typeSaved = true;/);
   assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await requestReload\(\); renderSchedulePage\(\);/);
   const rotationSource = scheduleSource('rotation-editor');
-  const savePattern = rotationSource.slice(rotationSource.indexOf('export async function saveRotation('), rotationSource.indexOf('\n}\n', rotationSource.indexOf('export async function saveRotation(')));
+  const savePattern = rotationSource.slice(rotationSource.indexOf('async function saveRotationNow('), rotationSource.indexOf('\n}\n', rotationSource.indexOf('async function saveRotationNow(')));
   assert.match(savePattern, /for \(const step of patternSaveOrder\(existing\.cycle_length, data\.cycle_length\)\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}`, data\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}\/days`, \{ days \}\)/);
@@ -2315,7 +2315,7 @@ test('resolveWinningPatternId() mirrors the server\'s "valid_from DESC, id DESC"
 
 test('a new ACTIVE pattern creation and re-activating one via the Active toggle both guard against silently outranking an existing active pattern (S-05)', () => {
   const editor = scheduleSource('rotation-editor');
-  const start = editor.indexOf('export async function saveRotation(event) {');
+  const start = editor.indexOf('async function saveRotationNow(event) {');
   const branch = editor.slice(start, editor.indexOf('\n}\n', start));
   // One handler for create AND edit: a new plan always asks, an existing one only on an off -> on transition.
   assert.match(branch, /data\.is_active && \(!existing \|\| !existing\.is_active\)/, 'the guard fires for a new active plan and an off -> on switch, not on every save');
@@ -3385,7 +3385,7 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
-  assert.match(body(all.filter((r) => r.at.some((a) => /schedule-page.*min-width:\s*1000px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1000px Seitenbreite stehen die Chips im Kopf');
+  assert.match(body(all.filter((r) => r.at.some((a) => /^@media.*min-width:\s*1280px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1280px Fensterbreite stehen die Chips im Kopf');
 });
 
 // Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
@@ -3409,19 +3409,20 @@ test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Li
   assert.match(tick?.body ?? '', /white-space:\s*nowrap/, '"12 AM" bleibt eine Zeile');
 });
 
-// Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der
-// FAB sprengten den Kopf (Titel „Sche...", FAB in einer eigenen Zeile, Chips der Auswertung in zwei Zeilen).
-// Die Chips wandern deshalb nach der Breite der SEITE (Container) in den Kopf, nicht nach der des Fensters.
-test('Personenchips von Mein Plan und Statistik stehen ab 1000px Seitenbreite im Kopf - nach dem Container, nicht dem Fenster', async () => {
+// Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der FAB sprengten den Kopf.
+// Die Chips stehen deshalb erst ab 1280px Fensterbreite im Kopf. Eine Container-Abfrage trifft den Kopf nie (er liegt
+// ausserhalb von `.schedule-content`): auf dem Desktop fehlten die Chips ganz (Endpruefung B1; das Browserbild steht in
+// test:schedule-extras-browser).
+test('Personenchips von Mein Plan und Statistik stehen ab 1280px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(readScheduleCss())];
-  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /schedule-page.*min-width:\s*1000px/.test(a)));
-  assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf ab 1000px Seitenbreite');
+  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1280px/.test(a)));
+  assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf');
   assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
   assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
   assert.match(inHead('.schedule-stat-people--content')[0]?.body ?? '', /display:\s*none/, 'Statistik: die Chips in der Flaeche weichen');
-  const byWindow = rules.filter((r) => /^\.(mine-people--(nav|row)|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@media.*min-width/.test(a)));
-  assert.deepEqual(byWindow.map((r) => r.selector), [], 'keine dieser Regeln haengt an der Fensterbreite');
+  const byContainer = rules.filter((r) => /^\.(mine-people--(nav|row)|schedule-stat-people--(nav|content))$/.test(r.selector.trim()) && r.at.some((a) => /^@container/.test(a)));
+  assert.deepEqual(byContainer.map((r) => r.selector), [], 'der Kopf liegt ausserhalb des Containers');
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch

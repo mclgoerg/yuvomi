@@ -178,7 +178,8 @@ export function daySheetHtml({ userId, dateKey, entries }) {
       + '</div></div>'
       + '<div class="day-sheet__actions">'
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra"><i data-lucide="calendar-plus" aria-hidden="true"></i>' + esc(t('schedule.day.extraShift')) + '</button>'
-      + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t('schedule.note')) + '</button>'
+      // Ein Stundenplan-Tag traegt mehrere Eintraege, eine Ausnahme nur einen: die Notiz kaeme einer Ersetzung gleich.
+      + (primary.length > 1 ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t('schedule.note')) + '</button>')
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="fill"><i data-lucide="paintbrush" aria-hidden="true"></i>' + esc(t('schedule.mine.fillMonth')) + '</button>'
       + '</div>'
     : '';
@@ -276,24 +277,27 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
 // Die Ansicht, mit der die Huelle ihren Anlege-Dialog fuer Schichten oeffnet.
 const CREATE_VIEW = 'mine';
 
-function openCreate(mode, userId, dateKey, { focusNote = false } = {}) {
-  openDialog('create', CREATE_VIEW, { mode, userId, dateKey });
+function openCreate(mode, userId, dateKey, { focusNote = false, typeId = null } = {}) {
+  openDialog('create', CREATE_VIEW, { mode, userId, dateKey, typeId });
   if (focusNote) document.getElementById('schedule-create-form')?.querySelector('[name="note"]')?.focus?.();
 }
 
-function openNote(userId, dateKey) {
+// Die Notiz behaelt die Schicht des Tages: ohne `typeId` stuende im Formular "Freier Tag", und Speichern machte aus der
+// Schicht einen freien Tag.
+function openNote(userId, dateKey, entries = []) {
   const row = overrideOn(userId, dateKey);
   if (row) {
     openDialog('override-edit', { user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, field_values: row.field_values ?? {}, from: dateKey, to: dateKey, ids: [row.id] });
     return;
   }
-  openCreate('replace', userId, dateKey, { focusNote: true });
+  const primary = entries.filter((entry) => entry.source !== 'extra');
+  openCreate('replace', userId, dateKey, { focusNote: true, typeId: primary.length === 1 ? (primary[0].shift_type?.id ?? null) : null });
 }
 
 // Ein Schreibvorgang zur Zeit: ein zweiter Tipp, waehrend der erste laeuft, schreibt nichts.
 let writing = false;
 
-async function onAction(button, { userId, dateKey }) {
+async function onAction(button, { userId, dateKey, entries = [] }) {
   const action = button.dataset.dayAction;
   if (action === 'change' || action === 'revert') {
     if (writing || button.getAttribute('aria-pressed') === 'true') return;
@@ -333,7 +337,7 @@ async function onAction(button, { userId, dateKey }) {
     return;
   }
   if (action === 'extra-delete') { await deleteExtraGroup(extraGroupOf(button.dataset.extraId)); return; }
-  if (action === 'note') { openNote(userId, dateKey); return; }
+  if (action === 'note') { openNote(userId, dateKey, entries); return; }
   if (action === 'fill') openMonthEditor({ userId, month: dateKey.slice(0, 7) });
 }
 
@@ -381,7 +385,7 @@ export async function openDaySheet({ userId, dateKey }) {
       onSave: (panel) => {
         panel.addEventListener('click', (event) => {
           const button = event.target.closest('[data-day-action]');
-          if (button) onAction(button, { userId, dateKey });
+          if (button) onAction(button, { userId, dateKey, entries });
         });
       },
     });

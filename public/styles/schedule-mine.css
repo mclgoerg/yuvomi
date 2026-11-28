@@ -42,15 +42,15 @@
   padding-block: 0;
 }
 
-/* Personen: ab 1000px Seitenbreite im Kopf (renderMineNav), darunter als Chipzeile im Inhalt.
- * Die Breite der SEITE entscheidet (Container), nicht das Fenster: neben der Seitenleiste
- * bleiben bei 1024px knapp 780px, und Titel, Monat, drei Chips und der FAB sprengten den Kopf
+/* Personen: ab 1280px Fensterbreite im Kopf (renderMineNav), darunter als Chipzeile im Inhalt.
+ * Der Kopf steht AUSSERHALB des Inhalts-Containers (`.schedule-content`), eine Container-Abfrage trifft ihn nie:
+ * die Fensterbreite stellt die Schwelle, neben der Seitenleiste bleiben bei 1024px knapp 780px, und Titel, Monat, drei Chips und der FAB sprengten den Kopf
  * (der Titel kuerzte auf „Sche...", der FAB brach in eine eigene Zeile um). */
 .mine-people--nav {
   display: none;
 }
 
-@container schedule-page (min-width: 1000px) {
+@media (min-width: 1280px) {
   .mine-people--row {
     display: none;
   }

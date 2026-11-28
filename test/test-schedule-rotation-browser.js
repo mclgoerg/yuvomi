@@ -36,12 +36,14 @@ before(async () => {
   const types = [
     { id: 1, name: 'Frueh', short_code: 'F', color: '#0891B2', start_time: '06:00', end_time: '14:00', fields: [] },
     { id: 4, name: 'Mathe', short_code: 'M', color: '#16A34A', start_time: '08:00', end_time: '08:45', fields: [{ id: 9, name: 'Raum' }] },
+    { id: 6, name: 'Buero', short_code: 'B', color: '#0E7490', start_time: '08:00', end_time: '17:00', fields: [] },
     { id: 5, name: 'Deutsch', short_code: 'D', color: '#D946EF', start_time: '09:00', end_time: '09:45', fields: [{ id: 9, name: 'Raum' }] },
   ];
   shared.setState({ ...shared.state, types, users: [{ id: 7, display_name: 'Ada' }], patterns: [] });
   shared.setCurrentUserId(7);
   const { openRotationEditor } = await import('/pages/schedule/rotation-editor.js');
-  openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'Stundenplan', anchor_date: '2026-11-30', cycle_length: 7, is_active: 1, days: [
+  if (new URLSearchParams(location.search).get('new')) openRotationEditor({ pattern: null, userId: 7 });
+  else openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'Stundenplan', anchor_date: '2026-11-30', cycle_length: 7, is_active: 1, days: [
     { position: 1, shift_type_id: 4, field_values: { 9: 'R12' } },
     { position: 1, shift_type_id: 5, field_values: { 9: 'R3' } },
   ] } });
@@ -100,6 +102,41 @@ test('B1: Tippen, Pfeiltasten und Enter auf einen Stundenplan-Tag aendern nichts
     await page.click('[data-pos="2"]');
     assert.equal(await sig(), painted, 'ein abgelegter Pinsel malt nicht mehr');
     assert.deepEqual(errors, [], 'keine Fehler in der Seite');
+  } finally {
+    await page.close();
+  }
+});
+
+// Endpruefung B2: <yuvomi-datepicker> hat keine `name`-Eigenschaft; der change-Zweig des Editors las `target.name` und lief nie.
+// Eine Wochentags-Vorlage ("Buerowoche Mo-Fr") speicherte dann auf anderen Wochentagen als gezeigt. Der Beginn wird hier ueber
+// den Datepicker geaendert (sein change-Event), nicht ueber `.value`.
+test('B2: ein neuer Beginn ueber den Datepicker dreht die scharfe Wochentags-Vorlage mit - Mo-Fr bleibt Mo-Fr', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.setViewport({ width: 1200, height: 1400 });
+    await page.goto(`${baseUrl}/__rotation-probe.html?new=1`);
+    await page.waitForFunction(() => window.__ready === true && document.querySelector('[data-template="office-week"]'), { timeout: 20000 });
+    await page.click('[data-template="office-week"]');
+    const positions = async () => JSON.parse(await page.$eval('[name="cells_sig"]', (el) => el.value)).map((row) => row.position).sort((a, b) => a - b);
+    const weekday = (iso) => new Date(`${iso}T12:00:00`).getDay();
+    const start = await page.$eval('yuvomi-datepicker[name="anchor_date"]', (el) => el.value);
+    const delta = (3 - weekday(start) + 7) % 7; // der naechste Mittwoch
+    // Die Vorlage liegt ab dem Beginn auf Mo-Fr; erwartet werden die Zyklustage der Wochentage Mo-Fr.
+    const expectOffice = (anchor) => [0, 1, 2, 3, 4, 5, 6].filter((position) => { const day = (weekday(anchor) + position) % 7; return day >= 1 && day <= 5; });
+    assert.deepEqual(await positions(), expectOffice(start), 'Vorbedingung: Mo-Fr ab dem Standardbeginn');
+    const next = new Date(`${start}T12:00:00`);
+    next.setDate(next.getDate() + delta + (delta === 0 ? 0 : 0));
+    const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+    await page.$eval('yuvomi-datepicker[name="anchor_date"]', (el, value) => {
+      el.value = value;
+      el._emit(); // der Weg, den der Datepicker nach jeder Wahl nimmt: change vom HOST, nicht vom Eingabefeld
+    }, iso);
+    assert.equal(await page.$eval('yuvomi-datepicker[name="anchor_date"]', (el) => el.value), iso, 'Vorbedingung: der Datepicker hat den neuen Beginn');
+    assert.deepEqual(await positions(), expectOffice(iso), 'Mo-Fr bleibt Mo-Fr, auch ab einem Mittwoch');
+    assert.equal(await page.$eval('[data-template="office-week"]', (el) => el.getAttribute('aria-pressed')), 'true', 'die Vorlage bleibt scharf');
+    assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }

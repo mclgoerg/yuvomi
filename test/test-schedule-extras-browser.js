@@ -34,12 +34,17 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
     const day = req.query.from;
+    const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: {} }));
+    if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
+    if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
     res.json({ data: { entries: EXTRAS.filter((e) => e.date_key === day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
   });
   app.get('/api/v1/schedule/extras', (_req, res) => { loads.extras += 1; if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
+  app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
-  app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }] }));
-  app.post('/api/v1/schedule/extras', (req, res) => { calls.push(['POST', '/extras', req.body]); res.json({ data: { id: 99 } }); });
+  app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
+  app.post('/api/v1/schedule/shift-types', async (req, res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
   app.post('/api/v1/schedule/extras/fill', (req, res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
   app.delete('/api/v1/schedule/extras/:id', (req, res) => {
     calls.push(['DELETE', `/extras/${req.params.id}`]);
@@ -85,13 +90,13 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false } = {}) {
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
   failLoad = false;
   const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 900 });
+  await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -177,3 +182,51 @@ test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12
   assert.equal(await page.$$eval('.day-sheet__extras .day-sheet__shift', (l) => l.length), 1, 'die Karte steht');
   assert.deepEqual(await extraButtons(page), []);
 }, { readOnly: true }));
+
+// Endpruefung B1: die Personenchips standen auf dem Desktop NIRGENDS (Kopf-Chips hinter einer Container-Abfrage, die den Kopf
+// nie trifft, Zeilen-Chips ausgeblendet). Mindestens ein Satz Chips muss in jeder Breite sichtbar sein.
+for (const width of [390, 768, 1024, 1440]) {
+  test(`Personenchips sind bei ${width}px auf Mein Plan und Statistik sichtbar`, () => withSheet('2026-12-03', async (page) => {
+    const visible = (tab) => page.evaluate(() => [...document.querySelectorAll('[data-person-chips] button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0 && el.parentElement.getClientRects().length > 0).length);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+    await page.waitForSelector('[data-person-chips]');
+    assert.ok(await visible('mine') >= 2, `Mein Plan: Chips sichtbar bei ${width}px`);
+    await page.evaluate(() => window.__page.update({ path: '/schedule/statistics' }));
+    await page.waitForFunction(() => document.querySelector('.schedule-statistics, .schedule-stat-people'));
+    assert.ok(await visible('statistics') >= 2, `Statistik: Chips sichtbar bei ${width}px`);
+  }, { width }));
+}
+
+// Endpruefung M1: "Notiz" auf einem Rotationstag oeffnete das Formular auf "Freier Tag"; Speichern loeschte die Schicht.
+test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eintraegen bietet keine Notiz an', async () => {
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="note"]');
+    await page.waitForSelector('#schedule-create-form [name="shift_type_id"]');
+    assert.equal(await page.$eval('#schedule-create-form [name="shift_type_id"]', (el) => el.value), '1', 'die Schicht des Tages ist vorgewaehlt, nicht "Freier Tag"');
+  });
+  await withSheet('2026-12-08', async (page) => {
+    assert.equal(await page.$('[data-day-action="note"]'), null, 'eine Ausnahme kann nicht beide Eintraege halten');
+    assert.ok(await page.$('[data-day-action="extra"]'), 'die uebrigen Aktionen bleiben');
+  });
+});
+
+// Endpruefung M3: Enter ruft den Absenden-Knopf per click() an der Modal-Sperre vorbei, ein Doppelklick ebenso - zwei Zusatzschichten
+// oder Schichtarten waren die Folge. Hier wird zweimal in Folge abgesendet, waehrend die erste Anfrage noch laeuft.
+test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', async () => {
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="extra"]');
+    await page.waitForSelector('#schedule-create-form');
+    await page.evaluate(() => { const form = document.getElementById('schedule-create-form'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/extras').length, 1, 'eine Zusatzschicht, nicht zwei');
+  });
+  await withSheet('2026-12-07', async (page) => {
+    await page.evaluate(() => window.__page.__test.openTypeDialogForTest?.() ?? import('/pages/schedule/type-dialog.js').then((m) => m.openTypeDialog()));
+    await page.waitForSelector('form[data-form="shift-create"]');
+    await page.$eval('form[data-form="shift-create"] [name="name"]', (el) => { el.value = 'Spaet'; });
+    await page.evaluate(() => { const form = document.querySelector('form[data-form="shift-create"]'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/shift-types').length, 1, 'eine Schichtart, nicht zwei');
+  });
+});
