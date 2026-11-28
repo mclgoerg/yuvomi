@@ -1460,7 +1460,7 @@ test('R22 D6: das Raster steht beim Oeffnen auf der laufenden Stunde, der Morgen
   // ausserhalb (scrollLeft 0, x 560).
   assert.match(align, /\.schedule-overview__day\[data-date="\$\{todayKey\(\)\}"\]/, 'waagerecht auf heute');
   assert.match(align, /port\.scrollLeft = /, 'das Raster rollt auf heute');
-  assert.match(src, /if \(view === 'overview'\) \{\n    if \(step === null\) overviewAlignPending = true;/, 'beim Oeffnen, nicht beim Blaettern');
+  assert.match(src, /if \(view === 'overview'\) \{\n    if \(step === null\) setOverviewAlignPending\(true\);/, 'beim Oeffnen, nicht beim Blaettern');
 });
 
 // R24 S7b: die Tab-Leiste unten zaehlt nicht als sichtbar - der geteilte Weg
@@ -1704,7 +1704,8 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
   // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
   // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
   assert.match(schedulePage.slice(schedulePage.indexOf("activeView === 'patterns'"), schedulePage.indexOf(': renderStatistics()')), /planningPanel\(\)/);
-  const patternsBranch = schedulePage.slice(schedulePage.indexOf('function planningPanel()'), schedulePage.indexOf('// S-07: ohne einen einzigen Schichttyp'));
+  const mineView = scheduleSource('mine');
+  const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
   assert.match(patternsBranch, /schedule-library--patterns/);
   assert.match(patternsBranch, /schedule-library--overrides/, 'the overrides list must render inside the patterns branch, not a separate view');
   assert.match(patternsBranch, /schedule-library--extras/, 'the extras list must render inside the patterns branch, not a separate view');
@@ -2059,9 +2060,10 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // regressing independently.
 test('switching the statistics range outdates any request in flight, matching the Overview week-flip race (S-06/S-14, #1099 finding 5)', () => {
   const schedulePage = scheduleSource();
-  const rangeBranch = schedulePage.slice(
-    schedulePage.indexOf("if (button.dataset.action === 'statistics-range')"),
-    schedulePage.indexOf("if (button.dataset.action === 'retry-statistics')"),
+  const statisticsView = scheduleSource('statistics');
+  const rangeBranch = statisticsView.slice(
+    statisticsView.indexOf("'statistics-range': async"),
+    statisticsView.indexOf("'retry-statistics': async"),
   );
   // Comments stripped before matching - this test's own explanatory comment
   // right above the code (added alongside the fix) uses the words
@@ -2086,11 +2088,12 @@ test('switching the statistics range outdates any request in flight, matching th
   assert.match(rangeCode, /bumpStatisticsRequestId\(\)/, 'the range switch must bump the request generation counter, exactly like overview-week bumps ++overviewRequestId');
   assert.match(rangeCode, /error:\s*false/, 'a stale error state from before the switch must not survive it');
 
-  const overviewBranch = schedulePage.slice(
-    schedulePage.indexOf("if (button.dataset.action === 'overview-week')"),
-    schedulePage.indexOf("if (button.dataset.action === 'overview-view-mode')"),
+  const householdView = scheduleSource('household');
+  const overviewBranch = householdView.slice(
+    householdView.indexOf("'overview-week': async"),
+    householdView.indexOf("'overview-view-mode': async"),
   );
-  assert.match(overviewBranch, /await activateView\('overview'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId - unlike statistics-range it does not need its own bump here');
+  assert.match(overviewBranch, /await requestActivate\('overview'(?:, \{[^}]*\})?\)/, 'overview-week must route back through activateView(), which itself owns ++overviewRequestId - unlike statistics-range it does not need its own bump here');
 });
 
 test('R17/E1: shift types and plans are rows, edited in the create dialog with ONE save - no accordion, no inline form', async () => {
@@ -2637,7 +2640,8 @@ test('the warnings slot lives above `.schedule-body` and no longer depends on th
 test('Planning tab: Override/Extra no longer duplicate their "add" affordance in the section head (consolidated add affordances)', () => {
   const schedulePage = scheduleSource();
   // Seit R14 (P4) steht die Planung in planningPanel() statt inline in renderPage().
-  const renderPageFn = schedulePage.slice(schedulePage.indexOf('function planningPanel()'), schedulePage.indexOf('// S-07: ohne einen einzigen Schichttyp'))
+  const mineView = scheduleSource('mine');
+  const renderPageFn = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')))
     + schedulePage.slice(schedulePage.indexOf('function renderPage()'), schedulePage.indexOf('function renderTodayCard()'));
   // The section head must be a bare title (same shape as the Patterns section
   // right above it) - no unconditional header button competing with the

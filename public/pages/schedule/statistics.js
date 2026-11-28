@@ -7,7 +7,7 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
 import { reportFieldErrors, constraintErrors } from '/components/modal.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
-import { bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, requestRender, root, scheduleErrorMessage, setStatistics, shiftMinutes, state, statistics, statisticsRequestId, userName, userOptions } from '/pages/schedule/shared.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, requestRender, root, scheduleErrorMessage, setStatistics, shiftMinutes, state, statistics, statisticsRequestId, userName, userOptions } from '/pages/schedule/shared.js';
 
 // Die drei Berichtszeitraeume der Auswertung - EINE Liste fuer Segment und
 // Auswahlfeld (R9 M11), damit beide nie verschiedene Wahlen anbieten.
@@ -335,3 +335,31 @@ export async function submitStatisticsForm(event) {
     window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
   }
 }
+
+/**
+ * data-action-Handler des Statistik-Reiters (Klick-Delegat in der Huelle).
+ * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
+ * hier liest nur (READ_SAFE) oder prueft ihr Recht selbst.
+ */
+export const statisticsActions = {
+  'print-statistics': async () => {
+    window.print();
+    return;
+  },
+  'statistics-range': async (button) => {
+    // Zaehler und Zuruecksetzen stehen in setStatisticsRange() (Review zu #1099).
+    setStatisticsRange(button.dataset.range);
+    return;
+  },
+  // Wiederholen-CTA des Fehlerzustands (renderStatistics()/renderOverview()) -
+  // laeuft ueber activateView(), denselben Weg wie ein Tab-Wechsel, damit
+  // Ladezustand, Generationszaehler und Fehler-Rueckstellung an genau einer
+  // Stelle bleiben statt hier verdoppelt zu werden.
+  'retry-statistics': async () => {
+    await requestActivate('statistics');
+    return;
+  },
+};
+
+/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
+export const STATISTICS_READ_SAFE_ACTIONS = ['print-statistics', 'statistics-range', 'retry-statistics'];

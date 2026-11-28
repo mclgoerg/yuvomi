@@ -434,3 +434,9 @@ export function planningPanel() {
         + '<section class="schedule-library schedule-library--overrides"><h2 class="u-section-title">' + esc(t('schedule.overrides')) + '</h2>' + overrideRows() + '</section>'
         + '<section class="schedule-library schedule-library--extras"><h2 class="u-section-title">' + esc(t('schedule.extraShifts')) + '</h2>' + extraRows() + '</section>';
 }
+
+/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js); Name -> async (button) => {}. */
+export const mineActions = {};
+
+/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
+export const MINE_READ_SAFE_ACTIONS = [];

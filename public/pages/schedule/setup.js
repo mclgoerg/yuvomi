@@ -391,3 +391,9 @@ export function shiftTypesPanel() {
         + '</div>' : '')) + '</section>'
       + customFieldsSection();
 }
+
+/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js); Name -> async (button) => {}. */
+export const setupActions = {};
+
+/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
+export const SETUP_READ_SAFE_ACTIONS = [];

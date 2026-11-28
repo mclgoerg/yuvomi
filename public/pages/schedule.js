@@ -20,11 +20,11 @@ import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { isAlreadyDeleted, isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, activeView, bumpOverviewRequestId, bumpStatisticsRequestId, canEditType, canWrite, colorField, currentUserId, emptyPatternState, formData, formField, formValue, monthKey, overview, overviewRequestId, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, setStatistics, state, statistics, statisticsRequestId, typeOptions, userName, userOptions } from '/pages/schedule/shared.js';
-import { alignOverviewToNow, buildOverviewLanes, findScheduleEntry, hasSavedOverviewSelection, initialOverviewSelection, isOvernightEntry, loadSavedOverviewSelection, normalizeOverviewSelection, openOverviewPeople, openScheduleEntryDetailModal, overlayMeta, overviewEntryBlock, overviewFetchRange, overviewLaneHeader, refreshOverview, renderOverview, renderOverviewNav, scheduleEntryMatchKey, wireOverviewScroll } from '/pages/schedule/household.js';
-import { applyStatistics, overtimeInfo, refreshStatistics, renderStatistics, setStatisticsRange, submitStatisticsForm } from '/pages/schedule/statistics.js';
-import { shiftTypesPanel, ALL_PRESETS, NUMERIC_PRESET_CODES, PRESET_TEMPLATES, availableTypeFields, customFieldsSection, emptyCustomFieldsState, emptyShiftTypesState, presetAlreadyThere, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, shiftTypeGroups, shiftTypeListHtml, shiftTypeRow, syncTypeFieldPicker } from '/pages/schedule/setup.js';
-import { cycleDayHeaderLabel, cycleDayNextDate, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, emptyExtraShiftsState, emptyOverrideState, extraGroups, findOverlappingActivePattern, overrideGroups, patternDaysEditorHtml, patternDaysExceedingCycleLength, patternRow, patternsInMemberOrder, planningPanel, resolveWinningPatternId, sameFieldValues, windowsOverlap } from '/pages/schedule/mine.js';
+import { registerScheduleHost, setOverviewAlignPending, overviewAlignPending, activeView, bumpOverviewRequestId, bumpStatisticsRequestId, canEditType, canWrite, colorField, currentUserId, emptyPatternState, formData, formField, formValue, monthKey, overview, overviewRequestId, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, setStatistics, state, statistics, statisticsRequestId, typeOptions, userName, userOptions } from '/pages/schedule/shared.js';
+import { HOUSEHOLD_READ_SAFE_ACTIONS, householdActions, alignOverviewToNow, buildOverviewLanes, findScheduleEntry, hasSavedOverviewSelection, initialOverviewSelection, isOvernightEntry, loadSavedOverviewSelection, normalizeOverviewSelection, openScheduleEntryDetailModal, overlayMeta, overviewEntryBlock, overviewFetchRange, overviewLaneHeader, refreshOverview, renderOverview, renderOverviewNav, scheduleEntryMatchKey, wireOverviewScroll } from '/pages/schedule/household.js';
+import { STATISTICS_READ_SAFE_ACTIONS, applyStatistics, setStatisticsRange, statisticsActions, overtimeInfo, refreshStatistics, renderStatistics, submitStatisticsForm } from '/pages/schedule/statistics.js';
+import { SETUP_READ_SAFE_ACTIONS, setupActions, shiftTypesPanel, ALL_PRESETS, NUMERIC_PRESET_CODES, PRESET_TEMPLATES, availableTypeFields, customFieldsSection, emptyCustomFieldsState, emptyShiftTypesState, presetAlreadyThere, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, shiftTypeGroups, shiftTypeListHtml, shiftTypeRow, syncTypeFieldPicker } from '/pages/schedule/setup.js';
+import { MINE_READ_SAFE_ACTIONS, mineActions, cycleDayHeaderLabel, cycleDayNextDate, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, emptyExtraShiftsState, emptyOverrideState, extraGroups, findOverlappingActivePattern, overrideGroups, patternDaysEditorHtml, patternDaysExceedingCycleLength, patternRow, patternsInMemberOrder, planningPanel, resolveWinningPatternId, sameFieldValues, windowsOverlap } from '/pages/schedule/mine.js';
 
 // Die Reiter rufen Neuzeichnen/Aktivieren ueber pages/schedule/shared.js, ohne diese Huelle zu importieren.
 registerScheduleHost({ renderPage, activateView });
@@ -203,9 +203,6 @@ function reminderOffsetField(selectedMinutes) {
  * null = kein Reiterwechsel (Deep-Link, Retry, FAB): tauschen ohne Blende. */
 let pendingTabDirection = null;
 
-// Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
-// (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
-let overviewAlignPending = false;
 
 // Welcher Reiter zuletzt gezeichnet wurde (renderPage: neuer Reiter beginnt oben).
 let renderedView = null;
@@ -227,7 +224,7 @@ async function activateView(view, { step = null } = {}) {
     else swapContent(bodyEl(), renderPage, { direction });
   };
   if (view === 'overview') {
-    if (step === null) overviewAlignPending = true;
+    if (step === null) setOverviewAlignPending(true);
     const requestId = bumpOverviewRequestId();
     const hold = step !== null && !overview.loading && !overview.error;
     if (hold) {
@@ -580,7 +577,7 @@ function renderPage() {
   // laufenden Stunde; Blaettern und Personenwahl behalten den Scrollstand.
   if (grid && overviewAlignPending) {
     alignOverviewToNow();
-    if (!overview.loading) overviewAlignPending = false;
+    if (!overview.loading) setOverviewAlignPending(false);
   }
 }
 
@@ -1437,9 +1434,6 @@ async function savePatternEdit(event) {
 // veralteter oder per Devtools wiederbelebter Knopf findet denselben Riegel).
 // Selbes Muster wie READ_SAFE_ACTIONS in public/pages/waste.js.
 const READ_SAFE_ACTIONS = new Set([
-  'print-statistics', 'statistics-range', 'overview-week', 'overview-view-mode',
-  'overview-people', 'overview-open-day',
-  'retry-statistics', 'retry-overview',
   // S-17: nur ein Lesevorgang (openScheduleEntryDetailModal ruft nie eine
   // schreibende API) - auch ein Nur-lesen-Mitglied darf einen Eintrag ansehen.
   'view-schedule-entry',
@@ -1448,12 +1442,22 @@ const READ_SAFE_ACTIONS = new Set([
   // Oeffnet den Plan-Dialog; ohne Schreibrecht ist er eine Leseansicht ohne
   // Speichern (openPatternEditModal()), und savePatternEdit() prueft selbst.
   'edit-pattern',
+  // Die Reiter nennen ihre lesenden Aktionen selbst.
+  ...HOUSEHOLD_READ_SAFE_ACTIONS, ...MINE_READ_SAFE_ACTIONS, ...SETUP_READ_SAFE_ACTIONS, ...STATISTICS_READ_SAFE_ACTIONS,
 ]);
+
+// Jeder Reiter fuehrt seine data-actions selbst; die Huelle schlaegt nur nach.
+const VIEW_ACTIONS = { ...householdActions, ...mineActions, ...setupActions, ...statisticsActions };
 
 async function action(event) {
   const button = event.currentTarget;
   if (readOnly() && !READ_SAFE_ACTIONS.has(button.dataset.action)) return;
   try {
+    const viewAction = VIEW_ACTIONS[button.dataset.action];
+    if (viewAction) {
+      await viewAction(button);
+      return;
+    }
     if (button.dataset.action === 'open-create') {
       openScheduleCreateModal(button.dataset.view || activeView);
       return;
@@ -1513,70 +1517,6 @@ async function action(event) {
     }
     if (button.dataset.action === 'pick-shift-icon') {
       await pickShiftIcon(button);
-      return;
-    }
-    if (button.dataset.action === 'print-statistics') {
-      window.print();
-      return;
-    }
-    if (button.dataset.action === 'statistics-range') {
-      // Zaehler und Zuruecksetzen stehen in setStatisticsRange() (Review zu #1099).
-      setStatisticsRange(button.dataset.range);
-      return;
-    }
-    // Wiederholen-CTA des Fehlerzustands (renderStatistics()/renderOverview()) -
-    // laeuft ueber activateView(), denselben Weg wie ein Tab-Wechsel, damit
-    // Ladezustand, Generationszaehler und Fehler-Rueckstellung an genau einer
-    // Stelle bleiben statt hier verdoppelt zu werden.
-    if (button.dataset.action === 'retry-statistics') {
-      await activateView('statistics');
-      return;
-    }
-    if (button.dataset.action === 'retry-overview') {
-      await activateView('overview');
-      return;
-    }
-    if (button.dataset.action === 'overview-week') {
-      const step = overview.viewMode === 'day' ? 1 : 7;
-      const days = button.dataset.direction === 'prev' ? -step : button.dataset.direction === 'next' ? step : null;
-      // Richtung des Schritts; "Heute" kommt von dort, wo heute liegt
-      // (Tagesschluessel vergleichen sich als Text).
-      const today = todayKey();
-      const towards = days ? Math.sign(days) : (today === overview.weekCursor ? 0 : (today < overview.weekCursor ? -1 : 1));
-      setOverview({ ...overview, weekCursor: days ? addLocalDays(overview.weekCursor, days) : today });
-      if (!days) overviewAlignPending = true;
-      // Der Stepper entsteht mit dem Neuaufbau neu: wer per Tastatur blaettert
-      // (Pfeile oder Enter), behaelt den Fokus auf demselben Pfeil, statt auf
-      // <body> zu fallen (Critique R21, Persona Alex).
-      // Gefragt wird der FOKUSSIERTE Teil, nicht der ausgeloeste: die
-      // Pfeiltasten (wirePeriodArrowKeys) loesen den anderen Pfeil aus, waehrend
-      // der Fokus bleibt, wo er war - mit dem Ausloeser verglichen fiel er nach
-      // Links auf "weiter" auf <body> (gemessen R24 S7b).
-      const focused = document.activeElement?.closest?.('[data-action="overview-week"]');
-      const keepFocus = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
-      await activateView('overview', { step: towards });
-      if (keepFocus) root?.querySelector(`[data-action="overview-week"][data-direction="${keepFocus}"]`)?.focus();
-      return;
-    }
-    if (button.dataset.action === 'overview-people') {
-      openOverviewPeople();
-      return;
-    }
-    if (button.dataset.action === 'overview-open-day') {
-      setOverview({ ...overview, viewMode: 'day', weekCursor: button.dataset.date });
-      saveOverviewViewMode(overview.viewMode);
-      renderPage();
-      root?.querySelector('[data-action="overview-view-mode"][data-mode="day"]')?.focus();
-      return;
-    }
-    if (button.dataset.action === 'overview-view-mode') {
-      // Das Segment entsteht im Kopf neu: der Fokus geht auf den neuen Knopf,
-      // statt auf <body> zu fallen (R24 S7b).
-      const hadFocus = document.activeElement === button;
-      setOverview({ ...overview, viewMode: button.dataset.mode });
-      saveOverviewViewMode(overview.viewMode);
-      renderPage();
-      if (hadFocus) root?.querySelector(`[data-action="overview-view-mode"][data-mode="${overview.viewMode}"]`)?.focus();
       return;
     }
     if (button.dataset.action === 'edit-shift-type') {

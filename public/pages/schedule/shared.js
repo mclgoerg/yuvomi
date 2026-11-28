@@ -36,6 +36,10 @@ export const setStatistics = (value) => { statistics = value; };
 // Ergebnis uebernehmen.
 export let statisticsRequestId = 0;
 export const bumpStatisticsRequestId = () => ++statisticsRequestId;
+// Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
+// (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
+export let overviewAlignPending = false;
+export const setOverviewAlignPending = (value) => { overviewAlignPending = value; };
 export let overviewRequestId = 0;
 export const bumpOverviewRequestId = () => ++overviewRequestId;
 

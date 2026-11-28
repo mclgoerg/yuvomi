@@ -13,7 +13,7 @@ import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.
 import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.js';
 import { hourOffset, scrollGridToNow, timeGridDayHeadHtml, timeGridHoursHtml, timeGridHourLinesHtml, timeGridNowLineHtml } from '/utils/time-grid.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, clockLabel, emptyPatternState, emptyPlanningNeedsTypesState, overview, overviewRequestId, planningNeedsShiftTypes, requestRender, root, setOverview, state, userName } from '/pages/schedule/shared.js';
+import { activeView, requestActivate, saveOverviewViewMode, setOverviewAlignPending, clockLabel, emptyPatternState, emptyPlanningNeedsTypesState, overview, overviewRequestId, planningNeedsShiftTypes, requestRender, root, setOverview, state, userName } from '/pages/schedule/shared.js';
 
 // "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
 // (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
@@ -534,7 +534,7 @@ export function alignOverviewToNow() {
   }
 }
 
-export function openOverviewPeople() {
+function openOverviewPeople() {
   const people = overview.people;
   const items = people.map((u) => ({
     value: String(u.id),
@@ -570,3 +570,61 @@ export function openOverviewPeople() {
     requestRender();
   });
 }
+
+/**
+ * data-action-Handler des Haushalt-Reiters (Klick-Delegat in der Huelle).
+ * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
+ * hier liest nur (READ_SAFE) oder prueft ihr Recht selbst.
+ */
+export const householdActions = {
+  'retry-overview': async () => {
+    await requestActivate('overview');
+    return;
+  },
+  'overview-week': async (button) => {
+    const step = overview.viewMode === 'day' ? 1 : 7;
+    const days = button.dataset.direction === 'prev' ? -step : button.dataset.direction === 'next' ? step : null;
+    // Richtung des Schritts; "Heute" kommt von dort, wo heute liegt
+    // (Tagesschluessel vergleichen sich als Text).
+    const today = todayKey();
+    const towards = days ? Math.sign(days) : (today === overview.weekCursor ? 0 : (today < overview.weekCursor ? -1 : 1));
+    setOverview({ ...overview, weekCursor: days ? addLocalDays(overview.weekCursor, days) : today });
+    if (!days) setOverviewAlignPending(true);
+    // Der Stepper entsteht mit dem Neuaufbau neu: wer per Tastatur blaettert
+    // (Pfeile oder Enter), behaelt den Fokus auf demselben Pfeil, statt auf
+    // <body> zu fallen (Critique R21, Persona Alex).
+    // Gefragt wird der FOKUSSIERTE Teil, nicht der ausgeloeste: die
+    // Pfeiltasten (wirePeriodArrowKeys) loesen den anderen Pfeil aus, waehrend
+    // der Fokus bleibt, wo er war - mit dem Ausloeser verglichen fiel er nach
+    // Links auf "weiter" auf <body> (gemessen R24 S7b).
+    const focused = document.activeElement?.closest?.('[data-action="overview-week"]');
+    const keepFocus = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
+    await requestActivate('overview', { step: towards });
+    if (keepFocus) root?.querySelector(`[data-action="overview-week"][data-direction="${keepFocus}"]`)?.focus();
+    return;
+  },
+  'overview-people': async () => {
+    openOverviewPeople();
+    return;
+  },
+  'overview-open-day': async (button) => {
+    setOverview({ ...overview, viewMode: 'day', weekCursor: button.dataset.date });
+    saveOverviewViewMode(overview.viewMode);
+    requestRender();
+    root?.querySelector('[data-action="overview-view-mode"][data-mode="day"]')?.focus();
+    return;
+  },
+  'overview-view-mode': async (button) => {
+    // Das Segment entsteht im Kopf neu: der Fokus geht auf den neuen Knopf,
+    // statt auf <body> zu fallen (R24 S7b).
+    const hadFocus = document.activeElement === button;
+    setOverview({ ...overview, viewMode: button.dataset.mode });
+    saveOverviewViewMode(overview.viewMode);
+    requestRender();
+    if (hadFocus) root?.querySelector(`[data-action="overview-view-mode"][data-mode="${overview.viewMode}"]`)?.focus();
+    return;
+  },
+};
+
+/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
+export const HOUSEHOLD_READ_SAFE_ACTIONS = ['retry-overview', 'overview-week', 'overview-people', 'overview-open-day', 'overview-view-mode'];
