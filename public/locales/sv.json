@@ -6713,6 +6713,23 @@
             "statistics": "Statistik",
             "setup": "Inställning"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× den här månaden",
+            "rotations": "Rotationer",
+            "addRotation": "Rotation",
+            "rotationFrom": "från {{date}}",
+            "rotationUntil": "till {{date}}",
+            "rotationInactive": "inaktiv",
+            "fieldUnattached": "Finns ännu inte på någon passtyp",
+            "previewLabel": "Förhandsvisning",
+            "previewRoster": "Schema",
+            "previewCalendar": "Kalender",
+            "previewToday": "Idag",
+            "hintOvernight": "Slutar nästa morgon · räknas som {{duration}} på startdagen",
+            "hintFullDay": "Samma start- och sluttid = 24-timmarspass, räknas som 24 timmar",
+            "hintAllDay": "Utan tider är passet en etikett för hela dagen, till exempel semester eller sjukdom",
+            "rotationsEmpty": "Skapa en återkommande skiftcykel för en hushållsmedlem."
+        },
         "title": "Skiftschema",
         "today": "I dag",
         "shiftTypes": "Skifttyper",

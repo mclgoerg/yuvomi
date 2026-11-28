@@ -7216,6 +7216,23 @@
             "statistics": "الإحصاءات",
             "setup": "الإعداد"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× هذا الشهر",
+            "rotations": "التناوبات",
+            "addRotation": "تناوب",
+            "rotationFrom": "من {{date}}",
+            "rotationUntil": "حتى {{date}}",
+            "rotationInactive": "غير نشط",
+            "fieldUnattached": "غير مرتبط بأي نوع مناوبة بعد",
+            "previewLabel": "معاينة",
+            "previewRoster": "جدول المناوبات",
+            "previewCalendar": "التقويم",
+            "previewToday": "اليوم",
+            "hintOvernight": "تنتهي صباح اليوم التالي · تُحتسب {{duration}} في يوم البدء",
+            "hintFullDay": "وقت البدء والانتهاء متطابقان = مناوبة 24 ساعة، تُحتسب 24 ساعة",
+            "hintAllDay": "بدون أوقات تكون المناوبة وسمًا لليوم كله، مثل الإجازة أو المرض",
+            "rotationsEmpty": "أنشئ دورة مناوبات متكررة لأحد أفراد الأسرة."
+        },
         "title": "جدول المناوبات",
         "today": "اليوم",
         "shiftTypes": "أنواع المناوبات",

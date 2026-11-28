@@ -6713,6 +6713,23 @@
             "statistics": "Statistikk",
             "setup": "Oppsett"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× denne måneden",
+            "rotations": "Rotasjoner",
+            "addRotation": "Rotasjon",
+            "rotationFrom": "fra {{date}}",
+            "rotationUntil": "til {{date}}",
+            "rotationInactive": "inaktiv",
+            "fieldUnattached": "Ikke på noen vakttype ennå",
+            "previewLabel": "Forhåndsvisning",
+            "previewRoster": "Vaktliste",
+            "previewCalendar": "Kalender",
+            "previewToday": "I dag",
+            "hintOvernight": "Slutter neste morgen · teller {{duration}} på startdagen",
+            "hintFullDay": "Samme start- og sluttid = 24-timers vakt, teller 24 timer",
+            "hintAllDay": "Uten klokkeslett er vakten en merkelapp for hele dagen, for eksempel ferie eller sykdom",
+            "rotationsEmpty": "Opprett en gjentakende vaktsyklus for et familiemedlem."
+        },
         "title": "Planlegging",
         "today": "I dag",
         "shiftTypes": "Vakttyper",

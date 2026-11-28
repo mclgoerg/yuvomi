@@ -135,7 +135,7 @@ test('jeder Aufrufer nennt seinen Ausloeser', () => {
   const callers = [
     '../public/settings/pages/modules-health.js',
     '../public/components/quick-links-manager.js',
-    '../public/pages/schedule.js',
+    '../public/pages/schedule/type-dialog.js',
     '../public/pages/waste.js',
   ];
   for (const file of callers) {

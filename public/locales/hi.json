@@ -6713,6 +6713,23 @@
             "statistics": "आँकड़े",
             "setup": "सेटअप"
         },
+        "setup": {
+            "usedThisMonth": "इस महीने {{uses}}×",
+            "rotations": "रोटेशन",
+            "addRotation": "रोटेशन",
+            "rotationFrom": "{{date}} से",
+            "rotationUntil": "{{date}} तक",
+            "rotationInactive": "निष्क्रिय",
+            "fieldUnattached": "अभी किसी शिफ़्ट प्रकार पर नहीं है",
+            "previewLabel": "पूर्वावलोकन",
+            "previewRoster": "रोस्टर",
+            "previewCalendar": "कैलेंडर",
+            "previewToday": "आज",
+            "hintOvernight": "अगली सुबह समाप्त होती है · शुरू होने के दिन {{duration}} गिनी जाती है",
+            "hintFullDay": "समान शुरू और समाप्ति समय = 24 घंटे की ड्यूटी, 24 घंटे गिनी जाती है",
+            "hintAllDay": "समय के बिना शिफ़्ट पूरे दिन का एक लेबल है, जैसे छुट्टी या बीमारी",
+            "rotationsEmpty": "घर के किसी सदस्य के लिए दोहराया जाने वाला शिफ़्ट चक्र बनाएँ।"
+        },
         "title": "शिफ़्ट शेड्यूल",
         "today": "आज",
         "shiftTypes": "शिफ़्ट के प्रकार",

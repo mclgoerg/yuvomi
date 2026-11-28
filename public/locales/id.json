@@ -6713,6 +6713,23 @@
             "statistics": "Statistik",
             "setup": "Pengaturan"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× bulan ini",
+            "rotations": "Rotasi",
+            "addRotation": "Rotasi",
+            "rotationFrom": "mulai {{date}}",
+            "rotationUntil": "sampai {{date}}",
+            "rotationInactive": "tidak aktif",
+            "fieldUnattached": "Belum ada di jenis shift mana pun",
+            "previewLabel": "Pratinjau",
+            "previewRoster": "Jadwal",
+            "previewCalendar": "Kalender",
+            "previewToday": "Hari ini",
+            "hintOvernight": "Berakhir keesokan paginya · dihitung {{duration}} pada hari mulai",
+            "hintFullDay": "Waktu mulai dan selesai sama = tugas 24 jam, dihitung 24 jam",
+            "hintAllDay": "Tanpa jam, shift menjadi label untuk seharian penuh, misalnya cuti atau sakit",
+            "rotationsEmpty": "Buat siklus shift berulang untuk anggota rumah tangga."
+        },
         "title": "Jadwal shift",
         "today": "Hari ini",
         "shiftTypes": "Jenis shift",

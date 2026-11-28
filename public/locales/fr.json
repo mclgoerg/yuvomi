@@ -6713,6 +6713,23 @@
             "statistics": "Statistiques",
             "setup": "Configuration"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× ce mois-ci",
+            "rotations": "Rotations",
+            "addRotation": "Rotation",
+            "rotationFrom": "à partir du {{date}}",
+            "rotationUntil": "jusqu’au {{date}}",
+            "rotationInactive": "inactive",
+            "fieldUnattached": "Pas encore sur un type de service",
+            "previewLabel": "Aperçu",
+            "previewRoster": "Planning",
+            "previewCalendar": "Calendrier",
+            "previewToday": "Aujourd’hui",
+            "hintOvernight": "Se termine le lendemain matin · compte pour {{duration}} le jour du début",
+            "hintFullDay": "Même heure de début et de fin = garde de 24 heures, compte pour 24 heures",
+            "hintAllDay": "Sans horaires, le service est une étiquette pour toute la journée, comme les congés ou la maladie",
+            "rotationsEmpty": "Créez un cycle de postes récurrent pour un membre du foyer."
+        },
         "title": "Planning",
         "today": "Aujourd'hui",
         "shiftTypes": "Types de poste",
