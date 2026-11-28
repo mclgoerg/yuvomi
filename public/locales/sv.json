@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Inga skifttyper ännu - skapa en först på fliken Inställning.",
         "planningNeedsTypesTitle": "Först en skifttyp",
         "planningNeedsTypesDescription": "Scheman, undantag och extrapass bygger på skifttyper - till exempel morgonpass, lektion eller semester. Lägg till en först.",
-        "goToShiftTypes": "Till skifttyperna",
+        "goToSetup": "Till Inställning",
         "shiftTypeRequiredError": "Välj en skifttyp.",
         "quickStartShiftTypes": "Lägg till vanliga skifttyper:",
         "quickStartCreated": "{{count}} skifttyper skapade.",

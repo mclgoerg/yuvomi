@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Belum ada jenis shift - buat satu dulu di tab Pengaturan.",
         "planningNeedsTypesTitle": "Tambahkan jenis sif dulu",
         "planningNeedsTypesDescription": "Jadwal, pengecualian, dan sif tambahan bergantung pada jenis sif - misalnya sif pagi, jam pelajaran, atau cuti. Tambahkan satu dulu.",
-        "goToShiftTypes": "Ke jenis sif",
+        "goToSetup": "Ke Pengaturan",
         "shiftTypeRequiredError": "Pilih jenis shift.",
         "quickStartShiftTypes": "Tambahkan jenis shift umum:",
         "quickStartCreated": "{{count}} jenis shift dibuat.",

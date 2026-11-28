@@ -7010,7 +7010,7 @@
         "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte na kartě Nastavení.",
         "planningNeedsTypesTitle": "Nejdřív typ směny",
         "planningNeedsTypesDescription": "Rozpisy, výjimky a směny navíc stojí na typech směn - třeba ranní směna, vyučovací hodina nebo dovolená. Nejdřív jeden přidejte.",
-        "goToShiftTypes": "K typům směn",
+        "goToSetup": "Do nastavení",
         "shiftTypeRequiredError": "Vyberte typ směny.",
         "quickStartShiftTypes": "Přidat typické druhy směn:",
         "quickStartCreated": "Vytvořeno {{count}} typů směn.",

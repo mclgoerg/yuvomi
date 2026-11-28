@@ -10,6 +10,7 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
+import { safeHexColor } from '/utils/color.js';
 import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
@@ -214,7 +215,7 @@ function monthHeatHtml(entries, bounds) {
     }
     const type = day.types[0];
     const label = dateText(key, { weekday: true }) + ': ' + day.types.map((item) => shiftTypeLabel(item)).join(', ') + (day.minutes ? ', ' + formatHours(day.minutes) : '');
-    cells.push('<li class="schedule-stat-day schedule-stat-day--shift" data-heat="' + heatLevel(day.minutes) + '" style="--shift-color:' + esc(type.color) + '" aria-label="' + esc(label) + '">'
+    cells.push('<li class="schedule-stat-day schedule-stat-day--shift" data-heat="' + heatLevel(day.minutes) + '" style="--shift-color:' + esc(safeHexColor(type.color)) + '" aria-label="' + esc(label) + '">'
       + num
       + '<span class="schedule-stat-day__code">' + esc(shiftCode(type)) + (day.types.length > 1 ? '+' : '') + '</span>'
       + (day.minutes ? '<span class="schedule-stat-day__hours">' + esc(formatHours(day.minutes)) + '</span>' : '')
@@ -240,7 +241,7 @@ function typeBarsHtml(counts) {
       + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill' }) + '</span>'
       + '<strong>' + esc(t('schedule.stats.byTypeValue', { hours: formatHours(item.minutes), shifts: item.count })) + '</strong>'
       + '</div>'
-      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(item.type.color) + '; --bar-scale:' + scale + '"></div></div>'
+      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(safeHexColor(item.type.color)) + '; --bar-scale:' + scale + '"></div></div>'
       + '</div>';
   }).join('');
   const other = untimed.length
@@ -318,7 +319,7 @@ function trendChartHtml(rows) {
       base += item.hours;
       const y2 = chartY(base, 0, axis.max, geo);
       const x = cx - barWidth / 2;
-      const color = ' style="--shift-color:' + esc(item.type.color) + '"';
+      const color = ' style="--shift-color:' + esc(safeHexColor(item.type.color)) + '"';
       if (at === stack.length - 1) return '<path class="schedule-stat-chart__seg" d="' + roundedTopPath(x, y2, barWidth, Math.max(0, y1 - y2), 3) + '"' + color + '/>';
       return '<rect class="schedule-stat-chart__seg" x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '"' + color + '/>';
     }).join('');
@@ -404,7 +405,7 @@ export function commonFreeDays(entries, bounds, people) {
 function personCardHtml(person, entries) {
   const counts = tally(entries);
   const mix = counts.perType.filter((item) => item.minutes > 0)
-    .map((item) => '<span class="schedule-stat-mix__seg" style="--shift-color:' + esc(item.type.color) + '; flex-grow:' + item.minutes + '" title="' + esc(shiftTypeLabel(item.type) + ' · ' + formatHours(item.minutes)) + '"></span>').join('');
+    .map((item) => '<span class="schedule-stat-mix__seg" style="--shift-color:' + esc(safeHexColor(item.type.color)) + '; flex-grow:' + item.minutes + '" title="' + esc(shiftTypeLabel(item.type) + ' · ' + formatHours(item.minutes)) + '"></span>').join('');
   const stat = (label, value) => '<div class="schedule-stat-mini"><span class="schedule-stat-mini__label">' + esc(label) + '</span><span class="schedule-stat-mini__value">' + value + '</span></div>';
   return '<article class="card card--padded schedule-stat-person">'
     + '<div class="schedule-stat-person__head">' + personDiscHtml(person, { size: 28 }) + '<h3 class="schedule-stat-person__name">' + esc(person.display_name) + '</h3><strong class="schedule-stat-person__hours">' + esc(formatHours(counts.minutes)) + '</strong></div>'

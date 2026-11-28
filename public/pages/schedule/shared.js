@@ -287,7 +287,7 @@ export function emptyPlanningNeedsTypesState() {
     icon: 'calendar-clock',
     title: t('schedule.planningNeedsTypesTitle'),
     description: t('schedule.planningNeedsTypesDescription'),
-    action: { label: t('schedule.goToShiftTypes'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
+    action: { label: t('schedule.goToSetup'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
   });
 }
 

@@ -7339,7 +7339,7 @@
         "noShiftTypesHint": "لا توجد أنواع مناوبات بعد - أنشئ واحدًا أولًا من تبويب الإعداد.",
         "planningNeedsTypesTitle": "أضف نوع مناوبة أولًا",
         "planningNeedsTypesDescription": "تعتمد الجداول والاستثناءات والمناوبات الإضافية على أنواع المناوبات - مثل المناوبة الصباحية أو الحصة الدراسية أو الإجازة. أضف نوعًا أولًا.",
-        "goToShiftTypes": "إلى أنواع المناوبات",
+        "goToSetup": "إلى الإعداد",
         "shiftTypeRequiredError": "اختر نوع مناوبة.",
         "quickStartShiftTypes": "إضافة أنواع ورديات شائعة:",
         "quickStartCreated": "تم إنشاء {{count}} من أنواع المناوبات.",

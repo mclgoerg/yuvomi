@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "هنوز نوع شیفتی وجود ندارد - ابتدا یکی در تب راه‌اندازی بسازید.",
         "planningNeedsTypesTitle": "اول یک نوع شیفت",
         "planningNeedsTypesDescription": "برنامه‌ها، استثناها و شیفت‌های اضافی بر پایه نوع شیفت هستند - مثل شیفت صبح، زنگ درسی یا مرخصی. اول یکی اضافه کنید.",
-        "goToShiftTypes": "رفتن به نوع شیفت‌ها",
+        "goToSetup": "رفتن به راه‌اندازی",
         "shiftTypeRequiredError": "یک نوع شیفت انتخاب کنید.",
         "quickStartShiftTypes": "افزودن انواع شیفت رایج:",
         "quickStartCreated": "{{count}} نوع شیفت ایجاد شد.",

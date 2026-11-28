@@ -4,7 +4,7 @@
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { openModal } from '/components/modal.js';
-import { hasClockTimes, monthKey, openDialog, selectedOwner, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { hasClockTimes, readOnly, monthKey, openDialog, selectedOwner, shiftUnitHtml, state } from '/pages/schedule/shared.js';
 import { ownerChoices } from '/pages/schedule/rotation.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 import { chipsHtml, openRotationEditor, wireRadioChips } from '/pages/schedule/rotation-editor.js';
@@ -64,6 +64,7 @@ export function addDialogHtml(selectedUser) {
 
 /** Oeffnet den Eintragen-Dialog. `userId` belegt die Person vor (Vorgabe: ich bzw. die erste waehlbare). */
 export function openAddDialog({ userId = null } = {}) {
+  if (readOnly()) return;
   let chosen = Number(userId ?? selectedOwner());
   const people = ownerChoices();
   if (!people.some((user) => Number(user.id) === chosen) && people.length) chosen = Number(people[0].id);

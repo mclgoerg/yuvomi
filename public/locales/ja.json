@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "シフトの種類がまだありません。まず「設定」タブで作成してください。",
         "planningNeedsTypesTitle": "まずシフトの種類を追加",
         "planningNeedsTypesDescription": "シフトパターン、例外、追加シフトはシフトの種類をもとにします（早番、授業時間、休暇など）。まず1つ追加してください。",
-        "goToShiftTypes": "シフトの種類へ",
+        "goToSetup": "設定へ",
         "shiftTypeRequiredError": "シフトの種類を選択してください。",
         "quickStartShiftTypes": "よく使うシフト種別を追加:",
         "quickStartCreated": "シフトの種類を{{count}}件作成しました。",

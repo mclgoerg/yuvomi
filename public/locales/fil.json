@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa tab na Pag-setup.",
         "planningNeedsTypesTitle": "Magdagdag muna ng uri ng shift",
         "planningNeedsTypesDescription": "Nakabatay sa mga uri ng shift ang mga iskedyul, eksepsiyon at dagdag na shift - gaya ng maagang shift, oras ng klase o bakasyon. Magdagdag muna ng isa.",
-        "goToShiftTypes": "Pumunta sa mga uri ng shift",
+        "goToSetup": "Pumunta sa Pag-setup",
         "shiftTypeRequiredError": "Pumili ng uri ng shift.",
         "quickStartShiftTypes": "Magdagdag ng karaniwang uri ng shift:",
         "quickStartCreated": "Nagawa ang {{count}} uri ng shift.",

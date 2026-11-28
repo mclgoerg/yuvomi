@@ -317,3 +317,22 @@ test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an
     assert.deepEqual(writes[0].days.map((day) => day.date_key), ['2026-12-08'], 'der Strich waehrend des Speicherns gehoert nicht dazu');
   } finally { slowSave = false; }
 }));
+
+// Nits der Endpruefung: ein Randtag nennt in seinem Namen keine Schicht, und eine Person ohne Schreibrecht oeffnet nie still den eigenen Monat.
+test('Randtag: der Name nennt nur das Datum', () => withEditor(async (page) => {
+  const label = await page.$eval(cell('2026-11-30'), (el) => el.getAttribute('aria-label'));
+  assert.doesNotMatch(label, /Early|Late|Randtag|Note/i, label);
+}));
+
+test('openMonthEditor fuer eine Person ohne Schreibrecht oeffnet nichts', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+    await page.goto(`${baseUrl}/__editor-probe.html`);
+    await page.waitForFunction(() => window.__ready === true);
+    await page.evaluate(() => window.__open({ userId: 99, month: '2026-12' }));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.equal(await page.$('.month-editor-panel'), null);
+  } finally { await page.close(); }
+});

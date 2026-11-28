@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Ancora nessun tipo di turno - creane prima uno nella scheda Configurazione.",
         "planningNeedsTypesTitle": "Prima un tipo di turno",
         "planningNeedsTypesDescription": "Programmi, eccezioni e turni extra si basano sui tipi di turno, come turno del mattino, ora di lezione o ferie. Aggiungine prima uno.",
-        "goToShiftTypes": "Ai tipi di turno",
+        "goToSetup": "Vai a Configurazione",
         "shiftTypeRequiredError": "Scegli un tipo di turno.",
         "quickStartShiftTypes": "Aggiungi tipi di turno tipici:",
         "quickStartCreated": "Creati {{count}} tipi di turno.",

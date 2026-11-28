@@ -327,6 +327,8 @@ let writing = false;
 
 async function onAction(button, { userId, dateKey, entries = [] }) {
   const action = button.dataset.dayAction;
+  // Die Knoepfe fehlen im Nur-Lesen-Blatt; diese Sperre ist die zweite Linie (ein per Devtools wiederbelebter Knopf).
+  if (!canWrite(userId)) return;
   if (action === 'change' || action === 'revert') {
     if (writing || button.getAttribute('aria-pressed') === 'true') return;
     writing = true;

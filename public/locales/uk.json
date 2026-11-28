@@ -7168,7 +7168,7 @@
         "noShiftTypesHint": "Ще немає типів змін - спершу створіть один на вкладці «Налаштування».",
         "planningNeedsTypesTitle": "Спершу тип зміни",
         "planningNeedsTypesDescription": "Графіки, винятки й додаткові зміни спираються на типи змін - наприклад, ранкова зміна, урок чи відпустка. Спершу додайте один.",
-        "goToShiftTypes": "До типів змін",
+        "goToSetup": "До налаштувань",
         "shiftTypeRequiredError": "Виберіть тип зміни.",
         "quickStartShiftTypes": "Додати типові види змін:",
         "quickStartCreated": "Створено типів змін: {{count}}.",

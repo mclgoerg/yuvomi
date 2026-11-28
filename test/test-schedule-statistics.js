@@ -299,6 +299,14 @@ test('Verlauf: die Tabelle hat eine Spalte fuer 24-h-Dienste', () => {
   assert.match(row, /<td>2<\/td><td>0<\/td><td>1<\/td><td>0<\/td><\/tr>/, 'shifts 2, nights 0, 24-h 1, weekends 0');
 });
 
+test('eine Schichtfarbe, die kein Hex ist, gelangt nie in das style-Attribut', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 1, range: 'month', month: '2026-11' });
+  __test.setStatisticsEntries([entry('2026-11-04', { ...EARLY, color: 'red;background:url(x)' }, 1)]);
+  const html = __test.renderStatistics();
+  assert.doesNotMatch(html, /url\(x\)/);
+});
+
 test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen niemand eine Schicht hat', () => {
   setup();
   __test.setStatisticsForTest({ userId: 'all', range: 'month', month: '2026-11' });

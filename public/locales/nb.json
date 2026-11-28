@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Ingen vakttyper ennå - opprett en på fanen Oppsett først.",
         "planningNeedsTypesTitle": "Legg til en vakttype først",
         "planningNeedsTypesDescription": "Planer, unntak og ekstra vakter er basert på vakttyper - som for eksempel tidlig vakt, skoleperiode eller ferie. Opprett en vakttype først.",
-        "goToShiftTypes": "Gå til vakttyper",
+        "goToSetup": "Gå til Oppsett",
         "shiftTypeRequiredError": "Velg en vakttype.",
         "quickStartShiftTypes": "Legg til vanlige skifttyper:",
         "quickStartCreated": "{{count}} vakttyper opprettet.",

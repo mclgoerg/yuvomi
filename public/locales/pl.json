@@ -7168,7 +7168,7 @@
         "noShiftTypesHint": "Nie ma jeszcze żadnych rodzajów zmian - najpierw utwórz jeden na karcie Konfiguracja.",
         "planningNeedsTypesTitle": "Najpierw rodzaj zmiany",
         "planningNeedsTypesDescription": "Grafiki, wyjątki i dodatkowe zmiany opierają się na rodzajach zmian - np. zmiana poranna, lekcja lub urlop. Najpierw dodaj jeden.",
-        "goToShiftTypes": "Do rodzajów zmian",
+        "goToSetup": "Do konfiguracji",
         "shiftTypeRequiredError": "Wybierz rodzaj zmiany.",
         "quickStartShiftTypes": "Dodaj typowe rodzaje zmian:",
         "quickStartCreated": "Utworzono {{count}} rodzajów zmian.",

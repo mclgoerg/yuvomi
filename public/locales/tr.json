@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Henüz vardiya türü yok - önce Kurulum sekmesinde bir tane oluşturun.",
         "planningNeedsTypesTitle": "Önce bir vardiya türü",
         "planningNeedsTypesDescription": "Planlar, istisnalar ve ek vardiyalar vardiya türlerine dayanır - örneğin sabah vardiyası, ders saati veya izin. Önce bir tane ekleyin.",
-        "goToShiftTypes": "Vardiya türlerine git",
+        "goToSetup": "Kurulum'a git",
         "shiftTypeRequiredError": "Bir vardiya türü seçin.",
         "quickStartShiftTypes": "Yaygın vardiya türleri ekle:",
         "quickStartCreated": "{{count}} vardiya türü oluşturuldu.",

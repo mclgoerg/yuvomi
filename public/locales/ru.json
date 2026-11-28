@@ -7168,7 +7168,7 @@
         "noShiftTypesHint": "Пока нет типов смен - сначала создайте один на вкладке «Настройка».",
         "planningNeedsTypesTitle": "Сначала тип смены",
         "planningNeedsTypesDescription": "Графики, исключения и дополнительные смены строятся на типах смен - например, утренняя смена, урок или отпуск. Сначала добавьте один.",
-        "goToShiftTypes": "К типам смен",
+        "goToSetup": "К настройке",
         "shiftTypeRequiredError": "Выберите тип смены.",
         "quickStartShiftTypes": "Добавить типичные виды смен:",
         "quickStartCreated": "Создано типов смен: {{count}}.",

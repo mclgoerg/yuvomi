@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "還沒有班次類型 - 請先在\"設定\"標籤頁中建立一個。",
         "planningNeedsTypesTitle": "請先新增班次類型",
         "planningNeedsTypesDescription": "排班、例外和額外班次都以班次類型為基礎 - 例如早班、上課時段或休假。請先新增一個。",
-        "goToShiftTypes": "前往班次類型",
+        "goToSetup": "前往設定",
         "shiftTypeRequiredError": "請選擇一個班次類型。",
         "quickStartShiftTypes": "新增常見班別：",
         "quickStartCreated": "已建立 {{count}} 個班次類型。",

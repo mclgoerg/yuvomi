@@ -20,6 +20,7 @@ import {
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
   pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from '/pages/schedule/month-editor-state.js';
+import { safeHexColor } from '/utils/color.js';
 import { rotationTypeIdsOn } from '/pages/schedule/rotation.js';
 
 const EDITOR_NS = 'schedule.editor.';
@@ -110,7 +111,7 @@ function cellHtml(dateKey) {
   const outside = monthOf(dateKey) !== ed.month;
   return `<button type="button" role="gridcell" class="${cellClasses(dateKey, view)}" data-date="${dateKey}"`
     + ` tabindex="${dateKey === ed.cursor ? '0' : '-1'}"${outside ? ' aria-disabled="true"' : ''}`
-    + ` aria-label="${esc(cellLabel(dateKey, view))}">`
+    + ` aria-label="${esc(outside ? dateText(dateKey, { weekday: true, year: true }) : cellLabel(dateKey, view))}">`
     + `<span class="month-editor__head"><span class="month-editor__num">${Number(dateKey.slice(8))}</span>`
     + (!outside && (view.hasNote || view.hasFields) ? `<i data-lucide="sticky-note" class="month-editor__note" title="${esc(te('hasNote'))}" aria-hidden="true"></i>` : '')
     + (!outside && view.extras ? `<span class="month-editor__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
@@ -139,7 +140,7 @@ function brushHtml(value, { code, name, meta = '', color = null, icon = null, ki
 }
 
 function paletteHtml() {
-  const brushes = ed.types.map((type, index) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: type.color, key: index < 9 ? String(index + 1) : '' }))
+  const brushes = ed.types.map((type, index) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: safeHexColor(type.color), key: index < 9 ? String(index + 1) : '' }))
     .join('')
     + brushHtml(FREE, { code: '\u2013', name: t('schedule.freeDay'), kind: 'free', key: '0' })
     + brushHtml(CLEAR, { name: te('brushClear'), meta: te('brushClearMeta'), icon: 'eraser', kind: 'clear' });
@@ -503,6 +504,8 @@ export async function openMonthEditor({ userId = null, month = null, mode = 'pai
   if (readOnly()) return;
   const people = await loadPeople();
   if (!people.length) return;
+  // Eine Person, deren Plan man nicht schreiben darf, oeffnet nie still den eigenen Monat.
+  if (userId != null && !people.some((person) => Number(person.id) === Number(userId))) return;
   const startMonth = month ?? monthOf(todayKey());
   // Reihenfolge und Tasten 1-9 wie in Einrichten: mit Uhrzeit nach Beginn, dann ganztaegig.
   const types = shiftTypeGroups().flatMap((group) => group.types);

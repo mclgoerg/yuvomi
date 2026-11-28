@@ -6830,7 +6830,7 @@
         "noShiftTypesHint": "Noch keine Schichtarten - lege zuerst eine im Tab „Einrichten\" an.",
         "planningNeedsTypesTitle": "Zuerst eine Schichtart",
         "planningNeedsTypesDescription": "Schichtpläne, Ausnahmen und Zusatzschichten bauen auf Schichtarten auf - etwa Frühschicht, Schulstunde oder Urlaub. Lege zuerst eine an.",
-        "goToShiftTypes": "Zu den Schichtarten",
+        "goToSetup": "Einrichten öffnen",
         "shiftTypeRequiredError": "Wähle eine Schichtart aus.",
         "quickStartShiftTypes": "Typische Schichtarten anlegen:",
         "quickStartCreated": "{{count}} Schichtarten angelegt.",

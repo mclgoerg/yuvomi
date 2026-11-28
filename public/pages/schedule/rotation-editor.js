@@ -14,7 +14,7 @@ import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { formSwitchRowHtml } from '/settings/components.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import {
-  canWrite, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
+  canWrite, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
   selectedOwner, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
 } from '/pages/schedule/shared.js';
 import {
@@ -459,6 +459,7 @@ export function bindContext(form, ctx) { contextByForm.set(form, ctx); }
  * Id aus ROTATION_TEMPLATES).
  */
 export function openRotationEditor({ pattern = null, userId = null, template = null } = {}) {
+  if (!pattern && readOnly()) return;
   const ctx = createContext({ pattern, userId });
   const { writable, length } = ctx;
   const templates = pattern ? [] : availableTemplates(state.types);
