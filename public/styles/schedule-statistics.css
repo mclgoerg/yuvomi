@@ -73,6 +73,17 @@
   }
 }
 
+/* Bei 768px mit einem langen Titel ("Schichtplan") reicht auch das nicht: Zeitraum und Ansicht ruecken enger. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .schedule-stat-stepper__label {
+    min-inline-size: 5rem;
+  }
+
+  .schedule-nav .schedule-stat-mode .segmented__item {
+    padding-inline: var(--space-1h);
+  }
+}
+
 .schedule-stat-stepper__label.period-stepper__value--away {
   color: var(--module-accent);
 }

@@ -93,7 +93,8 @@ function shiftCard(entry, dateKey, { extra = false } = {}) {
     ? '<span class="day-sheet__ends">' + esc(t('schedule.day.endsOn', { day: dateText(addLocalDays(dateKey, 1), { weekday: true }) })) + '</span>' : '';
   const badge = extra ? '<span class="day-sheet__badge">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
   const note = entry.note ? '<span class="day-sheet__note">' + esc(entry.note) + '</span>' : '';
-  return '<div class="day-sheet__shift">' + shiftUnitHtml(type, { variant: 'tile', free })
+  // Aus der Rotation = zurueckgenommen (gestrichelt), wie in der Zelle und im Streifen: das Blatt sagt "Aus der Rotation".
+  return '<div class="day-sheet__shift">' + shiftUnitHtml(type, { variant: 'tile', free, plan: entry.source === 'pattern' })
     + '<div class="day-sheet__shift-text"><span class="day-sheet__shift-name">' + esc(name) + badge + '</span>'
     + (time ? '<span class="day-sheet__shift-time">' + esc(time) + '</span>' : '') + ends + note
     + '<span class="day-sheet__tags">' + (type ? fieldTags(entry) : '') + '</span>'

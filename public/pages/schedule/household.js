@@ -232,7 +232,7 @@ const entryTimeText = (type) => (hasClockTimes(type) ? shiftTimeText(type) : t('
 function describeEntries(list) {
   if (!list.length) return t('schedule.household.nothingPlanned');
   return list.map((entry) => (entry.shift_type
-    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`
+    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`
     : t('schedule.freeDay'))).join(', ');
 }
 
@@ -256,9 +256,17 @@ const dayClass = (dateKey, today) => `${dateKey === today ? ' is-today' : ''}${i
 // Raster: Personen x Tage (breit), Tage x Personen mit Kuerzel-Kacheln (schmal)
 // ---------------------------------------------------------------------------
 
+// Haengt etwas an das Ende der Einheit (ihr letztes </span>), damit die Fortsetzung
+// in derselben Kante steht wie die Schicht selbst.
+const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
+
 function cellUnits(list, variant) {
   if (!list.length) return '<span class="schedule-household__empty" aria-hidden="true"></span>';
-  return list.map((entry) => shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type })).join('');
+  return list.map((entry) => {
+    const unit = shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type });
+    // Eine Zusatzschicht traegt ein "+": sie kommt zu dem dazu, was geplant ist, und sieht sonst aus wie ein zweiter Eintrag.
+    return entry.source === 'extra' ? withTail(unit, '<span class="schedule-household__extra" aria-hidden="true">+</span>') : unit;
+  }).join('');
 }
 
 // Stunden je Woche: die Zeile nennt nur die Werte, das Etikett (title, Screenreader) welche Woche welcher ist.
@@ -321,15 +329,13 @@ function legendHtml(days, entries) {
 
 const pct = (minutes) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(3)}%`;
 
-// Haengt etwas an das Ende der Einheit (ihr letztes </span>), damit die Fortsetzung
-// in derselben Kante steht wie die Schicht selbst.
-const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
-
 function barHtml(bar, rows, userId) {
   const { type, entry, cont, band } = bar;
-  const unit = shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
+  const unit = entry.source === 'extra'
+    ? withTail(shiftUnitHtml(type, { variant: 'pill' }), '<span class="schedule-household__extra" aria-hidden="true">+</span>')
+    : shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
   const until = cont ? `<span class="schedule-household__until">${esc(t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }))}</span>` : '';
-  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`;
+  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`;
   const place = `inset-inline-start:min(${pct(bar.start)}, calc(100% - var(--bar-min)));inline-size:${pct(bar.end - bar.start)};inset-block-start:${(bar.row * 100) / rows}%;block-size:${100 / rows}%`;
   return `<button type="button" class="schedule-household__bar${cont ? ' is-cont' : ''}${band ? ' is-band' : ''}" style="${place}" ${openDayAttrs(userId, entry.date_key)} aria-label="${esc(cellLabel(userId, entry.date_key, what))}">${until ? withTail(unit, until) : unit}</button>`;
 }

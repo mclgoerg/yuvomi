@@ -100,11 +100,14 @@ export function rotationFor(userId, patterns = state.patterns, today = todayKey(
   const pattern = valid.find((item) => Number(item.id) === Number(winner)) ?? own[0] ?? null;
   if (!pattern) return null;
   const length = Math.min(Number(pattern.cycle_length) || 0, STRIP_MAX_DAYS);
-  const strip = Array.from({ length }, (_, position) => {
-    const day = (pattern.days ?? []).find((row) => Number(row.position) === position && row.shift_type_id != null);
-    return day ? state.types.find((type) => Number(type.id) === Number(day.shift_type_id)) ?? null : null;
-  });
-  return { pattern, strip, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
+  const typesAt = (position) => (pattern.days ?? [])
+    .filter((row) => Number(row.position) === position && row.shift_type_id != null)
+    .map((row) => state.types.find((type) => Number(type.id) === Number(row.shift_type_id)) ?? null)
+    .filter(Boolean);
+  const strip = Array.from({ length }, (_, position) => typesAt(position)[0] ?? null);
+  // Ein Stundenplan-Tag traegt mehrere Eintraege: der Streifen zeigt den ersten und merkt sich die weiteren (`also`).
+  const also = Array.from({ length }, (_, position) => typesAt(position).slice(1));
+  return { pattern, strip, also, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
 }
 
 // ---------------------------------------------------------------- Markup
@@ -190,10 +193,13 @@ function rotationCard(userId) {
   } else {
     const { pattern } = rotation;
     const validity = validityText(pattern);
-    const tiles = rotation.strip.map((type) => shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type })).join('');
+    const tiles = rotation.strip.map((type, index) => {
+      const unit = shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type });
+      return rotation.also[index]?.length ? '<span class="mine-multi">' + unit + '<span class="mine-multi__plus">+' + rotation.also[index].length + '</span></span>' : unit;
+    }).join('');
     body = '<p class="mine-card__headline">' + esc(pattern.name) + '</p>'
       + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { days: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
-      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type) => (type ? shiftTypeLabel(type) : t('schedule.freeDay'))).join(', ')) + '">' + tiles
+      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type, index) => (type ? [type, ...rotation.also[index]].map(shiftTypeLabel).join(' + ') : t('schedule.freeDay'))).join(', ')) + '">' + tiles
       + (rotation.truncated ? '<span class="mine-strip__more" aria-hidden="true">…</span>' : '') + '</div>';
   }
   return '<section class="mine-card mine-card--rotation"><header class="mine-card__head"><h2 class="mine-card__title">' + esc(t('schedule.mine.rotation')) + '</h2>' + edit + '</header>' + body + '</section>';
@@ -220,9 +226,10 @@ function changesCard(userId, month, days, model) {
   const rotation = hasRotation(userId);
   const rows = weeks.map((week) => {
     const tiles = week.days.map((key) => {
-      const entry = model.get(key)?.primary[0];
+      const cell = model.get(key)?.primary ?? [];
+      const entry = cell[0];
       if (!entry) return '<span class="schedule-shift schedule-shift--tile mine-tile-empty" aria-hidden="true"></span>';
-      return entryUnit(entry, 'tile');
+      return cell.length > 1 ? '<span class="mine-multi" title="' + esc(cell.map(entryName).join(' + ')) + '">' + entryUnit(entry, 'tile') + '<span class="mine-multi__plus">+' + (cell.length - 1) + '</span></span>' : entryUnit(entry, 'tile');
     }).join('');
     const label = dateRangeText(week.from, week.to);
     const menu = writable ? rowMenuHtml({
@@ -510,4 +517,4 @@ export const actions = {
 
 export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-retry', 'mine-go-setup'];
 
-export const __test = { mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
+export const __test = { rotationCard, mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };

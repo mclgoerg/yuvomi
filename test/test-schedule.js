@@ -1348,6 +1348,14 @@ test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chrono
   assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 10], 'frei: Frei-Marker und niemand eingetragen; ganztaegig (Urlaub, krank) ist NICHT frei');
 });
 
+// Endpruefung m3: bei 768px verlor "Schichtplan" (de) im Statistik-Kopf seinen Titel ("Schic...").
+test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit der Titel ganz bleibt', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())].filter((r) => r.at.some((x) => /min-width:\s*768px\)\s*and\s*\(max-width:\s*899px/.test(x)));
+  assert.match(rules.find((r) => r.selector.trim() === '.schedule-stat-stepper__label')?.body ?? '', /min-inline-size:\s*5rem/);
+  assert.match(rules.find((r) => r.selector.trim() === '.schedule-nav .schedule-stat-mode .segmented__item')?.body ?? '', /padding-inline/);
+});
+
 // Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
 test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
   const { eachRule } = await import('./css-rules.js');
@@ -1357,6 +1365,21 @@ test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als bloss
   assert.match(rules.find((r) => r.selector.trim() === '.mine-day__cont-text')?.body ?? '', /display:\s*none/, 'nur der Text weicht, das Kuerzel bleibt');
   const base = [...eachRule(readScheduleCss())].find((r) => r.selector.trim() === '.mine-day__cont' && r.at.length === 0);
   assert.match(base?.body ?? '', /--shift-color/, 'im Ton der Schicht');
+});
+
+// Endpruefung m7: eine Zusatzschicht sah im Raster und in den Leisten aus wie ein zweiter regulaerer Eintrag.
+test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra" - Raster und Leisten', async () => {
+  for (const layout of ['grid', 'lines']) {
+    await withHousehold({ withEntries: false, layout }, ({ __test, days }) => {
+      __test.setOverviewForTest({ entries: [
+        { user_id: 7, date_key: days[0], source: 'override', shift_type: hhType(1) },
+        { user_id: 7, date_key: days[0], source: 'extra', shift_type: hhType(5) },
+      ] });
+      const html = __test.renderOverview();
+      assert.ok((html.match(/schedule-household__extra"/g) || []).length >= 1, `${layout}: die Marke steht`);
+      assert.match(html, /schedule\.extraBadgeLabel/, `${layout}: im Namen der Zelle`);
+    });
+  }
 });
 
 // Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):

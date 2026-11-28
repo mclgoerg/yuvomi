@@ -392,6 +392,18 @@
   min-inline-size: 0;
 }
 
+.mine-multi {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.mine-multi__plus {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
 .mine-tile-empty {
   border-inline-start-color: transparent;
   background: var(--color-fill-well);

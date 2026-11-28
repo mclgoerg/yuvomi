@@ -253,6 +253,22 @@ test('the day sheet shows what continues from yesterday: night and 24-h duty yes
   assert.doesNotMatch(html([]), /day-sheet__shift--cont/);
 });
 
+// Endpruefung m4/m5: der Wochenstreifen zeigt auch die weiteren Eintraege eines Stundenplan-Tags, und was aus der Rotation kommt, ist ueberall
+// zurueckgenommen (gestrichelt), auch im Tagesblatt und im Streifen von Einrichten.
+test('the rotation strip keeps every entry of a timetable day; rotation shifts are dashed in the sheet and in Setup', () => {
+  const pattern = { id: 9, user_id: 1, name: 'School', cycle_length: 7, is_active: 1, days: [{ position: 1, shift_type_id: 1 }, { position: 1, shift_type_id: 2 }] };
+  setUp({ patterns: [pattern] });
+  const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
+  assert.deepEqual(rotation.also[1].map((type) => type.id), [2], 'the second entry of day 2 is kept');
+  assert.match(plan.__test.rotationCard(1), /mine-multi__plus">\+1</, 'the strip marks the extra entry');
+  assert.match(plan.__test.rotationCard(1), /aria-label="[^"]*Early \+ [^"]*Late/, 'and names both');
+  const fromPlan = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-04', entries: [entry('2026-11-04', EARLY, 'pattern')] });
+  assert.match(fromPlan, /schedule-shift--tile schedule-shift--plan/, 'the sheet draws a rotation shift dashed');
+  const entered = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-04', entries: [entry('2026-11-04', EARLY, 'override')] });
+  assert.doesNotMatch(entered, /schedule-shift--plan/, 'an entered shift is solid');
+  assert.match(shell.rotationStripHtml(pattern), /schedule-shift--plan/, 'Setup draws the rotation strip dashed');
+});
+
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
   setUp({ overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 }], me: 1 });
   const html = sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-04', entries: [entry('2026-11-04', LATE, 'override', { user_id: 2 })] });

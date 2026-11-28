@@ -675,3 +675,10 @@ button.schedule-household__cell:focus-visible,
     display: inline-flex;
   }
 }
+
+/* Die Marke der Zusatzschicht: ein "+" hinter dem Kuerzel. */
+.schedule-household__extra {
+  margin-inline-start: var(--space-0h);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+}

@@ -304,7 +304,7 @@ export function rotationStripHtml(pattern) {
   const weekly = Number(pattern.cycle_length) % 7 === 0;
   const tile = (entry) => {
     const type = entry.shiftTypeId == null ? null : state.types.find((item) => Number(item.id) === Number(entry.shiftTypeId));
-    return shiftUnitHtml(type, { variant: 'tile', free: !type });
+    return shiftUnitHtml(type, { variant: 'tile', free: !type, plan: true });
   };
   const cells = Array.from({ length: Number(pattern.cycle_length) }, (_, position) => {
     const entries = byPosition.get(position) ?? [];
