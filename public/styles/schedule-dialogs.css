@@ -248,7 +248,7 @@
     min-inline-size: 0;
   }
 
-  /* Zu schmal fuer "13:30-21:30": die Zelle traegt nur das Kuerzel, die Zeit steht im Tagesblatt. */
+  /* Zu schmal fuer "13:30-21:30": die Zelle traegt nur das Kuerzel, die Zeit steht in der Zeile des Tagesblatts (`.schedule-day-row__time`). */
   .rotation-cell .schedule-shift__time {
     display: none;
   }

@@ -1,5 +1,5 @@
 /**
- * Modul: Schichtplan, Reiter "Statistik" (WP-F)
+ * Modul: Schichtplan, Reiter "Statistik"
  * Zweck: Verhalten der Auswertung - Monatskennzahlen (24-h-Dienst ist keine
  *        Nacht), Wochensoll nur fuer die angemeldete Person, Ueberstunden,
  *        Verlauf je Monat, "Alle" (Haushalt), freier Zeitraum, Drucken und das
@@ -81,6 +81,13 @@ test('Monat: Schichtarten ohne Uhrzeit (Urlaub) zaehlen keine Stunden und keine 
   assert.equal(metrics(html).get('schedule.stats.hours'), H(8));
   assert.equal(metrics(html).get('schedule.stats.shifts'), '1');
   assert.match(html, /schedule\.stats\.otherDays\{&quot;n&quot;:2\}/);
+});
+
+test('die Stundenleiste spricht im Ton des Moduls, nicht im Markenakzent', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const { scheduleCss } = await import('./schedule-source.js');
+  const rule = [...eachRule(scheduleCss())].find((r) => r.selector.trim() === '.schedule-stat-metrics .metric-card__progress > span');
+  assert.match(rule?.body ?? '', /background:\s*var\(--module-accent\)/);
 });
 
 test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst der Hinweis statt einer erfundenen Zahl', () => {

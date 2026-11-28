@@ -1,4 +1,4 @@
-// Mein Plan + Tag-Blatt (WP-C): Rendering von Rotation / Ausnahme / frei, 24-h- und
+// Mein Plan + Tag-Blatt: Rendering von Rotation / Ausnahme / frei, 24-h- und
 // Nacht-Fortsetzung, Schnellzeile samt Rueckgaengig, "Zurueck zur Rotation".
 // Modell und Markup sind reine Funktionen (public/pages/schedule/mine-plan.js,
 // day-sheet.js); geschrieben wird gegen einen Stub von /api.js.

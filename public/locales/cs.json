@@ -6873,7 +6873,7 @@
         "rewards": "Odměna",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Typ směny",
-        "schedulePlan": "Cyklus směn"
+        "scheduleEntry": "Záznam"
     },
     "iconPicker": {
         "title": "Vybrat ikonu",

@@ -130,15 +130,26 @@ function gridClock(value) {
 }
 
 /**
- * Die Spanne einer Schichtart fuer dichte Raster ("6-14", "22-6", "8-16:30"):
- * ohne Nullen, Zeitwort und "+1". Rund um die Uhr (Ende = Beginn) steht
- * "24 h", ohne Zeiten (ganztaegig) das Wort der Schichtplan-Seite.
+ * Eine volle Stunde als Achsenbeschriftung eines Tageslineals ("0", "6", "24" in
+ * 24 Stunden, "6 AM" in 12). 24 ist das Ende des Tages, nicht sein Anfang.
+ */
+export function hourAxisText(hour) {
+  if (hour === 24 && getTimeFormat() !== '12h') return getNumberFormat({ useGrouping: false }).format(24);
+  return gridClock(`${String(hour % 24).padStart(2, '0')}:00`);
+}
+
+/**
+ * Die Spanne einer Schichtart fuer dichte Raster ("6-14", "22-6", "16-24", "8-16:30"):
+ * ohne Nullen, Zeitwort und "+1". Ein Ende um Mitternacht steht als Ende des
+ * Tages ("16-24"), nicht als Beginn des naechsten ("16-0"). Rund um die Uhr
+ * (Ende = Beginn) steht "24 h", ohne Zeiten (ganztaegig) das Wort der
+ * Schichtplan-Seite.
  */
 export function shiftTimeShortText(type) {
   if (!type?.start_time || !type?.end_time) return t('schedule.allDay');
   if (type.end_time === type.start_time) return fullDayText();
   let from = gridClock(type.start_time);
-  const to = gridClock(type.end_time);
+  const to = /^0{1,2}:00/.test(type.end_time) ? hourAxisText(24) : gridClock(type.end_time);
   // 12 Stunden: "9 - 11 AM" statt "9 AM - 11 AM", wenn beide Enden dieselbe Haelfte tragen.
   const half = /\s(AM|PM)$/.exec(to)?.[1];
   if (half && from.endsWith(` ${half}`)) from = from.slice(0, -(half.length + 1));

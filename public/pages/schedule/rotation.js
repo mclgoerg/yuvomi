@@ -1,9 +1,9 @@
 // Die Rhythmus-Hilfen: Zyklustage-Editor, Zyklus-Datumsrechnung und Plan-Prioritaet.
 // Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.js) und Mein Plan nutzen sie.
-import { t, formatDayMonth } from '/i18n.js';
+import { formatDayMonth } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/utils/date.js';
-import { canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state } from '/pages/schedule/shared.js';
+import { canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
 // ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
@@ -80,8 +80,7 @@ export function cycleDayHeaderLabel(anchor, cycleLength, validFrom, validUntil, 
   if ((validFrom && date < validFrom) || (validUntil && date > validUntil)) {
     date = addLocalDays(anchor, position - 1);
   }
-  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parseLocalDateKey(date).getDay()];
-  return `${position} · ${t(`calendar.dayShort${weekday}`)} ${formatDayMonth(date)}`;
+  return `${position} · ${weekdayShortByIndex(parseLocalDateKey(date).getDay())} ${formatDayMonth(date)}`;
 }
 
 // S-05: Ueberlappungsfenster zweier Gueltigkeitsfenster (valid_from/valid_until,
@@ -290,8 +289,6 @@ const TIME_WINDOWS = {
   school: { ideal: 8 * 60, from: 7 * 60, to: 10 * 60, minMinutes: 3 * 60, maxMinutes: 7 * 60 },
 };
 
-const toMinutes = (value) => { const [h, m] = String(value).split(':').map(Number); return h * 60 + m; };
-
 /** Welche vorhandene Schichtart steht fuer diese Rolle? null, wenn keine passt. */
 export function typeForRole(role, types = state.types) {
   const timed = types.filter((type) => type.start_time && type.end_time && type.start_time !== type.end_time);
@@ -304,13 +301,13 @@ export function typeForRole(role, types = state.types) {
   if (role === 'office' || role === 'school') return null;
   const window_ = TIME_WINDOWS[role];
   const candidates = timed.filter((type) => {
-    const start = toMinutes(type.start_time);
+    const start = clockMinutes(type.start_time);
     const minutes = shiftMinutes(type);
     // Eine Nacht geht ueber Mitternacht hinaus; jede andere Rolle ist eine Tagesschicht.
     if (isNightShift(type) !== (role === 'night')) return false;
     return start >= window_.from && start < window_.to && minutes <= window_.maxMinutes && minutes >= (window_.minMinutes ?? 0);
   });
-  candidates.sort((a, b) => Math.abs(toMinutes(a.start_time) - window_.ideal) - Math.abs(toMinutes(b.start_time) - window_.ideal));
+  candidates.sort((a, b) => Math.abs(clockMinutes(a.start_time) - window_.ideal) - Math.abs(clockMinutes(b.start_time) - window_.ideal));
   return candidates[0] ?? null;
 }
 
@@ -341,6 +338,4 @@ export function ownerChoices() {
   return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId)));
 }
 
-// Der alte Zyklustage-Editor des Plan-Dialogs ist im Rotations-Editor (rotation-editor.js) aufgegangen.
-// mine.js (WP-C) fuehrt den Namen noch in Import und testApi; die Huelle bleibt, bis es ihn loest.
-export const patternDaysEditorHtml = () => '';
+export const testApi = { patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId };

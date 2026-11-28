@@ -6695,7 +6695,7 @@
         "rewards": "Prêmio",
         "rewardsBonus": "Bônus",
         "scheduleShiftType": "Tipo de turno",
-        "schedulePlan": "Escala"
+        "scheduleEntry": "Entrada"
     },
     "iconPicker": {
         "title": "Escolher ícone",

@@ -46,22 +46,12 @@ export const setOverviewAlignPending = (value) => { overviewAlignPending = value
 export let overviewRequestId = 0;
 export const bumpOverviewRequestId = () => ++overviewRequestId;
 
-export const OVERVIEW_VIEW_KEY = 'yuvomi:schedule:overview:mode';
-
-export function loadSavedOverviewViewMode() {
-  try { return localStorage.getItem(OVERVIEW_VIEW_KEY) === 'day' ? 'day' : 'week'; } catch { return 'week'; }
-}
-
-export function saveOverviewViewMode(mode) {
-  try { localStorage.setItem(OVERVIEW_VIEW_KEY, mode); } catch {}
-}
-
 // "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
 // (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
 // Server (GET /schedule/household-members, householdMemberSql()); selectedIds
 // ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
 // tut das (siehe refreshOverview()).
-export let overview = { people: [], selectedIds: [], weekCursor: todayKey(), viewMode: loadSavedOverviewViewMode(), entries: [], holidays: [], loading: false, error: false };
+export let overview = { people: [], selectedIds: [], weekCursor: todayKey(), entries: [], holidays: [], loading: false, error: false };
 export const setOverview = (value) => { overview = value; };
 
 // Die Huelle haengt hier ihre Neuzeichnen-/Aktivieren-Funktionen ein, damit ein
@@ -151,12 +141,8 @@ export function monthKey(dateKey = todayKey()) { return dateKey.slice(0, 7); }
 
 export function shiftMinutes(shiftType) {
   if (!shiftType?.start_time || !shiftType?.end_time) return null;
-  const toMinutes = (value) => {
-    const [hours, minutes] = value.split(':').map(Number);
-    return hours * 60 + minutes;
-  };
-  const start = toMinutes(shiftType.start_time);
-  let end = toMinutes(shiftType.end_time);
+  const start = clockMinutes(shiftType.start_time);
+  let end = clockMinutes(shiftType.end_time);
   if (end <= start) end += 24 * 60;
   return end - start;
 }
@@ -170,6 +156,12 @@ export function formatHours(minutes) {
   // bleibt bei 0), genau das vorherige "9" statt "9.0".
   const value = getNumberFormat({ maximumFractionDigits: 1 }).format(hours);
   return t('schedule.hoursValue', { value });
+}
+
+/** Zeit und Dauer einer Schichtart in einer Zeile ("06:00 - 14:00 · 8 h"); ein 24-h-Dienst nennt seine Dauer selbst, ohne Zeiten steht "ganztaegig". */
+export function shiftTimeLine(type) {
+  if (!hasClockTimes(type)) return t('schedule.allDay');
+  return shiftTimeText(type) + (isFullDayShift(type) ? '' : ' · ' + formatHours(shiftMinutes(type)));
 }
 
 /**
@@ -328,13 +320,29 @@ export function formValue(form, name, fallback = '') {
 }
 
 // ---------------------------------------------------------------------------
-// Bausteine des Schichtplan-Umbaus (WP-A): die EINE Schichteinheit, Personen-
+// Bausteine des Schichtplans: die EINE Schichteinheit, Personen-
 // scheibe, Tageskopf und die Zaehlung. Alle Reiter benutzen sie, keiner baut
 // eine eigene Fassung. Markup + Regeln: schedule.css (`.schedule-shift`).
 // ---------------------------------------------------------------------------
 
 const SHIFT_VARIANTS = ['block', 'bar', 'pill', 'tile'];
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Wochentag nach Index (0 = Sonntag, wie Date#getDay). Die Woerterbuchschluessel stehen ausgeschrieben da:
+// test:i18n findet nur vollstaendige Schluessel, keine zusammengesetzten.
+export const weekdayShortByIndex = (index) => [
+  t('calendar.dayShortSunday'), t('calendar.dayShortMonday'), t('calendar.dayShortTuesday'), t('calendar.dayShortWednesday'),
+  t('calendar.dayShortThursday'), t('calendar.dayShortFriday'), t('calendar.dayShortSaturday'),
+][((index % 7) + 7) % 7];
+export const weekdayLongByIndex = (index) => [
+  t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
+  t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
+][((index % 7) + 7) % 7];
+
+/** Minuten seit Mitternacht aus "HH:MM" (auch "HH:MM:SS"). */
+export const clockMinutes = (value) => {
+  const [hours, minutes] = String(value).split(':').map(Number);
+  return hours * 60 + minutes;
+};
 
 const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
 
@@ -410,7 +418,7 @@ export function personDiscHtml(person, { size = 24 } = {}) {
 export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs = {} } = {}) {
   const date = parseLocalDateKey(dateKey);
   return timeGridDayHeadHtml({
-    dayName: t(`calendar.dayShort${WEEKDAY_KEYS[date.getDay()]}`),
+    dayName: weekdayShortByIndex(date.getDay()),
     dayNum: date.getDate(),
     isToday: dateKey === today,
     className,

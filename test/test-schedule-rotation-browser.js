@@ -1,5 +1,5 @@
 /**
- * Modul: Rotations-Editor, Browser-Sonde (Schichtplan-Umbau, WP-G2)
+ * Modul: Rotations-Editor, Browser-Sonde (Schichtplan-Umbau)
  * Zweck: Ein Blick auf einen Tag darf ihn nie ueberschreiben. Gemessen am echten Editor in echtem Chrome: ein Tipp,
  *        Pfeiltasten und Enter auf eine Zelle mit zwei Eintraegen und Feldwerten (Stundenplan) lassen den Zyklus
  *        unveraendert und zeigen den Tag im Tagesblatt; erst ein SCHARFER Pinsel malt, ein zweiter Druck auf ihn

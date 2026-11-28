@@ -17,7 +17,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -139,10 +139,6 @@ export function householdDays(weekCursor = overview.weekCursor, weeks = visibleW
   return Array.from({ length: count }, (_, i) => addLocalDays(from, i));
 }
 
-const toMinutes = (time) => {
-  const [h, m] = String(time).split(':').map(Number);
-  return h * 60 + m;
-};
 const isTimedType = (type) => Boolean(type?.start_time && type?.end_time);
 const isWeekend = (dateKey) => [0, 6].includes(parseLocalDateKey(dateKey).getDay());
 
@@ -159,7 +155,7 @@ export function indexEntries(entries) {
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(entry);
   }
-  const start = (entry) => (isTimedType(entry.shift_type) ? toMinutes(entry.shift_type.start_time) : -1);
+  const start = (entry) => (isTimedType(entry.shift_type) ? clockMinutes(entry.shift_type.start_time) : -1);
   for (const [key, list] of byKey) {
     const typed = list.filter((entry) => entry.shift_type);
     byKey.set(key, (typed.length ? typed : list).sort((a, b) => start(a) - start(b)));
@@ -183,13 +179,13 @@ export function laneBars(index, dateKey, userId) {
     const type = entry.shift_type;
     if (!type) continue;
     if (!isTimedType(type)) { bars.push({ entry, type, start: 0, end: MINUTES_PER_DAY, band: true, cont: false }); continue; }
-    const start = toMinutes(type.start_time);
+    const start = clockMinutes(type.start_time);
     bars.push({ entry, type, start, end: Math.min(start + shiftMinutes(type), MINUTES_PER_DAY), band: false, cont: false });
   }
   for (const entry of dayEntries(index, addLocalDays(dateKey, -1), userId)) {
     const type = entry.shift_type;
     if (!isTimedType(type)) continue;
-    const end = toMinutes(type.start_time) + shiftMinutes(type);
+    const end = clockMinutes(type.start_time) + shiftMinutes(type);
     if (end > MINUTES_PER_DAY) bars.push({ entry, type, start: 0, end: end - MINUTES_PER_DAY, band: false, cont: true });
   }
   bars.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -507,7 +503,7 @@ const actions = {
     renderSchedulePage();
     if (hadFocus) root?.querySelector(`[data-action="household-layout"][data-layout="${layout}"]`)?.focus();
   },
-  // Zelle, Block oder Balken: das Tagesblatt der Person (WP-C).
+  // Zelle, Block oder Balken: das Tagesblatt der Person.
   'household-open-day': async (button) => {
     await openDaySheet({ userId: Number(button.dataset.user), dateKey: button.dataset.date });
   },

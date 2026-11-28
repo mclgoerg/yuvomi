@@ -1,4 +1,4 @@
-// DER TAG ALS BLATT (WP-C, Mein Plan). Vertrag (Brief, Entscheidung 7):
+// DER TAG ALS BLATT (Mein Plan). Vertrag (Brief, Entscheidung 7):
 // openDaySheet({ userId, dateKey }) -> Promise, aufgeloest nach dem Schliessen.
 // Ein Tipp in der Zeile "Aendern zu" schreibt SOFORT (ein Tag, ein
 // Bulk-Aufruf) und bietet "Rueckgaengig" an, das den vorigen Stand genau
@@ -6,13 +6,13 @@
 // zurueckgeschrieben, ein Tag aus der Rotation wird wieder ohne Ausnahme.
 import { api } from '/api.js';
 import { t } from '/i18n.js';
-import { dateText, shiftTimeText } from '/utils/date-format.js';
+import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { addLocalDays } from '/utils/date.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { offerUndo } from '/utils/ux.js';
 import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { canWrite, formatHours, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { canWrite, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
@@ -88,10 +88,7 @@ function shiftCard(entry, dateKey, { extra = false } = {}) {
   const type = entry.shift_type;
   const free = !type;
   const name = free ? t('schedule.freeDay') : (type.name ?? '');
-  let time = '';
-  if (type) {
-    time = hasClock(type) ? shiftTimeText(type) + (isFullDayShift(type) ? '' : ' · ' + formatHours(shiftMinutes(type))) : t('schedule.allDay');
-  }
+  const time = type ? shiftTimeLine(type) : '';
   const ends = type && (isNightShift(type) || isFullDayShift(type))
     ? '<span class="day-sheet__ends">' + esc(t('schedule.day.endsOn', { day: dateText(addLocalDays(dateKey, 1), { weekday: true }) })) + '</span>' : '';
   const badge = extra ? '<span class="day-sheet__badge">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
@@ -229,27 +226,12 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
   return true;
 }
 
-// Seit WP-G2 nimmt der Anlege-Dialog `userId`/`dateKey` selbst. Bis dahin (und falls er sie
-// nicht uebernommen hat) traegt das Blatt Person und Tag in die geoeffnete Form nach.
-// WP-H entfernt diesen Rueckgriff.
-function prefillCreateDialog(userId, dateKey, { focusNote = false } = {}) {
-  const form = document.getElementById('schedule-create-form');
-  if (!form) return;
-  const owner = form.elements?.namedItem('user_id');
-  if (owner && owner.value !== String(userId)) owner.value = String(userId);
-  for (const name of ['range_from', 'range_to']) {
-    const field = form.querySelector('[name="' + name + '"]');
-    if (field && field.value !== dateKey) field.value = dateKey;
-  }
-  if (focusNote) form.querySelector('[name="note"]')?.focus?.();
-}
-
 // Die Ansicht, mit der die Huelle ihren Anlege-Dialog fuer Schichten oeffnet.
 const CREATE_VIEW = 'mine';
 
-function openCreate(mode, userId, dateKey, options = {}) {
+function openCreate(mode, userId, dateKey, { focusNote = false } = {}) {
   openDialog('create', CREATE_VIEW, { mode, userId, dateKey });
-  prefillCreateDialog(userId, dateKey, options);
+  if (focusNote) document.getElementById('schedule-create-form')?.querySelector('[name="note"]')?.focus?.();
 }
 
 function openNote(userId, dateKey) {

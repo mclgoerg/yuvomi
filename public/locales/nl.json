@@ -6695,7 +6695,7 @@
         "rewards": "Beloning",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Diensttype",
-        "schedulePlan": "Roosterpatroon"
+        "scheduleEntry": "Item"
     },
     "iconPicker": {
         "title": "Pictogram kiezen",

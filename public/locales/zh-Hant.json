@@ -6695,7 +6695,7 @@
         "rewards": "獎品",
         "rewardsBonus": "獎勵",
         "scheduleShiftType": "班次類型",
-        "schedulePlan": "排班週期"
+        "scheduleEntry": "條目"
     },
     "iconPicker": {
         "title": "選擇圖示",

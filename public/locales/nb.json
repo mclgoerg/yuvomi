@@ -6695,7 +6695,7 @@
         "rewards": "Belønning",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Vakttype",
-        "schedulePlan": "Vaktplan"
+        "scheduleEntry": "Oppføring"
     },
     "iconPicker": {
         "title": "Velg ikon",

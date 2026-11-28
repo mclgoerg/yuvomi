@@ -7029,7 +7029,7 @@
         "rewards": "Награда",
         "rewardsBonus": "Бонус",
         "scheduleShiftType": "Тип смены",
-        "schedulePlan": "Цикл смен"
+        "scheduleEntry": "Запись"
     },
     "iconPicker": {
         "title": "Выбрать значок",

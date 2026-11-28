@@ -6695,7 +6695,7 @@
         "rewards": "상품",
         "rewardsBonus": "보너스",
         "scheduleShiftType": "근무 유형",
-        "schedulePlan": "근무 패턴"
+        "scheduleEntry": "항목"
     },
     "iconPicker": {
         "title": "아이콘 선택",

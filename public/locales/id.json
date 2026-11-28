@@ -6695,7 +6695,7 @@
         "rewards": "Hadiah",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Jenis shift",
-        "schedulePlan": "Pola shift"
+        "scheduleEntry": "Entri"
     },
     "iconPicker": {
         "title": "Pilih ikon",

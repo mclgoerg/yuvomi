@@ -6695,7 +6695,7 @@
         "rewards": "Premio",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Tipo di turno",
-        "schedulePlan": "Rotazione"
+        "scheduleEntry": "Voce"
     },
     "iconPicker": {
         "title": "Scegli icona",

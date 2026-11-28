@@ -22093,7 +22093,7 @@ test('R18: die Leseansicht einer Notiz ist der Dialogkoerper in Zettelfarbe, mit
 
 test('R18: ein voller Leerzustand je Seite - Nebenabschnitte tragen die kompakte Form', () => {
   const schedule = scheduleSource();
-  for (const fn of ['emptyCustomFieldsState', 'emptyOverrideState', 'emptyExtraShiftsState']) {
+  for (const fn of ['emptyCustomFieldsState']) {
     const start = schedule.indexOf(`function ${fn}(`);
     assert.ok(start > -1, `${fn} fehlt`);
     const body = schedule.slice(start, schedule.indexOf('\n}\n', start));
@@ -22125,7 +22125,7 @@ test('R18: ein voller Leerzustand je Seite - Nebenabschnitte tragen die kompakte
       compactKeys.push([m[1], `${m[2]}Title`]);
     }
   }
-  assert.ok(compactKeys.length >= 4, `Nur ${compactKeys.length} kompakte Leerzustaende gefunden - der Scan greift nicht mehr.`);
+  assert.ok(compactKeys.length >= 2, `Nur ${compactKeys.length} kompakte Leerzustaende gefunden - der Scan greift nicht mehr.`);
   const locales = new URL('../public/locales/', import.meta.url);
   const orphaned = [];
   for (const file of readdirSync(locales).filter((entry) => entry.endsWith('.json'))) {

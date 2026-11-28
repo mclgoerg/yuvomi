@@ -15,14 +15,13 @@ import { formSwitchRowHtml } from '/settings/components.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import {
   canWrite, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
-  selectedOwner, shiftUnitHtml, state, userName,
+  selectedOwner, shiftTimeLine, shiftUnitHtml, state, userName, weekdayShortByIndex,
 } from '/pages/schedule/shared.js';
 import {
   availableTemplates, cellsFromPattern, cellsMinutes, cellsToDays, cycleDayHeaderLabel, cyclePositionOf, dayRowFieldsHtml,
   findOverlappingActivePattern, ownerChoices, paintCell, patternSaveOrder, rotateTemplateCells,
 } from '/pages/schedule/rotation.js';
 
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MAX_CYCLE = 366;
 const MAX_WEEKS = Math.floor(MAX_CYCLE / 7);
 const TEMPLATE_NAME_KEYS = {
@@ -35,7 +34,7 @@ const TEMPLATE_NAME_KEYS = {
 // Der Zustand JE DIALOG (nicht je Seite): das Modell der Zellen, der Pinsel, der Cursor.
 const contextByForm = new WeakMap();
 
-const weekdayShort = (index) => t(`calendar.dayShort${WEEKDAY_KEYS[index % 7]}`);
+const weekdayShort = weekdayShortByIndex;
 const setHtml = (element, html) => { element.replaceChildren(); element.insertAdjacentHTML('beforeend', html); };
 const icons = (el) => window.lucide?.createIcons?.({ el });
 
@@ -132,7 +131,7 @@ export function entryRowHtml(entry, index, cycleLabel, writable) {
   return '<div class="schedule-day-row" data-entry-row="' + index + '"><div class="schedule-day-row__main">'
     + '<select class="form-input" data-dirty-ignore data-entry-type aria-label="' + esc(t('schedule.shiftType')) + '"' + (writable ? '' : ' disabled') + '>' + options + '</select>'
     + (writable ? rowActionHtml({ icon: 'x', action: 'rotation-remove-entry', label: t('schedule.removeCycleDayShift', { day: cycleLabel }) }) : '')
-    + '</div>' + fields + '</div>';
+    + '</div>' + (typeById(entry.shiftTypeId) ? '<span class="schedule-day-row__time u-meta">' + esc(shiftTimeLine(typeById(entry.shiftTypeId))) + '</span>' : '') + fields + '</div>';
 }
 
 function detailHtml(ctx, form) {

@@ -1,5 +1,5 @@
 /**
- * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau, WP-G2)
+ * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau)
  * Zweck: Verhalten statt Quelltext. Die reinen Teile (Vorlagen auf Schichtarten abbilden, Zyklusmodell,
  *        Malen, Zeilen fuer PUT /patterns/:id/days) laufen mit echten Eingaben; der Speichern-Weg laeuft
  *        gegen einen Api-Stub (Reihenfolge der Schreibvorgaenge, Rueckfrage bei Ueberlappung, kein
@@ -263,6 +263,20 @@ test('M3: die Leseansicht laesst jeden Tag anwaehlen und lesen - Eintraege und F
   } finally { state.types = typesBefore; }
 });
 
+test('Tagesblatt: jede Zeile nennt die Zeit ihrer Schichtart - auch dort, wo die Zelle sie nicht zeigt (390 px)', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const timeOf = (shiftTypeId) => /schedule-day-row__time[^>]*>([^<]*)</.exec(editor.entryRowHtml({ shiftTypeId, fieldValues: {} }, 0, 1, true))?.[1];
+    assert.match(timeOf(1), /06:00.*14:00/, 'die Fruehschicht nennt von-bis');
+    assert.match(timeOf(1), /schedule\.hoursValue/, 'und ihre Dauer');
+    assert.match(timeOf(3), /22:00.*06:00/, 'die Nacht ebenso');
+    assert.equal(timeOf(5), 'schedule.allDay', 'ohne Zeiten steht "ganztaegig"');
+    assert.equal(timeOf(99), undefined, 'eine unbekannte Schichtart traegt keine Zeile');
+  } finally { state.types = typesBefore; }
+});
+
 test('Vorlagen im Schichthaushalt: Buero und Schule nur ueber den Namen, nie als Fruehdienst', () => {
   const nurses = [
     { id: 1, name: 'Frühdienst', start_time: '06:00', end_time: '14:00' },
@@ -480,7 +494,7 @@ test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und 
     add.chooseAddIntent('extra', { userId: 8 });
     assert.match(content, /name="mode" value="add"/);
     assert.match(content, /<option value="8" selected>/);
-    // Tagesblatt (WP-C): Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
+    // Tagesblatt: Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
     for (const [mode, view] of [['add', 'patterns'], ['replace', 'mine']]) {
       content = '';
       openDialog('create', view, { mode, userId: 8, dateKey: '2026-12-24' });

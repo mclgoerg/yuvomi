@@ -2,14 +2,14 @@ import { t } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { api } from '/api.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { dateText, weekdayShort } from '/utils/date-format.js';
+import { dateText, hourAxisText, weekdayShort } from '/utils/date-format.js';
 import { addLocalDays } from '/utils/date.js';
 import { safeHexColor } from '/utils/color.js';
 import { confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName, clockMinutes } from '/pages/schedule/shared.js';
 import { patternDaysByPosition } from '/pages/schedule/rotation.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
@@ -191,11 +191,6 @@ export function shiftPresetOptions() {
 const DAY_MINUTES = 24 * 60;
 const AXIS_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
-const toMinutes = (value) => {
-  const [hours, minutes] = String(value).split(':').map(Number);
-  return hours * 60 + minutes;
-};
-
 /**
  * Pure: die Balken einer Schichtart auf dem 0-24-Uhr-Lineal, in Prozent. Eine
  * Schicht ueber Mitternacht (22-06) liefert ZWEI Stuecke, ein 24-h-Dienst
@@ -205,7 +200,7 @@ const toMinutes = (value) => {
 export function rulerSegments(type) {
   if (!type?.start_time || !type?.end_time) return [];
   const duration = shiftMinutes(type);
-  const start = toMinutes(type.start_time);
+  const start = clockMinutes(type.start_time);
   const parts = duration >= DAY_MINUTES ? [[0, DAY_MINUTES]]
     : start + duration > DAY_MINUTES ? [[start, DAY_MINUTES], [0, start + duration - DAY_MINUTES]]
       : [[start, start + duration]];
@@ -225,7 +220,7 @@ function rulerHtml(type) {
 
 function axisHtml() {
   return '<div class="setup-map__axis" aria-hidden="true"><span></span><span></span><span class="setup-map__ticks">'
-    + AXIS_HOURS.map((hour) => '<span style="left:' + percent((hour / 24) * 100) + '">' + String(hour).padStart(2, '0') + '</span>').join('')
+    + AXIS_HOURS.map((hour) => '<span style="left:' + percent((hour / 24) * 100) + '">' + esc(hourAxisText(hour)) + '</span>').join('')
     + '</span><span></span></div>';
 }
 
@@ -519,10 +514,8 @@ const actions = {
     if (type && canEditType(type)) openDialog('shift-type-edit', type);
     return;
   },
-  // Bisher die einzige Loeschung im Modul ohne Rueckfrage (S-01) - Muster,
-  // Override-Bereich, Extra-Bereich und Eigenes Feld fragen alle schon nach,
-  // ein Schichttyp verschwand mit einem Klick, ohne Undo. Derselbe
-  // confirmModal-Aufbau wie 'delete-pattern' direkt unten.
+  // Ein Schichttyp verschwand frueher mit einem Klick, ohne Undo (S-01): jede Loeschung
+  // im Modul fragt zurueck, mit demselben confirmModal-Aufbau wie 'setup-delete-pattern'.
   'delete-shift': async (button) => {
     const type = state.types.find((item) => Number(item.id) === Number(button.dataset.id));
     const confirmed = await confirmModal(
@@ -533,8 +526,8 @@ const actions = {
     await deleteUnlessGone(`/schedule/shift-types/${button.dataset.id}`, 'schedule_shift_type_not_found');
     return { reload: true, asked: true };
   },
-  // Rotationen: "Bearbeiten" oeffnet den Plan-Dialog der Huelle, "+ Rotation" das
-  // Anlege-Formular im Muster-Modus, "Loeschen" fragt wie in Mein Plan zurueck.
+  // Rotationen: "Bearbeiten" oeffnet den Plan-Dialog der Huelle, "+ Rotation" den
+  // Rotations-Editor, "Loeschen" fragt zurueck.
   'setup-create-rotation': async () => {
     openDialog('create', 'mine', { mode: 'pattern' });
     return;

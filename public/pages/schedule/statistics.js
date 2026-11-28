@@ -10,12 +10,11 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, tally, state, statistics, statisticsRequestId, userName } from '/pages/schedule/shared.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
 const MODES = [['month', 'schedule.stats.modeMonth'], ['trend', 'schedule.stats.modeTrend'], ['custom', 'schedule.stats.modeRange']];
 const TREND_SPANS = [6, 12];
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ALL = 'all';
 // Ab dieser Spanne zeigt "Tage, an denen alle frei haben" nur noch die Zahl.
 const COMMON_FREE_LIST_MAX_DAYS = 62;
@@ -211,7 +210,7 @@ function monthHeatHtml(entries, bounds) {
   const weekStart = weekStartIndex(state.weekStartPref);
   const lead = (parseLocalDateKey(bounds.from).getDay() - weekStart + 7) % 7;
   const today = todayKey();
-  const heads = weekdayOrder(weekStart).map((index) => '<li class="schedule-stat-heat__head" aria-hidden="true">' + esc(t(`calendar.dayShort${WEEKDAY_KEYS[index]}`)) + '</li>').join('');
+  const heads = weekdayOrder(weekStart).map((index) => '<li class="schedule-stat-heat__head" aria-hidden="true">' + esc(weekdayShortByIndex(index)) + '</li>').join('');
   const cells = [];
   for (let i = 0; i < lead; i += 1) cells.push('<li class="schedule-stat-day schedule-stat-day--blank" aria-hidden="true"></li>');
   for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) {

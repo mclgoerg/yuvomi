@@ -7029,7 +7029,7 @@
         "rewards": "Nagroda",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Rodzaj zmiany",
-        "schedulePlan": "Cykl zmian"
+        "scheduleEntry": "Wpis"
     },
     "iconPicker": {
         "title": "Wybierz ikonę",

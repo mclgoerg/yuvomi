@@ -6695,7 +6695,7 @@
         "rewards": "Gantimpala",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Uri ng shift",
-        "schedulePlan": "Pattern ng shift"
+        "scheduleEntry": "Entry"
     },
     "iconPicker": {
         "title": "Pumili ng icon",

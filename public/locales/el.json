@@ -6695,7 +6695,7 @@
         "rewards": "Βραβείο",
         "rewardsBonus": "Μπόνους",
         "scheduleShiftType": "Τύπος βάρδιας",
-        "schedulePlan": "Κύκλος βαρδιών"
+        "scheduleEntry": "Καταχώριση"
     },
     "iconPicker": {
         "title": "Επιλογή εικονιδίου",

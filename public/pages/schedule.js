@@ -23,7 +23,7 @@ import { view as statisticsView } from '/pages/schedule/statistics.js';
 import { view as setupView } from '/pages/schedule/setup.js';
 import { openTypeDialog, testApi as typeDialogTestApi } from '/pages/schedule/type-dialog.js';
 import { view as mineView } from '/pages/schedule/mine.js';
-import { dayRowFieldsHtml } from '/pages/schedule/rotation.js';
+import { dayRowFieldsHtml, testApi as rotationTestApi } from '/pages/schedule/rotation.js';
 import { openRotationEditor, saveRotation } from '/pages/schedule/rotation-editor.js';
 import { openAddDialog } from '/pages/schedule/add-dialog.js';
 
@@ -391,7 +391,7 @@ function renderPage() {
   scheduleTablist?.sync(activeView);
   const view = VIEWS[activeView];
   // OHNE SCHICHTART ZEIGT JEDER REITER (ausser Einrichten) DENSELBEN LEERZUSTAND:
-  // der eine Weg fuehrt zu den Schichtarten (Entscheidung "jeder Reiter", WP-A).
+  // der eine Weg fuehrt zu den Schichtarten.
   const panel = needsShiftTypes(activeView)
     ? '<section class="schedule-library schedule-library--empty">' + emptyPlanningNeedsTypesState() + '</section>'
     : view.render();
@@ -457,16 +457,15 @@ function updateScheduleFab() {
   // Verbphrase war mit 193px der breiteste Kopfknopf der App, Re-Critique
   // 2026-09-27 A8 P3-3). Nie der Tabname: ein eigenes Kurzwort ("Planning")
   // sah am Docking-Ort aus, als liesse sich der Tab selbst antippen (S-09).
-  // R23 D14: „Eintrag" sagte nicht, was entsteht - die Planung legt
-  // Schichtplaene an (Muster, Ausnahme, Zusatzschicht); das Nomen ist dasselbe
-  // Wort, das die Ueberlappungswarnung schon benutzt.
+  // Mein Plan und Haushalt tragen "Eintrag": der FAB oeffnet den Eintragen-Dialog (add-dialog.js),
+  // der fragt, WAS eingetragen wird (einzelne Tage, Rhythmus, Zusatzschicht, Urlaub).
   const labels = {
     setup: t('schedule.createShiftType'),
-    mine: t('schedule.addPlan'),
+    mine: t('schedule.addEntry'),
   };
   const nouns = {
     setup: t('newLabel.scheduleShiftType'),
-    mine: t('newLabel.schedulePlan'),
+    mine: t('newLabel.scheduleEntry'),
   };
   setPageFabAction(scheduleFab, {
     label: labels[intent.view],
@@ -1114,6 +1113,7 @@ export async function update({ path } = {}) {
 export const __test = {
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
   ...typeDialogTestApi,
+  ...rotationTestApi,
   reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
   scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,

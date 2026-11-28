@@ -143,6 +143,11 @@
 
 /* `.metric-card--warning` steht seit 2026-09-25 in panel.css - eine Variante der geteilten Karte. */
 
+/* EINE STIMME: die Stundenleiste spricht im Ton des Moduls, nicht im Akzent der Marke (panel.css faerbt sie violett). */
+.schedule-stat-metrics .metric-card__progress > span {
+  background: var(--module-accent);
+}
+
 /* ── Tag fuer Tag ───────────────────────────────────────────────────── */
 .schedule-stat-heat {
   display: grid;

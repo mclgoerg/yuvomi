@@ -6695,7 +6695,7 @@
         "rewards": "جایزه",
         "rewardsBonus": "پاداش",
         "scheduleShiftType": "نوع شیفت",
-        "schedulePlan": "چرخه شیفت"
+        "scheduleEntry": "مورد"
     },
     "iconPicker": {
         "title": "انتخاب آیکون",

@@ -6695,7 +6695,7 @@
         "rewards": "Prämie",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Schichtart",
-        "schedulePlan": "Schichtplan"
+        "scheduleEntry": "Eintrag"
     },
     "iconPicker": {
         "title": "Symbol wählen",

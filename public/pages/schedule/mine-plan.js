@@ -1,4 +1,4 @@
-// MEIN PLAN (WP-C): der Monat EINER Person als Kalender, daneben (ab ~900px) bzw.
+// MEIN PLAN: der Monat EINER Person als Kalender, daneben (ab ~900px) bzw.
 // darunter die Leiste mit "Naechste Schicht", Rotation, Aenderungen und
 // Extraschichten. Modell und Markup sind reine Funktionen (Eingaben als
 // Parameter), damit Tests Rendering und Regeln ohne Browser belegen; der Zustand
@@ -15,7 +15,7 @@ import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
@@ -25,14 +25,6 @@ const monthName = (number) => [
   t('calendar.monthJanuary'), t('calendar.monthFebruary'), t('calendar.monthMarch'), t('calendar.monthApril'), t('calendar.monthMay'), t('calendar.monthJune'),
   t('calendar.monthJuly'), t('calendar.monthAugust'), t('calendar.monthSeptember'), t('calendar.monthOctober'), t('calendar.monthNovember'), t('calendar.monthDecember'),
 ][number - 1];
-const weekdayShort = (index) => [
-  t('calendar.dayShortSunday'), t('calendar.dayShortMonday'), t('calendar.dayShortTuesday'), t('calendar.dayShortWednesday'),
-  t('calendar.dayShortThursday'), t('calendar.dayShortFriday'), t('calendar.dayShortSaturday'),
-][index];
-const weekdayLong = (index) => [
-  t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
-  t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
-][index];
 const CELL_MAX_ENTRIES = 3;
 const STRIP_MAX_DAYS = 14;
 const UPCOMING_DAYS = 120;
@@ -173,7 +165,7 @@ export function dayCellHtml(dateKey, cell, { month, today = todayKey(), focusKey
 /** Das Raster: Wochentagskopf, eine Zeile je Woche. */
 export function monthGridHtml(model, days, { month, today = todayKey(), weekStartPref = state.weekStartPref, focusKey } = {}) {
   const order = weekdayOrder(weekStartIndex(weekStartPref));
-  const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLong(index)) + '">' + esc(weekdayShort(index)) + '</div>').join('');
+  const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLongByIndex(index)) + '">' + esc(weekdayShortByIndex(index)) + '</div>').join('');
   const weeks = [];
   for (let i = 0; i < days.length; i += 7) {
     weeks.push('<div class="mine-week" role="row">' + days.slice(i, i + 7).map((key) => dayCellHtml(key, model.get(key), { month, today, focusKey })).join('') + '</div>');
