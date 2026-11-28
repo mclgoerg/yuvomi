@@ -1039,7 +1039,7 @@ test('the Overrides section groups consecutive same-type days and edits/deletes 
   // shared success path at the end of saveCreatedSchedule().
   assert.match(editBranch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/, 'a failed save must find the form still parked, not already closed by the confirmation itself');
   assert.match(editBranch, /rangeDifference\(/, 'shrinking a range removes what fell outside it, not just fills the new span');
-  const deleteBranch = schedulePage.slice(schedulePage.indexOf("button.dataset.action === 'delete-override-range'"), schedulePage.indexOf("button.dataset.action === 'open-create-extra'"));
+  const deleteBranch = actionBody('delete-override-range');
   assert.match(deleteBranch, /confirmModal\(/, 'deleting a range confirms first, unlike the old single-day delete');
 });
 
@@ -1461,7 +1461,7 @@ test('R22 D6: das Raster steht beim Oeffnen auf der laufenden Stunde, der Morgen
   // ausserhalb (scrollLeft 0, x 560).
   assert.match(align, /\.schedule-overview__day\[data-date="\$\{todayKey\(\)\}"\]/, 'waagerecht auf heute');
   assert.match(align, /port\.scrollLeft = /, 'das Raster rollt auf heute');
-  assert.match(src, /if \(view === 'household'\) \{\n    if \(step === null\) setOverviewAlignPending\(true\);/, 'beim Oeffnen, nicht beim Blaettern');
+  assert.match(src, /async function activate\(\{ step = null, paint, bodyEl \}\) \{\n  if \(step === null\) setOverviewAlignPending\(true\);/, 'beim Oeffnen, nicht beim Blaettern');
 });
 
 // R24 S7b: die Tab-Leiste unten zaehlt nicht als sichtbar - der geteilte Weg
@@ -1570,7 +1570,7 @@ test('the Extra shifts section groups consecutive same-type days and edits/delet
   const deleteIndex = editBranch.indexOf('api.delete');
   assert.ok(postIndex < deleteIndex, 'the new rows must be created before the old ones are deleted, so a failed create never loses data');
 
-  const deleteBranch = schedulePage.slice(schedulePage.indexOf("button.dataset.action === 'delete-extra-range'"), schedulePage.indexOf('await reloadAfterWrite();\n    renderPage();\n    if (gefragt)'));
+  const deleteBranch = actionBody('delete-extra-range');
   assert.match(deleteBranch, /confirmModal\(/, 'deleting a range confirms first, matching the override range delete');
 });
 
@@ -1646,7 +1646,7 @@ test('quickstart offers three templates and only skips presets already present, 
   assert.match(schedulePage, /'data-action': 'quick-start-shifts', 'data-template': key/, 'the empty state builds one quickstart action per still-visible template');
   assert.match(schedulePage, /data-action="quick-start-shifts" data-template="' \+ template \+ '"/, 'the persistent header picker offers the same still-visible templates, not just the empty state');
 
-  const handler = schedulePage.slice(schedulePage.indexOf("button.dataset.action === 'quick-start-shifts'"), schedulePage.indexOf("if (button.dataset.action === 'pick-shift-icon'"));
+  const handler = actionBody('quick-start-shifts');
   assert.doesNotMatch(handler, /if \(state\.types\.length\) return;/, 'a second template must not be blocked just because a first one already ran');
   assert.match(handler, /if \(presetAlreadyThere\(preset, existing\)\) continue;/, 're-running (or a second) template must skip what already exists, not error or duplicate');
 });
@@ -1704,7 +1704,7 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
 
   // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
   // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
-  assert.match(schedulePage.slice(schedulePage.indexOf("activeView === 'mine'"), schedulePage.indexOf(': renderStatistics()')), /planningPanel\(\)/);
+  assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: planningPanel,/);
   const mineView = scheduleSource('mine');
   const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
   assert.match(patternsBranch, /schedule-library--patterns/);
@@ -1734,7 +1734,7 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
   assert.match(modalFn, /typeOptions\(null\)/, 'the replace-mode type select must include the free-day option (default includeFree=true)');
   assert.match(modalFn, /typeOptions\(null, false\)/, 'the add-mode type select must exclude the free-day option - an extra always names a real shift');
 
-  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedSchedule'), schedulePage.indexOf('function formData'));
+  const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedSchedule'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedSchedule')));
   assert.match(saveFn, /data\.mode === 'pattern'/, 'must branch on the pattern mode');
   assert.match(saveFn, /data\.mode === 'replace'/, 'must branch on the replace mode');
   assert.match(saveFn, /api\.post\('\/schedule\/patterns', data\)/, 'pattern branch still posts a pattern');
@@ -1900,14 +1900,15 @@ test('the weekly-hours target is a per-user preference, fetched and saved throug
   assert.match(settingsPage, /id="schedule-weekly-hours"/);
 });
 
-test('the Statistics tab offers a print action that leaves nav/tabs/filters off the page', () => {
+test('the Statistics tab offers a print action that leaves nav/tabs/filters off the page', async () => {
   const schedulePage = scheduleSource();
   assert.match(schedulePage, /data-action="print-statistics"/);
   assert.match(schedulePage, /window\.print\(\)/);
   const scheduleCss = readScheduleCss();
-  const printBlock = scheduleCss.slice(scheduleCss.indexOf('@media print'));
-  assert.match(printBlock, /\.schedule-tabs/, 'the tab bar has no purpose on a single printed view');
-  assert.match(printBlock, /\.schedule-stat-filter-actions/, 'Save/Print buttons must not print themselves');
+  const { eachRule } = await import('./css-rules.js');
+  const printSelectors = [...eachRule(scheduleCss)].filter((r) => r.at.some((a) => /print/.test(a))).map((r) => r.selector).join(',');
+  assert.match(printSelectors, /\.schedule-tabs/, 'the tab bar has no purpose on a single printed view');
+  assert.match(printSelectors, /\.schedule-stat-filter-actions/, 'Save/Print buttons must not print themselves');
 });
 
 // R23 D14: Zeitbloecke sind die Vorgabe, die kompakten Chips eine bewusste Wahl;
@@ -2011,11 +2012,7 @@ test('scheduleErrorMessage() says the sentence of the case the server names, nev
 });
 
 test('delete-shift now confirms before deleting, naming the type, like the other destructive actions', () => {
-  const schedulePage = scheduleSource();
-  const branch = schedulePage.slice(
-    schedulePage.indexOf("if (button.dataset.action === 'delete-shift')"),
-    schedulePage.indexOf("if (button.dataset.action === 'open-create-custom-field')"),
-  );
+  const branch = actionBody('delete-shift');
   assert.match(branch, /confirmModal\(/, 'must gate through the shared confirm dialog like delete-pattern/delete-custom-field');
   assert.match(branch, /danger:\s*true/);
   assert.match(branch, /detail:\s*t\('schedule\.deleteShiftTypeDetail'/);
@@ -2156,7 +2153,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   // type was saved, the page reloads the server state instead of staying stale.
   assert.match(saveType, /typeSaved = true;/);
   assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await reloadAfterWrite\(\); renderPage\(\);/);
-  const savePattern = schedulePage.slice(schedulePage.indexOf('async function savePatternEdit('), schedulePage.indexOf('\nfunction formData('));
+  const savePattern = schedulePage.slice(schedulePage.indexOf('async function savePatternEdit('), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function savePatternEdit(')));
   assert.match(savePattern, /for \(const step of patternSaveOrder\(pattern\.cycle_length, data\.cycle_length\)\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}`, data\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}\/days`, \{ days \}\)/);
@@ -2304,7 +2301,10 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
   assert.equal(loads.length, 2, 'load() is awaited in reloadAfterWrite() and in render(), nowhere else');
   const start = schedulePage.indexOf('async function reloadAfterWrite() {');
   const helper = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
-  assert.match(helper, /await load\(\);\s*\n\s*if \(activeView !== 'household'\) return;\s*\n\s*const requestId = bumpOverviewRequestId\(\);\s*\n\s*try \{ await refreshOverview\(\); \}/);
+  assert.match(helper, /await load\(\);\s*\n\s*await VIEWS\[activeView\]\?\.reload\?\.\(\);/, 'the shell reloads its data, then lets the open tab reload its own');
+  const household = scheduleSource('household');
+  const reload = household.slice(household.indexOf('async function reload() {'), household.indexOf('\n}\n', household.indexOf('async function reload() {')));
+  assert.match(reload, /const requestId = bumpOverviewRequestId\(\);\s*\n\s*try \{ await refreshOverview\(\); \}/, 'the Household tab refreshes its week behind a write');
   // Behind a write it runs through reloadAfterSave() (#2069): a failed reload
   // there is not a failed save.
   assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?reloadAfterWrite\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
@@ -2320,7 +2320,7 @@ test('R17/E1 + D3: the first visit lands on the comparison view - an empty house
   // FAB "+ Shift type" is the one way forward - the comparison view is a
   // read-only tab without a FAB, and landed a first-time user on four equal
   // buttons (Critique 2026-10-16, Jordan).
-  assert.match(fallbackBranch, /\n\s*setActiveView\(planningNeedsShiftTypes\(\) \? 'setup' : 'mine'\);\n/);
+  assert.match(fallbackBranch, /\n\s*setActiveView\('mine'\);\n/, '/schedule always opens My plan, also for an empty household');
   assert.match(fallbackBranch, /initialViewDecided = true;/);
 
   // The comparison view is the first tab; the tab addresses stay. The tabs
@@ -2344,8 +2344,10 @@ test('R17/E1: the comparison view opens with your own lane, unless you chose you
   assert.deepEqual(pick({ saved: [], hasSaved: true, eligibleIds: [1, 2, 3], ownId: 2 }), [], 'a cleared selection is a choice and stays empty');
   assert.deepEqual(pick({ saved: [3, 1], hasSaved: true, eligibleIds: [1, 2, 3], ownId: 2 }), [1, 3], 'a saved selection wins, in household order');
   const schedulePage = scheduleSource();
-  const loadFn = schedulePage.slice(schedulePage.indexOf('async function load() {'), schedulePage.indexOf('function monthKey('));
-  assert.match(loadFn, /selectedIds: initialOverviewSelection\(\{[\s\S]*?hasSaved: hasSavedOverviewSelection\(\),[\s\S]*?ownId: currentUserId,/);
+  const household = scheduleSource('household');
+  const afterLoad = household.slice(household.indexOf('function afterLoad('), household.indexOf('\n}\n', household.indexOf('function afterLoad(')));
+  assert.match(afterLoad, /selectedIds: initialOverviewSelection\(\{[\s\S]*?hasSaved: hasSavedOverviewSelection\(\),[\s\S]*?ownId: currentUserId,/);
+  assert.match(schedulePage, /view\.afterLoad\?\.\(\{ householdMembers/, 'the shell lets each tab derive its own state from the fresh data');
 });
 
 test('R17/E1: without anything to compare the start tab leads to the first action', async () => {
@@ -2423,7 +2425,8 @@ test('an explicit tab deep link (URL path) always wins over the remembered tab, 
   assert.match(renderFn, /const requestedView = scheduleViewFromPath\(window\.location\.pathname\);\s*\n\s*if \(requestedView\) \{\s*\n\s*setActiveView\(requestedView\);\s*\n\s*initialViewDecided = true;\s*\n\s*\} else if \(!initialViewDecided\)/);
   // The address bar is normalized to the resolved tab's own route afterwards,
   // so a bare '/schedule' visit becomes a reloadable, back-button-able link.
-  assert.match(renderFn, /history\.replaceState\(\{ path: resolvedRoute \}, '', resolvedRoute\)/);
+  assert.match(renderFn, /normaliseUrl\(activeView\);\s*\n\s*await activateView\(activeView\);/, 'the URL is settled BEFORE the data load - leaving mid-load must not rewrite another page\'s entry');
+  assert.match(schedulePage, /function normaliseUrl\(view\) \{[\s\S]*?history\.replaceState\(\{ path: resolvedRoute \}, '', resolvedRoute\)/);
 });
 
 test('switching tabs navigates through the router (URL + history entry), and the router registers one exact route per tab (S-10)', () => {
@@ -2517,9 +2520,8 @@ test('scheduleEntryMatchKey() builds a stable, source-aware key so a click can f
 
 test('view-schedule-entry is a read action, reachable by a read-only member (S-17)', () => {
   const schedulePage = scheduleSource();
-  const setStart = schedulePage.indexOf('const READ_SAFE_ACTIONS = new Set([');
-  const setBody = schedulePage.slice(setStart, schedulePage.indexOf(']);', setStart));
-  assert.match(setBody, /'view-schedule-entry'/);
+  assert.match(scheduleSource('household'), /const readSafeActions = \['view-schedule-entry',/);
+  assert.match(schedulePage, /\.\.\.Object\.values\(VIEWS\)\.flatMap\(\(view\) => view\.readSafeActions\)/, 'the shell unions the tabs\' read-safe names');
   assert.match(schedulePage, /openModal\(\{ title: t\('schedule\.entryDetailTitle'\), size: 'sm', content: renderScheduleEntryDetailContent\(entry\), dirtyGuard: false \}\)/);
 });
 
@@ -2670,8 +2672,8 @@ test('Planning tab: Override/Extra no longer duplicate their "add" affordance in
   assert.match(schedulePage, /attrs: \{ 'data-action': 'open-create-extra' \}/, 'the action must still be reachable, e.g. from the empty state');
   // And the click handler that both the FAB-opened modal and the empty-state
   // CTA ultimately share must still be wired.
-  assert.match(schedulePage, /if \(button\.dataset\.action === 'open-create-override'\) \{/);
-  assert.match(schedulePage, /if \(button\.dataset\.action === 'open-create-extra'\) \{/);
+  assert.match(schedulePage, /'open-create-override': async \(\) => \{/);
+  assert.match(schedulePage, /'open-create-extra': async \(\) => \{/);
 });
 
 test('Shift types quick-start: plain buttons replace the misused `.segmented` control (one-shot actions, not exclusive state)', () => {
@@ -3116,7 +3118,7 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
   assert.doesNotMatch(leer, /schedule\.applyStatistics|<button class="btn btn--primary">/, 'kein Anwenden-Knopf');
   const src = scheduleSource();
   assert.match(src, /function applyStatistics\(\) \{\s*root\?\.querySelector\('form\[data-form="statistics"\]'\)\?\.requestSubmit\?\.\(\);/);
-  assert.match(src, /requestRender\(\);\s*applyStatistics\(\);\s*\}/, 'der Zeitraum-Wechsel rechnet sofort');
+  assert.match(src, /renderSchedulePage\(\);\s*applyStatistics\(\);\s*\}/, 'der Zeitraum-Wechsel rechnet sofort');
   assert.match(src, /event\.target\.closest\('form\[data-form="statistics"\]'\)\) \{[\s\S]{0,120}applyStatistics\(\);/, 'Person und Daten ebenso');
   const css = readScheduleCss();
   assert.match(css, /\.schedule-stat-card \{\s*align-content: start;/, 'die Zeilen stehen oben, nebeneinander auf einer Linie');
@@ -3578,8 +3580,7 @@ test('R20: eine Vorlage aus einer anderen Sprache gilt als vorhanden (Symbol und
     assert.ok(!byLook.has(look) || byLook.get(look) === preset.key, `${preset.key} und ${byLook.get(look)} sehen gleich aus`);
     byLook.set(look, preset.key);
   }
-  const src = scheduleSource();
-  const handler = src.slice(src.indexOf("button.dataset.action === 'quick-start-shifts'"), src.indexOf("if (button.dataset.action === 'pick-shift-icon'"));
+  const handler = actionBody('quick-start-shifts');
   assert.match(handler, /presetAlreadyThere\(preset, existing\)/, 'der Schnellstart fragt genau diese Regel');
 });
 
@@ -3699,9 +3700,9 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
 // Er heisst jetzt wie die Uebersicht der anderen Module und erscheint erst,
 // wenn es etwas zu ueberblicken gibt. Der Abschnittstitel "Schichtarten"
 // unter dem Reiter "Schichtarten" steht nur noch im Baum.
-test('R21: der Haushalt-Reiter fehlt solange nichts geplant ist, und kein Titel wiederholt den Reiter', () => {
+test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter', () => {
   const src = scheduleSource();
-  assert.match(src, /householdTab\.hidden = planningNeedsShiftTypes\(\) && activeView !== 'household';/, 'ohne Schichtart steht kein leerer Reiter vorn');
+  assert.doesNotMatch(src, /Tab\.hidden = /, 'no tab is hidden - the tab row keeps its shape');
   assert.match(src, /<h2 class="u-section-title sr-only">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Titel unter dem gleichnamigen Reiter steht nur im Baum');
   const tablist = readFileSync(new URL('../public/utils/tablist.js', import.meta.url), 'utf8');
   assert.match(tablist, /const buttons = \(\) => \[\.\.\.container\.querySelectorAll\('\[data-tab-id\]'\)\]\.filter\(\(b\) => !b\.hidden\);/,
@@ -3821,7 +3822,8 @@ test('FAB nennt den Schichtplan und fehlt nur in der Auswertung; freie Tage steh
   const fab = js.slice(js.indexOf('function updateScheduleFab()'), js.indexOf('function updateScheduleFab()') + 2600);
   assert.match(fab, /mine: t\('schedule\.addPlan'\)/);
   assert.match(fab, /mine: t\('newLabel\.schedulePlan'\)/);
-  assert.match(fab, /hidden: readOnly\(\) \|\| activeView === 'statistics',/, 'die Uebersicht behaelt ihren Anlegeweg');
+  assert.match(fab, /hidden: readOnly\(\) \|\| intent\.view === null,/, 'a tab without a create intent hides the FAB');
+  assert.match(scheduleSource('statistics'), /fabIntent: \(\) => null,/, 'the statistics tab has none');
   const stats = js.slice(js.indexOf('function renderStatistics()'), js.indexOf('function renderStatistics()') + 6000);
   assert.doesNotMatch(stats, /countItems\.push/, 'kein Balken fuer freie Tage');
   assert.match(stats, /t\('schedule\.freeDaysCount', \{ count: summary\.freeDays \}\)/);
@@ -3865,6 +3867,14 @@ test('R24 S12: Extra ohne Schichttyp meldet sich beim Absenden am Hinweis, statt
   }
 });
 
+// The body of one view action: from `'name': async` to the closing of its entry.
+function actionBody(name) {
+  const src = scheduleSource();
+  const start = src.indexOf(`'${name}': async`);
+  assert.ok(start > -1, `the view action ${name} exists`);
+  return src.slice(start, src.indexOf('\n  },\n', start));
+}
+
 // WP-A: die geteilten Bausteine (pages/schedule/shared.js) - die Schichteinheit,
 // der Tageskopf und die Zaehlung. 24-h-Dienste (Beginn = Ende) zaehlen 24 h und
 // sind KEINE Nachtschicht.
@@ -3877,9 +3887,15 @@ test('tally(): hours, shifts, nights, weekends and per type - a 24-hour duty cou
   assert.equal(shiftMinutes(duty), 1440, 'start = end is the full 1440 minutes');
   assert.ok(isFullDayShift(duty) && !isNightShift(duty), 'a 24-hour duty is not a night shift');
   assert.ok(isNightShift(night) && !isFullDayShift(night));
+  // Edges: a late shift ending AT midnight is no night shift; one ending after it is.
+  const late = { id: 5, name: 'Late', start_time: '14:00', end_time: '00:00' };
+  assert.ok(!isNightShift(late), '14:00-00:00 does not go past midnight');
+  assert.ok(isNightShift({ ...late, end_time: '00:30' }), '14:00-00:30 does');
+  assert.ok(!isNightShift({ ...duty, start_time: '00:00', end_time: '00:00' }), 'a 00:00-00:00 duty is a 24-hour duty, not a night');
+  assert.equal(tally([{ date_key: '2026-10-26', shift_type: late }]).nights, 0);
   assert.ok(!isFullDayShift(sick) && !isNightShift(sick) && !isNightShift(null));
   const empty = tally([]);
-  assert.deepEqual({ ...empty, perType: empty.perType.length }, { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, perType: 0 });
+  assert.deepEqual({ ...empty, perType: empty.perType.length }, { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, freeDays: 0, perType: 0 });
   // 2026-10-24 is a Saturday, 2026-10-25 a Sunday, 2026-10-26 a Monday.
   const result = tally([
     { date_key: '2026-10-24', shift_type: early },
@@ -3896,6 +3912,7 @@ test('tally(): hours, shifts, nights, weekends and per type - a 24-hour duty cou
   assert.equal(result.hours, 48);
   assert.equal(result.weekends, 2, 'Saturday early + Sunday duty');
   assert.equal(result.otherDays, 1);
+  assert.equal(result.freeDays, 1, 'the entry without a shift type is a free day');
   assert.deepEqual(result.perType.map((row) => [row.type.name, row.count, row.hours]), [['Night', 2, 16], ['Duty', 1, 24], ['Early', 1, 8], ['Sick', 1, 0]], 'most frequent first, then by name');
 });
 
@@ -3912,7 +3929,7 @@ test('shiftUnitHtml(): one unit in four variants, escaped, free and plan states,
   const bar = shiftUnitHtml(type, { variant: 'bar', plan: true });
   assert.match(bar, /schedule-shift--bar schedule-shift--plan/, 'derived from the rotation: receded variant');
   assert.match(bar, /schedule-shift__time">calendar\.dayRangeLabel\{&quot;from&quot;:&quot;06:00&quot;,&quot;to&quot;:&quot;14:00&quot;\}</, 'the full span through shiftTimeText (the loader stub echoes the key)');
-  assert.match(shiftUnitHtml({ ...type, start_time: '08:00', end_time: '08:00' }, { variant: 'block' }), /schedule-shift__time">24 h</, 'a 24-hour duty says 24 h');
+  assert.match(shiftUnitHtml({ ...type, start_time: '08:00', end_time: '08:00' }, { variant: 'block' }), /schedule-shift__time">schedule\.hoursValue\{&quot;value&quot;:&quot;24&quot;\}</, 'a 24-hour duty says 24 h (the loader stub echoes the key)');
   assert.match(shiftUnitHtml({ ...type, start_time: null, end_time: null }, { variant: 'bar' }), /schedule-shift--allday/);
   assert.match(shiftUnitHtml(null, { variant: 'tile' }), /schedule-shift--free/);
   assert.match(shiftUnitHtml(type, { variant: 'bar', free: true }), /schedule-shift--free/, 'free wins over a type');
@@ -3929,7 +3946,7 @@ test('dayHeadHtml(): weekday and numeral, today wears the accent circle', async 
   assert.doesNotMatch(dayHeadHtml('2026-10-25', { today: '2026-10-24' }), /--today/);
 });
 
-test('the shared shift unit styles follow the calendar event-block recipe, with tokens only', () => {
+test('the shared shift unit styles follow the calendar event-block recipe, with tokens only', async () => {
   const css = readScheduleCss();
   const block = css.slice(css.indexOf('.schedule-shift {'), css.indexOf('}', css.indexOf('.schedule-shift {')));
   assert.match(block, /border-inline-start:\s*var\(--cal-event-edge\) solid var\(--shift-color\)/);
@@ -3937,5 +3954,47 @@ test('the shared shift unit styles follow the calendar event-block recipe, with 
   assert.match(block, /color:\s*color-mix\(in srgb, var\(--shift-color\) 35%, var\(--color-text-primary\)\)/);
   const plan = css.slice(css.indexOf('.schedule-shift--plan {'), css.indexOf('}', css.indexOf('.schedule-shift--plan {')));
   assert.match(plan, /border-inline-start-style:\s*dashed/);
-  assert.doesNotMatch(css.slice(css.indexOf('.schedule-shift {')), /opacity/, 'a receded unit is a variant, never opacity');
+  const { eachRule } = await import('./css-rules.js');
+  const unitRules = [...eachRule(css)].filter((r) => /^\.schedule-shift/.test(r.selector.trim()));
+  assert.ok(unitRules.length >= 8, 'the shift unit rules were found');
+  assert.ok(!unitRules.some((r) => /opacity/.test(r.body)), 'DESIGN canon: no state via opacity - a receded unit is a variant (--plan), never a fade');
+});
+
+test('shiftUnitHtml(): bar and pill drop a short code that only repeats the name (shift-label.js rule); tile and block keep it', async () => {
+  const { shiftUnitHtml } = await import('../public/pages/schedule/shared.js');
+  const doubled = { id: 1, name: '24-Stunden-Schicht', short_code: '24', color: '#D97706', start_time: '10:00', end_time: '10:00' };
+  assert.doesNotMatch(shiftUnitHtml(doubled, { variant: 'bar' }), /schedule-shift__code/);
+  assert.doesNotMatch(shiftUnitHtml(doubled, { variant: 'pill' }), /schedule-shift__code/);
+  assert.match(shiftUnitHtml(doubled, { variant: 'tile' }), /schedule-shift__code">24</);
+  assert.match(shiftUnitHtml(doubled, { variant: 'block' }), /schedule-shift__code">24</);
+  assert.match(shiftUnitHtml({ ...doubled, name: 'Frueh', short_code: 'F' }, { variant: 'bar' }), /schedule-shift__code">F</, 'a code that says something stays');
+});
+
+test('the shell holds no tab-specific code: tabs are descriptors, action names never overlap, no tab is hidden or loaded without a shift type', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const views = Object.values(__test.VIEWS);
+  assert.deepEqual(views.map((view) => view.id), ['mine', 'household', 'statistics', 'setup']);
+  const shell = readFileSync(new URL('../public/pages/schedule.js', import.meta.url), 'utf8');
+  const shellActions = [...shell.matchAll(/button\.dataset\.action === '([\w-]+)'/g)].map((m) => m[1]);
+  assert.ok(shellActions.includes('open-create'), 'the shell still owns the shared-dialog actions');
+  const seen = new Map();
+  for (const view of views) {
+    assert.equal(typeof view.render, 'function', `${view.id} renders its panel`);
+    assert.equal(typeof view.fabIntent, 'function', `${view.id} says what its FAB creates`);
+    for (const name of Object.keys(view.actions)) {
+      assert.ok(!seen.has(name), `action "${name}" of ${view.id} is also defined by ${seen.get(name)}`);
+      assert.ok(!shellActions.includes(name), `action "${name}" of ${view.id} shadows a shell action`);
+      seen.set(name, view.id);
+    }
+    for (const name of view.readSafeActions) assert.ok(name in view.actions, `${view.id}: read-safe "${name}" has a handler`);
+  }
+  // Frozen decision 1: without a shift type EVERY tab but Setup shows the one empty state and loads nothing.
+  assert.match(shell, /const needsShiftTypes = \(view\) => planningNeedsShiftTypes\(\) && view !== 'setup';/);
+  assert.match(shell, /if \(needsShiftTypes\(view\) \|\| !view_\?\.activate\) \{ paint\(\); return; \}/, 'no data load without a shift type');
+  const renderPage = shell.slice(shell.indexOf('function renderPage()'), shell.indexOf('function renderTodayCard()'));
+  assert.match(renderPage, /needsShiftTypes\(activeView\)\s*\n\s*\? '<section class="schedule-library schedule-library--empty">' \+ emptyPlanningNeedsTypesState\(\)/);
+  assert.doesNotMatch(renderPage, /activeView === '(mine|household|statistics|setup)'/, 'no per-tab branch in renderPage');
+  const { emptyPlanningNeedsTypesState } = await import('../public/pages/schedule/shared.js');
+  assert.match(emptyPlanningNeedsTypesState(), /data-action="go-to-shift-types"/, 'the empty state leads to Setup');
+  assert.equal(__test.scheduleFabIntent('statistics').view, 'setup', 'with no shift type even the statistics FAB would create one (hidden there)');
 });

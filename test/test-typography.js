@@ -11,6 +11,7 @@
  *     folgt der Browser-Schriftgrößen-Einstellung (WCAG 1.4.4)
  *   - tokens.css: die Token-Definitionen selbst
  */
+import { readPage } from './page-sources.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -449,7 +450,7 @@ test('kein sichtbarer Titel wiederholt den Namen eines Tabs seiner eigenen Leist
   let barsSeen = 0;
 
   for (const name of pageFiles) {
-    const page = readPublic(`/pages/${name}`);
+    const page = readPage(name);
     const sources = [page];
     for (const m of page.matchAll(/from\s+'(\/utils\/[\w./-]+\.js)'/g)) {
       try { sources.push(readPublic(m[1])); } catch { /* nicht aufloesbar */ }
@@ -538,7 +539,6 @@ test('kein sichtbarer Titel wiederholt den Namen des gewählten Eintrags einer A
   // Titel-Slot, dann steht derselbe Text zweimal auf der Seite - unabhängig
   // davon, welchen Wert er zur Laufzeit hat. Guard-Ebene Signatur: weder
   // Dateiname noch Helfername, weder `role` noch Elementtyp.
-  const readPublic = (path) => readFileSync(new URL(`../public${path}`, import.meta.url), 'utf8');
   const pageFiles = readdirSync(new URL('../public/pages/', import.meta.url))
     .filter((name) => name.endsWith('.js'));
 
@@ -552,7 +552,7 @@ test('kein sichtbarer Titel wiederholt den Namen des gewählten Eintrags einer A
   let barsSeen = 0;
 
   for (const name of pageFiles) {
-    const page = readPublic(`/pages/${name}`);
+    const page = readPage(name);
 
     // 1. Auswahlleisten: eine Sammlung wird zu Einträgen gemappt, und einer
     //    davon trägt einen Aktivzustand. Beides muss im selben map()-Ausdruck

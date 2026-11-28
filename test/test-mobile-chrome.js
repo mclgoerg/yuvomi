@@ -16,6 +16,7 @@
  * Ausfuehren: node --test test/test-mobile-chrome.js
  */
 
+import { readPage } from './page-sources.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -1006,7 +1007,7 @@ test('R24: das Werkzeugmenue eines Kopfs ist ueberall die Ellipse mit page-tools
   const pages = new URL('../public/pages/', import.meta.url);
   const offenders = [];
   for (const file of readdirSync(pages).filter((f) => f.endsWith('.js'))) {
-    const src = readFileSync(new URL(file, pages), 'utf8');
+    const src = readPage(file);
     for (const m of src.matchAll(/\bpopoverMenuHtml\(\{\s*id:\s*'([\w-]+-(?:page|tools)-menu)'/g)) {
       if (m[1] === 'dashboard-tools-menu') continue; // „Anpassen" der Uebersicht, kein Werkzeugmenue eines Modulkopfs
       offenders.push(`${file}: ${m[1]}`);

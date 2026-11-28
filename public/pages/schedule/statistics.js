@@ -7,7 +7,8 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
 import { reportFieldErrors, constraintErrors } from '/components/modal.js';
 import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, requestRender, root, scheduleErrorMessage, setStatistics, shiftMinutes, state, statistics, statisticsRequestId, userName, userOptions } from '/pages/schedule/shared.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, renderSchedulePage, root, scheduleErrorMessage, setStatistics, shiftMinutes, state, statistics, statisticsRequestId, userName, userOptions } from '/pages/schedule/shared.js';
+import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 
 // Die drei Berichtszeitraeume der Auswertung - EINE Liste fuer Segment und
 // Auswahlfeld (R9 M11), damit beide nie verschiedene Wahlen anbieten.
@@ -174,7 +175,7 @@ export function setStatisticsRange(range) {
   if (!STATISTICS_RANGES.some(([value]) => value === range)) return;
   setStatistics({ ...statistics, range, entries: [], bounds: null, loading: false, error: false });
   bumpStatisticsRequestId();
-  requestRender();
+  renderSchedulePage();
   applyStatistics();
 }
 
@@ -310,12 +311,12 @@ export async function submitStatisticsForm(event) {
         loading: true,
         error: false,
       });
-      requestRender();
+      renderSchedulePage();
       await refreshStatistics();
       // Ueberholt? Eine juengere Anfrage (Tab-Wechsel, erneutes Absenden) hat
       // den Zaehler inzwischen weitergedreht - ihr Ergebnis zaehlt, nicht
       // dieses.
-      if (statisticsRequest === statisticsRequestId) requestRender();
+      if (statisticsRequest === statisticsRequestId) renderSchedulePage();
       return;
     }
     // Kein weiterer Zweig: Anlegen und Bearbeiten laufen in Dialogen (an
@@ -328,7 +329,7 @@ export async function submitStatisticsForm(event) {
       // Eine ueberholte Anfrage schweigt: die juengere entscheidet.
       if (statisticsRequest === statisticsRequestId) {
         setStatistics({ ...statistics, loading: false, error });
-        requestRender();
+        renderSchedulePage();
       }
       return;
     }
@@ -341,7 +342,7 @@ export async function submitStatisticsForm(event) {
  * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
  * hier liest nur (READ_SAFE) oder prueft ihr Recht selbst.
  */
-export const statisticsActions = {
+const actions = {
   'print-statistics': async () => {
     window.print();
     return;
@@ -361,5 +362,55 @@ export const statisticsActions = {
   },
 };
 
-/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
-export const STATISTICS_READ_SAFE_ACTIONS = ['print-statistics', 'statistics-range', 'retry-statistics'];
+const readSafeActions = ['print-statistics', 'statistics-range', 'retry-statistics'];
+
+/** Laden beim Oeffnen des Reiters; `paint()` zeichnet (mit Blende beim Reiterwechsel). */
+async function activate({ paint }) {
+  const requestId = bumpStatisticsRequestId();
+  setStatistics({ ...statistics, entries: [], bounds: null, loading: true, error: false });
+  paint();
+  try { await refreshStatistics(); }
+  catch (error) {
+    if (requestId !== statisticsRequestId) return;
+    setStatistics({ ...statistics, loading: false, error });
+  }
+  if (requestId === statisticsRequestId) renderSchedulePage();
+}
+
+/** Das schmale Auswahlfeld und jede Aenderung im Filter rechnen sofort neu (kein Anwenden-Knopf). */
+function onChange(event) {
+  if (event.target.matches('.schedule-stat-range__select')) {
+    // Das schmale Gegenstueck zum Segment (R9 M11) - derselbe Wechsel.
+    setStatisticsRange(event.target.value);
+  } else if (event.target.closest('form[data-form="statistics"]')) {
+    // Person, Monate oder Tage: sofort neu rechnen (applyStatistics).
+    applyStatistics();
+  }
+}
+
+/** Der Zeitraum entsteht mit jedem Zeichnen neu: der Schluessel laesst die neue Kapsel von der Stelle der alten gleiten. */
+function afterRender(body) {
+  const range = body.querySelector('.schedule-stat-range__choices');
+  if (range) attachSegmentIndicator(range, { key: 'schedule-stat-range' });
+}
+
+/** Bei jedem Seitenbesuch: Person und Zeitraum auf Anfang, nichts vom letzten Besuch (M-5). */
+function reset() {
+  setStatistics({ ...statistics, userId: currentUserId, monthFrom: monthKey(), monthTo: monthKey(), from: todayKey(), to: todayKey(), entries: [], bounds: null, error: false });
+}
+
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+export const view = {
+  id: 'statistics',
+  render: renderStatistics,
+  activate,
+  reset,
+  afterRender,
+  onChange,
+  onSubmit: submitStatisticsForm,
+  // Eine reine Leseansicht: kein "Anlegen".
+  fabIntent: () => null,
+  actions,
+  readSafeActions,
+  testApi: { renderStatistics, overtimeInfo, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); } },
+};

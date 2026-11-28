@@ -102,7 +102,12 @@ export function shiftTimeText(type, { suffix = false } = {}) {
     t('calendar.dayRangeLabel', { from: formatTime(type.start_time), to: formatTime(type.end_time) }),
     suffix,
   );
-  return span + (crossesDay || fullDay ? ' +1' : '') + (fullDay ? ' · 24 h' : '');
+  return span + (crossesDay || fullDay ? ' +1' : '') + (fullDay ? ` · ${fullDayText()}` : '');
+}
+
+/** "24 h" in den Ziffern und der Einheit der Sprache (schedule.hoursValue). */
+function fullDayText() {
+  return t('schedule.hoursValue', { value: getNumberFormat({ useGrouping: false }).format(24) });
 }
 
 function withOptionalSuffix(text, suffix) {
@@ -131,7 +136,7 @@ function gridClock(value) {
  */
 export function shiftTimeShortText(type) {
   if (!type?.start_time || !type?.end_time) return t('schedule.allDay');
-  if (type.end_time === type.start_time) return '24 h';
+  if (type.end_time === type.start_time) return fullDayText();
   let from = gridClock(type.start_time);
   const to = gridClock(type.end_time);
   // 12 Stunden: "9 - 11 AM" statt "9 AM - 11 AM", wenn beide Enden dieselbe Haelfte tragen.

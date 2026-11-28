@@ -22,6 +22,7 @@
  * fehlenden Regel: genau der Befund, der gemeldet war.
  */
 
+import { readPage } from './page-sources.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -357,6 +358,6 @@ test('keine Seite ruft fitChartGutter selbst: der Weg ist einer', () => {
   // TEXTGUARD, und als solcher gemeint: ein zweiter Weg neben dem Beobachter
   // waere wieder ein Aufruf, den die naechste Seite vergessen kann.
   for (const file of readdirSync(new URL('../public/pages/', import.meta.url)).filter((name) => name.endsWith('.js'))) {
-    assert.doesNotMatch(read(`../public/pages/${file}`), /\bfitChartGutter\b/, `${file} ruft fitChartGutter selbst`);
+    assert.doesNotMatch(readPage(file), /\bfitChartGutter\b/, `${file} ruft fitChartGutter selbst`);
   }
 });

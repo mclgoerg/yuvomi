@@ -1,12 +1,14 @@
 import { t, formatDayMonth } from '/i18n.js';
-import { dateRangeText } from '/utils/date-format.js';
+import { dateRangeText, dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/utils/date.js';
 import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
-import { canWrite, editDeleteMenu, emptyPatternState, emptyPlanningNeedsTypesState, formField, planningNeedsShiftTypes, readOnly, state, typeOptions, userName } from '/pages/schedule/shared.js';
+import { canWrite, editDeleteMenu, emptyPatternState, emptyPlanningNeedsTypesState, formField, planningNeedsShiftTypes, readOnly, state, typeOptions, userName, scheduleErrorMessage, deleteUnlessGone, planFabIntent, renderSchedulePage, requestReload, openDialog } from '/pages/schedule/shared.js';
+import { confirmModal, refocusAfterRender } from '/components/modal.js';
+import { api } from '/api.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
@@ -435,8 +437,100 @@ export function planningPanel() {
         + '<section class="schedule-library schedule-library--extras"><h2 class="u-section-title">' + esc(t('schedule.extraShifts')) + '</h2>' + extraRows() + '</section>';
 }
 
-/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js); Name -> async (button) => {}. */
-export const mineActions = {};
+/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
+const actions = {
+  'edit-pattern': async (button) => {
+    const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
+    if (pattern) openDialog('pattern-edit', pattern);
+    return;
+  },
+  'edit-override': async (button) => {
+    const group = overrideGroups().find((item) => item.from === button.dataset.from && Number(item.user_id) === Number(button.dataset.userId));
+    if (group) openDialog('override-edit', group);
+    return;
+  },
+  // Ein Muster loeschen nimmt seine Zyklustage mit (ON DELETE CASCADE): eine
+  // Achttage-Rotation ist mit einem Fingertipp weg, und es gibt keinen Weg
+  // zurueck. Deshalb fragt genau DIESE Loeschung nach und nennt dabei, was
+  // dranhaengt - die anderen beiden sind je eine Zeile und ohne Nachfrage.
+  'delete-pattern': async (button) => {
+    const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
+    const confirmed = await confirmModal(
+      t('schedule.deletePatternTitle', { name: pattern?.name ?? '' }),
+      {
+        danger: true,
+        confirmLabel: t('schedule.delete'),
+        detail: t('schedule.deletePatternDetail', { count: pattern?.cycle_length ?? 0 }),
+      },
+    );
+    if (!confirmed) return;
+    await deleteUnlessGone(`/schedule/patterns/${button.dataset.id}`, 'schedule_pattern_not_found');
+    return { reload: true, asked: true };
+  },
+  // Ein Bereich kann viele Tage tragen, darum fragt das Loeschen hier nach,
+  // anders als ein Einzeltag frueher (der jetzt selbst eine Gruppe der
+  // Groesse 1 ist und denselben Weg nimmt - eine Rueckfrage fuer einen Tag
+  // ist kein Verlust, eine fehlende fuer vierzehn waere einer).
+  'delete-override-range': async (button) => {
+    const { from, to, userId } = button.dataset;
+    const confirmed = await confirmModal(
+      t('schedule.deleteOverrideRangeTitle'),
+      { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(from), to: dateText(to), user: userName(userId) }) },
+    );
+    if (!confirmed) return;
+    await api.delete(`/schedule/overrides?user_id=${userId}&from=${from}&to=${to}`);
+    return { reload: true, asked: true };
+  },
+  'open-create-extra': async () => {
+    openDialog('create', 'mine', { mode: 'add' });
+    return;
+  },
+  'open-create-override': async () => {
+    openDialog('create', 'mine', { mode: 'replace' });
+    return;
+  },
+  'edit-extra-range': async (button) => {
+    const group = extraGroups().find((item) => item.ids.join(',') === button.dataset.ids);
+    if (group) openDialog('extra-edit', group);
+    return;
+  },
+  // Dieselbe Begruendung wie 'delete-override-range': ein Bereich kann viele
+  // Tage tragen, darum fragt das Loeschen hier nach - ein Extra-Tag ist
+  // seitdem selbst nur eine Gruppe der Groesse 1 und nimmt denselben Weg.
+  'delete-extra-range': async (button) => {
+    const { from, to, userId } = button.dataset;
+    const confirmed = await confirmModal(
+      t('schedule.deleteOverrideRangeTitle'),
+      { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(from), to: dateText(to), user: userName(userId) }) },
+    );
+    if (!confirmed) return;
+    try {
+      for (const id of button.dataset.ids.split(',')) {
+        await deleteUnlessGone(`/schedule/extras/${id}`, 'schedule_extra_shift_not_found');
+      }
+    } catch (error) {
+      // Extras haben kein Range-Delete-Endpoint - die Schleife loescht Zeile
+      // fuer Zeile, und ein Fehlschlag in der Mitte hat bereits einige davon
+      // entfernt, bevor der Fehler auftrat. Ohne Neuladen bliebe die alte
+      // (jetzt falsche) Liste stehen und taeuschte vor, nichts sei passiert.
+      await requestReload();
+      renderSchedulePage();
+      refocusAfterRender();
+      window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+      return;
+    }
+    return { reload: true, asked: true };
+  },
+};
 
-/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
-export const MINE_READ_SAFE_ACTIONS = [];
+const readSafeActions = ['edit-pattern'];
+
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+export const view = {
+  id: 'mine',
+  render: planningPanel,
+  fabIntent: planFabIntent,
+  actions,
+  readSafeActions,
+  testApi: { planningPanel, patternRow, patternDaysEditorHtml, overrideGroups, extraGroups, patternsInMemberOrder, emptyOverrideState, emptyExtraShiftsState, sameFieldValues, patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId },
+};

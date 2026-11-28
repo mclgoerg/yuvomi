@@ -79,9 +79,18 @@ function walk(dir, out = []) {
 }
 
 const ALL_FILES = walk(PUBLIC);
-const JS = ALL_FILES
+const JS_RAW = ALL_FILES
   .filter((f) => f.endsWith('.js') && !f.endsWith('.min.js'))
   .map((f) => ({ file: relative(REPO, f).split(sep).join('/'), src: readFileSync(f, 'utf8') }));
+// Eine in Bausteine geteilte Seite (pages/schedule.js + pages/schedule/*.js) ist fuer jede
+// Regel EINE Datei: die Bausteine schreiben das Markup, die Huelle bindet es. Keine Regel
+// sieht weniger als vor dem Aufteilen.
+const blockOf = (file) => /^(public\/pages\/[\w-]+)\/[\w/-]+\.js$/.exec(file)?.[1];
+const JS = JS_RAW.filter((f) => !blockOf(f.file) || !JS_RAW.some((p) => p.file === `${blockOf(f.file)}.js`))
+  .map((f) => ({
+    file: f.file,
+    src: [f.src, ...JS_RAW.filter((b) => blockOf(b.file) && `${blockOf(b.file)}.js` === f.file).map((b) => b.src)].join('\n'),
+  }));
 const CSS = ALL_FILES
   .filter((f) => f.endsWith('.css'))
   .map((f) => ({ file: relative(REPO, f).split(sep).join('/'), src: readFileSync(f, 'utf8') }));
@@ -2172,14 +2181,6 @@ const PENDING = {
 
 const HEAD_SEARCH = headSearchClasses(JS);
 const JS_BY_FILE = new Map(JS.map(({ file, src }) => [file, src]));
-// Eine in Reiter geteilte Seite (pages/schedule.js + pages/schedule/*.js) ist fuer
-// Regeln, die Markup mit seinem Binder paaren, EINE Datei: die Reiter schreiben
-// das Markup, die Huelle bindet Klick und Segment-Kapsel.
-const isScheduleFile = (f) => f.file === 'public/pages/schedule.js' || f.file.startsWith('public/pages/schedule/');
-const JS_PAGES_JOINED = [
-  ...JS.filter((f) => !isScheduleFile(f)),
-  { file: 'public/pages/schedule.js', src: JS.filter(isScheduleFile).map((f) => f.src).join('\n') },
-];
 
 const RULES = {
   'row-action': { files: JS, scan: (s) => scanRowAction(s), canon: '`.row-action` / `.row-action--danger` (utils/row-action.js `rowActionHtml`)' },
@@ -2202,7 +2203,7 @@ const RULES = {
   'toolbar-new-btn': { files: [...JS, ...CSS], scan: (s) => scanToolbarNewBtn(s), canon: '`createPageFab({ dockLabel })` (utils/fab.js) - die Shell dockt ihn an' },
   'hover-reveal': { files: CSS, scan: (s) => scanHoverReveal(s), canon: 'Aktionen dauerhaft sichtbar, ruhig per Tertiaerfarbe (ignore.md)' },
   'row-checkbox': { files: JS, scan: (s) => scanRowCheckbox(s), canon: 'Auswahlkreis ersetzt den Statuskreis, Leiste = `setBulkPill()` (utils/bulk-pill.js)' },
-  'segment-indicator': { files: JS_PAGES_JOINED, scan: (s, f) => scanSegmentIndicator(s, f), canon: '`attachSegmentIndicator(bar)` bzw. `renderSubTabs({ indicator })` (utils/segment-indicator.js)' },
+  'segment-indicator': { files: JS, scan: (s, f) => scanSegmentIndicator(s, f), canon: '`attachSegmentIndicator(bar)` bzw. `renderSubTabs({ indicator })` (utils/segment-indicator.js)' },
   'search-width': { files: CSS.filter((f) => f.file !== 'public/styles/page-search.css'), scan: (s) => scanSearchWidth(s, HEAD_SEARCH), canon: '`--page-search-width` + Center-Slot (page-search.css), keine Modulbreite' },
   'sheet-drag': { files: JS, scan: (s, f) => scanSheetDrag(s, f), canon: '`wireSheetDrag()` (utils/sheet-drag.js)' },
   'native-date': { files: JS, scan: (s, f) => scanNativeDate(s, f), canon: '`<yuvomi-datepicker type="date">` (components/datepicker.js)' },
@@ -2215,7 +2216,7 @@ const RULES = {
   'primary-disabled': { files: JS, scan: (s) => scanPrimaryDisabled(s), canon: 'Primaerknopf immer aktiv, Pruefung beim Absenden (`reportFieldErrors(constraintErrors(form))`)' },
   'people-checkbox': { files: JS, scan: (s, f) => scanPeopleCheckbox(s, f), canon: '`renderUserMultiSelect()` (components/user-multi-select.js) statt nativer Kaestchen je Person' },
   'swatch-dialect': { files: JS, scan: (s, f) => scanSwatchDialect(s, f), canon: '`.color-swatch` aus `colorPickerHtml()` (utils/color-picker.js), keine eigene Swatch-Klasse je Modul' },
-  'cta-hook': { files: JS_PAGES_JOINED, scan: (s) => scanCtaHook(s), canon: 'eine Leerzustand-Aktion ohne `onClick` traegt einen Haken (`attrs: { \'data-action\' }`, `id`, Klasse), den die Datei bindet (#2210)' },
+  'cta-hook': { files: JS, scan: (s) => scanCtaHook(s), canon: 'eine Leerzustand-Aktion ohne `onClick` traegt einen Haken (`attrs: { \'data-action\' }`, `id`, Klasse), den die Datei bindet (#2210)' },
 };
 
 function census(rule) {

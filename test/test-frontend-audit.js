@@ -19,8 +19,14 @@ import {
 import { lateModalCalls } from './late-modal-close.js';
 import { reloadsAfterWrite } from './reload-after-write.js';
 import { scheduleSource, scheduleCss as scheduleCssText } from './schedule-source.js';
+import { readPage } from './page-sources.js';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r/g, '');
+// Eine Seite mit Bausteinen (pages/schedule.js + pages/schedule/*.js) liest sich als EIN Text:
+// keine Regel sieht weniger als vor dem Aufteilen.
+const read = (path) => {
+  const page = /^\.\.\/public\/pages\/([\w-]+\.js)$/.exec(path);
+  return (page ? readPage(page[1]) : readFileSync(new URL(path, import.meta.url), 'utf8')).replace(/\r/g, '');
+};
 
 // Control-IDs stehen seit dem Toggle-Primitiv in zwei Formen im Quelltext:
 // literal im Markup (`id="foo"`) und als Option von toggleRowHtml
@@ -1352,10 +1358,14 @@ test('jede matchMedia-Grenze einer Seite kennt ihr CSS auch', () => {
 
   const offenders = [];
   for (const path of walkJsFiles('../public/pages/')) {
-    const page = path.split('/').pop().replace(/\.js$/, '');
-    const cssPath = `../public/styles/${page}.css`;
+    // Ein Baustein (pages/schedule/household.js) kennt die Schwellen seiner Seite
+    // (schedule.css) und seines eigenen Blatts (schedule-household.css).
+    const parts = path.replace('../public/pages/', '').replace(/\.js$/, '').split('/');
+    const page = parts.join('-');
     const own = new Set(shared);
-    if (existsSync(new URL(cssPath, import.meta.url))) {
+    for (const css of new Set([`${parts[0]}.css`, `${page}.css`])) {
+      const cssPath = `../public/styles/${css}`;
+      if (!existsSync(new URL(cssPath, import.meta.url))) continue;
       for (const m of read(cssPath).matchAll(BOUNDARY)) own.add(threshold(m[1], m[2]));
     }
 

@@ -1,7 +1,8 @@
+import { api } from '/api.js';
 import { t, getNumberFormat } from '/i18n.js';
 import { shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
 import { esc, REQUIRED_MARK } from '/utils/html.js';
-import { shiftTypeLabel } from '/utils/shift-label.js';
+import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowMenuHtml } from '/utils/row-action.js';
@@ -10,7 +11,7 @@ import { USER_COLOR_DEFAULT, safeHexColor } from '/utils/color.js';
 import { colorPickerHtml } from '/utils/color-picker.js';
 import { renderAvatarStack } from '/components/user-multi-select.js';
 import { timeGridDayHeadHtml } from '/utils/time-grid.js';
-import { errorSentence } from '/utils/friendly-error.js';
+import { errorSentence, isAlreadyDeleted } from '/utils/friendly-error.js';
 
 // ---------------------------------------------------------------------------
 // Seitenzustand, den die Huelle (pages/schedule.js) und alle Reiter teilen.
@@ -67,8 +68,28 @@ export const setOverview = (value) => { overview = value; };
 // Reiter sie rufen kann, ohne die Huelle zu importieren (kein Importzyklus).
 const host = {};
 export function registerScheduleHost(next) { Object.assign(host, next); }
-export const requestRender = () => host.renderPage();
+export const renderSchedulePage = () => host.renderPage();
 export const requestActivate = (view, options) => host.activateView(view, options);
+// Neu laden nach einem Schreibvorgang (Seitendaten + das, was der offene Reiter nachzieht).
+export const requestReload = () => host.reloadAfterWrite();
+// Die geteilten Dialoge wohnen in der Huelle: 'create', 'pattern-edit', 'override-edit',
+// 'extra-edit', 'shift-type-edit', 'custom-field'.
+export const openDialog = (name, ...args) => host.dialogs[name](...args);
+
+/**
+ * Loeschen, das schon erledigt ist (jemand anderes war schneller), ist kein
+ * Fehler: `reason` nennt, was hier geloescht werden sollte.
+ */
+export async function deleteUnlessGone(path, reason) {
+  try {
+    await api.delete(path);
+  } catch (error) {
+    if (!isAlreadyDeleted(error, reason)) throw error;
+  }
+}
+
+/** Das Ziel des FAB auf Mein Plan/Haushalt: der Plan-Dialog, ohne Schichtart die Schichtart. */
+export const planFabIntent = () => (planningNeedsShiftTypes() ? 'setup' : 'mine');
 
 
 const SHIFT_COLOR_FALLBACK = USER_COLOR_DEFAULT;
@@ -301,8 +322,12 @@ const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
 /** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
 export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;
 
-/** Eine Nachtschicht: das Ende liegt VOR dem Beginn (ueber Mitternacht). Ein 24-h-Dienst ist keine. */
-export const isNightShift = (type) => hasClockTimes(type) && type.end_time < type.start_time;
+/**
+ * Eine Nachtschicht: sie geht ueber Mitternacht HINAUS - das Ende liegt vor dem
+ * Beginn UND nach 00:00. Eine Spaetschicht 14:00-00:00 endet an Mitternacht und
+ * ist keine; ein 24-h-Dienst (Beginn = Ende) ebenso wenig.
+ */
+export const isNightShift = (type) => hasClockTimes(type) && type.end_time < type.start_time && type.end_time !== '00:00';
 
 /** Das Kuerzel einer Schichtart, ersatzweise der erste Buchstabe ihres Namens. */
 export function shiftCode(type) {
@@ -335,11 +360,14 @@ export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = fals
   const span = timed ? shiftTimeText(type) : t('schedule.allDay');
   const code = '<span class="schedule-shift__code">' + esc(shiftCode(type)) + '</span>';
   const name = '<span class="schedule-shift__name">' + esc(type.name ?? '') + '</span>';
+  // Das Kuerzel steht nur, wo es etwas sagt, was der Name nicht schon sagt ("24" vor
+  // "24-Stunden-Schicht" doppelt ihn, shift-label.js) - Kachel und Block tragen es immer.
+  const lead = shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
   let inner;
   if (kind === 'tile') inner = code + '<span class="sr-only">' + esc(type.name ?? '') + '</span>';
   else if (kind === 'block') inner = code + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
-  else if (kind === 'pill') inner = code + name;
-  else inner = code + '<span class="schedule-shift__text">' + name + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
+  else if (kind === 'pill') inner = lead + name;
+  else inner = lead + '<span class="schedule-shift__text">' + name + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
   return '<span class="schedule-shift schedule-shift--' + kind + planClass + (timed ? '' : ' schedule-shift--allday') + '"'
     + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + ' \u00b7 ' + span) + '">' + inner + '</span>';
 }
@@ -352,7 +380,7 @@ export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = fals
  */
 export function personDiscHtml(person, { size = 24 } = {}) {
   if (!person) return '';
-  return renderAvatarStack([{ ...person, color: person.avatar_color ?? person.color }], { size, maxVisible: 1 });
+  return renderAvatarStack([{ ...person, display_name: person.display_name || person.username || '', color: person.avatar_color ?? person.color }], { size, maxVisible: 1 });
 }
 
 /**
@@ -377,19 +405,21 @@ export function dayHeadHtml(dateKey, { today = todayKey(), className = '', attrs
  * Monats-Editor.
  *   minutes, hours  Summe der Dauer (24-h-Dienst = 1440 Minuten)
  *   shifts          Schichten MIT Uhrzeiten
- *   nights          Nachtschichten (Ende vor Beginn) - ein 24-h-Dienst zaehlt NICHT
+ *   nights          Nachtschichten (ueber Mitternacht hinaus, isNightShift) - weder ein
+ *                   24-h-Dienst noch eine Spaetschicht bis 00:00
  *   full24          24-h-Dienste (Beginn = Ende)
- *   weekends        Schichten mit Uhrzeiten an einem Samstag oder Sonntag (Starttag)
+ *   weekends        Schichten mit Uhrzeiten an einem Samstag oder Sonntag (Starttag;
+ *                   bewusst fest Sa/So, nicht der Wochenbeginn des Haushalts)
  *   otherDays       Tage mit einer Schichtart ohne Uhrzeiten (Urlaub, krank, ...)
  *   perType         je Schichtart `{ type, count, minutes, hours }`, haeufigste zuerst
- * Freie Tage (ohne Schichtart) zaehlen nirgends.
+ *   freeDays        Eintraege ohne Schichtart (freie Tage)
  */
 export function tally(entries) {
-  const result = { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, perType: [] };
+  const result = { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, freeDays: 0, perType: [] };
   const byType = new Map();
   for (const entry of entries ?? []) {
     const type = entry?.shift_type;
-    if (!type) continue;
+    if (!type) { result.freeDays += 1; continue; }
     const id = Number(type.id);
     const item = byType.get(id) ?? { type, count: 0, minutes: 0, hours: 0 };
     item.count += 1;

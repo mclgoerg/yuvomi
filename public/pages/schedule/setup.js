@@ -1,10 +1,12 @@
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { advancedSection } from '/components/modal.js';
+import { advancedSection, confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
-import { canEditType, clockLabel, editDeleteMenu, option, readOnly, state, userName } from '/pages/schedule/shared.js';
+import { canEditType, clockLabel, editDeleteMenu, option, readOnly, state, userName, deleteUnlessGone, renderSchedulePage, requestReload, openDialog } from '/pages/schedule/shared.js';
+import { api } from '/api.js';
+import { reloadAfterSave } from '/utils/reload-after-save.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
@@ -392,8 +394,106 @@ export function shiftTypesPanel() {
       + customFieldsSection();
 }
 
-/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js); Name -> async (button) => {}. */
-export const setupActions = {};
+/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
+const actions = {
+  // `button.disabled` statt eines `state.types.length`-Torwaechters: der
+  // alte Wachposten blockierte JEDE weitere Vorlage, sobald irgendein Typ
+  // existierte - richtig, solange es nur eine Vorlage gab, falsch, sobald
+  // ein Haushalt z.B. "Arbeit" fuer ein Mitglied und spaeter "Schule" fuer
+  // ein anderes braucht. Ein bereits vorhandener Kurzcode wird stattdessen
+  // je Preset uebersprungen, nicht der ganze Lauf verweigert - ein zweiter
+  // Klick auf dieselbe Vorlage legt so nichts doppelt an. `finally` statt
+  // nur dem Erfolgspfad: schlaegt ein Preset mitten in der Schleife fehl
+  // (Netzwerk, doppelter Kurzcode einer eigenen Anlage), sollen die bereits
+  // angelegten trotzdem sichtbar werden.
+  'quick-start-shifts': async (button) => {
+    button.disabled = true;
+    const template = PRESET_TEMPLATES[button.dataset.template] ?? [];
+    const existing = [...state.types];
+    let createdCount = 0;
+    try {
+      for (const preset of template) {
+        // Schon da: presetAlreadyThere() - Code, Name oder Symbol und Farbe.
+        if (presetAlreadyThere(preset, existing)) continue;
+        const code = presetShortCode(preset);
+        await api.post('/schedule/shift-types', {
+          name: shiftPresetLabel(preset.key),
+          short_code: code,
+          start_time: preset.startTime,
+          end_time: preset.endTime,
+          color: preset.color,
+          icon: preset.icon,
+        });
+        createdCount += 1;
+      }
+    } finally {
+      await reloadAfterSave(() => requestReload());
+      renderSchedulePage();
+    }
+    // Zaehlend statt "Gespeichert." fuer beide Faelle (S-11): ein erneuter
+    // Klick auf dieselbe Vorlage legt nichts mehr an (siehe Kommentar oben,
+    // presetAlreadyThere() ueberspringt jede schon vorhandene Vorlage) - das war
+    // vorher nicht vom Erfolgsfall zu unterscheiden.
+    window.yuvomi?.showToast(
+      createdCount > 0 ? t('schedule.quickStartCreated', { count: createdCount }) : t('schedule.quickStartNothingNew'),
+      'success'
+    );
+    return;
+  },
+  'edit-shift-type': async (button) => {
+    const type = state.types.find((item) => Number(item.id) === Number(button.dataset.id));
+    if (type && canEditType(type)) openDialog('shift-type-edit', type);
+    return;
+  },
+  // Bisher die einzige Loeschung im Modul ohne Rueckfrage (S-01) - Muster,
+  // Override-Bereich, Extra-Bereich und Eigenes Feld fragen alle schon nach,
+  // ein Schichttyp verschwand mit einem Klick, ohne Undo. Derselbe
+  // confirmModal-Aufbau wie 'delete-pattern' direkt unten.
+  'delete-shift': async (button) => {
+    const type = state.types.find((item) => Number(item.id) === Number(button.dataset.id));
+    const confirmed = await confirmModal(
+      t('schedule.deleteShiftTypeTitle'),
+      { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteShiftTypeDetail', { name: type?.name ?? '' }) },
+    );
+    if (!confirmed) return;
+    await deleteUnlessGone(`/schedule/shift-types/${button.dataset.id}`, 'schedule_shift_type_not_found');
+    return { reload: true, asked: true };
+  },
+  'open-create-custom-field': async () => {
+    openDialog('custom-field');
+    return;
+  },
+  'edit-custom-field': async (button) => {
+    const field = state.customFields.find((item) => Number(item.id) === Number(button.dataset.id));
+    if (field) openDialog('custom-field', field);
+    return;
+  },
+  // Kaskadiert serverseitig ueber Zuordnung UND Werte (ON DELETE CASCADE,
+  // Migration 189) - anders als ein Schichttyp (409, solange er noch
+  // referenziert ist) ist das Loeschen eines Feldes eine bewusst
+  // bestaetigte Aktion, deshalb die Rueckfrage hier statt eines
+  // Server-Schutzes.
+  'delete-custom-field': async (button) => {
+    const field = state.customFields.find((item) => Number(item.id) === Number(button.dataset.id));
+    const affected = state.types.filter((type) => (type.fields ?? []).some((f) => Number(f.id) === Number(button.dataset.id))).length;
+    const confirmed = await confirmModal(
+      t('schedule.deleteCustomFieldTitle', { name: field?.name ?? '' }),
+      { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteCustomFieldDetail', { count: affected }) },
+    );
+    if (!confirmed) return;
+    await deleteUnlessGone(`/schedule/custom-fields/${button.dataset.id}`, 'schedule_custom_field_not_found');
+    return { reload: true, asked: true };
+  },
+};
 
-/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
-export const SETUP_READ_SAFE_ACTIONS = [];
+const readSafeActions = [];
+
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+export const view = {
+  id: 'setup',
+  render: shiftTypesPanel,
+  fabIntent: () => 'setup',
+  actions,
+  readSafeActions,
+  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, shiftTypeRow, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection },
+};

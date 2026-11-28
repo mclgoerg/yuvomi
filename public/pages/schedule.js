@@ -2,16 +2,15 @@ import { api } from '/api.js';
 import { t, setWeekStart } from '/i18n.js';
 import { dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
-import { swapPeriod, wirePeriodArrowKeys } from '/utils/period-stepper.js';
+import { wirePeriodArrowKeys } from '/utils/period-stepper.js';
 import { swapContent } from '/utils/content-swap.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays } from '/utils/date.js';
-import { openModal, closeModal, captureModalContext, confirmModal, confirmOverModal, advancedSection, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
+import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import { makeSortable } from '/utils/sortable.js';
 import { createPageFab, setPageFabAction } from '/utils/fab.js';
 import { mountLoadError } from '/utils/empty-state.js';
 import { installPopoverMenus } from '/utils/popover-menu.js';
-import { wireScrollFade } from '/utils/ux.js';
 import { wireTablist } from '/utils/tablist.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { formSwitchRowHtml } from '/settings/components.js';
@@ -19,15 +18,32 @@ import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.js';
 import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { isAlreadyDeleted, isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, setOverviewAlignPending, overviewAlignPending, activeView, bumpOverviewRequestId, bumpStatisticsRequestId, canEditType, canWrite, colorField, currentUserId, emptyPatternState, formData, formField, formValue, monthKey, overview, overviewRequestId, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, setStatistics, state, statistics, statisticsRequestId, typeOptions, userName, userOptions } from '/pages/schedule/shared.js';
-import { HOUSEHOLD_READ_SAFE_ACTIONS, householdActions, alignOverviewToNow, buildOverviewLanes, findScheduleEntry, hasSavedOverviewSelection, initialOverviewSelection, isOvernightEntry, loadSavedOverviewSelection, normalizeOverviewSelection, openScheduleEntryDetailModal, overlayMeta, overviewEntryBlock, overviewFetchRange, overviewLaneHeader, refreshOverview, renderOverview, renderOverviewNav, scheduleEntryMatchKey, wireOverviewScroll } from '/pages/schedule/household.js';
-import { STATISTICS_READ_SAFE_ACTIONS, applyStatistics, setStatisticsRange, statisticsActions, overtimeInfo, refreshStatistics, renderStatistics, submitStatisticsForm } from '/pages/schedule/statistics.js';
-import { SETUP_READ_SAFE_ACTIONS, setupActions, shiftTypesPanel, ALL_PRESETS, NUMERIC_PRESET_CODES, PRESET_TEMPLATES, availableTypeFields, customFieldsSection, emptyCustomFieldsState, emptyShiftTypesState, presetAlreadyThere, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, shiftTypeGroups, shiftTypeListHtml, shiftTypeRow, syncTypeFieldPicker } from '/pages/schedule/setup.js';
-import { MINE_READ_SAFE_ACTIONS, mineActions, cycleDayHeaderLabel, cycleDayNextDate, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, emptyExtraShiftsState, emptyOverrideState, extraGroups, findOverlappingActivePattern, overrideGroups, patternDaysEditorHtml, patternDaysExceedingCycleLength, patternRow, patternsInMemberOrder, planningPanel, resolveWinningPatternId, sameFieldValues, windowsOverlap } from '/pages/schedule/mine.js';
+import { isGone } from '/utils/friendly-error.js';
+import { registerScheduleHost, activeView, canWrite, colorField, emptyPatternState, formData, formField, formValue, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
+import { view as householdView } from '/pages/schedule/household.js';
+import { view as statisticsView } from '/pages/schedule/statistics.js';
+import { view as setupView, ALL_PRESETS, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, syncTypeFieldPicker } from '/pages/schedule/setup.js';
+import { view as mineView, cycleDayHeaderLabel, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, findOverlappingActivePattern, patternDaysEditorHtml, patternDaysExceedingCycleLength } from '/pages/schedule/mine.js';
 
-// Die Reiter rufen Neuzeichnen/Aktivieren ueber pages/schedule/shared.js, ohne diese Huelle zu importieren.
-registerScheduleHost({ renderPage, activateView });
+// Die Reiter (je ein Deskriptor `view` in pages/schedule/<tab>.js): die Huelle schlaegt nur nach.
+const VIEWS = { mine: mineView, household: householdView, statistics: statisticsView, setup: setupView };
+
+// Ohne Schichtart zeigt jeder Reiter ausser Einrichten den Leerzustand und laedt nichts.
+const needsShiftTypes = (view) => planningNeedsShiftTypes() && view !== 'setup';
+
+registerScheduleHost({
+  renderPage,
+  activateView,
+  reloadAfterWrite,
+  dialogs: {
+    create: openScheduleCreateModal,
+    'pattern-edit': openPatternEditModal,
+    'override-edit': openOverrideEditModal,
+    'extra-edit': openExtraGroupEditModal,
+    'shift-type-edit': openShiftTypeEditModal,
+    'custom-field': openCustomFieldModal,
+  },
+});
 
 // ZWEISPALTIG: Schedule is a full-width responsive library and statistics view;
 // constraining its row lists to the narrow reading measure would recreate the
@@ -58,18 +74,6 @@ async function reportScheduleError(error) {
   window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
   if (!isGone(error)) return;
   try { await reloadAfterWrite(); renderPage(); } catch { /* der Toast oben nennt den Fehler */ }
-}
-
-/**
- * Loeschen, das schon erledigt ist (jemand anderes war schneller), ist kein
- * Fehler: `reason` nennt, was hier geloescht werden sollte.
- */
-async function deleteUnlessGone(path, reason) {
-  try {
-    await api.delete(path);
-  } catch (error) {
-    if (!isAlreadyDeleted(error, reason)) throw error;
-  }
 }
 
 /* VON UND BIS EINES ZEITRAUMS (#1777).
@@ -171,16 +175,8 @@ async function load() {
   });
   // Der frische Wert auch fuer den Datepicker, der ihn aus i18n.js liest (#2533).
   if (state.weekStartPref) setWeekStart(state.weekStartPref);
-  setOverview({
-    ...overview,
-    people: householdMembers.data ?? [],
-    selectedIds: initialOverviewSelection({
-      saved: loadSavedOverviewSelection(),
-      hasSaved: hasSavedOverviewSelection(),
-      eligibleIds: (householdMembers.data ?? []).map((person) => person.id),
-      ownId: currentUserId,
-    }),
-  });
+  // Was ein Reiter aus den frischen Daten ableitet (Haushalt: Personen und Auswahl), tut er selbst.
+  for (const view of Object.values(VIEWS)) view.afterLoad?.({ householdMembers: householdMembers.data ?? [] });
 }
 
 // Ein eigener Vorlauf je Extra, unabhaengig vom haushaltweiten Feld unten -
@@ -223,40 +219,11 @@ async function activateView(view, { step = null } = {}) {
     if (direction === null) renderPage();
     else swapContent(bodyEl(), renderPage, { direction });
   };
-  if (view === 'household') {
-    if (step === null) setOverviewAlignPending(true);
-    const requestId = bumpOverviewRequestId();
-    const hold = step !== null && !overview.loading && !overview.error;
-    if (hold) {
-      setOverview({ ...overview, error: false });
-    } else {
-      setOverview({ ...overview, entries: [], holidays: [], loading: true, error: false });
-      paint();
-    }
-    try { await refreshOverview(); }
-    catch (error) {
-      if (requestId !== overviewRequestId) return; // eine juengere Anfrage entscheidet, nicht diese veraltete
-      // Das Fehlerobjekt selbst, und KEIN Toast (Critique R19): der
-      // Fehlerzustand der Flaeche nennt die Ursache aus dem Fehler und bleibt
-      // stehen - ein Toast daneben sagte dasselbe ein zweites Mal.
-      setOverview({ ...overview, loading: false, error });
-    }
-    if (requestId === overviewRequestId) {
-      if (hold) swapPeriod(bodyEl(), step, renderPage);
-      else renderPage();
-    }
-    return;
-  }
-  if (view !== 'statistics') { paint(); return; }
-  const requestId = bumpStatisticsRequestId();
-  setStatistics({ ...statistics, entries: [], bounds: null, loading: true, error: false });
-  paint();
-  try { await refreshStatistics(); }
-  catch (error) {
-    if (requestId !== statisticsRequestId) return;
-    setStatistics({ ...statistics, loading: false, error });
-  }
-  if (requestId === statisticsRequestId) renderPage();
+  // OHNE SCHICHTART LAEDT KEIN REITER DATEN (ausser Einrichten, der sie anlegt):
+  // renderPage() zeigt allen denselben Leerzustand.
+  const view_ = VIEWS[view];
+  if (needsShiftTypes(view) || !view_?.activate) { paint(); return; }
+  await view_.activate({ step, paint, bodyEl });
 }
 
 function setShiftIconButtonIcon(button, iconName) {
@@ -460,29 +427,21 @@ function renderShell() {
   // Links/Rechts blaettern am Stepper im Kopf (utils/period-stepper.js,
   // Critique R21) - einmal am Slot, der den Neuaufbau des Steppers ueberlebt.
   wirePeriodArrowKeys(root.querySelector('.schedule-nav'));
-  root.addEventListener('submit', submitStatisticsForm);
+  root.addEventListener('submit', (event) => VIEWS[activeView]?.onSubmit?.(event));
   // Die Mehr-Knoepfe der Listenzeilen (editDeleteMenu) - idempotent.
   installPopoverMenus(root);
   root.addEventListener('click', (event) => {
     const actionButton = event.target.closest('[data-action]');
     if (actionButton) action({ currentTarget: actionButton });
   });
-  root.addEventListener('change', async (event) => {
-    if (event.target.matches('.schedule-stat-range__select')) {
-      // Das schmale Gegenstueck zum Segment (R9 M11) - derselbe Wechsel.
-      setStatisticsRange(event.target.value);
-    } else if (event.target.closest('form[data-form="statistics"]')) {
-      // Person, Monate oder Tage: sofort neu rechnen (applyStatistics).
-      applyStatistics();
-    }
-  });
+  root.addEventListener('change', (event) => VIEWS[activeView]?.onChange?.(event));
   // S-17: Tastaturaktivierung der als role="button" ausgezeichneten
   // Heute-Zeilen/Uebersicht-Bloecke (Enter/Space) - dasselbe Muster wie
   // calendar.js' Agenda-Ansicht fuer ihre eigenen role="button"-Zeilen.
   root.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     // Der Tageskopf der Woche ist ein Knopf in den Tag (wie im Kalender).
-    const target = event.target.closest('[data-action="view-schedule-entry"], [data-action="overview-open-day"]');
+    const target = event.target.closest('[role="button"][data-action]');
     if (!target || target !== event.target) return;
     event.preventDefault();
     action({ currentTarget: target });
@@ -532,53 +491,33 @@ function renderPage() {
   // Leiste selbst nie angeklickt haben, z. B. den FAB oder "Heute" im
   // Uebersicht-Tab).
   scheduleTablist?.sync(activeView);
-  // KEIN LEERER REITER VORN (Critique R21, a3): ohne Schichtart gibt es nichts
-  // zu ueberblicken, und der Start liegt auf "Schichtarten" (render()). Die
-  // Uebersicht erscheint, sobald etwas angelegt ist - und bleibt sichtbar,
-  // solange sie selbst gewaehlt ist (eine Adresse /schedule/overview).
-  const householdTab = root.querySelector('#schedule-tab-household');
-  if (householdTab) householdTab.hidden = planningNeedsShiftTypes() && activeView !== 'household';
-  const panel = activeView === 'setup'
-    ? shiftTypesPanel()
-    : activeView === 'mine'
-      ? planningPanel()
-      : activeView === 'household'
-        ? renderOverview()
-        : renderStatistics();
+  const view = VIEWS[activeView];
+  // OHNE SCHICHTART ZEIGT JEDER REITER (ausser Einrichten) DENSELBEN LEERZUSTAND:
+  // der eine Weg fuehrt zu den Schichtarten (Entscheidung "jeder Reiter", WP-A).
+  const panel = needsShiftTypes(activeView)
+    ? '<section class="schedule-library schedule-library--empty">' + emptyPlanningNeedsTypesState() + '</section>'
+    : view.render();
   const body = root.querySelector('.schedule-body');
   body.replaceChildren();
-  // Das Raster der Uebersicht bringt seinen Port selbst mit (renderOverview);
-  // jeder andere Inhalt - auch Leer-, Start- und Fehlerzustand der
-  // Uebersicht - scrollt im Inhaltsport.
-  const grid = activeView === 'household' && panel.includes('schedule-overview--grid');
+  // Ein Reiter mit eigenem Raster bringt seinen Port selbst mit (`isGrid`);
+  // jeder andere Inhalt - auch Leer-, Start- und Fehlerzustand - scrollt im
+  // Inhaltsport.
+  const grid = !needsShiftTypes(activeView) && Boolean(view.isGrid?.(panel));
   body.insertAdjacentHTML('beforeend', grid
     ? `<div class="schedule-content schedule-content--grid">${panel}</div>`
     : `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`);
-  renderOverviewNav();
+  // Der Center-Slot des Kopfs gehoert dem Reiter (Haushalt: Zeitraum, Woche/Tag, Personen).
+  root.querySelector('.schedule-nav')?.replaceChildren();
+  if (!needsShiftTypes(activeView)) view.renderNav?.();
   renderTodayCard();
   updateScheduleFab();
   window.lucide?.createIcons({ el: body });
-  if (grid) {
-    wireScrollFade(body.querySelector('.schedule-overview__scroll'));
-    wireOverviewScroll(body);
-  }
-  // Der Statistik-Zeitraum entsteht mit jedem renderPage() neu: der Schluessel
-  // laesst die neue Kapsel von der Stelle der alten gleiten.
-  const statRange = body.querySelector('.schedule-stat-range__choices');
-  if (statRange) attachSegmentIndicator(statRange, { key: 'schedule-stat-range' });
   const port = body.querySelector('.page-scrollport');
   if (port && keep) {
     port.scrollTop = keep.top;
     port.scrollLeft = keep.left;
-    const head = body.querySelector('.schedule-overview__head');
-    if (head) head.scrollLeft = port.scrollLeft;
   }
-  // Beim Oeffnen der Uebersicht (und bei "Heute") steht das Raster auf der
-  // laufenden Stunde; Blaettern und Personenwahl behalten den Scrollstand.
-  if (grid && overviewAlignPending) {
-    alignOverviewToNow();
-    if (!overview.loading) setOverviewAlignPending(false);
-  }
+  if (!needsShiftTypes(activeView)) view.afterRender?.(body);
 }
 
 // DER SLOT UEBER DEN REITERN TRAEGT NUR NOCH DIE UEBERSCHNEIDUNGS-WARNUNG.
@@ -619,12 +558,8 @@ function wireShiftTypeFieldSortables(body) {
  * die Entsorgung ohne Abfallart.
  */
 function scheduleFabIntent(view = activeView) {
-  // DIE UEBERSICHT HAT EINEN ANLEGEWEG (R23 S10, Critique G1 P3): sie ist der
-  // Startreiter, und wer dort eine Luecke sieht, legt den Plan von hier an -
-  // derselbe Dialog wie in der Planung, kein Umweg ueber den Reiter.
-  const planned = view === 'household' ? 'mine' : view;
-  const target = planned === 'mine' && planningNeedsShiftTypes() ? 'setup' : planned;
-  return { view: target };
+  // Ohne Schichtart legt der FAB auf jedem Reiter, der ihn zeigt, die Schichtart an.
+  return { view: needsShiftTypes(view) ? 'setup' : (VIEWS[view]?.fabIntent() ?? null) };
 }
 
 function updateScheduleFab() {
@@ -655,8 +590,8 @@ function updateScheduleFab() {
     // Die Auswertung ist eine reine Leseansicht - kein "Anlegen"; die
     // Uebersicht legt seit R23 einen Plan an (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
     // action()) - der Handler bleibt trotzdem gesperrt.
-    hidden: readOnly() || activeView === 'statistics',
-    onClick: () => openScheduleCreateModal(scheduleFabIntent(activeView).view),
+    hidden: readOnly() || intent.view === null,
+    onClick: () => openScheduleCreateModal(scheduleFabIntent(activeView).view ?? 'mine'),
   });
 }
 
@@ -1434,28 +1369,35 @@ async function savePatternEdit(event) {
 // veralteter oder per Devtools wiederbelebter Knopf findet denselben Riegel).
 // Selbes Muster wie READ_SAFE_ACTIONS in public/pages/waste.js.
 const READ_SAFE_ACTIONS = new Set([
-  // S-17: nur ein Lesevorgang (openScheduleEntryDetailModal ruft nie eine
-  // schreibende API) - auch ein Nur-lesen-Mitglied darf einen Eintrag ansehen.
-  'view-schedule-entry',
   // Reine Navigation zum Schichtarten-Tab (Leerzustand der Planung).
   'go-to-shift-types',
-  // Oeffnet den Plan-Dialog; ohne Schreibrecht ist er eine Leseansicht ohne
-  // Speichern (openPatternEditModal()), und savePatternEdit() prueft selbst.
-  'edit-pattern',
   // Die Reiter nennen ihre lesenden Aktionen selbst.
-  ...HOUSEHOLD_READ_SAFE_ACTIONS, ...MINE_READ_SAFE_ACTIONS, ...SETUP_READ_SAFE_ACTIONS, ...STATISTICS_READ_SAFE_ACTIONS,
+  ...Object.values(VIEWS).flatMap((view) => view.readSafeActions),
 ]);
 
 // Jeder Reiter fuehrt seine data-actions selbst; die Huelle schlaegt nur nach.
-const VIEW_ACTIONS = { ...householdActions, ...mineActions, ...setupActions, ...statisticsActions };
+// Ein doppelter Name wuerde still einen anderen Reiter ueberdecken - deshalb wirft das hier.
+const VIEW_ACTIONS = new Map();
+for (const view of Object.values(VIEWS)) {
+  for (const [name, handler] of Object.entries(view.actions)) {
+    if (VIEW_ACTIONS.has(name)) throw new Error(`Schedule action "${name}" is defined by two views`);
+    VIEW_ACTIONS.set(name, handler);
+  }
+}
 
 async function action(event) {
   const button = event.currentTarget;
   if (readOnly() && !READ_SAFE_ACTIONS.has(button.dataset.action)) return;
   try {
-    const viewAction = VIEW_ACTIONS[button.dataset.action];
+    const viewAction = VIEW_ACTIONS.get(button.dataset.action);
     if (viewAction) {
-      await viewAction(button);
+      // `{ reload: true, asked }`: ein Loeschen ist durch - neu laden, zeichnen, melden.
+      const result = await viewAction(button);
+      if (!result?.reload) return;
+      await reloadAfterSave(() => reloadAfterWrite());
+      renderPage();
+      if (result.asked) refocusAfterRender();
+      window.yuvomi?.showToast(t('schedule.deleted'), 'success');
       return;
     }
     if (button.dataset.action === 'open-create') {
@@ -1466,193 +1408,10 @@ async function action(event) {
       navigateToView('setup');
       return;
     }
-    if (button.dataset.action === 'view-schedule-entry') {
-      const entry = findScheduleEntry(button.dataset.scheduleKey);
-      if (entry) openScheduleEntryDetailModal(entry);
-      return;
-    }
-    // `button.disabled` statt eines `state.types.length`-Torwaechters: der
-    // alte Wachposten blockierte JEDE weitere Vorlage, sobald irgendein Typ
-    // existierte - richtig, solange es nur eine Vorlage gab, falsch, sobald
-    // ein Haushalt z.B. "Arbeit" fuer ein Mitglied und spaeter "Schule" fuer
-    // ein anderes braucht. Ein bereits vorhandener Kurzcode wird stattdessen
-    // je Preset uebersprungen, nicht der ganze Lauf verweigert - ein zweiter
-    // Klick auf dieselbe Vorlage legt so nichts doppelt an. `finally` statt
-    // nur dem Erfolgspfad: schlaegt ein Preset mitten in der Schleife fehl
-    // (Netzwerk, doppelter Kurzcode einer eigenen Anlage), sollen die bereits
-    // angelegten trotzdem sichtbar werden.
-    if (button.dataset.action === 'quick-start-shifts') {
-      button.disabled = true;
-      const template = PRESET_TEMPLATES[button.dataset.template] ?? [];
-      const existing = [...state.types];
-      let createdCount = 0;
-      try {
-        for (const preset of template) {
-          // Schon da: presetAlreadyThere() - Code, Name oder Symbol und Farbe.
-          if (presetAlreadyThere(preset, existing)) continue;
-          const code = presetShortCode(preset);
-          await api.post('/schedule/shift-types', {
-            name: shiftPresetLabel(preset.key),
-            short_code: code,
-            start_time: preset.startTime,
-            end_time: preset.endTime,
-            color: preset.color,
-            icon: preset.icon,
-          });
-          createdCount += 1;
-        }
-      } finally {
-        await reloadAfterSave(() => reloadAfterWrite());
-        renderPage();
-      }
-      // Zaehlend statt "Gespeichert." fuer beide Faelle (S-11): ein erneuter
-      // Klick auf dieselbe Vorlage legt nichts mehr an (siehe Kommentar oben,
-      // presetAlreadyThere() ueberspringt jede schon vorhandene Vorlage) - das war
-      // vorher nicht vom Erfolgsfall zu unterscheiden.
-      window.yuvomi?.showToast(
-        createdCount > 0 ? t('schedule.quickStartCreated', { count: createdCount }) : t('schedule.quickStartNothingNew'),
-        'success'
-      );
-      return;
-    }
     if (button.dataset.action === 'pick-shift-icon') {
       await pickShiftIcon(button);
       return;
     }
-    if (button.dataset.action === 'edit-shift-type') {
-      const type = state.types.find((item) => Number(item.id) === Number(button.dataset.id));
-      if (type && canEditType(type)) openShiftTypeEditModal(type);
-      return;
-    }
-    if (button.dataset.action === 'edit-pattern') {
-      const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
-      if (pattern) openPatternEditModal(pattern);
-      return;
-    }
-    if (button.dataset.action === 'edit-override') {
-      const group = overrideGroups().find((item) => item.from === button.dataset.from && Number(item.user_id) === Number(button.dataset.userId));
-      if (group) openOverrideEditModal(group);
-      return;
-    }
-    // Ob auf diesem Weg eine Rueckfrage geschlossen wurde. Das gemeinsame
-    // `renderPage()` am Ende erreichen auch Zweige ohne Dialog - dort griffe
-    // `refocusAfterRender()` auf den Merker eines frueheren zurueck (#1083).
-    let gefragt = false;
-    // Bisher die einzige Loeschung im Modul ohne Rueckfrage (S-01) - Muster,
-    // Override-Bereich, Extra-Bereich und Eigenes Feld fragen alle schon nach,
-    // ein Schichttyp verschwand mit einem Klick, ohne Undo. Derselbe
-    // confirmModal-Aufbau wie 'delete-pattern' direkt unten.
-    if (button.dataset.action === 'delete-shift') {
-      const type = state.types.find((item) => Number(item.id) === Number(button.dataset.id));
-      const confirmed = await confirmModal(
-        t('schedule.deleteShiftTypeTitle'),
-        { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteShiftTypeDetail', { name: type?.name ?? '' }) },
-      );
-      if (!confirmed) return;
-      gefragt = true;
-      await deleteUnlessGone(`/schedule/shift-types/${button.dataset.id}`, 'schedule_shift_type_not_found');
-    }
-    if (button.dataset.action === 'open-create-custom-field') {
-      openCustomFieldModal();
-      return;
-    }
-    if (button.dataset.action === 'edit-custom-field') {
-      const field = state.customFields.find((item) => Number(item.id) === Number(button.dataset.id));
-      if (field) openCustomFieldModal(field);
-      return;
-    }
-    // Kaskadiert serverseitig ueber Zuordnung UND Werte (ON DELETE CASCADE,
-    // Migration 189) - anders als ein Schichttyp (409, solange er noch
-    // referenziert ist) ist das Loeschen eines Feldes eine bewusst
-    // bestaetigte Aktion, deshalb die Rueckfrage hier statt eines
-    // Server-Schutzes.
-    if (button.dataset.action === 'delete-custom-field') {
-      const field = state.customFields.find((item) => Number(item.id) === Number(button.dataset.id));
-      const affected = state.types.filter((type) => (type.fields ?? []).some((f) => Number(f.id) === Number(button.dataset.id))).length;
-      const confirmed = await confirmModal(
-        t('schedule.deleteCustomFieldTitle', { name: field?.name ?? '' }),
-        { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteCustomFieldDetail', { count: affected }) },
-      );
-      if (!confirmed) return;
-      gefragt = true;
-      await deleteUnlessGone(`/schedule/custom-fields/${button.dataset.id}`, 'schedule_custom_field_not_found');
-    }
-    // Ein Muster loeschen nimmt seine Zyklustage mit (ON DELETE CASCADE): eine
-    // Achttage-Rotation ist mit einem Fingertipp weg, und es gibt keinen Weg
-    // zurueck. Deshalb fragt genau DIESE Loeschung nach und nennt dabei, was
-    // dranhaengt - die anderen beiden sind je eine Zeile und ohne Nachfrage.
-    if (button.dataset.action === 'delete-pattern') {
-      const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
-      const confirmed = await confirmModal(
-        t('schedule.deletePatternTitle', { name: pattern?.name ?? '' }),
-        {
-          danger: true,
-          confirmLabel: t('schedule.delete'),
-          detail: t('schedule.deletePatternDetail', { count: pattern?.cycle_length ?? 0 }),
-        },
-      );
-      if (!confirmed) return;
-      gefragt = true;
-      await deleteUnlessGone(`/schedule/patterns/${button.dataset.id}`, 'schedule_pattern_not_found');
-    }
-    // Ein Bereich kann viele Tage tragen, darum fragt das Loeschen hier nach,
-    // anders als ein Einzeltag frueher (der jetzt selbst eine Gruppe der
-    // Groesse 1 ist und denselben Weg nimmt - eine Rueckfrage fuer einen Tag
-    // ist kein Verlust, eine fehlende fuer vierzehn waere einer).
-    if (button.dataset.action === 'delete-override-range') {
-      const { from, to, userId } = button.dataset;
-      const confirmed = await confirmModal(
-        t('schedule.deleteOverrideRangeTitle'),
-        { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(from), to: dateText(to), user: userName(userId) }) },
-      );
-      if (!confirmed) return;
-      gefragt = true;
-      await api.delete(`/schedule/overrides?user_id=${userId}&from=${from}&to=${to}`);
-    }
-    if (button.dataset.action === 'open-create-extra') {
-      openScheduleCreateModal('mine', { mode: 'add' });
-      return;
-    }
-    if (button.dataset.action === 'open-create-override') {
-      openScheduleCreateModal('mine', { mode: 'replace' });
-      return;
-    }
-    if (button.dataset.action === 'edit-extra-range') {
-      const group = extraGroups().find((item) => item.ids.join(',') === button.dataset.ids);
-      if (group) openExtraGroupEditModal(group);
-      return;
-    }
-    // Dieselbe Begruendung wie 'delete-override-range': ein Bereich kann viele
-    // Tage tragen, darum fragt das Loeschen hier nach - ein Extra-Tag ist
-    // seitdem selbst nur eine Gruppe der Groesse 1 und nimmt denselben Weg.
-    if (button.dataset.action === 'delete-extra-range') {
-      const { from, to, userId } = button.dataset;
-      const confirmed = await confirmModal(
-        t('schedule.deleteOverrideRangeTitle'),
-        { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(from), to: dateText(to), user: userName(userId) }) },
-      );
-      if (!confirmed) return;
-      gefragt = true;
-      try {
-        for (const id of button.dataset.ids.split(',')) {
-          await deleteUnlessGone(`/schedule/extras/${id}`, 'schedule_extra_shift_not_found');
-        }
-      } catch (error) {
-        // Extras haben kein Range-Delete-Endpoint - die Schleife loescht Zeile
-        // fuer Zeile, und ein Fehlschlag in der Mitte hat bereits einige davon
-        // entfernt, bevor der Fehler auftrat. Ohne Neuladen bliebe die alte
-        // (jetzt falsche) Liste stehen und taeuschte vor, nichts sei passiert.
-        await reloadAfterWrite();
-        renderPage();
-        refocusAfterRender();
-        window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
-        return;
-      }
-    }
-    await reloadAfterSave(() => reloadAfterWrite());
-    renderPage();
-    if (gefragt) refocusAfterRender();
-    window.yuvomi?.showToast(button.dataset.action.startsWith('delete') ? t('schedule.deleted') : t('schedule.saved'), 'success');
   } catch (error) {
     await reportScheduleError(error);
   }
@@ -1666,11 +1425,18 @@ async function action(event) {
  */
 async function reloadAfterWrite() {
   await load();
-  if (activeView !== 'household') return;
-  const requestId = bumpOverviewRequestId();
-  try { await refreshOverview(); }
-  catch (error) {
-    if (requestId === overviewRequestId) setOverview({ ...overview, loading: false, error });
+  await VIEWS[activeView]?.reload?.();
+}
+
+/**
+ * Die Adresse auf die konkrete Tab-Route normalisieren: die nackte Wurzel und
+ * die alten Adressen (/schedule/overview ...) zeigen danach ihren Reiter.
+ * replaceState - kein zusaetzlicher Verlaufseintrag.
+ */
+function normaliseUrl(view) {
+  const resolvedRoute = scheduleRouteForView(view);
+  if (window.location && window.location.pathname !== resolvedRoute) {
+    history.replaceState({ path: resolvedRoute }, '', resolvedRoute);
   }
 }
 
@@ -1698,6 +1464,7 @@ export async function render(container, { user } = {}) {
     if (root !== container) return;
     loadFailed = true;
     const shownView = scheduleViewFromPath(window.location?.pathname ?? '') ?? activeView;
+    normaliseUrl(shownView);
     container.replaceChildren();
     container.insertAdjacentHTML('beforeend', `<div class="schedule-page app-page app-page--full" data-composition="full">
     ${scheduleHeadHtml(shownView)}
@@ -1743,7 +1510,7 @@ export async function render(container, { user } = {}) {
     // „Vergleich" - einer Leseansicht ohne FAB, mit vier gleichrangigen
     // Knoepfen im Leerzustand. Auf „Schichtarten" ist der FAB „+ Schichtart"
     // der eine Anlege-Weg, die Vorlagen stehen leiser darunter.
-    setActiveView(planningNeedsShiftTypes() ? 'setup' : 'mine');
+    setActiveView('mine');
     initialViewDecided = true;
   }
   // `statistics`/`overview`/`activeView` sind Modul-globaler Zustand, der eine
@@ -1755,8 +1522,7 @@ export async function render(container, { user } = {}) {
   // stammte bisher aus `todayKey()` beim MODUL-LADEN (einmalig) statt bei
   // jedem Seitenbesuch - nach Mitternacht zeigte "Heute" so noch den Vortag,
   // bis irgendjemand aktiv auf "Heute" klickte.
-  setStatistics({ ...statistics, userId: currentUserId, monthFrom: monthKey(), monthTo: monthKey(), from: todayKey(), to: todayKey(), entries: [], bounds: null, error: false });
-  setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
+  for (const view of Object.values(VIEWS)) view.reset?.();
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleShiftType') });
   root.querySelector('.schedule-page')?.appendChild(scheduleFab);
@@ -1764,15 +1530,13 @@ export async function render(container, { user } = {}) {
   // 'overview' raeumt sie den obigen Reset ins Bild UND laedt frisch nach
   // (genau das, was ein Tab-Wechsel ohnehin tut); fuer 'shifts'/'patterns'
   // entspricht sie unveraendert einem einzelnen renderPage().
+  // Die Adresse steht VOR dem Laden fest (S-10: die nackte Wurzel und alte
+  // Lesezeichen zeigen danach den Reiter, auf dem die Person steht): wer
+  // waehrenddessen die Seite verlaesst, soll keinen Verlaufseintrag einer
+  // anderen Seite umschreiben.
+  normaliseUrl(activeView);
   await activateView(activeView);
-  // S-10: die Adresse auf die konkrete Tab-Route normalisieren - ein Besuch
-  // ueber die nackte Wurzel (Seitenleiste, alter Bookmark) zeigt danach genau
-  // den Tab, auf dem die Person tatsaechlich steht (Neuladen/Zurueck landen
-  // dann direkt dort, statt wieder auf der Wurzel zu entscheiden).
-  const resolvedRoute = scheduleRouteForView(activeView);
-  if (window.location.pathname !== resolvedRoute) {
-    history.replaceState({ path: resolvedRoute }, '', resolvedRoute);
-  }
+  if (root !== container || !container.isConnected) return;
   window.lucide?.createIcons({ el: root });
 }
 
@@ -1787,10 +1551,7 @@ export async function update({ path } = {}) {
   if (!root?.isConnected || loadFailed) return false;
   const requestedView = scheduleViewFromPath(path || window.location.pathname);
   const nextView = requestedView ?? activeView;
-  const resolvedRoute = scheduleRouteForView(nextView);
-  if (window.location.pathname !== resolvedRoute) {
-    history.replaceState({ path: resolvedRoute }, '', resolvedRoute);
-  }
+  normaliseUrl(nextView);
   if (nextView !== activeView) {
     await activateView(nextView);
     // Den Stand des neuen Reiters hat renderPage() in dessen eigenem Port
@@ -1805,4 +1566,9 @@ export async function update({ path } = {}) {
 // bereits pur bzw. nehmen ihre Eingabe jetzt als Parameter statt sie fest aus
 // `state` zu lesen - ein Test kann so echte Tage hineingeben und das Ergebnis
 // pruefen, statt nur zu belegen, dass der Funktionsname im Quelltext steht.
-export const __test = { reportMissingShiftTypes, shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); }, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, editorAction, shiftTypeRow, patternRow, patternDaysEditorHtml, patternSaveOrder, initialOverviewSelection, renderOverview, overviewLaneHeader, planningPanel, scheduleFabIntent, renderStatistics, patternFields, formField, shiftFields, reminderOffsetField, emptyShiftTypesState, emptyPatternState, emptyOverrideState, emptyExtraShiftsState, emptyCustomFieldsState, customFieldsSection, scheduleState: () => state, userOptions, setOwnerContext, overrideGroups, extraGroups, patternsInMemberOrder, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit, setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, overtimeInfo, sameFieldValues, overlayMeta, buildOverviewLanes, normalizeOverviewSelection, setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); }, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, renderOverviewNav, overviewFetchRange, patternDaysExceedingCycleLength, scheduleErrorMessage, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId, scheduleEntryMatchKey };
+export const __test = {
+  ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
+  reportMissingShiftTypes, editorAction, patternSaveOrder, scheduleFabIntent, patternFields, formField, shiftFields, reminderOffsetField, emptyPatternState,
+  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit,
+  setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, scheduleErrorMessage, VIEWS,
+};

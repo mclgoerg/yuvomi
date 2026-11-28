@@ -23,6 +23,9 @@ export function scheduleSource(part) {
 const STYLES = new URL('../public/styles/', import.meta.url);
 const SCHEDULE_SHEETS = ['schedule.css', 'schedule-mine.css', 'schedule-household.css', 'schedule-statistics.css', 'schedule-setup.css', 'schedule-editor.css'];
 
+// Reihenfolge der Quelldateien, nicht die der Kaskade: im Browser laden die
+// @import-Blaetter VOR schedule.css. Fuer "erster Treffer"-Suchen egal; wer "die
+// letzte Regel gewinnt" pruefen will, muss das beachten.
 export function scheduleCss() {
   return SCHEDULE_SHEETS.map((file) => readFileSync(new URL(file, STYLES), 'utf8')).join('\n');
 }

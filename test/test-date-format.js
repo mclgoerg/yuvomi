@@ -90,7 +90,7 @@ test(`TZ=${ZONE}: Schichtspanne folgt der 12-Stunden-Einstellung (vorher roh "22
   await as({ locale: 'de' }, () => {
     assert.equal(fmt.shiftTimeText({ start_time: '06:00', end_time: '14:00' }), '06:00 - 14:00');
     assert.equal(fmt.shiftTimeText({ start_time: '22:00', end_time: '06:00' }), '22:00 - 06:00 +1');
-    assert.equal(fmt.shiftTimeText({ start_time: '07:00', end_time: '07:00' }), '07:00 - 07:00 +1 · 24 h');
+    assert.equal(plain(fmt.shiftTimeText({ start_time: '07:00', end_time: '07:00' })), '07:00 - 07:00 +1 · 24 h');
     assert.equal(fmt.shiftTimeText({ start_time: null, end_time: null }), '');
   });
   await as({ locale: 'en', time: '12h' }, () => {
@@ -104,7 +104,7 @@ test(`TZ=${ZONE}: Schichtspanne fuer dichte Raster ohne Nullen, Zeitwort und +1 
     assert.equal(fmt.shiftTimeShortText({ start_time: '22:00', end_time: '06:00' }), '22\u20136', 'ueber Mitternacht ohne +1');
     assert.equal(fmt.shiftTimeShortText({ start_time: '08:00', end_time: '16:30' }), '8\u201316:30', 'Minuten bleiben');
     assert.equal(fmt.shiftTimeShortText({ start_time: '00:00', end_time: '09:15' }), '0\u20139:15');
-    assert.equal(fmt.shiftTimeShortText({ start_time: '08:00', end_time: '08:00' }), '24 h', 'Beginn = Ende: rund um die Uhr');
+    assert.equal(plain(fmt.shiftTimeShortText({ start_time: '08:00', end_time: '08:00' })), '24 h', 'Beginn = Ende: rund um die Uhr');
     assert.equal(fmt.shiftTimeShortText({ start_time: null, end_time: null }), 'Ganzt\u00e4gig', 'ohne Zeiten das Wort der Seite');
     assert.equal(fmt.shiftTimeShortText(null), 'Ganzt\u00e4gig');
   });
@@ -112,10 +112,14 @@ test(`TZ=${ZONE}: Schichtspanne fuer dichte Raster ohne Nullen, Zeitwort und +1 
     assert.equal(fmt.shiftTimeShortText({ start_time: '06:00', end_time: '14:00' }), '6 AM\u20132 PM');
     assert.equal(fmt.shiftTimeShortText({ start_time: '09:00', end_time: '11:30' }), '9\u201311:30 AM', 'dieselbe Haelfte nennt sie einmal');
     assert.equal(fmt.shiftTimeShortText({ start_time: '22:00', end_time: '06:00' }), '10 PM\u20136 AM');
-    assert.equal(fmt.shiftTimeShortText({ start_time: '07:00', end_time: '07:00' }), '24 h');
+    assert.equal(plain(fmt.shiftTimeShortText({ start_time: '07:00', end_time: '07:00' })), '24 h');
     assert.equal(fmt.shiftTimeShortText({ start_time: null, end_time: null }), 'All day');
   });
   await as({ locale: 'fa' }, () => {
+    // Die 24 des Rund-um-die-Uhr-Dienstes steht in den Ziffern und der Einheit der Sprache, nicht lateinisch.
+    const full = fmt.shiftTimeShortText({ start_time: '08:00', end_time: '08:00' });
+    assert.match(full, /\u06F2\u06F4/, 'persische Ziffern');
+    assert.doesNotMatch(full, /24/);
     // Ziffern der Sprache, nicht ASCII; die fuehrende Null faellt auch dort.
     assert.equal(fmt.shiftTimeShortText({ start_time: '06:30', end_time: '14:00' }), `${fmt.clockText('06:30', { suffix: false }).slice(1)}\u2013${new Intl.NumberFormat('fa', { useGrouping: false }).format(14)}`);
   });

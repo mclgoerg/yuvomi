@@ -6,6 +6,7 @@
  * Datum neuer Einträge folgt dem angezeigten Monat, Tab-Leisten tragen echtes
  * ARIA, Charts haben Textalternativen, keine Farb- oder Textliterale im JS.
  */
+import { readPage } from './page-sources.js';
 import { scheduleCss } from './schedule-source.js';
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -722,7 +723,7 @@ test('keine Datenreihe deckt sich mit dem Modulton einer Seite, die Diagramme ze
     // Seit der Critique 2026-10-16 steht die Budget-Palette in
     // utils/budget-category-colors.js: wer sie importiert, bezieht sie.
     .filter((f) => {
-      const src = read(`../public/pages/${f}`);
+      const src = readPage(f);
       return src.includes('--chart-series-') || src.includes('/utils/budget-category-colors.js');
     });
   assert.ok(
@@ -1249,7 +1250,7 @@ test('keine Seite schreibt einen Dezimaltrenner von Hand um', () => {
   assert.ok(seiten.length > 10, `zu wenige Seiten gefunden (${seiten.length})`);
   for (const datei of seiten) {
     assert.doesNotMatch(
-      withoutComments(read(`../public/pages/${datei}`)),
+      withoutComments(readPage(datei)),
       /\.replace\(\s*(?:'[,.]'|"[,.]"|\/[,.]\/[a-z]*)\s*,\s*(?:'[,.]'|"[,.]")\s*\)/,
       `pages/${datei} schreibt einen Trenner von Hand um - toDecimalString aus utils/money.js nutzen`,
     );
@@ -5292,10 +5293,9 @@ test('R16: der Zeitraum-Stepper ist ein Baustein - Reihenfolge, Namen, Reset-Reg
 test('R16: Kalender, Essensplan, Budget, Haushaltshilfe und Schichtplan bauen ihren Stepper nicht selbst', () => {
   const seiten = { calendar: 4, meals: 4, budget: 4, housekeeping: 4, schedule: 4 };
   for (const name of Object.keys(seiten)) {
-    // The Schedule stepper lives in its Household tab (pages/schedule/household.js).
-    const file = name === 'schedule' ? 'schedule/household' : name;
-    const src = withoutHtmlComments(withoutComments(read(`../public/pages/${file}.js`)));
-    assert.match(src, /import \{ periodStepperHtml(?:, syncPeriodReset)?(?:, swapPeriod)?(?:, periodArrowKeys, wirePeriodArrowKeys)?(?:, periodArrowKeys)? \} from '\/utils\/period-stepper\.js';/, `${name}.js nimmt den Baustein`);
+    // The Schedule stepper lives in its Household tab; the page reads as one text with its blocks.
+    const src = withoutHtmlComments(withoutComments(readPage(`${name}.js`)));
+    assert.match(src, /import \{ periodStepperHtml(?:, syncPeriodReset)?(?:, swapPeriod)?(?:, periodArrowKeys, wirePeriodArrowKeys)?(?:, periodArrowKeys)?(?:, swapPeriod)? \} from '\/utils\/period-stepper\.js';/, `${name}.js nimmt den Baustein`);
     assert.match(src, /periodStepperHtml\(\{\s*prev: \{[^}]*label:[\s\S]*?value: \{[\s\S]*?next: \{[^}]*label:[\s\S]*?reset: \{/, `${name}.js: prev, value, next, reset`);
     assert.doesNotMatch(src, /classList\.toggle\('is-current'/, `${name}.js fuehrt keine eigene Fassung der Reset-Regel`);
     assert.doesNotMatch(src, /\.inert = isCurrent/, `${name}.js setzt inert nicht selbst`);

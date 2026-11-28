@@ -2,7 +2,7 @@ import { api } from '/api.js';
 import { t } from '/i18n.js';
 import { clockText, dateRangeText, dateText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
-import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
+import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, startOfLocalWeekKey } from '/utils/date.js';
@@ -13,7 +13,8 @@ import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.
 import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.js';
 import { hourOffset, scrollGridToNow, timeGridDayHeadHtml, timeGridHoursHtml, timeGridHourLinesHtml, timeGridNowLineHtml } from '/utils/time-grid.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, requestActivate, saveOverviewViewMode, setOverviewAlignPending, clockLabel, emptyPatternState, emptyPlanningNeedsTypesState, overview, overviewRequestId, planningNeedsShiftTypes, requestRender, root, setOverview, state, userName } from '/pages/schedule/shared.js';
+import { activeView, requestActivate, saveOverviewViewMode, setOverviewAlignPending, clockLabel, emptyPatternState, emptyPlanningNeedsTypesState, overview, overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, overviewAlignPending, planFabIntent, bumpOverviewRequestId, currentUserId } from '/pages/schedule/shared.js';
+import { wireScrollFade } from '/utils/ux.js';
 
 // "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
 // (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
@@ -130,7 +131,7 @@ export function scheduleEntryMatchKey(entry) {
 // unabhaengig voneinander) - der Schluessel ist global eindeutig (Datum +
 // Person + Herkunft + Herkunfts-Id), welche Liste ihn traegt, ist fuer die
 // Suche selbst gleichgueltig.
-export function findScheduleEntry(key) {
+function findScheduleEntry(key) {
   return [...state.entries, ...overview.entries].find((entry) => scheduleEntryMatchKey(entry) === key);
 }
 
@@ -171,7 +172,7 @@ function renderScheduleEntryDetailContent(entry) {
     + '</dl></div>';
 }
 
-export function openScheduleEntryDetailModal(entry) {
+function openScheduleEntryDetailModal(entry) {
   // dirtyGuard:false - reine Leseansicht ohne Formularfelder, es gibt nichts
   // zu verwerfen.
   openModal({ title: t('schedule.entryDetailTitle'), size: 'sm', content: renderScheduleEntryDetailContent(entry), dirtyGuard: false });
@@ -567,7 +568,7 @@ function openOverviewPeople() {
       el.classList.toggle('filter-chip--active', on);
       el.setAttribute('aria-pressed', String(on));
     });
-    requestRender();
+    renderSchedulePage();
   });
 }
 
@@ -576,7 +577,12 @@ function openOverviewPeople() {
  * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
  * hier liest nur (READ_SAFE) oder prueft ihr Recht selbst.
  */
-export const householdActions = {
+const actions = {
+  // Reine Leseansicht (S-17): auch ein Nur-lesen-Mitglied darf einen Eintrag ansehen.
+  'view-schedule-entry': async (button) => {
+    const entry = findScheduleEntry(button.dataset.scheduleKey);
+    if (entry) openScheduleEntryDetailModal(entry);
+  },
   'retry-overview': async () => {
     await requestActivate('household');
     return;
@@ -610,7 +616,7 @@ export const householdActions = {
   'overview-open-day': async (button) => {
     setOverview({ ...overview, viewMode: 'day', weekCursor: button.dataset.date });
     saveOverviewViewMode(overview.viewMode);
-    requestRender();
+    renderSchedulePage();
     root?.querySelector('[data-action="overview-view-mode"][data-mode="day"]')?.focus();
     return;
   },
@@ -620,11 +626,106 @@ export const householdActions = {
     const hadFocus = document.activeElement === button;
     setOverview({ ...overview, viewMode: button.dataset.mode });
     saveOverviewViewMode(overview.viewMode);
-    requestRender();
+    renderSchedulePage();
     if (hadFocus) root?.querySelector(`[data-action="overview-view-mode"][data-mode="${overview.viewMode}"]`)?.focus();
     return;
   },
 };
 
-/** Die Aktionen dieses Reiters, die auch ein Nur-lesen-Mitglied ausloesen darf. */
-export const HOUSEHOLD_READ_SAFE_ACTIONS = ['retry-overview', 'overview-week', 'overview-people', 'overview-open-day', 'overview-view-mode'];
+const readSafeActions = ['view-schedule-entry', 'retry-overview', 'overview-week', 'overview-people', 'overview-open-day', 'overview-view-mode'];
+
+/**
+ * Laden beim Oeffnen des Reiters. `step` setzt nur das Blaettern: dann bleibt
+ * der gezeigte Zeitraum stehen, bis die Antwort da ist, und der neue kommt
+ * gerichtet herein (swapPeriod) - vorher leerte jeder Schritt die Flaeche in
+ * eine Ladekarte. `paint()` zeichnet (mit Blende beim Reiterwechsel).
+ */
+async function activate({ step = null, paint, bodyEl }) {
+  if (step === null) setOverviewAlignPending(true);
+  const requestId = bumpOverviewRequestId();
+  const hold = step !== null && !overview.loading && !overview.error;
+  if (hold) {
+    setOverview({ ...overview, error: false });
+  } else {
+    setOverview({ ...overview, entries: [], holidays: [], loading: true, error: false });
+    paint();
+  }
+  try { await refreshOverview(); }
+  catch (error) {
+    if (requestId !== overviewRequestId) return; // eine juengere Anfrage entscheidet, nicht diese veraltete
+    // Das Fehlerobjekt selbst, und KEIN Toast (Critique R19): der
+    // Fehlerzustand der Flaeche nennt die Ursache aus dem Fehler und bleibt
+    // stehen - ein Toast daneben sagte dasselbe ein zweites Mal.
+    setOverview({ ...overview, loading: false, error });
+  }
+  if (requestId === overviewRequestId) {
+    if (hold) swapPeriod(bodyEl(), step, renderSchedulePage);
+    else renderSchedulePage();
+  }
+}
+
+/**
+ * Neu laden nach einem Schreibvorgang (die Huelle hat die Seitendaten schon
+ * geholt): steht der Haushalt offen, kommt seine Woche mit - eine dort
+ * angelegte Schichtart oder ein dort angelegter Plan muss im Raster stehen.
+ */
+async function reload() {
+  const requestId = bumpOverviewRequestId();
+  try { await refreshOverview(); }
+  catch (error) {
+    if (requestId === overviewRequestId) setOverview({ ...overview, loading: false, error });
+  }
+}
+
+/** Raster verdrahten: Fade, gemeinsames Scrollen, Kopfzeile, und beim Oeffnen auf die laufende Stunde. */
+function afterRender(body) {
+  const port = body.querySelector('.page-scrollport');
+  const head = body.querySelector('.schedule-overview__head');
+  if (port && head) head.scrollLeft = port.scrollLeft;
+  if (!body.querySelector('.schedule-overview--grid')) return;
+  wireScrollFade(body.querySelector('.schedule-overview__scroll'));
+  wireOverviewScroll(body);
+  // Beim Oeffnen (und bei "Heute") steht das Raster auf der laufenden Stunde;
+  // Blaettern und Personenwahl behalten den Scrollstand.
+  if (overviewAlignPending) {
+    alignOverviewToNow();
+    if (!overview.loading) setOverviewAlignPending(false);
+  }
+}
+
+/** Nach jedem Laden der Seitendaten: die waehlbaren Personen und die Auswahl (gespeichert, sonst die eigene Person). */
+function afterLoad({ householdMembers }) {
+  setOverview({
+    ...overview,
+    people: householdMembers,
+    selectedIds: initialOverviewSelection({
+      saved: loadSavedOverviewSelection(),
+      hasSaved: hasSavedOverviewSelection(),
+      eligibleIds: householdMembers.map((person) => person.id),
+      ownId: currentUserId,
+    }),
+  });
+}
+
+/** Bei jedem Seitenbesuch: der Wochenanker ist heute, nichts vom letzten Besuch steht mehr da. */
+function reset() {
+  setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
+}
+
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+export const view = {
+  id: 'household',
+  render: renderOverview,
+  /** Das Raster bringt seinen eigenen Scroll-Port mit. */
+  isGrid: (panel) => panel.includes('schedule-overview--grid'),
+  renderNav: renderOverviewNav,
+  activate,
+  afterLoad,
+  reset,
+  reload,
+  afterRender,
+  fabIntent: planFabIntent,
+  actions,
+  readSafeActions,
+  testApi: { renderOverview, renderOverviewNav, overviewLaneHeader, buildOverviewLanes, initialOverviewSelection, normalizeOverviewSelection, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, overviewFetchRange, overlayMeta, scheduleEntryMatchKey, setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); } },
+};
