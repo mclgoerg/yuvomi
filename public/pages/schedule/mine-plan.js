@@ -1,0 +1,533 @@
+// MEIN PLAN (WP-C): der Monat EINER Person als Kalender, daneben (ab ~900px) bzw.
+// darunter die Leiste mit "Naechste Schicht", Rotation, Aenderungen und
+// Extraschichten. Modell und Markup sind reine Funktionen (Eingaben als
+// Parameter), damit Tests Rendering und Regeln ohne Browser belegen; der Zustand
+// (Person, Monat, geladene Eintraege) lebt in `mine`.
+import { api } from '/api.js';
+import { t, formatMonthYear } from '/i18n.js';
+import { clockText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
+import { esc } from '/utils/html.js';
+import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
+import { shiftTypeLabel } from '/utils/shift-label.js';
+import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, startOfLocalWeekKey } from '/utils/date.js';
+import { loadErrorHTML } from '/utils/empty-state.js';
+import { personChipsHtml } from '/utils/filter-sheet.js';
+import { rowMenuHtml } from '/utils/row-action.js';
+import { scheduleRouteForView } from '/utils/schedule-tabs.js';
+import { nowFields } from '/utils/timezone.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
+import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
+import { openMonthEditor } from '/pages/schedule/month-editor.js';
+
+// Woerterbuchschluessel stehen ausgeschrieben da: test:i18n findet nur vollstaendige Schluessel, keine zusammengesetzten.
+const monthName = (number) => [
+  t('calendar.monthJanuary'), t('calendar.monthFebruary'), t('calendar.monthMarch'), t('calendar.monthApril'), t('calendar.monthMay'), t('calendar.monthJune'),
+  t('calendar.monthJuly'), t('calendar.monthAugust'), t('calendar.monthSeptember'), t('calendar.monthOctober'), t('calendar.monthNovember'), t('calendar.monthDecember'),
+][number - 1];
+const weekdayShort = (index) => [
+  t('calendar.dayShortSunday'), t('calendar.dayShortMonday'), t('calendar.dayShortTuesday'), t('calendar.dayShortWednesday'),
+  t('calendar.dayShortThursday'), t('calendar.dayShortFriday'), t('calendar.dayShortSaturday'),
+][index];
+const weekdayLong = (index) => [
+  t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
+  t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
+][index];
+const CELL_MAX_ENTRIES = 3;
+const STRIP_MAX_DAYS = 14;
+const UPCOMING_DAYS = 120;
+
+export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
+
+const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
+
+// ---------------------------------------------------------------- Modell
+
+/** 'YYYY-MM' um `delta` Monate verschoben. */
+export function shiftMonth(month, delta) {
+  const [year, number] = month.split('-').map(Number);
+  const date = new Date(Date.UTC(year, number - 1 + delta, 1));
+  return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0');
+}
+
+/** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts. */
+export function monthGridDays(month, weekStartPref = state.weekStartPref) {
+  const first = month + '-01';
+  const start = startOfLocalWeekKey(first, weekStartIndex(weekStartPref));
+  const last = addLocalDays(shiftMonth(month, 1) + '-01', -1);
+  const days = [];
+  for (let key = start; ; key = addLocalDays(key, 1)) {
+    days.push(key);
+    if (key >= last && days.length % 7 === 0) break;
+  }
+  return days;
+}
+
+/**
+ * Je Tag: `primary` (Rotation/Ausnahme/frei), `extras` und `cont` - was von
+ * GESTERN in diesen Tag hineinreicht (Nachtschicht und 24-h-Dienst enden erst
+ * hier). Ein "frei"-Marker verschwindet, sobald der Tag eine echte Schicht traegt.
+ */
+export function buildMonthModel(entries, days) {
+  const byDay = new Map(days.map((key) => [key, { primary: [], extras: [], cont: [] }]));
+  const previous = new Map();
+  for (const entry of entries) {
+    const cell = byDay.get(entry.date_key);
+    if (cell) (entry.source === 'extra' ? cell.extras : cell.primary).push(entry);
+    if (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)) {
+      const next = addLocalDays(entry.date_key, 1);
+      if (!previous.has(next)) previous.set(next, []);
+      previous.get(next).push(entry);
+    }
+  }
+  for (const [key, cell] of byDay) {
+    if (cell.primary.some((entry) => entry.shift_type)) cell.primary = cell.primary.filter((entry) => entry.shift_type);
+    cell.cont = previous.get(key) ?? [];
+  }
+  return byDay;
+}
+
+const startMinutes = (entry) => {
+  const start = entry.shift_type?.start_time;
+  return start ? Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5)) : 0;
+};
+
+/** Die naechste Schicht mit Uhrzeit ab jetzt (heute nur, wenn sie noch nicht zu Ende ist). */
+export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = {}) {
+  const minutes = now.hour * 60 + now.minute;
+  const over = (entry) => {
+    if (entry.date_key !== today) return false;
+    const type = entry.shift_type;
+    if (!hasClock(type) || isNightShift(type) || isFullDayShift(type)) return false;
+    // Ende 00:00 heisst Mitternacht: 1440 Minuten, nicht 0 (eine Spaetschicht 16-24 Uhr ist um 17 Uhr nicht vorbei).
+    const end = Number(type.end_time.slice(0, 2)) * 60 + Number(type.end_time.slice(3, 5)) || 24 * 60;
+    return end <= minutes;
+  };
+  return upcoming
+    .filter((entry) => hasClock(entry.shift_type) && entry.date_key >= today && !over(entry))
+    .sort((a, b) => a.date_key.localeCompare(b.date_key) || startMinutes(a) - startMinutes(b))[0] ?? null;
+}
+
+/** Die Rotation, die heute fuer die Person gilt, samt Wochenstreifen (erste Eintraege je Zyklustag). */
+export function rotationFor(userId, patterns = state.patterns, today = todayKey()) {
+  const own = patterns.filter((item) => item.is_active && Number(item.user_id) === Number(userId));
+  const valid = own.filter((item) => (!item.valid_from || item.valid_from <= today) && (!item.valid_until || item.valid_until >= today));
+  // resolveWinningPatternId() kennt nur den Streit zweier Plaene; ein einzelner gilt ohne Frage.
+  const winner = valid.length > 1 ? resolveWinningPatternId(patterns, userId, today) : valid[0]?.id;
+  const pattern = valid.find((item) => Number(item.id) === Number(winner)) ?? own[0] ?? null;
+  if (!pattern) return null;
+  const length = Math.min(Number(pattern.cycle_length) || 0, STRIP_MAX_DAYS);
+  const strip = Array.from({ length }, (_, position) => {
+    const day = (pattern.days ?? []).find((row) => Number(row.position) === position && row.shift_type_id != null);
+    return day ? state.types.find((type) => Number(type.id) === Number(day.shift_type_id)) ?? null : null;
+  });
+  return { pattern, strip, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
+}
+
+// ---------------------------------------------------------------- Markup
+
+function entryUnit(entry, variant = 'block') {
+  const type = entry.shift_type;
+  const plan = entry.source === 'pattern';
+  return shiftUnitHtml(type, { variant, plan, free: !type });
+}
+
+function untilText(entry) {
+  return t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });
+}
+
+function entryName(entry) {
+  return entry.shift_type ? shiftTypeLabel(entry.shift_type) : t('schedule.freeDay');
+}
+
+function dayLabel(dateKey, cell) {
+  const parts = cell.primary.map(entryName);
+  for (const extra of cell.extras) parts.push(entryName(extra) + ' (' + t('schedule.extraBadgeLabel') + ')');
+  for (const entry of cell.cont) parts.push(untilText(entry));
+  return dateText(dateKey, { weekday: true }) + ': ' + (parts.length ? parts.join(', ') : t('schedule.mine.noEntry'));
+}
+
+/** Eine Zelle des Monatsrasters. */
+export function dayCellHtml(dateKey, cell, { month, today = todayKey(), focusKey }) {
+  const date = parseLocalDateKey(dateKey);
+  const classes = ['mine-day'];
+  if (dateKey.slice(0, 7) !== month) classes.push('mine-day--outside');
+  if (isWeekendKey(dateKey)) classes.push('mine-day--weekend');
+  const isToday = dateKey === today;
+  if (isToday) classes.push('mine-day--today');
+  if (cell.cont.length) classes.push('mine-day--cont');
+  const shown = cell.primary.slice(0, CELL_MAX_ENTRIES);
+  const hidden = cell.primary.length - shown.length;
+  const units = shown.map((entry) => entryUnit(entry)).join('')
+    + (hidden > 0 ? '<span class="mine-day__more">+' + hidden + '</span>' : '');
+  const extras = cell.extras.map((entry) => '<span class="mine-day__extra" title="' + esc(entryName(entry)) + '">+ ' + esc(entry.shift_type ? shiftCode(entry.shift_type) : '?') + '</span>').join('');
+  const cont = cell.cont.map((entry) => '<span class="mine-day__cont" title="' + esc(entryName(entry)) + '">' + esc(untilText(entry)) + '</span>').join('');
+  return '<div class="' + classes.join(' ') + '" role="gridcell" data-action="mine-open-day" data-date="' + dateKey + '"'
+    + ' tabindex="' + (dateKey === focusKey ? '0' : '-1') + '"' + (isToday ? ' aria-current="date"' : '') + '>'
+    + '<span class="sr-only">' + esc(dayLabel(dateKey, cell)) + '</span>'
+    + '<div class="mine-day__visual" aria-hidden="true"><span class="mine-day__num">' + date.getDate() + '</span>'
+    + '<div class="mine-day__entries">' + units + extras + cont + '</div></div></div>';
+}
+
+/** Das Raster: Wochentagskopf, eine Zeile je Woche. */
+export function monthGridHtml(model, days, { month, today = todayKey(), weekStartPref = state.weekStartPref, focusKey } = {}) {
+  const order = weekdayOrder(weekStartIndex(weekStartPref));
+  const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLong(index)) + '">' + esc(weekdayShort(index)) + '</div>').join('');
+  const weeks = [];
+  for (let i = 0; i < days.length; i += 7) {
+    weeks.push('<div class="mine-week" role="row">' + days.slice(i, i + 7).map((key) => dayCellHtml(key, model.get(key), { month, today, focusKey })).join('') + '</div>');
+  }
+  const [year, number] = month.split('-').map(Number);
+  return '<div class="mine-grid" role="grid" aria-readonly="true" aria-label="' + esc(formatMonthYear(year, number)) + '">'
+    + '<div class="mine-weekdays" role="row">' + heads + '</div>'
+    + '<div class="mine-weeks" role="rowgroup">' + weeks.join('') + '</div></div>';
+}
+
+function nextShiftCard(entry, today) {
+  const body = entry
+    ? '<p class="mine-card__headline">' + esc(upperFirst(relativeDayText(entry.date_key, { today }))) + ', ' + esc(clockText(entry.shift_type.start_time)) + '</p>'
+      + '<button type="button" class="mine-next__shift" data-action="mine-open-day" data-date="' + esc(entry.date_key) + '">' + shiftUnitHtml(entry.shift_type, { variant: 'bar' }) + '</button>'
+    : '<p class="mine-card__muted">' + esc(t('schedule.mine.nextNone')) + '</p>';
+  return '<section class="mine-card mine-card--next"><h2 class="mine-card__eyebrow">' + esc(t('schedule.mine.nextShift')) + '</h2>' + body + '</section>';
+}
+
+/** Gueltigkeit eines Rhythmus: Spanne, nur "ab ..." / nur "bis ...", sonst unbefristet. */
+export function validityText(pattern) {
+  if (pattern.valid_from && pattern.valid_until) return dateRangeText(pattern.valid_from, pattern.valid_until);
+  if (pattern.valid_from) return t('schedule.mine.fromDate', { date: dateText(pattern.valid_from) });
+  if (pattern.valid_until) return t('schedule.mine.untilDate', { date: dateText(pattern.valid_until) });
+  return t('schedule.mine.unlimited');
+}
+
+function rotationCard(userId) {
+  const rotation = rotationFor(userId);
+  const edit = canWrite(userId)
+    ? '<button type="button" class="btn btn--secondary btn--sm" data-action="mine-go-setup"><i data-lucide="repeat" aria-hidden="true"></i>' + esc(t('schedule.mine.setUp')) + '</button>' : '';
+  let body;
+  if (!rotation) {
+    body = '<p class="mine-card__muted">' + esc(t('schedule.mine.noRotation')) + '</p>';
+  } else {
+    const { pattern } = rotation;
+    const validity = validityText(pattern);
+    const tiles = rotation.strip.map((type) => shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type })).join('');
+    body = '<p class="mine-card__headline">' + esc(pattern.name) + '</p>'
+      + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { days: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
+      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type) => (type ? shiftTypeLabel(type) : t('schedule.freeDay'))).join(', ')) + '">' + tiles
+      + (rotation.truncated ? '<span class="mine-strip__more" aria-hidden="true">…</span>' : '') + '</div>';
+  }
+  return '<section class="mine-card mine-card--rotation"><header class="mine-card__head"><h2 class="mine-card__title">' + esc(t('schedule.mine.rotation')) + '</h2>' + edit + '</header>' + body + '</section>';
+}
+
+/** Die Wochen des Monats, in denen die Person Ausnahmen hat, mit sieben Kacheln je Woche. */
+export function changesByWeek(userId, _month, days, model, overrides = state.overrides) {
+  // Die sieben gezeigten Tage zaehlen, auch die des Nachbarmonats: Beschriftung, Kacheln und
+  // "Zurueck zur Rotation" meinen dieselben Tage.
+  const changed = new Set(overrides.filter((row) => Number(row.user_id) === Number(userId)).map((row) => row.date_key));
+  const weeks = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const week = days.slice(i, i + 7);
+    const rows = week.filter((key) => changed.has(key));
+    if (!rows.length) continue;
+    weeks.push({ from: week[0], to: week[6], days: week, changed: rows, model });
+  }
+  return weeks;
+}
+
+function changesCard(userId, month, days, model) {
+  const weeks = changesByWeek(userId, month, days, model);
+  const writable = canWrite(userId);
+  const rotation = hasRotation(userId);
+  const rows = weeks.map((week) => {
+    const tiles = week.days.map((key) => {
+      const entry = model.get(key)?.primary[0];
+      if (!entry) return '<span class="schedule-shift schedule-shift--tile mine-tile-empty" aria-hidden="true"></span>';
+      return entryUnit(entry, 'tile');
+    }).join('');
+    const label = dateRangeText(week.from, week.to);
+    const menu = writable ? rowMenuHtml({
+      id: 'mine-week-' + week.from,
+      label: t('common.moreActionsNamed', { name: label }),
+      items: [
+        { action: 'mine-fill-month', icon: 'paintbrush', label: t('schedule.mine.fillMonth') },
+        ...(rotation ? [{ action: 'mine-revert-week', icon: 'undo-2', label: t('schedule.mine.backToRotation'), danger: true, attrs: { 'data-from': week.from, 'data-to': week.to } }] : []),
+      ],
+    }) : '';
+    return '<li class="mine-week-row"><span class="mine-week-row__label">' + esc(label) + '</span><span class="mine-week-row__tiles">' + tiles + '</span>' + (menu ? '<span class="row-actions">' + menu + '</span>' : '') + '</li>';
+  }).join('');
+  const fill = writable
+    ? '<button type="button" class="btn btn--secondary btn--sm" data-action="mine-fill-month"><i data-lucide="paintbrush" aria-hidden="true"></i>' + esc(t('schedule.mine.fill')) + '</button>' : '';
+  return '<section class="mine-card mine-card--changes"><header class="mine-card__head"><h2 class="mine-card__title">' + esc(t('schedule.mine.changesIn', { month: monthName(Number(month.slice(5, 7))) })) + '</h2>' + fill + '</header>'
+    + (rows ? '<ul class="mine-weeks-list">' + rows + '</ul>' : '<p class="mine-card__muted">' + esc(t('schedule.mine.noChanges')) + '</p>') + '</section>';
+}
+
+function extrasCard(userId, month, extras = state.extras) {
+  const rows = extras
+    .filter((row) => Number(row.user_id) === Number(userId) && row.date_key.slice(0, 7) === month)
+    .sort((a, b) => a.date_key.localeCompare(b.date_key));
+  const list = rows.map((row) => {
+    const type = state.types.find((item) => Number(item.id) === Number(row.shift_type_id));
+    const meta = [dateText(row.date_key, { weekday: true }), type && hasClock(type) ? shiftTimeText(type) : null, row.note].filter(Boolean).join(' · ');
+    return '<li><button type="button" class="mine-extra-row" data-action="mine-open-day" data-date="' + esc(row.date_key) + '">'
+      + shiftUnitHtml(type ?? null, { variant: 'tile', free: !type }) + '<span class="mine-extra-row__text"><span class="mine-extra-row__name">' + esc(type ? shiftTypeLabel(type) : t('schedule.extraBadgeLabel')) + '</span>'
+      + '<span class="mine-extra-row__sub">' + esc(meta) + '</span></span></button></li>';
+  }).join('');
+  return '<section class="mine-card mine-card--extras"><h2 class="mine-card__title">' + esc(t('schedule.extraShifts')) + '</h2>'
+    + (list ? '<ul class="mine-extras-list">' + list + '</ul>' : '<p class="mine-card__muted">' + esc(t('schedule.mine.noExtras')) + '</p>') + '</section>';
+}
+
+function legendHtml(userId, entries) {
+  if (!hasRotation(userId)) return '';
+  const sample = entries.find((entry) => entry.shift_type)?.shift_type;
+  if (!sample) return '';
+  return '<p class="mine-legend">'
+    + '<span class="mine-legend__item">' + shiftUnitHtml(sample, { variant: 'tile' }) + esc(t('schedule.mine.legendChanged')) + '</span>'
+    + '<span class="mine-legend__item">' + shiftUnitHtml(sample, { variant: 'tile', plan: true }) + esc(t('schedule.mine.legendRotation')) + '</span></p>';
+}
+
+// ---------------------------------------------------------------- Personen
+
+export function members() {
+  return overview.people ?? [];
+}
+
+/** Die gewaehlte Person: gemerkt, sonst ich (wenn Haushaltsmitglied), sonst die erste. */
+export function ensureUser() {
+  const people = members();
+  if (people.some((person) => Number(person.id) === Number(mine.userId))) return mine.userId;
+  const own = people.find((person) => Number(person.id) === Number(currentUserId));
+  mine.userId = own ? own.id : (people[0]?.id ?? currentUserId);
+  return mine.userId;
+}
+
+function peopleChips(className) {
+  const people = members();
+  if (people.length < 2) return '';
+  return personChipsHtml({ filter: 'mine-person', label: t('schedule.mine.peopleLabel'), people, isActive: (person) => Number(person.id) === Number(mine.userId), className });
+}
+
+// ---------------------------------------------------------------- Seite
+
+function stepperHtml() {
+  const [year, number] = mine.month.split('-').map(Number);
+  const label = formatMonthYear(year, number);
+  const current = mine.month === todayKey().slice(0, 7);
+  return '<div class="mine-stepper" role="group" aria-label="' + esc(label) + '">' + periodStepperHtml({
+    prev: { label: t('calendar.prevMonth'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'mine-month', 'data-direction': 'prev' } },
+    value: { className: 'mine-stepper__label' + (current ? '' : ' period-stepper__value--away'), text: label, live: true },
+    next: { label: t('calendar.nextMonth'), keys: periodArrowKeys().next, attrs: { 'data-action': 'mine-month', 'data-direction': 'next' } },
+    reset: { label: t('calendar.today'), current, attrs: { 'data-action': 'mine-month', 'data-direction': 'today' } },
+  }) + '</div>';
+}
+
+export function renderMine() {
+  if (mine.error) return '<section class="mine">' + loadErrorHTML({ title: t('common.errorGeneric'), error: mine.error, attrs: { 'data-action': 'mine-retry' } }) + '</section>';
+  const userId = ensureUser();
+  const today = todayKey();
+  const days = monthGridDays(mine.month);
+  const model = buildMonthModel(mine.loading ? [] : mine.entries, days);
+  const focusKey = mine.focusDate && days.includes(mine.focusDate) ? mine.focusDate : (days.includes(today) && today.slice(0, 7) === mine.month ? today : mine.month + '-01');
+  const writable = canWrite(userId);
+  const quick = writable
+    ? '<div class="mine-quick"><button type="button" class="btn btn--secondary btn--sm" data-action="mine-fill-month"><i data-lucide="paintbrush" aria-hidden="true"></i>' + esc(t('schedule.mine.fillMonth')) + '</button>'
+      + '<span class="mine-quick__text">' + esc(t('schedule.mine.orTapDay')) + '</span></div>' : '';
+  const upcoming = nextShift(mine.upcoming, { today });
+  return '<section class="mine" data-user-id="' + esc(String(userId)) + '"' + (mine.loading ? ' aria-busy="true"' : '') + '>'
+    + peopleChips('mine-people mine-people--row page-chip-row')
+    + '<div class="mine__main">' + quick
+    + monthGridHtml(model, days, { month: mine.month, today, focusKey })
+    + legendHtml(userId, mine.entries) + '</div>'
+    + '<div class="mine__rail">' + nextShiftCard(upcoming, today) + rotationCard(userId) + changesCard(userId, mine.month, days, model) + extrasCard(userId, mine.month) + '</div>'
+    + (mine.loading ? '<span class="sr-only" role="status" aria-live="polite">' + esc(t('common.loading')) + '</span>' : '')
+    + '</section>';
+}
+
+/** Der Center-Slot des Kopfs: Monat und (ab 768px) die Personen. */
+export function renderMineNav() {
+  const slot = root?.querySelector('.schedule-nav');
+  if (!slot || activeView !== 'mine') return;
+  slot.replaceChildren();
+  slot.insertAdjacentHTML('beforeend', stepperHtml() + peopleChips('mine-people mine-people--nav'));
+  window.lucide?.createIcons({ el: slot });
+  wireChips(slot);
+}
+
+// ---------------------------------------------------------------- Laden
+
+export function gridRange(month = mine.month) {
+  const days = monthGridDays(month);
+  // Einen Tag davor: eine Nachtschicht vom Vortag des ersten Rasterfelds reicht herein.
+  return { from: addLocalDays(days[0], -1), to: days[days.length - 1] };
+}
+
+async function refresh() {
+  const userId = ensureUser();
+  const { from, to } = gridRange();
+  const today = todayKey();
+  const id = mine.requestId;
+  // Der Ausblick haengt weder am Monat noch am Blaettern: je Person und Tag einmal, ein
+  // Schreibvorgang (reload) wirft ihn weg.
+  const cached = mine.lookahead?.userId === Number(userId) && mine.lookahead.day === today;
+  const [month, upcoming] = await Promise.all([
+    api.get('/schedule/entries?from=' + from + '&to=' + to + '&user_id=' + Number(userId)),
+    cached ? null : api.get('/schedule/entries?from=' + today + '&to=' + addLocalDays(today, UPCOMING_DAYS) + '&user_id=' + Number(userId)),
+  ]);
+  if (id !== mine.requestId) return false;
+  mine.entries = month.data?.entries ?? [];
+  if (!cached) mine.lookahead = { userId: Number(userId), day: today, entries: upcoming.data?.entries ?? [] };
+  mine.upcoming = mine.lookahead.entries;
+  mine.loading = false;
+  return true;
+}
+
+export async function activate({ step = null, paint, bodyEl }) {
+  ensureUser();
+  const hold = step !== null && !mine.loading && !mine.error;
+  const id = ++mine.requestId;
+  if (hold) {
+    mine.error = false;
+  } else {
+    mine.entries = []; mine.upcoming = []; mine.loading = true; mine.error = false;
+    paint();
+  }
+  try { await refresh(); }
+  catch (error) {
+    if (id !== mine.requestId) return;
+    mine.loading = false; mine.error = error;
+  }
+  if (id !== mine.requestId) return;
+  if (hold) swapPeriod(bodyEl(), step, renderSchedulePage);
+  else renderSchedulePage();
+}
+
+/** Nach einem Schreibvorgang: der Monat der Person frisch (die Huelle hat die Seitendaten schon). */
+export async function reload() {
+  ++mine.requestId;
+  mine.lookahead = null;
+  try { await refresh(); }
+  catch (error) { mine.loading = false; mine.error = error; }
+}
+
+export function reset() {
+  Object.assign(mine, { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null });
+}
+
+// ---------------------------------------------------------------- Verdrahtung
+
+function wireChips(host) {
+  host.querySelectorAll('[data-person-chips="mine-person"]').forEach((group) => {
+    group.addEventListener('click', async (event) => {
+      const chip = event.target.closest('[data-filter="mine-person"]');
+      if (!chip || Number(chip.dataset.value) === Number(mine.userId)) return;
+      mine.userId = Number(chip.dataset.value);
+      mine.focusDate = null;
+      await requestActivate('mine', { step: 0 });
+      const visible = [...(root?.querySelectorAll('[data-filter="mine-person"][data-value="' + mine.userId + '"]') ?? [])].find((el) => el.offsetParent !== null);
+      visible?.focus();
+    });
+  });
+}
+
+const GRID_STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+/** Derselbe Tag im Nachbarmonat; ein 31. wird zum letzten Tag des kuerzeren Monats. */
+export function sameDayInMonth(dateKey, delta) {
+  const month = shiftMonth(dateKey.slice(0, 7), delta);
+  const last = Number(addLocalDays(shiftMonth(month, 1) + '-01', -1).slice(8, 10));
+  return month + '-' + String(Math.min(Number(dateKey.slice(8, 10)), last)).padStart(2, '0');
+}
+
+/** Tastatur des Rasters: Pfeile, Pos1/Ende (Woche), Bild auf/ab (Monat), Enter/Leertaste oeffnet den Tag. */
+export function onGridKey(event, { rtl = false, open, focus, step }) {
+  const cell = event.target.closest?.('[role="gridcell"]');
+  if (!cell || event.altKey || event.ctrlKey || event.metaKey) return false;
+  const key = event.key;
+  const date = cell.dataset.date;
+  if (key === 'Enter' || key === ' ') { event.preventDefault(); open(date); return true; }
+  let target = null;
+  if (key in GRID_STEP) target = addLocalDays(date, (rtl && Math.abs(GRID_STEP[key]) === 1 ? -1 : 1) * GRID_STEP[key]);
+  else if (key === 'Home' || key === 'End') {
+    const start = startOfLocalWeekKey(date, weekStartIndex(state.weekStartPref));
+    target = key === 'Home' ? start : addLocalDays(start, 6);
+  } else if (key === 'PageUp' || key === 'PageDown') {
+    event.preventDefault();
+    step(key === 'PageUp' ? 'prev' : 'next', sameDayInMonth(date, key === 'PageUp' ? -1 : 1));
+    return true;
+  }
+  if (!target) return false;
+  event.preventDefault();
+  focus(target);
+  return true;
+}
+
+export function afterRender(body) {
+  wireChips(body);
+  const grid = body.querySelector('.mine-grid');
+  if (!grid) return;
+  grid.addEventListener('keydown', (event) => onGridKey(event, {
+    rtl: document.documentElement?.dir === 'rtl',
+    open: (dateKey) => openDay(dateKey),
+    focus: (dateKey) => {
+      const cell = grid.querySelector('[data-date="' + dateKey + '"]');
+      if (cell) {
+        grid.querySelector('[role="gridcell"][tabindex="0"]')?.setAttribute('tabindex', '-1');
+        cell.setAttribute('tabindex', '0');
+        cell.focus();
+        mine.focusDate = dateKey;
+      } else {
+        // Ueber den Rand des Monats hinaus: der Nachbarmonat, der Fokus folgt dem Tag.
+        mine.focusDate = dateKey;
+        mine.month = dateKey.slice(0, 7);
+        requestActivate('mine', { step: dateKey < grid.querySelector('[role="gridcell"]').dataset.date ? -1 : 1 })
+          .then(() => root?.querySelector('.mine-grid [data-date="' + dateKey + '"]')?.focus());
+      }
+    },
+    step: (direction, target) => {
+      mine.pendingFocus = target;
+      root?.querySelector('[data-action="mine-month"][data-direction="' + direction + '"]')?.click();
+    },
+  }));
+  if (mine.focusDate && document.activeElement === document.body) body.querySelector('.mine-grid [data-date="' + mine.focusDate + '"]')?.focus();
+}
+
+export async function openDay(dateKey) {
+  mine.focusDate = dateKey;
+  await openDaySheet({ userId: ensureUser(), dateKey });
+  const cell = root?.querySelector('.mine-grid [data-date="' + dateKey + '"]');
+  if (cell && (document.activeElement === document.body || !document.activeElement)) cell.focus();
+}
+
+export const actions = {
+  'mine-open-day': async (button) => { await openDay(button.dataset.date); },
+  'mine-month': async (button) => {
+    const today = todayKey().slice(0, 7);
+    const direction = button.dataset.direction;
+    const next = direction === 'prev' ? shiftMonth(mine.month, -1) : direction === 'next' ? shiftMonth(mine.month, 1) : today;
+    const towards = direction === 'today' ? Math.sign(next.localeCompare(mine.month)) : (direction === 'prev' ? -1 : 1);
+    mine.month = next;
+    // Bild auf/ab nennt den Tag, auf dem der Fokus im neuen Monat landet.
+    const landing = mine.pendingFocus;
+    mine.pendingFocus = null;
+    mine.focusDate = landing;
+    const focused = document.activeElement?.closest?.('[data-action="mine-month"]');
+    const keep = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
+    await requestActivate('mine', { step: towards });
+    if (keep) root?.querySelector('[data-action="mine-month"][data-direction="' + keep + '"]')?.focus();
+    if (landing) root?.querySelector('.mine-grid [data-date="' + landing + '"]')?.focus();
+  },
+  'mine-retry': async () => { await requestActivate('mine'); },
+  'mine-go-setup': async () => { window.yuvomi?.navigate(scheduleRouteForView('setup')); },
+  'mine-fill-month': async () => { await openMonthEditor({ userId: ensureUser(), month: mine.month }); },
+  'mine-revert-week': async (button) => {
+    const userId = ensureUser();
+    const { from, to } = button.dataset;
+    // Alle Ausnahmen der sieben gezeigten Tage, auch die des Nachbarmonats.
+    const rows = state.overrides.filter((row) => Number(row.user_id) === Number(userId) && row.date_key >= from && row.date_key <= to);
+    if (!rows.length) return;
+    await revertDays({ userId, rows, confirm: true, detail: t('schedule.mine.revertWeekDetail', { count: rows.length }) });
+  },
+};
+
+export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-retry', 'mine-go-setup'];
+
+export const __test = { mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
