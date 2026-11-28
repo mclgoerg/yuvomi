@@ -3,7 +3,7 @@ process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { register } from 'node:module';
 import express from 'express';
 import { get } from '../server/db.js';
@@ -3386,6 +3386,15 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
   assert.match(body(all.filter((r) => r.at.some((a) => /schedule-page.*min-width:\s*1000px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1000px Seitenbreite stehen die Chips im Kopf');
+});
+
+// Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
+test('der Hinweis "zuerst eine Schichtart anlegen" nennt in jeder Sprache den Reiter Einrichten', () => {
+  const dir = new URL('../public/locales/', import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const { schedule } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    assert.ok(schedule.noShiftTypesHint.includes(schedule.tabs.setup), `${file}: "${schedule.noShiftTypesHint}" nennt "${schedule.tabs.setup}"`);
+  }
 });
 
 // 12-Stunden-Format: "8 AM-1:15 PM" ist laenger als eine Zelle des Haushalt-Rasters (zwei Wochen bei 1440px) und kuerzte auf
