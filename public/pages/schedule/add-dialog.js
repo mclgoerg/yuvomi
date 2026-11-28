@@ -31,14 +31,14 @@ function dateInMonth(month) {
 export const ADD_CHOICES = {
   'single-days': ({ userId, month }, open) => open.monthEditor({ userId, month, mode: 'paint' }),
   rhythm: ({ userId }, open) => open.rotationEditor({ userId }),
-  extra: ({ userId, month }, open) => open.dialog('create', 'mine', { mode: 'add', userId, dateKey: dateInMonth(month) }),
-  off: ({ userId, month, types }, open) => open.dialog('create', 'mine', { mode: 'replace', userId, dateKey: dateInMonth(month), typeId: absenceType(types)?.id ?? null }),
+  extra: ({ userId, month, dateKey }, open) => open.dialog('create', 'mine', { mode: 'add', userId, dateKey: dateKey ?? dateInMonth(month) }),
+  off: ({ userId, month, dateKey, types }, open) => open.dialog('create', 'mine', { mode: 'replace', userId, dateKey: dateKey ?? dateInMonth(month), typeId: absenceType(types)?.id ?? null }),
 };
 
 /** Fuehrt eine Wahl aus: die gewaehlte Person, der Monat (Vorgabe: der laufende) und die Schichtarten fliessen mit. */
-export function chooseAddIntent(choice, { userId, month = monthKey(), types = state.types } = {}, openers = DEFAULT_OPENERS) {
+export function chooseAddIntent(choice, { userId, month = monthKey(), dateKey = null, types = state.types } = {}, openers = DEFAULT_OPENERS) {
   const open = ADD_CHOICES[choice];
-  return open ? open({ userId: Number(userId), month, types }, openers) : undefined;
+  return open ? open({ userId: Number(userId), month, dateKey, types }, openers) : undefined;
 }
 
 function examples(choice) {
@@ -70,7 +70,7 @@ export function addDialogHtml(selectedUser) {
 }
 
 /** Oeffnet den Eintragen-Dialog. `userId` belegt die Person vor (Vorgabe: ich bzw. die erste waehlbare). */
-export function openAddDialog({ userId = null, month = null } = {}) {
+export function openAddDialog({ userId = null, month = null, dateKey = null } = {}) {
   if (readOnly()) return;
   let chosen = Number(userId ?? selectedOwner());
   const people = ownerChoices();
@@ -86,7 +86,7 @@ export function openAddDialog({ userId = null, month = null } = {}) {
       if (group) wireRadioChips(group, '[data-add-user]', (chip) => { chosen = Number(chip.dataset.addUser); });
       modal.addEventListener('click', (event) => {
         const choice = event.target.closest?.('[data-add-choice]');
-        if (choice) chooseAddIntent(choice.dataset.addChoice, { userId: chosen, month: month ?? monthKey() });
+        if (choice) chooseAddIntent(choice.dataset.addChoice, { userId: chosen, month: month ?? monthKey(), dateKey });
       });
     },
   });

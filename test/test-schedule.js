@@ -1383,11 +1383,15 @@ test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra"
 });
 
 // P2: "+ Eintrag" im Haushalt nimmt die angesehene Woche und die Person, wenn genau eine gewaehlt ist.
-test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person und den Monat der angesehenen Woche', async () => {
-  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, ({ __test }) => {
+test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person, den Monat und einen Tag der angesehenen Woche', async () => {
+  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, ({ __test, todayKey }) => {
     const view = __test.VIEWS.household;
     assert.equal(view.fabUserId(), 8, 'genau eine Person gewaehlt');
     assert.equal(view.fabMonth(), '2031-02');
+    assert.equal(view.fabDate(), '2031-02-10', 'die angesehene Woche ohne heute: ihr erster Tag (Montag)');
+    __test.setOverviewForTest({ weekCursor: todayKey() });
+    assert.equal(view.fabDate(), todayKey(), 'die Woche mit heute: heute');
+    __test.setOverviewForTest({ weekCursor: '2031-02-12' });
     __test.setOverviewForTest({ selectedIds: [7, 8] });
     assert.equal(view.fabUserId(), null, 'mehrere gewaehlt: ich');
   });
