@@ -72,3 +72,585 @@
 .schedule-library--extras > .empty-state--compact .empty-state__cta {
   margin: 0;
 }
+/* ==========================================================================
+ * MEIN PLAN (WP-C): der Monat einer Person und die Leiste daneben.
+ * Die Breite entscheidet der Container (`schedule-page`, schedule.css), nie das
+ * Fenster: ab 900px steht die Leiste rechts, darunter folgt sie dem Kalender;
+ * auf dem Telefon geht "Naechste Schicht" ueber den Kalender.
+ * ========================================================================== */
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-3) var(--space-6);
+}
+
+/* Die Leiste ist im schmalen Fall keine eigene Spalte: ihre Karten reihen sich
+ * in den Fluss, `order` stellt die naechste Schicht vor den Kalender. */
+.mine__rail {
+  display: contents;
+}
+
+.mine-card--next {
+  order: 1;
+}
+
+.mine__main {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.mine-card:not(.mine-card--next) {
+  order: 3;
+}
+
+/* Personen: ab 768px im Kopf (renderMineNav), darunter als Chipzeile im Inhalt. */
+.mine-people--nav {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .mine-people--row {
+    display: none;
+  }
+
+  .mine-people--nav {
+    display: flex;
+  }
+}
+
+.mine-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-inline-end: auto;
+}
+
+.mine-stepper__label {
+  min-inline-size: 8rem;
+  text-align: center;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.mine-stepper__label.period-stepper__value--away {
+  color: var(--module-accent);
+}
+
+@media (max-width: 767px) {
+  .mine-stepper {
+    flex: 1 1 0;
+    justify-content: space-between;
+  }
+
+  .mine-stepper__label {
+    flex: 1 1 auto;
+  }
+}
+
+.mine-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.mine-quick__text {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* ---- Raster ------------------------------------------------------------ */
+.mine-grid {
+  --mine-cell-h: 5.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.mine-weekdays,
+.mine-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.mine-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mine-weekday {
+  padding-block: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.mine-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  min-block-size: var(--mine-cell-h);
+  padding: var(--space-1h);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color var(--transition-fast);
+}
+
+.mine-day:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.mine-day--weekend {
+  background-color: var(--color-fill-well);
+}
+
+/* Tage ausserhalb des Monats treten zurueck: ruhige Ziffer, keine Flaeche,
+ * Schichten auf der Waschung statt auf der Flaeche (nie per opacity). */
+.mine-day--outside {
+  background-color: transparent;
+}
+
+.mine-day--outside .mine-day__num {
+  color: var(--color-text-tertiary);
+}
+
+.mine-day--outside .schedule-shift {
+  background: color-mix(in srgb, var(--shift-color) var(--tint-wash), var(--color-surface-work));
+}
+
+.mine-day__visual {
+  display: contents;
+}
+
+.mine-day__num {
+  display: inline-grid;
+  place-items: center;
+  align-self: flex-start;
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Heute: Akzentkreis auf der Ziffer, keine Zellflaeche (wie im Kalender). */
+.mine-day--today .mine-day__num {
+  background-color: var(--color-accent);
+  color: var(--color-ink-on-vivid);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mine-day__entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0h);
+  min-inline-size: 0;
+}
+
+.mine-day__extra,
+.mine-day__more {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Die Fortsetzung von gestern ("bis 08:00"): leise, mit gestrichelter Kante wie
+ * eine zurueckgenommene Schicht - sie ist kein Eintrag dieses Tages. */
+.mine-day__cont {
+  padding-inline-start: var(--space-1);
+  border-inline-start: 2px dashed var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.mine-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.mine-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@container schedule-page (max-width: 599px) {
+  .mine-grid {
+    --mine-cell-h: 3.75rem;
+  }
+
+  .mine-day {
+    align-items: center;
+    padding: var(--space-1);
+  }
+
+  .mine-day__num {
+    align-self: center;
+  }
+
+  .mine-day__entries {
+    align-items: center;
+  }
+
+  /* Schmal nur die Kachel mit dem Kuerzel: die Zeit steht im Tag-Blatt. */
+  .mine-day .schedule-shift--block {
+    flex-direction: row;
+    justify-content: center;
+    min-inline-size: 1.75rem;
+  }
+
+  .mine-day .schedule-shift__time {
+    display: none;
+  }
+
+  .mine-day__cont {
+    inline-size: 1.25rem;
+    block-size: 0;
+    padding: 0;
+    border-inline-start: 0;
+    border-block-start: 2px dashed var(--color-border-strong);
+    font-size: 0;
+  }
+}
+
+/* ---- Leiste ------------------------------------------------------------ */
+.mine-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.mine-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mine-card__title,
+.mine-card__eyebrow {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mine-card__eyebrow {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.mine-card__headline {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mine-card__sub,
+.mine-card__muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.mine-next__shift {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mine-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.mine-strip__more {
+  align-self: center;
+  color: var(--color-text-secondary);
+}
+
+.mine-weeks-list,
+.mine-extras-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mine-week-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+  border-block-start: var(--space-px) solid var(--color-border-subtle);
+}
+
+.mine-week-row:first-child {
+  border-block-start: 0;
+}
+
+.mine-week-row__label {
+  flex: 1 1 100%;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.mine-week-row__tiles {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.mine-tile-empty {
+  border-inline-start-color: transparent;
+  background: var(--color-fill-well);
+}
+
+.mine-extra-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mine-extra-row__text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.mine-extra-row__name {
+  font-weight: var(--font-weight-medium);
+}
+
+.mine-extra-row__sub {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+@container schedule-page (min-width: 900px) {
+  .mine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .mine__main {
+    order: 0;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .mine__rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mine-card--next,
+  .mine-card:not(.mine-card--next) {
+    order: 0;
+  }
+}
+
+/* ==========================================================================
+ * TAG-BLATT (day-sheet.js): ein Modal ausserhalb des Reiters, deshalb ohne
+ * Container-Abfrage; Breite und Phone-Blatt gibt das geteilte Modal vor.
+ * ========================================================================== */
+.day-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.day-sheet__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.day-sheet__who-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.day-sheet__person {
+  font-weight: var(--font-weight-semibold);
+}
+
+.day-sheet__origin,
+.day-sheet__shift-time,
+.day-sheet__ends,
+.day-sheet__empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.day-sheet__shift {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-fill-well);
+}
+
+.day-sheet__shift .schedule-shift--tile {
+  min-inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: var(--text-base);
+}
+
+.day-sheet__shift-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.day-sheet__shift-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.day-sheet__badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.day-sheet__note {
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+}
+
+.day-sheet__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.day-sheet__tags:empty {
+  display: none;
+}
+
+.day-sheet__tag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.day-sheet__extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day-sheet__label {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.day-sheet__types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.day-sheet__type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-lg);
+  padding: var(--space-2);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.day-sheet__type .schedule-shift--tile {
+  min-inline-size: 2.25rem;
+  block-size: 2.25rem;
+  font-size: var(--text-base);
+}
+
+.day-sheet__type[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) var(--tint-state), var(--color-surface));
+  color: var(--color-text-primary);
+}
+
+.day-sheet__type:disabled {
+  cursor: progress;
+}
+
+.day-sheet__type-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

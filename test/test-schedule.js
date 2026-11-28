@@ -1704,7 +1704,9 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
 
   // Seit R14 (P4) rendert der Planung-Zweig ueber planningPanel() - die Regel
   // (drei Abschnitte in EINEM Tab) gilt fuer dessen Rumpf.
-  assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: planningPanel,/);
+  // Seit WP-C (Mein Plan) zeichnet der Reiter den Monatskalender (mine-plan.js);
+  // planningPanel() bleibt, bis Einrichten (WP-G) die Rotationszeilen uebernimmt.
+  assert.match(scheduleSource('mine'), /export const view = \{\s*id: 'mine',\s*render: plan\.renderMine,/);
   const mineView = scheduleSource('mine');
   const patternsBranch = mineView.slice(mineView.indexOf('function planningPanel()'), mineView.indexOf('\n}\n', mineView.indexOf('function planningPanel()')));
   assert.match(patternsBranch, /schedule-library--patterns/);

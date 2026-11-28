@@ -9,6 +9,7 @@ import { rowActionHtml } from '/utils/row-action.js';
 import { canWrite, editDeleteMenu, emptyPatternState, emptyPlanningNeedsTypesState, planningNeedsShiftTypes, readOnly, state, userName, scheduleErrorMessage, deleteUnlessGone, planFabIntent, renderSchedulePage, requestReload, openDialog } from '/pages/schedule/shared.js';
 import { confirmModal, refocusAfterRender } from '/components/modal.js';
 import { api } from '/api.js';
+import * as plan from '/pages/schedule/mine-plan.js';
 import { resolveWinningPatternId, patternDaysEditorHtml, patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern } from '/pages/schedule/rotation.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
@@ -241,7 +242,10 @@ export function planningPanel() {
 }
 
 /** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
-const actions = {
+// Die Listen-Aktionen unten stammen aus der Planungsliste vor dem Umbau (WP-C);
+// der Reiter zeichnet sie nicht mehr. Die Zeilen der Rotationen ziehen mit
+// Einrichten um (WP-G), dann gehen diese Handler dorthin.
+const legacyActions = {
   'edit-pattern': async (button) => {
     const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
     if (pattern) openDialog('pattern-edit', pattern);
@@ -326,14 +330,21 @@ const actions = {
   },
 };
 
-const readSafeActions = ['edit-pattern'];
+const legacyReadSafe = ['edit-pattern'];
+
+const actions = { ...legacyActions, ...plan.actions };
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
 export const view = {
   id: 'mine',
-  render: planningPanel,
+  render: plan.renderMine,
+  renderNav: plan.renderMineNav,
+  activate: plan.activate,
+  reload: plan.reload,
+  reset: plan.reset,
+  afterRender: plan.afterRender,
   fabIntent: planFabIntent,
   actions,
-  readSafeActions,
+  readSafeActions: [...legacyReadSafe, ...plan.readSafeActions],
   testApi: { planningPanel, patternRow, patternDaysEditorHtml, overrideGroups, extraGroups, patternsInMemberOrder, emptyOverrideState, emptyExtraShiftsState, sameFieldValues, patternDaysExceedingCycleLength, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId },
 };
