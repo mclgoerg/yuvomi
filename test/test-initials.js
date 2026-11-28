@@ -485,14 +485,17 @@ test('Kalender: die Scheibe im Filterblatt', async () => {
   assertShows(html, '민수', 'Filterblatt');
 });
 
-test('Dienstplan: die Kopfzeile einer Spur', async () => {
+test('Dienstplan: die Kopfzeile einer Person (Haushalt)', async () => {
   const { __test: schedule } = await import('../public/pages/schedule.js');
   const state = schedule.scheduleState();
   const before = state.users;
   state.users = [{ id: 5, display_name: MINSU }];
   try {
-    assertShows(schedule.overviewLaneHeader(5), '민수', 'Spur');
+    // Die Scheibe ist die geteilte Komponente (der Loader stubbt sie, ein Haken holt das Original).
+    globalThis.__renderAvatarStack = (await import('../public/components/user-multi-select.js')).renderAvatarStack;
+    assertShows(schedule.personHeadHtml(5), '민수', 'Spur');
   } finally {
+    delete globalThis.__renderAvatarStack;
     state.users = before;
   }
 });
@@ -716,7 +719,10 @@ test('mit Haushalt: JEDER Aufrufer zeigt fuer Linda LI und fuer Leo LE', async (
     'Einstellungen Rechte': (name) => permissions.memberChipHtml(person(name)),
     'Kalender Filterblatt': (name) => calendar.personFilterChipsHtml([person(name)]),
     'Dienstplan Spur': (name) => withState(schedule.scheduleState(), { users: [{ id: 5, display_name: name }] },
-      () => schedule.overviewLaneHeader(5)),
+      () => {
+        globalThis.__renderAvatarStack = ums.renderAvatarStack;
+        try { return schedule.personHeadHtml(5); } finally { delete globalThis.__renderAvatarStack; }
+      }),
     Kontaktzeile: (name) => contacts.renderContactItem({
       id: 1, name, category: 'family', family_user_id: 5, family_display_name: name, family_avatar_color: '#34C759',
     }),
