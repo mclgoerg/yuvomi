@@ -21,7 +21,7 @@ export function scheduleSource(part) {
 // schedule.css holds the shell and shared rules and @imports one sheet per tab.
 // Rule assertions about "the schedule styles" read them all as one text.
 const STYLES = new URL('../public/styles/', import.meta.url);
-const SCHEDULE_SHEETS = ['schedule.css', 'schedule-mine.css', 'schedule-household.css', 'schedule-statistics.css', 'schedule-setup.css', 'schedule-editor.css'];
+const SCHEDULE_SHEETS = ['schedule.css', 'schedule-mine.css', 'schedule-household.css', 'schedule-statistics.css', 'schedule-setup.css', 'schedule-editor.css', 'schedule-dialogs.css'];
 
 // Reihenfolge der Quelldateien, nicht die der Kaskade: im Browser laden die
 // @import-Blaetter VOR schedule.css. Fuer "erster Treffer"-Suchen egal; wer "die

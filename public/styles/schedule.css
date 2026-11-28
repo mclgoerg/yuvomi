@@ -6,6 +6,7 @@
 @import url('/styles/schedule-statistics.css');
 @import url('/styles/schedule-setup.css');
 @import url('/styles/schedule-editor.css');
+@import url('/styles/schedule-dialogs.css');
 
 .schedule-page {
   --module-accent: var(--module-schedule);

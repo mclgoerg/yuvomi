@@ -1,0 +1,494 @@
+/* Schedule - Dialoge: der Rotations-Editor (rotation-editor.js) und "Was moechtest du eintragen?"
+ * (add-dialog.js). Von schedule.css eingebunden (@import). Nur Tokens, benannte Toenungsstufen, keine neuen
+ * Breakpoints: die Breite des Rasters misst ein Container (.rotation-cycle), nicht das Fenster. */
+
+/* ------------------------------------------------------------------ Rotations-Editor */
+
+.rotation-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rotation-form__head {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.rotation-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rotation-chips .filter-chip {
+  gap: var(--space-2);
+}
+
+.rotation-chips .filter-chip[disabled] {
+  cursor: default;
+}
+
+/* Vorlagen: eine Karte je Muster, darunter der Streifen seiner Tage. */
+.rotation-templates__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-2);
+}
+
+.rotation-template {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.rotation-template:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.rotation-template[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-accent) var(--tint-hint), var(--color-surface));
+  background: color-mix(in srgb, var(--color-accent) var(--tint-state), var(--color-surface));
+}
+
+.rotation-template__name {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.rotation-template__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0h);
+}
+
+.rotation-template__strip .schedule-shift--tile {
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  font-size: var(--text-xs);
+}
+
+/* Zykluslaenge: "alle N Wochen" mit +/-, sonst ein Zahlenfeld in Tagen. */
+.rotation-length__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rotation-length__value {
+  min-inline-size: 6rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotation-length__days {
+  max-inline-size: 8rem;
+}
+
+.rotation-length__mode {
+  align-self: flex-start;
+  margin-block-start: var(--space-1);
+}
+
+/* Das Malraster: Wochen x Wochentage, sonst ein Tagesstreifen. */
+.rotation-cycle {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rotation-grid {
+  --rotation-columns: 4.75rem repeat(7, minmax(0, 1fr)) 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rotation-grid__head,
+.rotation-grid__row {
+  display: grid;
+  grid-template-columns: var(--rotation-columns);
+  gap: var(--space-1);
+  align-items: stretch;
+}
+
+.rotation-grid__head > span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+.rotation-grid__side {
+  display: contents;
+}
+
+.rotation-grid__week {
+  align-self: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.rotation-grid__hours {
+  align-self: center;
+  order: 2;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.rotation-grid__row > .rotation-cell {
+  order: 1;
+}
+
+.rotation-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: var(--space-1);
+}
+
+.rotation-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-0h);
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: var(--space-0h);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  /* Das Ziehen malt mit der Maus; auf Touch bleibt Tippen, damit das Blatt scrollbar bleibt. */
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.rotation-cell:disabled {
+  cursor: default;
+}
+
+.rotation-cell.is-selected {
+  border-color: var(--color-accent);
+}
+
+.rotation-cell > .schedule-shift {
+  flex: 1;
+  justify-content: center;
+}
+
+.rotation-cell > .schedule-shift--block {
+  align-items: center;
+}
+
+.rotation-cell__day {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.rotation-cell__stack {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: var(--space-0h);
+}
+
+.rotation-cell__stack .schedule-shift--tile {
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  font-size: var(--text-2xs);
+}
+
+/* Schmal (Handy-Blatt): die Stunden einer Woche rutschen unter ihren Namen. */
+@container (max-width: 34rem) {
+  .rotation-grid {
+    --rotation-columns: 3.25rem repeat(7, minmax(0, 1fr));
+  }
+
+  .rotation-grid__head > :first-child,
+  .rotation-grid__head > :last-child {
+    display: none;
+  }
+
+  .rotation-grid__head {
+    grid-template-columns: var(--rotation-columns);
+  }
+
+  .rotation-grid__head > :nth-child(2) {
+    grid-column: 2;
+  }
+
+  .rotation-grid__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-0h);
+    min-inline-size: 0;
+  }
+
+  /* Zu schmal fuer "13:30-21:30": die Zelle traegt nur das Kuerzel, die Zeit steht im Tagesblatt. */
+  .rotation-cell .schedule-shift__time {
+    display: none;
+  }
+
+  .rotation-grid__week {
+    font-size: var(--text-xs);
+    line-height: 1.2;
+  }
+
+  .rotation-grid__hours {
+    order: 0;
+    font-size: var(--text-2xs);
+    text-align: start;
+  }
+}
+
+/* Pinsel: jede Schichtart und "Frei", dazu der Schalter fuer weitere Eintraege am selben Tag. */
+.rotation-brushes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rotation-brush {
+  padding: var(--space-0h);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.rotation-brush .schedule-shift {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+}
+
+.rotation-brush[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) var(--tint-state), var(--color-surface));
+}
+
+.rotation-brush-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.rotation-brush-extras .filter-chip > svg {
+  flex: none;
+}
+
+.rotation-brush-extras p {
+  margin: 0;
+}
+
+.rotation-summary {
+  margin: 0;
+}
+
+/* Das Tagesblatt: Eintraege des gewaehlten Zyklustags (mehrere = Stundenplan) und ihre Feldwerte. */
+.rotation-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.rotation-detail:empty {
+  display: none;
+}
+
+.rotation-detail > .btn {
+  align-self: flex-start;
+}
+
+.rotation-detail__title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Vorschau: der naechste Monat in diesem Rhythmus. */
+.rotation-preview__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-0h);
+}
+
+.rotation-preview__weekday {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  text-align: center;
+}
+
+.rotation-preview__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0h);
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: var(--space-0h);
+  border-radius: var(--radius-xs);
+  background: var(--color-fill-well);
+}
+
+.rotation-preview__day > small {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.rotation-preview__day .schedule-shift--tile {
+  min-inline-size: 0;
+  block-size: 1.25rem;
+  font-size: var(--text-2xs);
+}
+
+.rotation-preview__free {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ Was moechtest du eintragen? */
+
+.add-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.add-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.add-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-block-size: var(--target-lg);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.add-choice:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.add-choice:active {
+  transform: scale(var(--press-scale-sm));
+}
+
+.add-choice__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-fill-well);
+  color: var(--color-text-primary);
+}
+
+.add-choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.add-choice__text > b {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+}
+
+.add-choice__text > span:not(.add-choice__examples) {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.add-choice__examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.add-choice__examples svg {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
+.add-choice__chevron {
+  color: var(--color-text-secondary);
+}
+
+.rotation-brush-extras p,
+.rotation-summary {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Uhrzeiten, die nicht auf die Stunde fallen (13:30-21:30), brechen um statt die Zelle zu sprengen. */
+.rotation-cell .schedule-shift__time {
+  max-inline-size: 100%;
+  overflow: visible;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+  text-align: center;
+  white-space: normal;
+}
+
+.rotation-cell {
+  overflow: hidden;
+}
+
+.rotation-chip__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rotation-chips .avatar-stack__item {
+  flex: none;
+}

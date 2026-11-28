@@ -317,6 +317,7 @@ const PAGE_STYLE_IMPORTS = Object.freeze({
     '/styles/schedule-statistics.css',
     '/styles/schedule-setup.css',
     '/styles/schedule-editor.css',
+    '/styles/schedule-dialogs.css',
   ],
 });
 const _preloadedStyleImports = new Set();

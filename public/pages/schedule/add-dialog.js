@@ -1,0 +1,85 @@
+// "Was moechtest du eintragen?" - der Dialog hinter dem FAB "+ Eintrag" (Mein Plan, Haushalt). Er fragt
+// zuerst die Absicht, nicht das Formular: vier Wege in einfachen Worten, jeder mit einem Beispiel aus
+// Kuerzel-Kacheln. Danach oeffnet der passende Editor - der Dialog selbst schreibt nichts.
+import { t } from '/i18n.js';
+import { esc } from '/utils/html.js';
+import { openModal } from '/components/modal.js';
+import { monthKey, openDialog, selectedOwner, shiftUnitHtml, state } from '/pages/schedule/shared.js';
+import { ownerChoices } from '/pages/schedule/rotation.js';
+import { openMonthEditor } from '/pages/schedule/month-editor.js';
+import { chipsHtml, openRotationEditor, wireRadioChips } from '/pages/schedule/rotation-editor.js';
+
+const ABSENCE_NAME = /urlaub|vacation|holiday|vacances|vacaciones|f(é|e)rias|ferie|vakantie|urlop|semester|loma|tatil|άδεια|отпуск|відпустк|休暇|假|휴가/i;
+
+/** Eine Abwesenheit ist eine Schichtart ohne Uhrzeiten (ganztaegig): Urlaub bevorzugt, sonst die erste. null ohne eine. */
+export function absenceType(types = state.types) {
+  const allDay = types.filter((type) => !type.start_time || !type.end_time);
+  return allDay.find((type) => ABSENCE_NAME.test(type.name ?? '')) ?? allDay[0] ?? null;
+}
+
+// Die Ziele hinter den Wahlen; ein Test reicht eigene hinein und sieht, was jede Wahl aufruft.
+const DEFAULT_OPENERS = { monthEditor: openMonthEditor, rotationEditor: openRotationEditor, dialog: openDialog };
+
+/** Wohin fuehrt jede Wahl - eine reine Zuordnung (Wahl -> Aufruf). */
+export const ADD_CHOICES = {
+  'single-days': ({ userId, month }, open) => open.monthEditor({ userId, month, mode: 'paint' }),
+  rhythm: ({ userId }, open) => open.rotationEditor({ userId }),
+  extra: ({ userId }, open) => open.dialog('create', 'mine', { mode: 'add', userId }),
+  off: ({ userId, types }, open) => open.dialog('create', 'mine', { mode: 'replace', userId, typeId: absenceType(types)?.id ?? null }),
+};
+
+/** Fuehrt eine Wahl aus: die gewaehlte Person, der Monat (Vorgabe: der laufende) und die Schichtarten fliessen mit. */
+export function chooseAddIntent(choice, { userId, month = monthKey(), types = state.types } = {}, openers = DEFAULT_OPENERS) {
+  const open = ADD_CHOICES[choice];
+  return open ? open({ userId: Number(userId), month, types }, openers) : undefined;
+}
+
+function examples(choice) {
+  const timed = state.types.filter((type) => type.start_time && type.end_time);
+  const pool = timed.length ? timed : state.types;
+  const tile = (type) => shiftUnitHtml(type, { variant: 'tile', free: !type });
+  const at = (index) => pool[index % Math.max(pool.length, 1)] ?? null;
+  if (choice === 'single-days') return [at(1), at(0), at(2), at(2)].map(tile).join('') + tile(null);
+  if (choice === 'rhythm') return [at(0), at(0), at(1), at(1), at(2)].map(tile).join('') + '<i data-lucide="repeat" aria-hidden="true"></i>';
+  if (choice === 'extra') return tile(at(1)) + '<b aria-hidden="true">+</b>' + tile(at(2));
+  const away = absenceType();
+  return [away, away, away].map(tile).join('');
+}
+
+const CHOICES = [
+  { id: 'single-days', icon: 'paintbrush', title: 'schedule.add.singleDays', text: 'schedule.add.singleDaysText' },
+  { id: 'rhythm', icon: 'repeat', title: 'schedule.add.rhythm', text: 'schedule.add.rhythmText' },
+  { id: 'extra', icon: 'calendar-plus', title: 'schedule.add.extra', text: 'schedule.add.extraText' },
+  { id: 'off', icon: 'tree-palm', title: 'schedule.add.off', text: 'schedule.add.offText' },
+];
+
+export function addDialogHtml(selectedUser) {
+  const chips = ownerChoices().length > 1 ? chipsHtml({ userId: selectedUser }, null, { attr: 'data-add-user' }) : '';
+  const choices = CHOICES.map((choice) => '<button type="button" class="add-choice" data-add-choice="' + choice.id + '">'
+    + '<span class="add-choice__icon"><i data-lucide="' + choice.icon + '" aria-hidden="true"></i></span>'
+    + '<span class="add-choice__text"><b>' + esc(t(choice.title)) + '</b><span>' + esc(t(choice.text)) + '</span><span class="add-choice__examples" aria-hidden="true">' + examples(choice.id) + '</span></span>'
+    + '<i data-lucide="chevron-right" class="add-choice__chevron" aria-hidden="true"></i></button>').join('');
+  return '<div class="add-dialog">' + chips + '<div class="add-choices">' + choices + '</div></div>';
+}
+
+/** Oeffnet den Eintragen-Dialog. `userId` belegt die Person vor (Vorgabe: ich bzw. die erste waehlbare). */
+export function openAddDialog({ userId = null } = {}) {
+  let chosen = Number(userId ?? selectedOwner());
+  const people = ownerChoices();
+  if (!people.some((user) => Number(user.id) === chosen) && people.length) chosen = Number(people[0].id);
+  openModal({
+    title: t('schedule.add.title'),
+    size: 'md',
+    content: addDialogHtml(chosen),
+    dirtyGuard: false,
+    onSave: (modal) => {
+      window.lucide?.createIcons?.({ el: modal });
+      const group = modal.querySelector('.rotation-chips');
+      if (group) wireRadioChips(group, '[data-add-user]', (chip) => { chosen = Number(chip.dataset.addUser); });
+      modal.addEventListener('click', (event) => {
+        const choice = event.target.closest?.('[data-add-choice]');
+        if (choice) chooseAddIntent(choice.dataset.addChoice, { userId: chosen });
+      });
+    },
+  });
+}
