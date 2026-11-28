@@ -2604,7 +2604,8 @@ test('an "overtime tracking" toggle exists separate from the weekly-hours number
   assert.match(settingsFn, /settingSwitchRowHtml\(\{\s*label: t\('schedule\.overtimeTrackingToggle'\), checked: overtimeEnabled,[\s\S]*?attrs: \{ id: 'schedule-overtime-toggle' \},\s*\}\)/);
   assert.match(settingsFn, /id="schedule-weekly-hours" value="\$\{esc\(String\(weeklyHours\)\)\}"\$\{overtimeEnabled \? '' : ' disabled'\}/, 'the weekly-hours input must disable itself when overtime tracking is off, not just visually decorate around it');
 
-  assert.match(schedulePage, /const overtime = state\.overtimeEnabled && own \? overtimeInfo\(entries, state\.weeklyHours \?\? DEFAULT_WEEKLY_HOURS\) : null;/, 'the overtime card must not just hide visually - it must not compute at all when the toggle is off');
+  assert.match(schedulePage, /if \(!isOwn\(userId\) \|\| !state\.overtimeEnabled\) return null;/, 'target and overtime share ONE rule that does not compute at all when the toggle is off');
+  assert.match(schedulePage, /const weekly = weeklyTargetFor\(userId\);\s*if \(weekly == null\) return '';/, 'the overtime card asks that rule');
 
   // The toggle change handler must save overtimeEnabled and immediately (dis)able the hours input,
   // the same immediate-lock pattern the reminder toggle (S-25) already established.

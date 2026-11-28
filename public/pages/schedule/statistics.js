@@ -126,12 +126,31 @@ function peopleChipsHtml(where) {
 
 const entriesOf = (entries, userId) => entries.filter((entry) => Number(entry.user_id) === Number(userId));
 
-// Das Wochensoll kennt der Client nur fuer die angemeldete Person (Einstellungen,
-// users.schedule_weekly_hours) - fuer andere gibt es keinen Wert, und es wird
-// keiner erfunden.
+const isOwn = (userId) => Number(userId) === Number(currentUserId);
+
+// EINE Regel fuer Soll und Ueberstunden: nur die angemeldete Person (nur ihr
+// Wochensoll kennt der Client) UND nur bei eingeschalteter Ueberstunden-
+// Verfolgung (S-24: aus heisst aus). Der Wert ist der gespeicherte oder - wie
+// im Einstellungsblatt - die 40.
 function weeklyTargetFor(userId) {
-  if (Number(userId) !== Number(currentUserId)) return null;
-  return state.weeklyHours == null ? null : Number(state.weeklyHours);
+  if (!isOwn(userId) || !state.overtimeEnabled) return null;
+  return Number(state.weeklyHours ?? DEFAULT_WEEKLY_HOURS);
+}
+
+/** Notiz der Stundenkachel: das Soll, oder warum es keines gibt (fremde Person; bei "aus" schweigt sie). */
+function hoursNote(userId, target) {
+  if (target != null) return t('schedule.stats.ofTarget', { target: formatHours(target) });
+  return isOwn(userId) ? '' : t('schedule.stats.targetOwnOnly');
+}
+
+/** Die Ueberstunden-Kachel ueber die Spanne `entries`; nichts bei fremder Person oder ausgeschalteter Verfolgung. */
+function overtimeCard(entries, userId) {
+  const weekly = weeklyTargetFor(userId);
+  if (weekly == null) return '';
+  const overtime = overtimeInfo(entries, weekly);
+  return overtime.over
+    ? metricCard({ label: t('schedule.overtime'), value: '+' + formatHours(overtime.excessMinutes), note: t('schedule.overtimeNote', { hours: weekly }), tone: 'warning' })
+    : metricCard({ label: t('schedule.overtime'), value: formatHours(0), note: t('schedule.stats.overtimeNone', { hours: weekly }) });
 }
 
 const targetMinutes = (weeklyHours, days) => (weeklyHours == null ? null : Math.round((weeklyHours * 60 * days) / 7));
@@ -142,11 +161,12 @@ function signedHours(minutes) {
 }
 
 function metricCard({ label, value, note = '', tone = '', meter = null }) {
+  // Feste Anatomie (`.metric-rows`): Kopf, Wert, Meter-Zeile, Notiz - jede Zeile steht in jeder Kachel an derselben Stelle.
   return '<article class="metric-card' + (tone ? ' metric-card--' + tone : '') + '">'
-    + '<div class="metric-card__label">' + esc(label) + '</div>'
-    + '<div class="metric-card__value">' + esc(value) + '</div>'
-    + (meter == null ? '' : '<div class="metric-card__progress" aria-hidden="true"><span style="--fill:' + Math.min(1, Math.max(0, meter)).toFixed(3) + '"></span></div>')
-    + (note ? '<div class="metric-card__note">' + esc(note) + '</div>' : '')
+    + '<div class="metric-card__head"><span class="metric-card__label">' + esc(label) + '</span></div>'
+    + '<div class="metric-card__body"><span class="metric-card__value">' + esc(value) + '</span></div>'
+    + '<div class="metric-card__spark">' + (meter == null ? '' : '<div class="metric-card__progress" aria-hidden="true"><span style="--fill:' + Math.min(1, Math.max(0, meter)).toFixed(3) + '"></span></div>') + '</div>'
+    + '<div class="metric-card__note">' + esc(note) + '</div>'
     + '</article>';
 }
 
@@ -158,22 +178,11 @@ function counterCards(counts) {
 
 function metricsHtml(entries, bounds, userId) {
   const counts = tally(entries);
-  const weekly = weeklyTargetFor(userId);
-  const target = targetMinutes(weekly, daysIn(bounds));
-  let hoursNote;
-  if (target != null) hoursNote = t('schedule.stats.ofTarget', { target: formatHours(target) });
-  else hoursNote = Number(userId) === Number(currentUserId) ? t('schedule.stats.targetUnset') : t('schedule.stats.targetOwnOnly');
-  // Ueberstunden: dieselbe Regel wie immer (overtimeInfo, 7 Tage am Stueck gegen das
-  // eigene Wochensoll); bei anderen Personen ist kein Soll bekannt, also keine Kachel.
-  const own = Number(userId) === Number(currentUserId);
-  const overtime = state.overtimeEnabled && own ? overtimeInfo(entries, state.weeklyHours ?? DEFAULT_WEEKLY_HOURS) : null;
-  const weeklyForNote = state.weeklyHours ?? DEFAULT_WEEKLY_HOURS;
-  return '<div class="schedule-stat-metrics">'
-    + metricCard({ label: t('schedule.stats.hours'), value: formatHours(counts.minutes), note: hoursNote, meter: target ? counts.minutes / target : null })
-    + (overtime ? (overtime.over
-      ? metricCard({ label: t('schedule.overtime'), value: '+' + formatHours(overtime.excessMinutes), note: t('schedule.overtimeNote', { hours: weeklyForNote }), tone: 'warning' })
-      : metricCard({ label: t('schedule.overtime'), value: formatHours(0), note: t('schedule.stats.overtimeNone', { hours: weeklyForNote }) })) : '')
-    + metricCard({ label: t('schedule.stats.shifts'), value: String(counts.shifts), note: t('schedule.freeDaysCount', { count: counts.freeDays }) })
+  const target = targetMinutes(weeklyTargetFor(userId), daysIn(bounds));
+  return '<div class="schedule-stat-metrics metric-rows">'
+    + metricCard({ label: t('schedule.stats.hours'), value: formatHours(counts.minutes), note: hoursNote(userId, target), meter: target ? counts.minutes / target : null })
+    + overtimeCard(entries, userId)
+    + metricCard({ label: t('schedule.stats.shifts'), value: String(counts.shifts), note: counts.freeDays ? t('schedule.freeDaysCount', { count: counts.freeDays }) : '' })
     + counterCards(counts)
     + '</div>';
 }
@@ -229,7 +238,7 @@ function printAction() {
 }
 
 /** Balken in Stunden auf neutraler Bahn; die Zahl steht daneben, der Balken ist nicht ihr einziger Traeger. */
-function typeBarsHtml(counts, { print }) {
+function typeBarsHtml(counts) {
   const timed = counts.perType.filter((item) => item.minutes > 0);
   const untimed = counts.perType.filter((item) => item.minutes === 0);
   const max = Math.max(...timed.map((item) => item.minutes), 1);
@@ -246,7 +255,7 @@ function typeBarsHtml(counts, { print }) {
   const other = untimed.length
     ? '<p class="u-meta schedule-stat-empty">' + esc(t('schedule.stats.otherDays', { n: untimed.reduce((sum, item) => sum + item.count, 0) })) + '</p>'
     : '';
-  return '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.byType')) + '</h2><p class="u-meta">' + esc(t('schedule.workedHoursDescription')) + '</p></div>' + (print ? printAction() : '') + '</div>'
+  return '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.byType')) + '</h2><p class="u-meta">' + esc(t('schedule.workedHoursDescription')) + '</p></div>' + printAction() + '</div>'
     + (rows ? '<div class="schedule-stat-list">' + rows + '</div>' : '<p class="schedule-stat-empty">' + esc(t('schedule.noStatistics')) + '</p>')
     + other + '</section>';
 }
@@ -273,9 +282,25 @@ export function trendRows(entries, bounds, userId) {
   });
 }
 
+// Gregorianisch erzwungen wie formatMonthYear (i18n.js): fa/ar rechnen sonst im eigenen Kalender,
+// neben einer Tabelle mit gregorianischen Monaten.
 function monthShort(month) {
   const [year, value] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat(getLocale(), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, value - 1, 1)));
+  const options = { month: 'short', timeZone: 'UTC', calendar: 'gregory' };
+  let formatter;
+  try { formatter = new Intl.DateTimeFormat(getLocale(), options); }
+  catch { formatter = new Intl.DateTimeFormat('en', options); }
+  return formatter.format(new Date(Date.UTC(year, value - 1, 1)));
+}
+
+/** Ein Balkenstueck mit abgerundeter Oberkante (Kanon: oben rund, an der Grundlinie eckig), als ein Pfad. */
+function roundedTopPath(x, y, w, h, radius) {
+  const r = Math.min(radius, w / 2, h);
+  return 'M' + x.toFixed(1) + ' ' + (y + h).toFixed(1) + ' V' + (y + r).toFixed(1)
+    + ' A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (x + r).toFixed(1) + ' ' + y.toFixed(1)
+    + ' H' + (x + w - r).toFixed(1)
+    + ' A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (x + w).toFixed(1) + ' ' + (y + r).toFixed(1)
+    + ' V' + (y + h).toFixed(1) + ' Z';
 }
 
 function trendChartHtml(rows) {
@@ -286,7 +311,8 @@ function trendChartHtml(rows) {
   const targets = rows.map((row) => (row.target == null ? 0 : row.target / 60));
   const axis = calmDomain(Math.max(...totals, ...targets, 1));
   const slot = (right - left) / rows.length;
-  const barWidth = Math.min(slot * 0.6, 48);
+  // Hoechstens ~24px breit: auf dem Telefon (Massstab ~0,6) mehr Einheiten als am Desktop (~1,8).
+  const barWidth = Math.min(slot * 0.55, geo.H === CHART.H ? 14 : 36);
   // Reihenfolge der Schichtarten im Stapel: gleich in jedem Monat (haeufigste Stunden unten).
   const typeMinutes = new Map();
   for (const row of rows) for (const item of row.counts.perType) typeMinutes.set(Number(item.type.id), (typeMinutes.get(Number(item.type.id)) ?? 0) + item.minutes);
@@ -295,11 +321,15 @@ function trendChartHtml(rows) {
   const bars = rows.map((row, index) => {
     const cx = left + slot * (index + 0.5);
     let base = 0;
-    const segments = [...row.counts.perType].filter((item) => item.minutes > 0).sort((a, b) => order.indexOf(Number(a.type.id)) - order.indexOf(Number(b.type.id))).map((item) => {
+    const stack = [...row.counts.perType].filter((item) => item.minutes > 0).sort((a, b) => order.indexOf(Number(a.type.id)) - order.indexOf(Number(b.type.id)));
+    const segments = stack.map((item, at) => {
       const y1 = chartY(base, 0, axis.max, geo);
       base += item.hours;
       const y2 = chartY(base, 0, axis.max, geo);
-      return '<rect class="schedule-stat-chart__seg" x="' + (cx - barWidth / 2).toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '" style="--shift-color:' + esc(item.type.color) + '"/>';
+      const x = cx - barWidth / 2;
+      const color = ' style="--shift-color:' + esc(item.type.color) + '"';
+      if (at === stack.length - 1) return '<path class="schedule-stat-chart__seg" d="' + roundedTopPath(x, y2, barWidth, Math.max(0, y1 - y2), 3) + '"' + color + '/>';
+      return '<rect class="schedule-stat-chart__seg" x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + barWidth.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '"' + color + '/>';
     }).join('');
     const target = row.target == null ? '' : '<line class="schedule-stat-chart__target" x1="' + (cx - slot * 0.45).toFixed(1) + '" x2="' + (cx + slot * 0.45).toFixed(1) + '" y1="' + chartY(row.target / 60, 0, axis.max, geo).toFixed(1) + '" y2="' + chartY(row.target / 60, 0, axis.max, geo).toFixed(1) + '" vector-effect="non-scaling-stroke"/>';
     // Bei vielen Balken traegt nur jeder zweite eine Beschriftung (vom letzten an gezaehlt).
@@ -307,7 +337,8 @@ function trendChartHtml(rows) {
     const label = labelled ? '<text class="chart__axis" x="' + cx.toFixed(1) + '" y="' + (geo.H - 7) + '" text-anchor="middle">' + esc(monthShort(row.month)) + '</text>' : '';
     return segments + target + label;
   }).join('');
-  const present = order.map((id) => rows.flatMap((row) => row.counts.perType).find((item) => Number(item.type.id) === id)?.type).filter(Boolean);
+  // Nur Arten mit Balken (wie die Segmente: Stunden > 0).
+  const present = order.map((id) => rows.flatMap((row) => row.counts.perType).find((item) => Number(item.type.id) === id && item.minutes > 0)?.type).filter(Boolean);
   const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill' }) + '</li>').join('')
     + (rows.some((row) => row.target != null) ? '<li class="schedule-stat-chart__legend-target"><svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" class="schedule-stat-chart__target" vector-effect="non-scaling-stroke"/></svg>' + esc(t('schedule.stats.targetLine')) + '</li>' : '');
   const summary = rows.map((row) => monthShort(row.month) + ' ' + formatHours(row.counts.minutes)).join(', ');
@@ -323,7 +354,7 @@ function trendTableHtml(rows) {
   const hasTarget = rows.some((row) => row.target != null);
   const head = ['schedule.stats.colMonth', 'schedule.stats.hours']
     .concat(hasTarget ? ['schedule.stats.colTarget', 'schedule.stats.colDifference'] : [])
-        .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.weekends']);
+    .concat(['schedule.stats.shifts', 'schedule.stats.nights', 'schedule.stats.weekends']);
   const body = rows.slice().reverse().map((row) => {
     const [year, value] = row.month.split('-').map(Number);
     return '<tr><th scope="row">' + esc(formatMonthYear(year, value)) + '</th>'
@@ -335,16 +366,21 @@ function trendTableHtml(rows) {
     + '<table class="schedule-stat-table"><thead><tr>' + head.map((key, index) => '<th scope="col"' + (index === 0 ? '' : ' class="schedule-stat-table__num"') + '>' + esc(t(key)) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
 }
 
+function spanSwitchHtml() {
+  return '<div class="segmented schedule-stat-span" role="group" aria-label="' + esc(t('schedule.stats.span')) + '">'
+    + TREND_SPANS.map((span) => '<button type="button" class="segmented__item' + (spanOf() === span ? ' is-active' : '') + '" data-action="stats-span" data-span="' + span + '" aria-pressed="' + (spanOf() === span ? 'true' : 'false') + '">' + esc(t('schedule.stats.monthsCount', { n: span })) + '</button>').join('')
+    + '</div>';
+}
+
 function trendHtml(entries, bounds, userId) {
   const rows = trendRows(entries, bounds, userId);
   const total = tally(entries);
   const target = rows.every((row) => row.target != null) ? rows.reduce((sum, row) => sum + row.target, 0) : null;
   const months = rows.length;
-  const spanSwitch = '<div class="segmented schedule-stat-span" role="group" aria-label="' + esc(t('schedule.stats.span')) + '">'
-    + TREND_SPANS.map((span) => '<button type="button" class="segmented__item' + (spanOf() === span ? ' is-active' : '') + '" data-action="stats-span" data-span="' + span + '" aria-pressed="' + (spanOf() === span ? 'true' : 'false') + '">' + esc(t('schedule.stats.monthsCount', { n: span })) + '</button>').join('')
-    + '</div>';
-  return '<div class="schedule-stat-metrics">'
-    + metricCard({ label: t('schedule.stats.hoursInMonths', { n: months }), value: formatHours(total.minutes), note: target != null ? t('schedule.stats.ofTarget', { target: formatHours(target) }) : (Number(userId) === Number(currentUserId) ? t('schedule.stats.targetUnset') : t('schedule.stats.targetOwnOnly')), meter: target ? total.minutes / target : null })
+  const spanSwitch = spanSwitchHtml();
+  return '<div class="schedule-stat-metrics metric-rows">'
+    + metricCard({ label: t('schedule.stats.hoursInMonths', { n: months }), value: formatHours(total.minutes), note: hoursNote(userId, target), meter: target ? total.minutes / target : null })
+    + overtimeCard(entries, userId)
     + metricCard({ label: t('schedule.stats.average'), value: formatHours(Math.round(total.minutes / months)), note: target != null ? t('schedule.stats.averageTarget', { target: formatHours(Math.round(target / months)) }) : '' })
     + counterCards(total)
     + '</div>'
@@ -382,14 +418,27 @@ function personCardHtml(person, entries) {
     + '</div></article>';
 }
 
+/** Die freien Tage als Liste; ueber mehrere Monate je Monat eine Zeile mit dem Monatsnamen, jeder Tag mit vollem Datum fuer Screenreader. */
+function commonFreeListHtml(free) {
+  const months = new Map();
+  for (const key of free) months.set(key.slice(0, 7), [...(months.get(key.slice(0, 7)) ?? []), key]);
+  const labelled = months.size > 1;
+  return '<div class="schedule-stat-free" role="list">' + [...months.entries()].map(([month, keys]) => {
+    const [year, value] = month.split('-').map(Number);
+    return '<div class="schedule-stat-free__month" role="presentation">'
+      + (labelled ? '<span class="schedule-stat-free__label">' + esc(formatMonthYear(year, value)) + '</span>' : '')
+      + keys.map((key) => '<span role="listitem" aria-label="' + esc(dateText(key, { weekday: true })) + '" title="' + esc(dateText(key, { weekday: true })) + '">' + dayHeadHtml(key, { className: 'schedule-stat-free__day' }) + '</span>').join('')
+      + '</div>';
+  }).join('') + '</div>';
+}
+
 function householdHtml(entries, bounds) {
   const people = statPeople();
   const free = commonFreeDays(entries, bounds, people);
-  const list = daysIn(bounds) <= COMMON_FREE_LIST_MAX_DAYS && free.length
-    ? '<div class="schedule-stat-free">' + free.map((key) => dayHeadHtml(key, { className: 'schedule-stat-free__day' })).join('') + '</div>'
-    : '';
-  return '<div class="schedule-stat-people-cards">' + people.map((person) => personCardHtml(person, entriesOf(entries, person.id))).join('') + '</div>'
-    + '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.commonFree')) + '</h2><p class="u-meta">' + esc(t('schedule.stats.commonFreeCount', { n: free.length })) + '</p></div>' + printAction() + '</div>' + list + '</section>';
+  const list = daysIn(bounds) <= COMMON_FREE_LIST_MAX_DAYS && free.length ? commonFreeListHtml(free) : '';
+  return (modeOf() === 'trend' ? '<div class="schedule-stat-span-row">' + spanSwitchHtml() + '</div>' : '')
+    + '<div class="schedule-stat-people-cards">' + people.map((person) => personCardHtml(person, entriesOf(entries, person.id))).join('') + '</div>'
+    + '<section class="card card--padded schedule-stat-card"><div class="schedule-stat-card__head"><div><h2 class="u-section-title">' + esc(t('schedule.stats.commonFree')) + '</h2><p class="u-meta">' + esc(t('schedule.stats.commonFreeCount', { n: free.length })) + ' \u00b7 ' + esc(t('schedule.stats.commonFreeHint')) + '</p></div>' + printAction() + '</div>' + list + '</section>';
 }
 
 // ---------------------------------------------------------------------------
@@ -430,8 +479,7 @@ export function renderStatistics() {
     const counts = tally(entries);
     results = periodNoteHtml(person, bounds)
       + metricsHtml(entries, bounds, person)
-      + (mode === 'month' ? monthHeatHtml(entries, bounds) : '')
-      + typeBarsHtml(counts, { print: true });
+      + (mode === 'month' ? '<div class="schedule-stat-pair">' + monthHeatHtml(entries, bounds) + typeBarsHtml(counts) + '</div>' : typeBarsHtml(counts));
   }
   return '<section class="schedule-statistics">'
     + peopleChipsHtml('content')

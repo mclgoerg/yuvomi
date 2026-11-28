@@ -7223,7 +7223,6 @@
             "hours": "الساعات",
             "shifts": "المناوبات",
             "ofTarget": "من هدف {{target}}",
-            "targetUnset": "لم يُحدَّد هدف أسبوعي",
             "targetOwnOnly": "الهدف الأسبوعي معروف لك وحدك",
             "overtimeNone": "لا شيء فوق {{hours}} ساعة خلال 7 أيام",
             "nights": "المناوبات الليلية",
@@ -7251,6 +7250,7 @@
             "numbers": "الأرقام",
             "commonFree": "الأيام التي يكون فيها الجميع في إجازة",
             "commonFreeCount": "إجازة للجميع: {{n}}",
+            "commonFreeHint": "لا تبدأ أي مناوبة في هذه الأيام",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "جدول المناوبات",

@@ -7054,7 +7054,6 @@
             "hours": "Часы",
             "shifts": "Смены",
             "ofTarget": "из {{target}} по плану",
-            "targetUnset": "Недельная норма не задана",
             "targetOwnOnly": "Недельная норма известна только для вас",
             "overtimeNone": "Ничего сверх {{hours}} ч за 7 дней",
             "nights": "Ночные смены",
@@ -7082,6 +7081,7 @@
             "numbers": "Цифры",
             "commonFree": "Дни, когда у всех выходной",
             "commonFreeCount": "Выходной у всех: {{n}}",
+            "commonFreeHint": "В эти дни ни одна смена не начинается",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "График смен",

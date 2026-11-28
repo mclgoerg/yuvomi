@@ -6720,7 +6720,6 @@
             "hours": "Heures",
             "shifts": "Postes",
             "ofTarget": "sur {{target}} prévues",
-            "targetUnset": "Aucun objectif hebdomadaire défini",
             "targetOwnOnly": "L’objectif hebdomadaire n’est connu que pour vous",
             "overtimeNone": "Rien au-delà de {{hours}} h sur 7 jours",
             "nights": "Postes de nuit",
@@ -6748,6 +6747,7 @@
             "numbers": "Les chiffres",
             "commonFree": "Jours où tout le monde est libre",
             "commonFreeCount": "Libres pour tous : {{n}}",
+            "commonFreeHint": "Aucun poste ne commence ces jours-là",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Planning",

@@ -6720,7 +6720,6 @@
             "hours": "Saat",
             "shifts": "Vardiyalar",
             "ofTarget": "{{target}} hedefin",
-            "targetUnset": "Haftalık hedef belirlenmedi",
             "targetOwnOnly": "Haftalık hedef yalnızca sizin için bilinir",
             "overtimeNone": "7 günde {{hours}} saatin üzerinde bir şey yok",
             "nights": "Gece vardiyaları",
@@ -6748,6 +6747,7 @@
             "numbers": "Rakamlar",
             "commonFree": "Herkesin izinli olduğu günler",
             "commonFreeCount": "Herkes için izin: {{n}}",
+            "commonFreeHint": "Bu günlerde hiçbir vardiya başlamıyor",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Vardiya planı",

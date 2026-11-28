@@ -6720,7 +6720,6 @@
             "hours": "Horas",
             "shifts": "Turnos",
             "ofTarget": "de {{target}} previstas",
-            "targetUnset": "Sem meta semanal definida",
             "targetOwnOnly": "A meta semanal só é conhecida para si",
             "overtimeNone": "Nada acima de {{hours}} h em 7 dias",
             "nights": "Turnos da noite",
@@ -6748,6 +6747,7 @@
             "numbers": "Os números",
             "commonFree": "Dias em que todos folgam",
             "commonFreeCount": "Folga para todos: {{n}}",
+            "commonFreeHint": "Nenhum turno começa nesses dias",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Turnos",

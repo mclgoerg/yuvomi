@@ -6720,7 +6720,6 @@
             "hours": "घंटे",
             "shifts": "शिफ्ट",
             "ofTarget": "{{target}} लक्ष्य में से",
-            "targetUnset": "साप्ताहिक लक्ष्य तय नहीं है",
             "targetOwnOnly": "साप्ताहिक लक्ष्य केवल आपके लिए ज्ञात है",
             "overtimeNone": "7 दिनों में {{hours}} घंटे से अधिक कुछ नहीं",
             "nights": "रात की शिफ्ट",
@@ -6748,6 +6747,7 @@
             "numbers": "आँकड़े",
             "commonFree": "वे दिन जब सभी की छुट्टी है",
             "commonFreeCount": "सभी के लिए छुट्टी: {{n}}",
+            "commonFreeHint": "इन दिनों कोई शिफ्ट शुरू नहीं होती",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "शिफ़्ट शेड्यूल",

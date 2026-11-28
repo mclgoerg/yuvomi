@@ -6720,7 +6720,6 @@
             "hours": "Órák",
             "shifts": "Műszakok",
             "ofTarget": "a tervezett {{target}}-ból",
-            "targetUnset": "Nincs heti óraszám megadva",
             "targetOwnOnly": "A heti óraszám csak az Ön számára ismert",
             "overtimeNone": "Semmi {{hours}} óra felett 7 napon belül",
             "nights": "Éjszakai műszakok",
@@ -6748,6 +6747,7 @@
             "numbers": "A számok",
             "commonFree": "Napok, amikor mindenki szabad",
             "commonFreeCount": "Mindenkinek szabad: {{n}}",
+            "commonFreeHint": "Ezeken a napokon nem kezdődik műszak",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Műszakbeosztás",

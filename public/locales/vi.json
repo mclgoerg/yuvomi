@@ -6720,7 +6720,6 @@
             "hours": "Giờ",
             "shifts": "Ca làm",
             "ofTarget": "trên mục tiêu {{target}}",
-            "targetUnset": "Chưa đặt mục tiêu hằng tuần",
             "targetOwnOnly": "Mục tiêu hằng tuần chỉ được biết cho bạn",
             "overtimeNone": "Không vượt quá {{hours}} giờ trong 7 ngày",
             "nights": "Ca đêm",
@@ -6748,6 +6747,7 @@
             "numbers": "Các con số",
             "commonFree": "Những ngày mọi người đều nghỉ",
             "commonFreeCount": "Mọi người đều nghỉ: {{n}}",
+            "commonFreeHint": "Không có ca nào bắt đầu vào những ngày này",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Lịch làm việc",

@@ -6720,7 +6720,6 @@
             "hours": "時間",
             "shifts": "シフト",
             "ofTarget": "目標 {{target}} のうち",
-            "targetUnset": "週の目標時間が未設定です",
             "targetOwnOnly": "週の目標時間はあなたの分だけ分かります",
             "overtimeNone": "7日間で {{hours}} 時間を超えていません",
             "nights": "夜勤",
@@ -6748,6 +6747,7 @@
             "numbers": "数字",
             "commonFree": "全員が休みの日",
             "commonFreeCount": "全員休み: {{n}}",
+            "commonFreeHint": "これらの日にはシフトが始まりません",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "シフト表",

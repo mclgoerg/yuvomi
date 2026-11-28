@@ -6720,7 +6720,6 @@
             "hours": "Timmar",
             "shifts": "Pass",
             "ofTarget": "av {{target}} mål",
-            "targetUnset": "Inget veckomål inställt",
             "targetOwnOnly": "Veckomålet är bara känt för dig",
             "overtimeNone": "Inget över {{hours}} tim. på 7 dagar",
             "nights": "Nattpass",
@@ -6748,6 +6747,7 @@
             "numbers": "Siffrorna",
             "commonFree": "Dagar då alla är lediga",
             "commonFreeCount": "Lediga för alla: {{n}}",
+            "commonFreeHint": "Inget pass börjar de här dagarna",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Skiftschema",

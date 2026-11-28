@@ -7054,7 +7054,6 @@
             "hours": "Години",
             "shifts": "Зміни",
             "ofTarget": "із {{target}} за планом",
-            "targetUnset": "Тижневу норму не задано",
             "targetOwnOnly": "Тижнева норма відома лише для вас",
             "overtimeNone": "Нічого понад {{hours}} год за 7 днів",
             "nights": "Нічні зміни",
@@ -7082,6 +7081,7 @@
             "numbers": "Цифри",
             "commonFree": "Дні, коли в усіх вихідний",
             "commonFreeCount": "Вихідний у всіх: {{n}}",
+            "commonFreeHint": "У ці дні жодна зміна не починається",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Графік змін",

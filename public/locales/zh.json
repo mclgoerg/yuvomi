@@ -6720,7 +6720,6 @@
             "hours": "小时",
             "shifts": "班次",
             "ofTarget": "目标 {{target}} 中",
-            "targetUnset": "未设置每周目标",
             "targetOwnOnly": "每周目标仅对你可见",
             "overtimeNone": "7 天内没有超过 {{hours}} 小时",
             "nights": "夜班",
@@ -6748,6 +6747,7 @@
             "numbers": "数据",
             "commonFree": "所有人都休息的日子",
             "commonFreeCount": "全员休息：{{n}}",
+            "commonFreeHint": "这些日子没有班次开始",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "排班",

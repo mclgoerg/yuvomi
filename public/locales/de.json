@@ -6720,7 +6720,6 @@
             "hours": "Stunden",
             "shifts": "Schichten",
             "ofTarget": "von {{target}} Soll",
-            "targetUnset": "Kein Wochensoll eingestellt",
             "targetOwnOnly": "Das Wochensoll ist nur für dich bekannt",
             "overtimeNone": "Nichts über {{hours}} Std. in 7 Tagen",
             "nights": "Nachtschichten",
@@ -6748,6 +6747,7 @@
             "numbers": "Die Zahlen",
             "commonFree": "Tage, an denen alle frei haben",
             "commonFreeCount": "Gemeinsam frei: {{n}}",
+            "commonFreeHint": "Keine Schicht beginnt an diesem Tag",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Schichtplan",

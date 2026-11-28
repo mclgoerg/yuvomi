@@ -6898,7 +6898,6 @@
             "hours": "Hodiny",
             "shifts": "Směny",
             "ofTarget": "z {{target}} plánovaných",
-            "targetUnset": "Týdenní fond není nastaven",
             "targetOwnOnly": "Týdenní fond je znám jen pro vás",
             "overtimeNone": "Nic nad {{hours}} h za 7 dní",
             "nights": "Noční směny",
@@ -6926,6 +6925,7 @@
             "numbers": "Čísla",
             "commonFree": "Dny, kdy mají všichni volno",
             "commonFreeCount": "Volno pro všechny: {{n}}",
+            "commonFreeHint": "V tyto dny nezačíná žádná směna",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Rozpis směn",

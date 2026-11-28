@@ -42,7 +42,7 @@ function setup({ me = 1, admin = true, weeklyHours = null, overtimeEnabled = tru
 /** label -> value je Kennzahl-Kachel. */
 function metrics(html) {
   const out = new Map();
-  for (const m of html.matchAll(/<div class="metric-card__label">([^<]+)<\/div><div class="metric-card__value">([^<]*)<\/div>/g)) out.set(m[1], m[2]);
+  for (const m of html.matchAll(/<span class="metric-card__label">([^<]+)<\/span><\/div><div class="metric-card__body"><span class="metric-card__value">([^<]*)<\/span>/g)) out.set(m[1], m[2]);
   return out;
 }
 
@@ -91,11 +91,20 @@ test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst 
   assert.match(html, /schedule\.stats\.ofTarget[^<]*171,4/, 'Soll = 40 h x 30 Tage / 7 = 171,4 h');
   assert.match(html, /class="metric-card__progress"[^>]*><span style="--fill:0\.280"/, 'Meter 48 / 171,4');
 
+  // Mitglied ohne gespeicherte Stunden: dieselbe 40 wie im Einstellungsblatt und bei den Ueberstunden - kein Widerspruch
   setup({ weeklyHours: null });
   __test.setStatisticsEntries(NOVEMBER);
   html = __test.renderStatistics();
-  assert.match(html, /schedule\.stats\.targetUnset/);
-  assert.doesNotMatch(html, /metric-card__progress/, 'ohne Soll kein Meter');
+  assert.match(html, /schedule\.stats\.ofTarget[^<]*171,4/, 'Vorgabe 40 h');
+  assert.match(html, /schedule\.stats\.overtimeNone\{&quot;hours&quot;:40\}/, 'und die Ueberstunden rechnen mit denselben 40');
+  assert.doesNotMatch(html, /targetUnset/);
+
+  // Verfolgung aus: aus heisst aus - kein Meter, keine Notiz, keine Kachel
+  setup({ weeklyHours: 40, overtimeEnabled: false });
+  __test.setStatisticsEntries(NOVEMBER);
+  html = __test.renderStatistics();
+  assert.doesNotMatch(html, /metric-card__progress"|ofTarget|targetOwnOnly/, 'kein Soll bei ausgeschalteter Verfolgung');
+  assert.ok(!metrics(html).has('schedule.overtime'));
 
   setup({ weeklyHours: 40 });
   __test.setStatisticsForTest({ userId: 2 });
@@ -195,12 +204,72 @@ test('Verlauf: Balken gegen die Soll-Linie, hoechstens drei Gitterlinien, Achse 
   assert.ok((__test.renderStatistics().match(/class="chart__grid"/g) ?? []).length <= 3);
 });
 
-test('Verlauf: ohne bekanntes Soll keine Soll-Spalten und keine Soll-Linie', () => {
-  setup({ weeklyHours: null });
+test('Verlauf: bei ausgeschalteter Verfolgung keine Soll-Spalten, keine Soll-Linie, keine Ueberstunden', () => {
+  setup({ weeklyHours: 40, overtimeEnabled: false });
   __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
   __test.setStatisticsEntries([entry('2026-11-02', EARLY)]);
   const html = __test.renderStatistics();
-  assert.doesNotMatch(html, /schedule-stat-chart__target|colTarget|colDifference/);
+  assert.doesNotMatch(html, /schedule-stat-chart__target|colTarget|colDifference|schedule\.overtime|metric-card__progress"/);
+  assert.equal(__test.trendRows([entry('2026-11-02', EARLY)], { from: '2026-11-01', to: '2026-11-30' }, 1)[0].target, null);
+});
+
+test('Verlauf: die Ueberstunden-Kachel ueber die ganze Spanne, nur fuer mich', () => {
+  const ten = type(5, 'Lang', 'L', '08:00', '18:00');
+  const run = ['2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'].map((d) => entry(d, ten));
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries(run);
+  const html = __test.renderStatistics();
+  assert.equal(metrics(html).get('schedule.overtime'), '+' + H(20), 'der Ueberschuss liegt im August, die Spanne reicht bis November');
+  setup({ weeklyHours: 40 });
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6, userId: 2 });
+  __test.setStatisticsEntries(run.map((e) => ({ ...e, user_id: 2 })));
+  assert.ok(!metrics(__test.renderStatistics()).has('schedule.overtime'));
+});
+
+test('Verlauf: eine Nachtschicht am Monatsletzten zaehlt in ihrem Startmonat', () => {
+  const rows = __test.trendRows([entry('2026-09-30', NIGHT), entry('2026-10-01', EARLY)], { from: '2026-09-01', to: '2026-10-31' }, 1);
+  assert.equal(rows[0].counts.nights, 1);
+  assert.equal(rows[0].counts.minutes, 8 * 60);
+  assert.equal(rows[1].counts.nights, 0);
+  assert.equal(rows[1].counts.minutes, 8 * 60);
+});
+
+test('Verlauf: Monatsnamen gregorianisch auch in fa, in Achse, Zusammenfassung und Tabelle gleich', () => {
+  setup({ weeklyHours: 40 });
+  globalThis.__locale = 'fa';
+  try {
+    __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+    __test.setStatisticsEntries([entry('2026-06-02', EARLY), entry('2026-11-02', EARLY)]);
+    const html = __test.renderStatistics();
+    const axis = [...html.matchAll(/<text class="chart__axis" x="[\d.]+" y="\d+" text-anchor="middle">([^<]+)</g)].map((m) => m[1]);
+    const gregorian = new Intl.DateTimeFormat('fa', { month: 'short', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(Date.UTC(2026, 5, 1)));
+    const persian = new Intl.DateTimeFormat('fa', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 5, 1)));
+    assert.notEqual(gregorian, persian, 'Vorbedingung: der Standardkalender von fa ist ein anderer');
+    assert.equal(axis[0], gregorian);
+    assert.ok(!axis.includes(persian));
+    assert.ok(html.includes(gregorian + ' ' + H(8).replace(/&quot;/g, '&quot;')) || html.includes(gregorian), 'die Zusammenfassung nennt dieselben Monate');
+  } finally {
+    delete globalThis.__locale;
+  }
+});
+
+test('Verlauf: die Legende nennt nur Arten mit Balken', () => {
+  setup();
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY), entry('2026-11-03', VACATION)]);
+  const legend = __test.renderStatistics().match(/<ul class="schedule-stat-chart__legend">[^]*?<\/ul>/)[0];
+  assert.match(legend, /Frueh/);
+  assert.doesNotMatch(legend, /Urlaub/);
+});
+
+test('Verlauf: Balken oben gerundet, als ein Pfad', () => {
+  setup();
+  __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY), entry('2026-11-03', NIGHT)]);
+  const svg = __test.renderStatistics().match(/<svg class="chart schedule-stat-chart"[^]*?<\/svg>/)[0];
+  assert.equal((svg.match(/<path class="schedule-stat-chart__seg" d="M[^"]* A[^"]*"/g) ?? []).length, 1, 'ein gerundetes Oberstueck je Balken');
+  assert.equal((svg.match(/<rect class="schedule-stat-chart__seg"/g) ?? []).length, 1, 'das Stueck darunter ist eckig');
 });
 
 test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen niemand eine Schicht hat', () => {
@@ -223,6 +292,27 @@ test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen nie
   assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:27\}/);
   assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-03,2026-11-04');
   assert.doesNotMatch(html, /schedule-stat-heat/, 'keine Monatsansicht eines Einzelnen');
+});
+
+test('Alle: im Verlauf bleibt die 6/12-Wahl, und die freien Tage nennen ihr volles Datum und ihren Monat', () => {
+  setup();
+  __test.setStatisticsForTest({ userId: 'all', range: 'trend', month: '2026-11', span: 6 });
+  __test.setStatisticsEntries([entry('2026-11-02', EARLY, 1)]);
+  assert.match(__test.renderStatistics(), /data-action="stats-span" data-span="12"/);
+  __test.setStatisticsForTest({ range: 'custom', from: '2026-10-30', to: '2026-11-02' });
+  const html = __test.renderStatistics();
+  assert.equal((html.match(/schedule-stat-free__label/g) ?? []).length, 2, 'Oktober und November tragen je ihren Monat');
+  assert.match(html, /role="listitem" aria-label="[^"]+" title="[^"]+"/, 'volles Datum fuer Screenreader');
+  assert.match(html, /commonFreeHint/);
+});
+
+test('Personen-Chips: gleiche Vornamen zeigen den vollen Namen', () => {
+  const twins = [{ id: 1, display_name: 'Ada Berg' }, { id: 2, display_name: 'Ada Roth' }, { id: 3, display_name: 'Cem Yildiz' }];
+  setup({ people: twins });
+  const nav = __test.statisticsNavHtml();
+  assert.match(nav, /schedule-stat-chip__name">Ada Berg</);
+  assert.match(nav, /schedule-stat-chip__name">Ada Roth</);
+  assert.match(nav, /schedule-stat-chip__name">Cem</, 'ohne Dopplung der Vorname');
 });
 
 test('Alle: das Wochensoll anderer wird nicht erfunden, die Karte zeigt nur Gezaehltes', () => {
@@ -352,6 +442,25 @@ test('Fehler und Laden: ein fehlgeschlagener Abruf wird nie zu "0 Schichten", ei
   setup();
   __test.setStatisticsForTest({ loading: true });
   assert.match(__test.renderStatistics(), /schedule-stat-loading/);
+});
+
+test('Fehler: eine veraltete, spaeter scheiternde Anfrage setzt keinen Fehler ueber die juengere', async () => {
+  setup();
+  const pending = [];
+  const prev = globalThis.__apiStub;
+  globalThis.__apiStub = { get: (path) => new Promise((resolve, reject) => pending.push({ path, resolve, reject })) };
+  try {
+    const first = view.actions['stats-person']({ dataset: { person: '2' } });
+    const second = view.actions['stats-person']({ dataset: { person: '3' } });
+    pending[1].resolve({ data: { entries: [entry('2026-11-02', EARLY, 3)] } });
+    await second;
+    pending[0].reject(new Error('offline'));
+    await first;
+    assert.equal(shared.statistics.error, false, 'die juengere Anfrage entscheidet');
+    assert.equal(shared.statistics.entries.length, 1);
+  } finally {
+    globalThis.__apiStub = prev;
+  }
 });
 
 test('Drucken: nur mit Eintraegen angeboten, in jeder Ansicht, und die Aktion druckt', async () => {

@@ -6720,7 +6720,6 @@
             "hours": "ساعت",
             "shifts": "شیفت‌ها",
             "ofTarget": "از هدف {{target}}",
-            "targetUnset": "هدف هفتگی تنظیم نشده است",
             "targetOwnOnly": "هدف هفتگی فقط برای شما شناخته شده است",
             "overtimeNone": "در ۷ روز چیزی بالاتر از {{hours}} ساعت نیست",
             "nights": "شیفت‌های شب",
@@ -6748,6 +6747,7 @@
             "numbers": "اعداد",
             "commonFree": "روزهایی که همه آزادند",
             "commonFreeCount": "آزاد برای همه: {{n}}",
+            "commonFreeHint": "در این روزها هیچ شیفتی شروع نمی‌شود",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "برنامه شیفت",

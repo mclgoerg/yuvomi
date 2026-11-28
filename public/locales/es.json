@@ -6720,7 +6720,6 @@
             "hours": "Horas",
             "shifts": "Turnos",
             "ofTarget": "de {{target}} previstas",
-            "targetUnset": "Sin horas semanales fijadas",
             "targetOwnOnly": "Las horas semanales solo se conocen para ti",
             "overtimeNone": "Nada por encima de {{hours}} h en 7 días",
             "nights": "Turnos de noche",
@@ -6748,6 +6747,7 @@
             "numbers": "Las cifras",
             "commonFree": "Días en que todos libran",
             "commonFreeCount": "Libres para todos: {{n}}",
+            "commonFreeHint": "Ningún turno empieza en esos días",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Turnos",

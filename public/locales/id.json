@@ -6720,7 +6720,6 @@
             "hours": "Jam",
             "shifts": "Shift",
             "ofTarget": "dari target {{target}}",
-            "targetUnset": "Target mingguan belum diatur",
             "targetOwnOnly": "Target mingguan hanya diketahui untuk Anda",
             "overtimeNone": "Tidak ada yang melebihi {{hours}} jam dalam 7 hari",
             "nights": "Shift malam",
@@ -6748,6 +6747,7 @@
             "numbers": "Angka-angkanya",
             "commonFree": "Hari ketika semua orang libur",
             "commonFreeCount": "Libur untuk semua: {{n}}",
+            "commonFreeHint": "Tidak ada shift yang dimulai pada hari-hari ini",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Jadwal shift",

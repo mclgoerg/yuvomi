@@ -7054,7 +7054,6 @@
             "hours": "Godziny",
             "shifts": "Zmiany",
             "ofTarget": "z {{target}} planowanych",
-            "targetUnset": "Nie ustawiono tygodniowego wymiaru",
             "targetOwnOnly": "Tygodniowy wymiar jest znany tylko dla Ciebie",
             "overtimeNone": "Nic ponad {{hours}} godz. w 7 dni",
             "nights": "Zmiany nocne",
@@ -7082,6 +7081,7 @@
             "numbers": "Liczby",
             "commonFree": "Dni, w których wszyscy mają wolne",
             "commonFreeCount": "Wolne dla wszystkich: {{n}}",
+            "commonFreeHint": "W te dni nie zaczyna się żadna zmiana",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Grafik",

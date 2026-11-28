@@ -6720,7 +6720,6 @@
             "hours": "Oras",
             "shifts": "Mga shift",
             "ofTarget": "mula sa target na {{target}}",
-            "targetUnset": "Walang itinakdang lingguhang target",
             "targetOwnOnly": "Ang lingguhang target ay alam lang para sa iyo",
             "overtimeNone": "Walang lampas sa {{hours}} oras sa 7 araw",
             "nights": "Mga panggabing shift",
@@ -6748,6 +6747,7 @@
             "numbers": "Ang mga numero",
             "commonFree": "Mga araw na walang pasok ang lahat",
             "commonFreeCount": "Walang pasok ang lahat: {{n}}",
+            "commonFreeHint": "Walang shift na magsisimula sa mga araw na ito",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Iskedyul ng shift",

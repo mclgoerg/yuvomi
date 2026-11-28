@@ -6720,7 +6720,6 @@
             "hours": "Uren",
             "shifts": "Diensten",
             "ofTarget": "van {{target}} doel",
-            "targetUnset": "Geen weekdoel ingesteld",
             "targetOwnOnly": "Het weekdoel is alleen voor jou bekend",
             "overtimeNone": "Niets boven {{hours}} u in 7 dagen",
             "nights": "Nachtdiensten",
@@ -6748,6 +6747,7 @@
             "numbers": "De cijfers",
             "commonFree": "Dagen waarop iedereen vrij is",
             "commonFreeCount": "Voor iedereen vrij: {{n}}",
+            "commonFreeHint": "Op deze dagen begint geen dienst",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
         "title": "Dienstrooster",
