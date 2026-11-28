@@ -478,21 +478,26 @@ test('Speichern: scheitert nach dem POST nur das Neuladen, speichert der zweite 
 
 // ---- Eintragen-Dialog ---------------------------------------------------------------------------
 
-test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', () => {
+test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', async () => {
   const trace = [];
   const openers = {
     monthEditor: (options) => trace.push(['monthEditor', options]),
     rotationEditor: (options) => trace.push(['rotationEditor', options]),
     dialog: (...args) => trace.push(['dialog', ...args]),
   };
-  const context = { userId: '7', month: '2026-12', types: TYPES };
+  const context = { userId: '7', month: '2031-02', types: TYPES };
   for (const choice of ['single-days', 'rhythm', 'extra', 'off']) add.chooseAddIntent(choice, context, openers);
   assert.deepEqual(trace, [
-    ['monthEditor', { userId: 7, month: '2026-12', mode: 'paint' }],
+    ['monthEditor', { userId: 7, month: '2031-02', mode: 'paint' }],
     ['rotationEditor', { userId: 7 }],
-    ['dialog', 'create', 'mine', { mode: 'add', userId: 7 }],
-    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, typeId: 5 }],
+    ['dialog', 'create', 'mine', { mode: 'add', userId: 7, dateKey: '2031-02-01' }],
+    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, dateKey: '2031-02-01', typeId: 5 }],
   ]);
+  // R3-m9: das Datum liegt im angesehenen Monat - heute, wenn der Monat heute enthaelt, sonst sein erster Tag.
+  const { todayKey } = await import('../public/utils/date.js');
+  const here = [];
+  add.chooseAddIntent('extra', { userId: 7, month: todayKey().slice(0, 7) }, { ...openers, dialog: (...args) => here.push(args) });
+  assert.equal(here[0][2].dateKey, todayKey(), 'der laufende Monat nimmt heute');
   assert.equal(add.chooseAddIntent('unbekannt', context, openers), undefined, 'eine unbekannte Wahl tut nichts');
   assert.equal(trace.length, 4);
   assert.deepEqual(Object.keys(add.ADD_CHOICES), ['single-days', 'rhythm', 'extra', 'off']);

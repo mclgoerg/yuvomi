@@ -15,6 +15,7 @@ export const view = {
   afterRender: plan.afterRender,
   fabIntent: planFabIntent,
   fabUserId: () => plan.mine.userId,
+  fabMonth: () => plan.mine.month,
   actions: plan.actions,
   readSafeActions: plan.readSafeActions,
   testApi: {},

@@ -17,7 +17,7 @@ import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
 import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
-import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
+import { rotationOn } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
@@ -93,11 +93,8 @@ export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = 
 
 /** Die Rotation, die heute fuer die Person gilt, samt Wochenstreifen (erste Eintraege je Zyklustag). */
 export function rotationFor(userId, patterns = state.patterns, today = todayKey()) {
-  const own = patterns.filter((item) => item.is_active && Number(item.user_id) === Number(userId));
-  const valid = own.filter((item) => (!item.valid_from || item.valid_from <= today) && (!item.valid_until || item.valid_until >= today));
-  // resolveWinningPatternId() kennt nur den Streit zweier Plaene; ein einzelner gilt ohne Frage.
-  const winner = valid.length > 1 ? resolveWinningPatternId(patterns, userId, today) : valid[0]?.id;
-  const pattern = valid.find((item) => Number(item.id) === Number(winner)) ?? own[0] ?? null;
+  // Der heute geltende Plan (rotationOn, rotation.js); ohne einen der erste aktive der Person (ein abgelaufener Plan bleibt sichtbar).
+  const pattern = rotationOn(userId, today, patterns) ?? patterns.find((item) => item.is_active && Number(item.user_id) === Number(userId)) ?? null;
   if (!pattern) return null;
   const length = Math.min(Number(pattern.cycle_length) || 0, STRIP_MAX_DAYS);
   const typesAt = (position) => (pattern.days ?? [])
