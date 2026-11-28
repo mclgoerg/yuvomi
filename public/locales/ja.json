@@ -6894,6 +6894,8 @@
         "typesWithTime": "時間あり",
         "errorShiftTypeGone": "このシフトの種類はもう存在しません。",
         "errorSelectedShiftTypeGone": "選択したシフトの種類はもう存在しません。",
+        "bulkErrorTooManyDays": "一度に保存できるのは最大366日までです。",
+        "bulkErrorDuplicateDay": "この変更では同じ日が2回含まれています。",
         "errorCustomFieldGone": "この項目はもう存在しません。",
         "errorSelectedCustomFieldGone": "選択した項目の一つはもう存在しません。",
         "errorPatternGone": "このシフトパターンはもう存在しません。",

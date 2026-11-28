@@ -6894,6 +6894,8 @@
         "typesWithTime": "Med klokkeslett",
         "errorShiftTypeGone": "Denne vakttypen finnes ikke lenger.",
         "errorSelectedShiftTypeGone": "Den valgte vakttypen finnes ikke lenger.",
+        "bulkErrorTooManyDays": "Du kan lagre høyst 366 dager om gangen.",
+        "bulkErrorDuplicateDay": "En dag forekommer to ganger i denne endringen.",
         "errorCustomFieldGone": "Dette feltet finnes ikke lenger.",
         "errorSelectedCustomFieldGone": "Ett av de valgte feltene finnes ikke lenger.",
         "errorPatternGone": "Denne planen finnes ikke lenger.",

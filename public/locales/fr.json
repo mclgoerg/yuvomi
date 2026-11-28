@@ -6894,6 +6894,8 @@
         "typesWithTime": "Avec horaires",
         "errorShiftTypeGone": "Ce type de poste n’existe plus.",
         "errorSelectedShiftTypeGone": "Le type de poste choisi n’existe plus.",
+        "bulkErrorTooManyDays": "Vous pouvez enregistrer 366 jours au maximum en une fois.",
+        "bulkErrorDuplicateDay": "Un jour apparaît deux fois dans cette modification.",
         "errorCustomFieldGone": "Ce champ n’existe plus.",
         "errorSelectedCustomFieldGone": "L’un des champs choisis n’existe plus.",
         "errorPatternGone": "Ce roulement n’existe plus.",

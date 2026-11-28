@@ -6894,6 +6894,8 @@
         "typesWithTime": "Dengan jam",
         "errorShiftTypeGone": "Jenis shift ini sudah tidak ada.",
         "errorSelectedShiftTypeGone": "Jenis shift yang dipilih sudah tidak ada.",
+        "bulkErrorTooManyDays": "Paling banyak 366 hari dapat disimpan sekaligus.",
+        "bulkErrorDuplicateDay": "Satu hari muncul dua kali dalam perubahan ini.",
         "errorCustomFieldGone": "Bidang ini sudah tidak ada.",
         "errorSelectedCustomFieldGone": "Salah satu bidang yang dipilih sudah tidak ada.",
         "errorPatternGone": "Pola shift ini sudah tidak ada.",

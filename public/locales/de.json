@@ -6894,6 +6894,8 @@
         "typesWithTime": "Mit Uhrzeit",
         "errorShiftTypeGone": "Diese Schichtart gibt es nicht mehr.",
         "errorSelectedShiftTypeGone": "Die gewählte Schichtart gibt es nicht mehr.",
+        "bulkErrorTooManyDays": "Es können höchstens 366 Tage auf einmal gespeichert werden.",
+        "bulkErrorDuplicateDay": "Ein Tag kommt in dieser Änderung doppelt vor.",
         "errorCustomFieldGone": "Dieses Feld gibt es nicht mehr.",
         "errorSelectedCustomFieldGone": "Ein gewähltes Feld gibt es nicht mehr.",
         "errorPatternGone": "Diesen Schichtplan gibt es nicht mehr.",

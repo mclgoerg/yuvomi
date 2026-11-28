@@ -6894,6 +6894,8 @@
         "typesWithTime": "Med tider",
         "errorShiftTypeGone": "Den här skifttypen finns inte längre.",
         "errorSelectedShiftTypeGone": "Den valda skifttypen finns inte längre.",
+        "bulkErrorTooManyDays": "Du kan spara högst 366 dagar åt gången.",
+        "bulkErrorDuplicateDay": "En dag förekommer två gånger i den här ändringen.",
         "errorCustomFieldGone": "Det här fältet finns inte längre.",
         "errorSelectedCustomFieldGone": "Ett av de valda fälten finns inte längre.",
         "errorPatternGone": "Den här skiftcykeln finns inte längre.",

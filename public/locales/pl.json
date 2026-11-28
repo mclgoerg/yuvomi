@@ -7236,6 +7236,8 @@
         "typesWithTime": "Z godzinami",
         "errorShiftTypeGone": "Ten rodzaj zmiany już nie istnieje.",
         "errorSelectedShiftTypeGone": "Wybrany rodzaj zmiany już nie istnieje.",
+        "bulkErrorTooManyDays": "Jednorazowo można zapisać najwyżej 366 dni.",
+        "bulkErrorDuplicateDay": "Jeden dzień występuje w tej zmianie dwa razy.",
         "errorCustomFieldGone": "To pole już nie istnieje.",
         "errorSelectedCustomFieldGone": "Jedno z wybranych pól już nie istnieje.",
         "errorPatternGone": "Ten cykl zmian już nie istnieje.",

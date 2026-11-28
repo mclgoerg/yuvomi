@@ -6894,6 +6894,8 @@
         "typesWithTime": "समय के साथ",
         "errorShiftTypeGone": "यह शिफ़्ट प्रकार अब मौजूद नहीं है।",
         "errorSelectedShiftTypeGone": "चुना गया शिफ़्ट प्रकार अब मौजूद नहीं है।",
+        "bulkErrorTooManyDays": "एक बार में अधिकतम 366 दिन सहेजे जा सकते हैं।",
+        "bulkErrorDuplicateDay": "इस बदलाव में एक दिन दो बार आया है।",
         "errorCustomFieldGone": "यह फ़ील्ड अब मौजूद नहीं है।",
         "errorSelectedCustomFieldGone": "चुने गए फ़ील्ड में से एक अब मौजूद नहीं है।",
         "errorPatternGone": "यह शिफ़्ट चक्र अब मौजूद नहीं है।",

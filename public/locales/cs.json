@@ -7076,6 +7076,8 @@
         "typesWithTime": "S časem",
         "errorShiftTypeGone": "Tento typ směny už neexistuje.",
         "errorSelectedShiftTypeGone": "Vybraný typ směny už neexistuje.",
+        "bulkErrorTooManyDays": "Najednou lze uložit nejvýše 366 dnů.",
+        "bulkErrorDuplicateDay": "Jeden den se v této změně vyskytuje dvakrát.",
         "errorCustomFieldGone": "Toto pole už neexistuje.",
         "errorSelectedCustomFieldGone": "Jedno z vybraných polí už neexistuje.",
         "errorPatternGone": "Tento cyklus směn už neexistuje.",

@@ -5214,6 +5214,13 @@ reassignment) instead of one `PUT` per day. Its cap is a separate constant from 
 *writes* real rows, cutting against the "computed on read, never materialized" rule above if it
 were allowed to run for years at a time; the number is sized for an absence, not a shadow pattern.
 
+`PUT /overrides/bulk` (`user_id`, `days: [{ date_key, shift_type_id | null }]`, `clear: [date_key]`; `days` and `clear` are both required)
+is the write path of the month editor: one transaction and one reminder resync for the whole call. `days` upserts (NULL is an explicit day off); an existing override keeps its `note`, and its
+custom field values stay while the shift type is unchanged and are cleared when it changes (fields
+belong to a type). `clear` deletes overrides with their field values and skips days that have none.
+`days` and `clear` together name at most 366 dates (`MAX_BULK_OVERRIDE_DAYS`), no date twice. It
+answers `{ data: { written, cleared } }`; any refusal or error writes nothing.
+
 #### Schedule Extra Shifts (Schedule v3, migration 186)
 
 Additive to whatever the primary pattern/override slot resolves for a day - never a replacement
@@ -5329,7 +5336,7 @@ staleness window, since capture and id assignment happen in one request. `PUT /o
 and `POST /overrides/fill` (and their extra-shift equivalents) follow the same sharing rule
 `note` already established: a fill applies one set of values to every day in the range, not a value
 per day. Every read endpoint (`GET /patterns/{id}/days`, `GET /overrides`, `GET /extras`) embeds
-`field_values` per row; every delete path (`DELETE /overrides/{dateKey}`, `DELETE /overrides`,
+`field_values` per row; every delete path (`DELETE /overrides/{dateKey}`, `DELETE /overrides`, `PUT /overrides/bulk` (on `clear`, and when a day's shift type changes),
 `DELETE /extras/{id}`, `DELETE /patterns/{id}` — whose pattern days only cascade at the FK level —
 and the user-deletion transaction, which cascades away all three entry kinds at once) explicitly
 deletes the matching `schedule_custom_field_values` rows first, since `entry_id` carries no real
@@ -6379,7 +6386,7 @@ month-view calendar chips keep navigating to that day instead.
 - **API:** `GET /api/v1/schedule/entries?from=&to=&user_id=`, `GET/POST/PUT/DELETE
   /api/v1/schedule/shift-types[/:id]`, `GET/POST/PUT/DELETE /api/v1/schedule/patterns[/:id]`,
   `GET/PUT /api/v1/schedule/patterns/:id/days[/:position]`, `GET /api/v1/schedule/overrides`,
-  `POST /api/v1/schedule/overrides/fill`, `DELETE /api/v1/schedule/overrides` (a date range, for a
+  `POST /api/v1/schedule/overrides/fill`, `PUT /api/v1/schedule/overrides/bulk`, `DELETE /api/v1/schedule/overrides` (a date range, for a
   grouped row), `PUT/DELETE /api/v1/schedule/overrides/:dateKey`.
 
 ### Rewards (`/rewards`)

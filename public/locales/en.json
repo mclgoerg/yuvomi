@@ -6894,6 +6894,8 @@
         "typesWithTime": "With times",
         "errorShiftTypeGone": "This shift type no longer exists.",
         "errorSelectedShiftTypeGone": "The chosen shift type no longer exists.",
+        "bulkErrorTooManyDays": "At most 366 days can be saved at once.",
+        "bulkErrorDuplicateDay": "A day appears twice in this change.",
         "errorCustomFieldGone": "This field no longer exists.",
         "errorSelectedCustomFieldGone": "One of the chosen fields no longer exists.",
         "errorPatternGone": "This schedule plan no longer exists.",

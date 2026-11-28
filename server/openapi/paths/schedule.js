@@ -2,7 +2,7 @@ import { op, idParam, withCaseReasons, withValidationRefusal } from '../helpers.
 import { MAX_TITLE } from '../../api/formats.ts';
 import { COLOR_PATTERN, DATE_PATTERN, OPTIONAL_DATE_PATTERN, TIME_PATTERN } from '../../utils/datetime-pattern.js';
 import {
-  MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_ICON_NAME_LENGTH, MAX_PATTERN_DAY_ROWS,
+  MAX_BULK_OVERRIDE_DAYS, MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_ICON_NAME_LENGTH, MAX_PATTERN_DAY_ROWS,
   MAX_REMINDER_OFFSET_MINUTES, MAX_SCHEDULE_NOTE, MAX_SHORT_CODE, MAX_WEEKLY_HOURS, MIN_CYCLE_LENGTH, MIN_WEEKLY_HOURS,
 } from '../../services/schedule-fields.js';
 import { MAX_SHIFT_FIELDS } from '../array-limits.js';
@@ -381,6 +381,39 @@ function dayPaths() {
         responses: answers(200, 'Overrides written', FORBIDDEN),
       }),
     },
+    '/api/v1/schedule/overrides/bulk': {
+      put: op({
+        summary: 'Write and clear many per-day overrides in one call',
+        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. An existing note stays; its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
+        tag: 'Schedule',
+        stateChanging: true,
+        requestBody: body({
+          required: ['days', 'clear'],
+          properties: {
+            user_id: userIdField,
+            days: {
+              type: 'array',
+              maxItems: MAX_BULK_OVERRIDE_DAYS,
+              'x-reason': { maxItems: 'schedule_bulk_too_many_days' },
+              description: 'The days to upsert; `[]` for none.',
+              items: {
+                type: 'object',
+                required: ['date_key', 'shift_type_id'],
+                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }) },
+              },
+            },
+            clear: {
+              type: 'array',
+              maxItems: MAX_BULK_OVERRIDE_DAYS,
+              'x-reason': { maxItems: 'schedule_bulk_too_many_days' },
+              description: 'The days whose override is removed; `[]` for none.',
+              items: day('The day'),
+            },
+          },
+        }),
+        responses: answers(200, 'Overrides written and cleared', FORBIDDEN),
+      }),
+    },
     '/api/v1/schedule/overrides/{dateKey}': {
       put: op({
         summary: 'Set a per-day override',
@@ -506,6 +539,7 @@ const CASE_REASONS = {
   },
   '/api/v1/schedule/patterns/{id}/days': { get: PATTERN_GONE, put: `${PATTERN_GONE}, ${SELECTED_TYPE_GONE}` },
   '/api/v1/schedule/overrides/fill': { post: SELECTED_TYPE_GONE },
+  '/api/v1/schedule/overrides/bulk': { put: `${SELECTED_TYPE_GONE}, \`schedule_bulk_too_many_days\` (400, more than ${MAX_BULK_OVERRIDE_DAYS} dates in \`days\` and \`clear\` together), \`schedule_bulk_duplicate_day\` (400, a date named twice)` },
   '/api/v1/schedule/overrides/{dateKey}': {
     put: SELECTED_TYPE_GONE,
     delete: '`schedule_override_not_found` (404, there is no override on that day)',

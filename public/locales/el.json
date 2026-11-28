@@ -6894,6 +6894,8 @@
         "typesWithTime": "Με ώρα",
         "errorShiftTypeGone": "Αυτός ο τύπος βάρδιας δεν υπάρχει πια.",
         "errorSelectedShiftTypeGone": "Ο επιλεγμένος τύπος βάρδιας δεν υπάρχει πια.",
+        "bulkErrorTooManyDays": "Μπορούν να αποθηκευτούν το πολύ 366 ημέρες ταυτόχρονα.",
+        "bulkErrorDuplicateDay": "Μια ημέρα εμφανίζεται δύο φορές σε αυτή την αλλαγή.",
         "errorCustomFieldGone": "Αυτό το πεδίο δεν υπάρχει πια.",
         "errorSelectedCustomFieldGone": "Ένα από τα επιλεγμένα πεδία δεν υπάρχει πια.",
         "errorPatternGone": "Αυτός ο κύκλος βαρδιών δεν υπάρχει πια.",

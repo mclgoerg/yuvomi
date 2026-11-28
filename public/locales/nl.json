@@ -6894,6 +6894,8 @@
         "typesWithTime": "Met tijden",
         "errorShiftTypeGone": "Dit diensttype bestaat niet meer.",
         "errorSelectedShiftTypeGone": "Het gekozen diensttype bestaat niet meer.",
+        "bulkErrorTooManyDays": "Er kunnen maximaal 366 dagen tegelijk worden opgeslagen.",
+        "bulkErrorDuplicateDay": "Een dag komt twee keer voor in deze wijziging.",
         "errorCustomFieldGone": "Dit veld bestaat niet meer.",
         "errorSelectedCustomFieldGone": "Een van de gekozen velden bestaat niet meer.",
         "errorPatternGone": "Dit roosterpatroon bestaat niet meer.",
