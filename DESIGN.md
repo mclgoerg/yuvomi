@@ -4082,8 +4082,10 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
   kollidieren in pt/id/hu und zerreissen Hindi).
 - **24-Stunden-Dienste setzen sich fort.** Beginn gleich Ende zaehlt 24 Stunden, ist KEINE
   Nachtschicht (Nacht = ueber Mitternacht HINAUS) und steht in dichten Zellen als „24 h". Am
-  Folgetag zeigt der Monat und das Raster die Fortsetzung („bis 08:00") leise: gestrichelte
-  Kante, offen zum Tagesanfang, in den Leisten ein Balken, offen zum Tagesanfang. Eine
+  Folgetag zeigen die Zelle in „Mein Plan" („24 bis 08:00", Kuerzel im Ton der Schicht, schmal
+  nur das Kuerzel), das Tagesblatt (leise Zeile „Laeuft weiter von …") und die Leisten des
+  Haushalts (ein Balken, offen zum Tagesanfang) die Fortsetzung; das Raster des Haushalts zeichnet
+  sie nicht, seine Zeile „Frei" rechnet sie aber ein. Eine
   Ruhetag-Empfehlung nach dem Dienst gibt es nicht; der Folgetag bleibt Anzeige.
 - **Auswahlkarten im Dialog („Was moechtest du eintragen?", `.add-choice`).** Kommt eine
   Handlung in mehreren Absichten vor, fragt der Dialog zuerst: jede Wahl ist EINE Karte aus

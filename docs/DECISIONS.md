@@ -1163,16 +1163,15 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 ### Where the rule lives
 
 - `public/pages/schedule.js`: the head carries `page-toolbar--period page-toolbar--period-inline`
-  and an empty center slot `.schedule-nav` that `renderOverviewNav()` fills on the overview;
-  `renderOverview()` puts the grid in `#schedule-week-scroll` (`.page-scrollport`), every other
-  tab scrolls in `.schedule-content.page-scrollport`. `public/styles/schedule.css` caps
+  and an empty center slot `.schedule-nav` that the active tab fills (`renderNav()` of its view
+  descriptor); every tab scrolls in `.schedule-content.page-scrollport`. `public/styles/schedule.css` caps
   `.schedule-page` (`overflow: hidden`), so the shell's collapsing head runs in its "inner list"
   architecture (`public/utils/ux.js`). On a phone the tools are the last head row, under the tabs:
   next to the large title the name kept 125 of 184px, and above the tabs they would have moved the
   tabs on every switch to a tab without tools.
-- `scrollGridToNow()` in `public/utils/time-grid.js` aligns both grids to the current hour, from
+- `scrollGridToNow()` in `public/utils/time-grid.js` aligns the grid to the current hour, from
   the earliest block in the morning, without counting the area behind the tab bar; the calendar's
-  week and day and the shift overview call it.
+  week and day call it (the Schedule did too until the 2026-11 redesign, see below).
 - `npm run test:schedule` ("Household tab on phones", "Haushalt Kopf: Personenwahl kompakt",
   "Household tab: Werkzeuge im Kopf", "R24 S7b: scrollGridToNow rechnet ohne die verdeckte
   Tab-Leiste", "R24 S7b: ein kurzer Reiter braucht keinen Nachlauf") and `npm run test:calendar`
@@ -1182,8 +1181,8 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 
 The shift overview stopped being a time grid: the **Household** tab (`household`) now shows a roster
 (people by days, one or two weeks) or per-day timelines, so the schedule no longer lays its
-hours out on the calendar's grid (it still takes the day head and the hour labels from
-`public/utils/time-grid.js`), `#schedule-week-scroll` is gone and the timelines view scrolls today's day card into view in place of the hour alignment. What this decision settled about
+hours out on the calendar's grid (it still takes the day head from
+`public/utils/time-grid.js`; the hour labels of its timelines come from `hourAxisText()`), `#schedule-week-scroll` is gone and the timelines view scrolls today's day card into view in place of the hour alignment. What this decision settled about
 the **head** still holds and is unchanged: the page is capped, every tab scrolls in its own port
 (`.schedule-content.page-scrollport`), the period stepper, view switch and people stand in the
 center slot `.schedule-nav` that each tab fills (`renderNav`), and the head folds by class while the
