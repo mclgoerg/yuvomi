@@ -6723,11 +6723,13 @@
             "freeHint": "χωρίς βάρδια με ώρα",
             "fromRotation": "από εναλλαγή",
             "hoursWeek": "{{hours}} την εβδομάδα",
-            "hoursWeeks": "{{first}} · {{second}} την εβδομάδα",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "έως {{time}}",
             "nothingPlanned": "Τίποτα προγραμματισμένο",
             "legend": "Υπόμνημα",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Ρεπό: {{names}}"
         },
         "title": "Βάρδιες",
         "today": "Σήμερα",

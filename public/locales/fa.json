@@ -6723,11 +6723,13 @@
             "freeHint": "بدون شیفت زمان‌دار",
             "fromRotation": "از چرخش شیفت",
             "hoursWeek": "{{hours}} در هفته",
-            "hoursWeeks": "{{first}} · {{second}} در هفته",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "تا {{time}}",
             "nothingPlanned": "چیزی برنامه‌ریزی نشده",
             "legend": "راهنما",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "آزاد: {{names}}"
         },
         "title": "برنامه شیفت",
         "today": "امروز",

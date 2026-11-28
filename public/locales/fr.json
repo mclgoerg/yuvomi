@@ -6723,11 +6723,13 @@
             "freeHint": "sans service horaire",
             "fromRotation": "issu d’une rotation",
             "hoursWeek": "{{hours}} par semaine",
-            "hoursWeeks": "{{first}} · {{second}} par semaine",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "jusqu’à {{time}}",
             "nothingPlanned": "Rien de prévu",
             "legend": "Légende",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Libre: {{names}}"
         },
         "title": "Planning",
         "today": "Aujourd'hui",

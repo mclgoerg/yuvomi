@@ -7226,11 +7226,13 @@
             "freeHint": "بلا مناوبة محددة الوقت",
             "fromRotation": "من دورة تناوب",
             "hoursWeek": "{{hours}} في الأسبوع",
-            "hoursWeeks": "{{first}} · {{second}} في الأسبوع",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "حتى {{time}}",
             "nothingPlanned": "لا شيء مخطط",
             "legend": "دليل الرموز",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "إجازة: {{names}}"
         },
         "title": "جدول المناوبات",
         "today": "اليوم",

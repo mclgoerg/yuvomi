@@ -6723,11 +6723,13 @@
             "freeHint": "ohne Schicht mit Uhrzeit",
             "fromRotation": "aus der Rotation",
             "hoursWeek": "{{hours}} pro Woche",
-            "hoursWeeks": "{{first}} · {{second}} pro Woche",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "bis {{time}}",
             "nothingPlanned": "Nichts geplant",
             "legend": "Legende",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Frei: {{names}}"
         },
         "title": "Schichtplan",
         "today": "Heute",

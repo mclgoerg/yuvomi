@@ -6723,11 +6723,13 @@
             "freeHint": "időpontos műszak nélkül",
             "fromRotation": "forgatásból",
             "hoursWeek": "{{hours}} hetente",
-            "hoursWeeks": "{{first}} · {{second}} hetente",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "eddig: {{time}}",
             "nothingPlanned": "Nincs tervezve semmi",
             "legend": "Jelmagyarázat",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Szabad: {{names}}"
         },
         "title": "Műszakbeosztás",
         "today": "Ma",

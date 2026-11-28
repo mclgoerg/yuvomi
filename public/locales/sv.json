@@ -6723,11 +6723,13 @@
             "freeHint": "utan pass med klockslag",
             "fromRotation": "från en rotation",
             "hoursWeek": "{{hours}} per vecka",
-            "hoursWeeks": "{{first}} · {{second}} per vecka",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "till {{time}}",
             "nothingPlanned": "Inget planerat",
             "legend": "Teckenförklaring",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Ledig: {{names}}"
         },
         "title": "Skiftschema",
         "today": "I dag",

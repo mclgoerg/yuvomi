@@ -6723,11 +6723,13 @@
             "freeHint": "geen dienst met tijden",
             "fromRotation": "uit een rotatie",
             "hoursWeek": "{{hours}} wekelijks",
-            "hoursWeeks": "{{first}} · {{second}} wekelijks",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "tot {{time}}",
             "nothingPlanned": "Niets gepland",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Vrij: {{names}}"
         },
         "title": "Dienstrooster",
         "today": "Vandaag",

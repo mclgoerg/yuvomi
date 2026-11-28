@@ -6723,11 +6723,13 @@
             "freeHint": "sin turno con hora",
             "fromRotation": "de una rotación",
             "hoursWeek": "{{hours}} por semana",
-            "hoursWeeks": "{{first}} · {{second}} por semana",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "hasta las {{time}}",
             "nothingPlanned": "Nada previsto",
             "legend": "Leyenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Libre: {{names}}"
         },
         "title": "Turnos",
         "today": "Hoy",

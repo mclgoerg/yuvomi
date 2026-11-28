@@ -6723,11 +6723,13 @@
             "freeHint": "saatli vardiya yok",
             "fromRotation": "bir rotasyondan",
             "hoursWeek": "haftada {{hours}}",
-            "hoursWeeks": "haftada {{first}} · {{second}}",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "{{time}} saatine kadar",
             "nothingPlanned": "Planlanmış bir şey yok",
             "legend": "Gösterge",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Boş: {{names}}"
         },
         "title": "Vardiya planı",
         "today": "Bugün",

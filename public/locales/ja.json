@@ -6723,11 +6723,13 @@
             "freeHint": "時間指定のシフトなし",
             "fromRotation": "ローテーションから",
             "hoursWeek": "週{{hours}}",
-            "hoursWeeks": "週{{first}} · {{second}}",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "{{time}}まで",
             "nothingPlanned": "予定なし",
             "legend": "凡例",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "休み: {{names}}"
         },
         "title": "シフト表",
         "today": "今日",

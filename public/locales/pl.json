@@ -7057,11 +7057,13 @@
             "freeHint": "bez zmiany z godzinami",
             "fromRotation": "z rotacji",
             "hoursWeek": "{{hours}} tygodniowo",
-            "hoursWeeks": "{{first}} · {{second}} tygodniowo",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "do {{time}}",
             "nothingPlanned": "Nic nie zaplanowano",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Wolne: {{names}}"
         },
         "title": "Grafik",
         "today": "Dzisiaj",

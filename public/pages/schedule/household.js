@@ -1,5 +1,5 @@
 import { api } from '/api.js';
-import { t } from '/i18n.js';
+import { t, getLocale } from '/i18n.js';
 import { dateRangeText, dateText, shiftTimeText, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
@@ -89,6 +89,8 @@ function saveLayout(value) {
 
 let layout = loadSavedLayout();
 let forcedWeeks = null; // nur der Test
+let nowOverride = null; // nur der Test
+let redraw = () => renderSchedulePage(); // der Test faengt das Neuzeichnen ab
 let renderedWeeks = 1;
 
 /** Eine oder zwei Wochen im Raster: nach der Breite des Inhalts, nie nach dem Geraet. */
@@ -225,10 +227,10 @@ function nameParts(userId, surname) {
 }
 
 /** Scheibe, Vorname und - wo gegeben - eine Zeile darunter (Stunden). */
-export function personHeadHtml(userId, { surname = sharedSurname(overview.people), meta = '', size = 32, className = '' } = {}) {
+export function personHeadHtml(userId, { surname = sharedSurname(overview.people), hours = null, size = 32, className = '' } = {}) {
   const { name, short } = nameParts(userId, surname);
   const full = short !== name ? `<span class="sr-only"> ${esc(surname)}</span>` : '';
-  return `<div class="schedule-household__who${className ? ` ${className}` : ''}" title="${esc(name)}" data-user="${Number(userId)}">${personDiscHtml(overviewPerson(userId), { size })}<span class="schedule-household__who-text"><span class="schedule-household__name">${esc(short)}${full}</span>${meta ? `<span class="schedule-household__meta">${esc(meta)}</span>` : ''}</span></div>`;
+  return `<div class="schedule-household__who${className ? ` ${className}` : ''}" title="${esc(name)}" data-user="${Number(userId)}">${personDiscHtml(overviewPerson(userId), { size })}<span class="schedule-household__who-text"><span class="schedule-household__name">${esc(short)}${full}</span>${hours ? `<span class="schedule-household__meta" title="${esc(hours.label)}">${esc(hours.text)}<span class="sr-only">. ${esc(hours.label)}</span></span>` : ''}</span></div>`;
 }
 
 const entryTimeText = (type) => (isTimedType(type) ? shiftTimeText(type) : t('schedule.allDay'));
@@ -236,7 +238,7 @@ const entryTimeText = (type) => (isTimedType(type) ? shiftTimeText(type) : t('sc
 function describeEntries(list) {
   if (!list.length) return t('schedule.household.nothingPlanned');
   return list.map((entry) => (entry.shift_type
-    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}`
+    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`
     : t('schedule.freeDay'))).join(', ');
 }
 
@@ -265,26 +267,29 @@ function cellUnits(list, variant) {
   return list.map((entry) => shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type })).join('');
 }
 
+// Stunden je Woche: die Zeile nennt nur die Werte, das Etikett (title, Screenreader) welche Woche welcher ist.
 function hoursMeta(userId, days, entries) {
   const weeks = [];
   for (let i = 0; i < days.length; i += 7) {
-    const week = new Set(days.slice(i, i + 7));
-    weeks.push(formatHours(tally(entries.filter((entry) => Number(entry.user_id) === Number(userId) && week.has(entry.date_key))).minutes));
+    const week = days.slice(i, i + 7);
+    const set = new Set(week);
+    weeks.push({ range: dateRangeText(week[0], week[week.length - 1]), hours: formatHours(tally(entries.filter((entry) => Number(entry.user_id) === Number(userId) && set.has(entry.date_key))).minutes) });
   }
-  return weeks.length > 1 ? t('schedule.household.hoursWeeks', { first: weeks[0], second: weeks[1] }) : t('schedule.household.hoursWeek', { hours: weeks[0] });
+  const text = weeks.length > 1 ? t('schedule.household.hoursWeeks', { first: weeks[0].hours, second: weeks[1].hours }) : t('schedule.household.hoursWeek', { hours: weeks[0].hours });
+  return { text, label: weeks.map((w) => t('schedule.household.weekHours', w)).join(', ') };
 }
 
 function rosterHtml({ days, people, index, entries, today, loading }) {
   const surname = sharedSurname(overview.people);
   const head = `<div class="schedule-household__corner"></div>${days.map((dateKey, i) => `<div class="schedule-household__day-head${dayClass(dateKey, today)}${i > 0 && i % 7 === 0 ? ' is-week-start' : ''}" data-date="${esc(dateKey)}">${dayHeadWithHolidays(dateKey, today)}</div>`).join('')}`;
-  const rows = people.map((userId) => `<div class="schedule-household__person">${personHeadHtml(userId, { surname, meta: loading ? '' : hoursMeta(userId, days, entries) })}</div>${days.map((dateKey, i) => {
+  const rows = people.map((userId) => `<div class="schedule-household__person">${personHeadHtml(userId, { surname, hours: loading ? null : hoursMeta(userId, days, entries) })}</div>${days.map((dateKey, i) => {
     const list = dayEntries(index, dateKey, userId);
     return `<button type="button" class="schedule-household__cell${dayClass(dateKey, today)}${i > 0 && i % 7 === 0 ? ' is-week-start' : ''}" ${openDayAttrs(userId, dateKey)} aria-label="${esc(cellLabel(userId, dateKey, describeEntries(list)))}">${cellUnits(list, 'block')}</button>`;
   }).join('')}`).join('');
   // Wer frei ist - die Familienfrage hinter einem gemeinsamen Plan.
   const freeRow = loading ? '' : `<div class="schedule-household__person schedule-household__person--free"><span class="schedule-household__who-text"><span class="schedule-household__name">${esc(t('schedule.household.free'))}</span><span class="schedule-household__meta">${esc(t('schedule.household.freeHint'))}</span></span></div>${days.map((dateKey, i) => {
     const free = freePeopleOn(index, dateKey, people);
-    const label = free.length ? `${t('schedule.household.free')}: ${free.map((id) => nameParts(id, '').name).join(', ')}` : '';
+    const label = free.length ? t('schedule.household.freeNames', { names: new Intl.ListFormat(getLocale(), { style: 'narrow', type: 'conjunction' }).format(free.map((id) => nameParts(id, '').name)) }) : '';
     return `<div class="schedule-household__cell schedule-household__cell--free${dayClass(dateKey, today)}${i > 0 && i % 7 === 0 ? ' is-week-start' : ''}"${label ? ` role="img" aria-label="${esc(label)}"` : ''}>${free.map((id) => personDiscHtml(overviewPerson(id), { size: 22 })).join('')}</div>`;
   }).join('')}`;
   return `<div class="schedule-household__roster" style="--days:${days.length}" role="group" aria-label="${esc(t('schedule.household.rosterLabel'))}">${head}${rows}${freeRow}</div>`;
@@ -330,14 +335,14 @@ function barHtml(bar, rows, userId) {
   const { type, entry, cont, band } = bar;
   const unit = shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
   const until = cont ? `<span class="schedule-household__until">${esc(t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }))}</span>` : '';
-  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}`;
-  const place = `inset-inline-start:${pct(bar.start)};inline-size:${pct(bar.end - bar.start)};inset-block-start:${(bar.row * 100) / rows}%;block-size:${100 / rows}%`;
-  return `<button type="button" class="schedule-household__bar${cont ? ' is-cont' : ''}${band ? ' is-band' : ''}" style="${place}" ${openDayAttrs(userId, entry.date_key)} aria-label="${esc(cellLabel(userId, entry.date_key, what))}" title="${esc(`${type.name ?? ''} · ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}`)}">${until ? withTail(unit, until) : unit}</button>`;
+  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}`;
+  const place = `inset-inline-start:min(${pct(bar.start)}, calc(100% - var(--bar-min)));inline-size:${pct(bar.end - bar.start)};inset-block-start:${(bar.row * 100) / rows}%;block-size:${100 / rows}%`;
+  return `<button type="button" class="schedule-household__bar${cont ? ' is-cont' : ''}${band ? ' is-band' : ''}" style="${place}" ${openDayAttrs(userId, entry.date_key)} aria-label="${esc(cellLabel(userId, entry.date_key, what))}">${until ? withTail(unit, until) : unit}</button>`;
 }
 
 function linesHtml({ days, people, index, today, loading }) {
   const surname = sharedSurname(overview.people);
-  const now = nowFields();
+  const now = nowOverride ?? nowFields();
   const axis = `<div class="schedule-household__axis" aria-hidden="true"><span></span><div>${AXIS_HOURS.map((h) => `<span style="inset-inline-start:${pct(h * 60)}">${esc(hourGutterLabel(h))}</span>`).join('')}</div></div>`;
   const cards = days.map((dateKey) => {
     const lanes = people.map((userId) => {
@@ -359,7 +364,7 @@ function linesHtml({ days, people, index, today, loading }) {
 function overviewPeopleButtonHtml() {
   const chosen = overview.selectedIds.map(overviewPerson);
   const label = chosen.length ? t('schedule.overviewPeopleCount', { count: chosen.length }) : t('schedule.overviewPeopleLabel');
-  return `<button type="button" class="btn btn--secondary schedule-overview__people" data-action="household-people" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(t('schedule.overviewPeopleLabel'))}">${chosen.length ? renderAvatarStack(chosen, { size: 24, maxVisible: 3 }) : '<i data-lucide="users" aria-hidden="true"></i>'}</button>`;
+  return `<button type="button" class="btn btn--secondary schedule-overview__people" data-action="household-people" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(t('schedule.overviewPeopleLabel'))}">${chosen.length ? `<span class="schedule-overview__people-faces">${renderAvatarStack(chosen, { size: 24, maxVisible: 3 })}</span><span class="schedule-overview__people-count" aria-hidden="true"><i data-lucide="users"></i>${chosen.length}</span>` : '<i data-lucide="users" aria-hidden="true"></i>'}</button>`;
 }
 
 function layoutSegmentHtml() {
@@ -561,7 +566,7 @@ function watchWidth(body) {
   widthObserver?.disconnect();
   observedBody = body;
   widthObserver = new ResizeObserver(() => {
-    if (activeView === 'household' && layout === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) renderSchedulePage();
+    if (activeView === 'household' && layout === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) redraw();
   });
   widthObserver.observe(body);
 }
@@ -613,6 +618,9 @@ export const view = {
     initialOverviewSelection, normalizeOverviewSelection,
     setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); },
     setLayoutForTest: (next) => { layout = next; },
+    setNowForTest: (next) => { nowOverride = next; },
+    setRedrawForTest: (next) => { redraw = next ?? (() => renderSchedulePage()); },
+    visibleWeeks, watchWidth,
     setWeeksForTest: (next) => { forcedWeeks = next; },
   },
 };

@@ -6723,11 +6723,13 @@
             "freeHint": "senza turno orario",
             "fromRotation": "da una rotazione",
             "hoursWeek": "{{hours}} a settimana",
-            "hoursWeeks": "{{first}} · {{second}} a settimana",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "fino alle {{time}}",
             "nothingPlanned": "Niente in programma",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Libero: {{names}}"
         },
         "title": "Turni",
         "today": "Oggi",

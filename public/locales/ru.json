@@ -7057,11 +7057,13 @@
             "freeHint": "без смены со временем",
             "fromRotation": "из ротации",
             "hoursWeek": "{{hours}} в неделю",
-            "hoursWeeks": "{{first}} · {{second}} в неделю",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "до {{time}}",
             "nothingPlanned": "Ничего не запланировано",
             "legend": "Обозначения",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Выходной: {{names}}"
         },
         "title": "График смен",
         "today": "Сегодня",

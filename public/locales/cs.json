@@ -6901,11 +6901,13 @@
             "freeHint": "bez směny s časem",
             "fromRotation": "z rotace",
             "hoursWeek": "{{hours}} týdně",
-            "hoursWeeks": "{{first}} · {{second}} týdně",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "do {{time}}",
             "nothingPlanned": "Nic naplánováno",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Volno: {{names}}"
         },
         "title": "Rozpis směn",
         "today": "Dnes",

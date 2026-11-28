@@ -6723,11 +6723,13 @@
             "freeHint": "समय वाली शिफ़्ट नहीं",
             "fromRotation": "रोटेशन से",
             "hoursWeek": "{{hours}} प्रति सप्ताह",
-            "hoursWeeks": "{{first}} · {{second}} प्रति सप्ताह",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "{{time}} तक",
             "nothingPlanned": "कुछ तय नहीं",
             "legend": "संकेत सूची",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "खाली: {{names}}"
         },
         "title": "शिफ़्ट शेड्यूल",
         "today": "आज",

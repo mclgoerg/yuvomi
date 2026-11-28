@@ -12401,8 +12401,8 @@ test('.btn--sm haelt die Zielgroesse der Geraetewelt, auch am Zeiger', () => {
 // des Feiertags, aber nicht dessen berechnete Tinte (`--holi-ink`), und stand
 // damit in Weiss auf der Schichtfarbe: gemessen 3,26:1 fuer 12px-Schrift auf
 // der Fruehschicht (#0891B2). Jetzt traegt er das Rezept des Schichtplans
-// (schedule.css, `.schedule-shift`): 16-%-Toenung, Vollton-Punkt,
-// neutrale Schrift - in Monat, Ganztagszeile und Agenda.
+// (schedule.css, `.schedule-shift`): dieselbe 16-%-Toenung als Flaeche,
+// dazu Vollton-Punkt und neutrale Schrift - in Monat, Ganztagszeile und Agenda.
 //
 // GERECHNET WIRD AUS DEN QUELLEN, nicht aus Literalen hier: die Farben aus der
 // Startpalette in schedule.js, Flaeche und Tinte aus tokens.css je Theme, das

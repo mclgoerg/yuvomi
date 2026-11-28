@@ -6723,11 +6723,13 @@
             "freeHint": "không có ca theo giờ",
             "fromRotation": "từ một vòng xoay ca",
             "hoursWeek": "{{hours}} mỗi tuần",
-            "hoursWeeks": "{{first}} · {{second}} mỗi tuần",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "đến {{time}}",
             "nothingPlanned": "Chưa có kế hoạch",
             "legend": "Chú giải",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Nghỉ: {{names}}"
         },
         "title": "Lịch làm việc",
         "today": "Hôm nay",

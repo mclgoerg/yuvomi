@@ -6723,11 +6723,13 @@
             "freeHint": "tanpa shift berjam",
             "fromRotation": "dari rotasi",
             "hoursWeek": "{{hours}} per minggu",
-            "hoursWeeks": "{{first}} · {{second}} per minggu",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "hingga {{time}}",
             "nothingPlanned": "Tidak ada rencana",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Libur: {{names}}"
         },
         "title": "Jadwal shift",
         "today": "Hari ini",

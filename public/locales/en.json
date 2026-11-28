@@ -6723,11 +6723,13 @@
             "freeHint": "no timed shift",
             "fromRotation": "from a rotation",
             "hoursWeek": "{{hours}} per week",
-            "hoursWeeks": "{{first}} · {{second}} per week",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "until {{time}}",
             "nothingPlanned": "Nothing planned",
             "legend": "Legend",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Off: {{names}}"
         },
         "title": "Schedule",
         "today": "Today",

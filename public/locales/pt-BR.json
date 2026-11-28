@@ -6513,11 +6513,13 @@
             "freeHint": "sem turno com horário",
             "fromRotation": "de um rodízio",
             "hoursWeek": "{{hours}} por semana",
-            "hoursWeeks": "{{first}} · {{second}} por semana",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "até {{time}}",
             "nothingPlanned": "Nada planejado",
             "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Folga: {{names}}"
         },
         "title": "Turnos",
         "today": "Hoje",

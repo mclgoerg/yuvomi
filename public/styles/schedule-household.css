@@ -3,7 +3,7 @@
  * Von schedule.css eingebunden (@import); geteilte Regeln (.schedule-shift) stehen dort. */
 
 /* DIE WERKZEUGE DER UEBERSICHT STEHEN IM KOPF (R24 S7b, S7-F1): Zeitraum,
- * Woche/Tag und Personen im Center-Slot (`.schedule-nav`, renderOverviewNav),
+ * Raster | Leisten und Personen im Center-Slot (`.schedule-nav`, renderOverviewNav),
  * in jeder Breite - wie Kalender und Budget. Ab 768px in der Titelzeile
  * neben dem Namen, am Telefon als eigene Zeile UNTER den Reitern: neben dem
  * Large Title blieben dem Namen 125 von 184px („Schicht..."), und ueber den
@@ -100,6 +100,16 @@
   gap: var(--space-3);
   --roster-person: 9.5rem;
   --lane-gutter: 2rem;
+  --bar-min: 1.75rem;
+  /* Der Port der Seite polstert oben (schedule.css); die klebenden Koepfe sitzen
+   * um genau dieses Mass hoeher, sonst scheinen Zeilen ueber ihnen durch. */
+  --household-port-pad: var(--space-4);
+}
+
+@media (max-width: 639px) {
+  .schedule-household {
+    --household-port-pad: var(--space-3);
+  }
 }
 
 .schedule-household__who {
@@ -185,7 +195,7 @@
 .schedule-household__corner,
 .schedule-household__day-head {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--household-port-pad));
   z-index: 2;
   background-color: var(--color-surface);
   border-block-end: 1px solid var(--color-border);
@@ -249,7 +259,7 @@ button.schedule-household__cell:focus-visible,
 }
 
 /* Die zweite Woche beginnt mit einem Strich. */
-.is-week-start {
+.schedule-household .is-week-start {
   border-inline-start: 1px solid var(--color-border);
 }
 
@@ -314,7 +324,7 @@ button.schedule-household__cell:focus-visible,
 
 .schedule-household__stack-people {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--household-port-pad));
   z-index: 2;
   padding-block: var(--space-2);
   background-color: var(--color-surface);
@@ -386,7 +396,7 @@ button.schedule-household__cell:focus-visible,
 }
 
 .schedule-household__day.is-weekend {
-  background: color-mix(in srgb, var(--color-fill-well) 55%, var(--color-surface));
+  background: var(--color-fill-well);
 }
 
 .schedule-household__day.is-today {
@@ -443,7 +453,7 @@ button.schedule-household__cell:focus-visible,
 .schedule-household__bar {
   position: absolute;
   display: flex;
-  min-inline-size: 1.75rem;
+  min-inline-size: var(--bar-min);
   margin: 0;
   padding: 1px;
   border: 0;
@@ -480,7 +490,6 @@ button.schedule-household__cell:focus-visible,
 
 /* Die Fortsetzung von gestern: offen zum Tagesanfang. */
 .schedule-household__bar.is-cont > .schedule-shift {
-  gap: 0;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
@@ -532,50 +541,24 @@ button.schedule-household__cell:focus-visible,
 @media (min-width: 768px) and (max-width: 1023px) {
   .page-toolbar.page-toolbar--period-inline.page-toolbar--wrap:not(.page-toolbar--in-group) > .page-toolbar__center.schedule-nav {
     gap: var(--space-2);
-  }
-}
-
-/* MOBIL: EINE WERKZEUGZEILE UNTER DEN REITERN (R22 D6, seit R24 S7b im
- * Kopf). Zeitraum, Woche/Tag und die Personen teilen eine Zeile; der Wert
- * nimmt den Rest und kuerzt. Die Zeile ist die letzte des Kopfs: die Reiter
- * stehen auf jedem Reiter an derselben Stelle, und eingeklappt geht nur der
- * Large Title (layout.css, `--period ... is-collapsed`). Die Selektorform ist
- * die der Regeln, die sie zuruecknimmt (layout.css, `--wrap` und
- * `--period-inline`), sonst verloere sie still gegen 0,4,0.
- *
- * "Heute" liegt wie im Kalender und im Budget AUF dem Wert: durchsichtig
- * zwischen den Pfeilen, ein Tipp aufs Label springt zurueck; der Wert steht
- * im Modulton, solange man neben dem laufenden Zeitraum steht. Name und
- * Tab-Stopp des Knopfs bleiben. */
-@media (max-width: 767px) {
-  .page-toolbar.schedule-toolbar:not(.page-toolbar--in-group):has(> .page-toolbar__title) > .page-toolbar__center.schedule-nav {
-    order: 5;
-    flex: 1 1 100%;
-    min-width: 0;
-    margin-inline: 0;
-    gap: var(--space-1);
+    flex: 0 1 auto;
+    margin-inline-start: auto;
   }
 
+  /* Neben dem Titel ist die Zeile knapp: der Zeitraum in Footnote-Groesse mit
+   * Mindestmass, das Segment enger gepolstert - der Titel bleibt ganz. */
   .schedule-nav .segmented__item {
     padding-inline: var(--space-2);
   }
 
-  .schedule-overview__stepper {
-    position: relative;
-    flex: 1 1 0;
-    gap: 0;
-    contain: inline-size;
+  .schedule-overview__stepper > .schedule-overview__week-label {
+    min-inline-size: 6.5rem;
+    font-size: var(--text-sm);
   }
 
-  /* Mobil teilt sich der Zeitraum die Zeile mit Woche/Tag und der
-   * Personenwahl: in 16px kuerzte „26.10. - 01.11." auf „26.10. - 01...". Er
-   * bleibt hier in der Footnote-Groesse, halbfett wie breit. */
-  .schedule-overview__stepper > .schedule-overview__week-label {
-    flex: 1 1 0;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-sm);
+  /* "Heute" liegt auf dem Wert wie am Telefon (unten), statt eine eigene Spalte zu belegen. */
+  .schedule-overview__stepper {
+    position: relative;
   }
 
   .schedule-overview__stepper > .period-stepper__reset.is-current {
@@ -593,5 +576,89 @@ button.schedule-household__cell:focus-visible,
     background: transparent;
     box-shadow: none;
     color: transparent;
+  }
+}
+
+/* MOBIL: EINE WERKZEUGZEILE UNTER DEN REITERN (R22 D6, seit R24 S7b im
+ * Kopf). Zeitraum, Raster | Leisten und die Personen teilen eine Zeile; der
+ * Wert nimmt den Rest, behaelt aber ein Mindestmass (nie 0px: reicht die Zeile
+ * nicht, bricht die Personenwahl um, nicht der Zeitraum). Die Zeile ist die letzte des Kopfs: die Reiter
+ * stehen auf jedem Reiter an derselben Stelle, und eingeklappt geht nur der
+ * Large Title (layout.css, `--period ... is-collapsed`). Die Selektorform ist
+ * die der Regeln, die sie zuruecknimmt (layout.css, `--wrap` und
+ * `--period-inline`), sonst verloere sie still gegen 0,4,0.
+ *
+ * "Heute" liegt wie im Kalender und im Budget AUF dem Wert: durchsichtig
+ * zwischen den Pfeilen, ein Tipp aufs Label springt zurueck; der Wert steht
+ * im Modulton, solange man neben dem laufenden Zeitraum steht. Name und
+ * Tab-Stopp des Knopfs bleiben. */
+@media (max-width: 767px) {
+  .page-toolbar.schedule-toolbar:not(.page-toolbar--in-group):has(> .page-toolbar__title) > .page-toolbar__center.schedule-nav {
+    order: 5;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+    margin-inline: 0;
+    gap: var(--space-1);
+  }
+
+  .schedule-nav .segmented__item {
+    padding-inline: var(--space-2);
+  }
+
+  .schedule-overview__stepper {
+    position: relative;
+    flex: 1 1 auto;
+    gap: 0;
+  }
+
+  /* Mobil teilt sich der Zeitraum die Zeile mit Raster | Leisten und der
+   * Personenwahl: in 16px kuerzte „26.10. - 01.11." auf „26.10. - 01...". Er
+   * bleibt hier in der Footnote-Groesse, halbfett wie breit. */
+  .schedule-overview__stepper > .schedule-overview__week-label {
+    flex: 1 1 auto;
+    min-inline-size: 6rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--text-sm);
+  }
+
+  .schedule-overview__people {
+    margin-inline-start: auto;
+  }
+
+  .schedule-overview__stepper > .period-stepper__reset.is-current {
+    display: none;
+  }
+
+  .schedule-overview__stepper > .period-stepper__reset {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--target-base);
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
+  }
+}
+/* Die Personenwahl: bis 1439px (neben der Seitenleiste und am Telefon) die Zahl mit Symbol
+ * statt dreier Gesichter - sie waren 120px und drueckten Zeitraum und Titel weg. */
+.schedule-overview__people-count {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1439px) {
+  .schedule-overview__people-faces {
+    display: none;
+  }
+
+  .schedule-overview__people-count {
+    display: inline-flex;
   }
 }

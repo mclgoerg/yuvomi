@@ -6723,11 +6723,13 @@
             "freeHint": "無定時班次",
             "fromRotation": "來自輪班週期",
             "hoursWeek": "每週 {{hours}}",
-            "hoursWeeks": "每週 {{first}} · {{second}}",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "至 {{time}}",
             "nothingPlanned": "沒有安排",
             "legend": "圖例",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "休息: {{names}}"
         },
         "title": "排班",
         "today": "今天",

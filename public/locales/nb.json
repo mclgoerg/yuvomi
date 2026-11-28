@@ -6723,11 +6723,13 @@
             "freeHint": "uten skift med klokkeslett",
             "fromRotation": "fra en rotasjon",
             "hoursWeek": "{{hours}} per uke",
-            "hoursWeeks": "{{first}} · {{second}} per uke",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "til {{time}}",
             "nothingPlanned": "Ingenting planlagt",
             "legend": "Tegnforklaring",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "Fri: {{names}}"
         },
         "title": "Planlegging",
         "today": "I dag",

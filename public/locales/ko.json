@@ -6723,11 +6723,13 @@
             "freeHint": "시간제 근무 없음",
             "fromRotation": "교대 순환에서",
             "hoursWeek": "주당 {{hours}}",
-            "hoursWeeks": "주당 {{first}} · {{second}}",
+            "hoursWeeks": "{{first}} · {{second}}",
             "until": "{{time}}까지",
             "nothingPlanned": "계획 없음",
             "legend": "범례",
-            "cellLabel": "{{name}}, {{date}}: {{what}}"
+            "cellLabel": "{{name}}, {{date}}: {{what}}",
+            "weekHours": "{{range}}: {{hours}}",
+            "freeNames": "쉬는 날: {{names}}"
         },
         "title": "근무표",
         "today": "오늘",
