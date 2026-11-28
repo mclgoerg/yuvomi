@@ -6727,7 +6727,8 @@
             "previewToday": "今天",
             "hintOvernight": "次日早晨结束 · 在开始当天计为 {{duration}}",
             "hintFullDay": "开始与结束时间相同 = 24 小时值班，计为 24 小时",
-            "hintAllDay": "未设置时间时，班次是整天的标签，例如休假或病假"
+            "hintAllDay": "未设置时间时，班次是整天的标签，例如休假或病假",
+            "rotationsEmpty": "为家庭成员创建重复的班次周期。"
         },
         "title": "排班",
         "today": "今天",

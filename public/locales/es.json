@@ -6727,7 +6727,8 @@
             "previewToday": "Hoy",
             "hintOvernight": "Termina a la mañana siguiente · cuenta {{duration}} el día de inicio",
             "hintFullDay": "Misma hora de inicio y de fin = guardia de 24 horas, cuenta 24 horas",
-            "hintAllDay": "Sin horas, el turno es una etiqueta para todo el día, como vacaciones o baja por enfermedad"
+            "hintAllDay": "Sin horas, el turno es una etiqueta para todo el día, como vacaciones o baja por enfermedad",
+            "rotationsEmpty": "Crea un ciclo de turnos recurrente para un miembro del hogar."
         },
         "title": "Turnos",
         "today": "Hoy",

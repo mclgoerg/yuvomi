@@ -6727,7 +6727,8 @@
             "previewToday": "Hôm nay",
             "hintOvernight": "Kết thúc vào sáng hôm sau · tính {{duration}} vào ngày bắt đầu",
             "hintFullDay": "Giờ bắt đầu và kết thúc giống nhau = trực 24 giờ, tính 24 giờ",
-            "hintAllDay": "Không có giờ thì ca là nhãn cho cả ngày, chẳng hạn nghỉ phép hoặc nghỉ ốm"
+            "hintAllDay": "Không có giờ thì ca là nhãn cho cả ngày, chẳng hạn nghỉ phép hoặc nghỉ ốm",
+            "rotationsEmpty": "Tạo chu kỳ ca lặp lại cho một thành viên trong gia đình."
         },
         "title": "Lịch làm việc",
         "today": "Hôm nay",

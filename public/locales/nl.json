@@ -6727,7 +6727,8 @@
             "previewToday": "Vandaag",
             "hintOvernight": "Eindigt de volgende ochtend · telt als {{duration}} op de startdag",
             "hintFullDay": "Dezelfde begin- en eindtijd = 24-uursdienst, telt als 24 uur",
-            "hintAllDay": "Zonder tijden is de dienst een label voor de hele dag, zoals vakantie of ziekte"
+            "hintAllDay": "Zonder tijden is de dienst een label voor de hele dag, zoals vakantie of ziekte",
+            "rotationsEmpty": "Maak een terugkerende dienstcyclus voor een gezinslid."
         },
         "title": "Dienstrooster",
         "today": "Vandaag",

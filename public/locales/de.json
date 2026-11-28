@@ -6727,7 +6727,8 @@
             "previewToday": "Heute",
             "hintOvernight": "Endet am nächsten Morgen · zählt {{duration}} am Starttag",
             "hintFullDay": "Gleiche Start- und Endzeit = 24-Stunden-Dienst, zählt 24 Stunden",
-            "hintAllDay": "Ohne Uhrzeiten ist die Schichtart ein Etikett für den ganzen Tag, etwa Urlaub oder krank"
+            "hintAllDay": "Ohne Uhrzeiten ist die Schichtart ein Etikett für den ganzen Tag, etwa Urlaub oder krank",
+            "rotationsEmpty": "Erstelle einen wiederkehrenden Schichtzyklus für ein Haushaltsmitglied."
         },
         "title": "Schichtplan",
         "today": "Heute",

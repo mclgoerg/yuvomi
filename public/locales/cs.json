@@ -6905,7 +6905,8 @@
             "previewToday": "Dnes",
             "hintOvernight": "Končí příští ráno · počítá se jako {{duration}} v den začátku",
             "hintFullDay": "Stejný začátek a konec = 24hodinová služba, počítá se jako 24 hodin",
-            "hintAllDay": "Bez časů je směna štítkem pro celý den, například dovolená nebo nemoc"
+            "hintAllDay": "Bez časů je směna štítkem pro celý den, například dovolená nebo nemoc",
+            "rotationsEmpty": "Vytvořte opakující se cyklus směn pro člena domácnosti."
         },
         "title": "Rozpis směn",
         "today": "Dnes",

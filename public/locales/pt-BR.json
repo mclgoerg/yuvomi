@@ -6517,7 +6517,8 @@
             "previewToday": "Hoje",
             "hintOvernight": "Termina na manhã seguinte · conta {{duration}} no dia do início",
             "hintFullDay": "Mesmo horário de início e fim = plantão de 24 horas, conta 24 horas",
-            "hintAllDay": "Sem horários, o turno é um rótulo para o dia inteiro, como férias ou atestado"
+            "hintAllDay": "Sem horários, o turno é um rótulo para o dia inteiro, como férias ou atestado",
+            "rotationsEmpty": "Crie um ciclo de turnos recorrente para um membro da família."
         },
         "title": "Turnos",
         "today": "Hoje",

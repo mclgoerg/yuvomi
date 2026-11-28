@@ -6727,7 +6727,8 @@
             "previewToday": "Bugün",
             "hintOvernight": "Ertesi sabah biter · başlangıç gününde {{duration}} sayılır",
             "hintFullDay": "Aynı başlangıç ve bitiş saati = 24 saatlik nöbet, 24 saat sayılır",
-            "hintAllDay": "Saat yoksa vardiya, izin veya hastalık gibi tüm güne ait bir etikettir"
+            "hintAllDay": "Saat yoksa vardiya, izin veya hastalık gibi tüm güne ait bir etikettir",
+            "rotationsEmpty": "Bir hane üyesi için tekrarlayan bir vardiya döngüsü oluşturun."
         },
         "title": "Vardiya planı",
         "today": "Bugün",

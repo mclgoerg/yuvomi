@@ -6727,7 +6727,8 @@
             "previewToday": "Idag",
             "hintOvernight": "Slutar nästa morgon · räknas som {{duration}} på startdagen",
             "hintFullDay": "Samma start- och sluttid = 24-timmarspass, räknas som 24 timmar",
-            "hintAllDay": "Utan tider är passet en etikett för hela dagen, till exempel semester eller sjukdom"
+            "hintAllDay": "Utan tider är passet en etikett för hela dagen, till exempel semester eller sjukdom",
+            "rotationsEmpty": "Skapa en återkommande skiftcykel för en hushållsmedlem."
         },
         "title": "Skiftschema",
         "today": "I dag",

@@ -6727,7 +6727,8 @@
             "previewToday": "Aujourd’hui",
             "hintOvernight": "Se termine le lendemain matin · compte pour {{duration}} le jour du début",
             "hintFullDay": "Même heure de début et de fin = garde de 24 heures, compte pour 24 heures",
-            "hintAllDay": "Sans horaires, le service est une étiquette pour toute la journée, comme les congés ou la maladie"
+            "hintAllDay": "Sans horaires, le service est une étiquette pour toute la journée, comme les congés ou la maladie",
+            "rotationsEmpty": "Créez un cycle de postes récurrent pour un membre du foyer."
         },
         "title": "Planning",
         "today": "Aujourd'hui",

@@ -6727,7 +6727,8 @@
             "previewToday": "오늘",
             "hintOvernight": "다음 날 아침에 끝남 · 시작한 날에 {{duration}}로 계산",
             "hintFullDay": "시작과 종료 시각이 같음 = 24시간 근무, 24시간으로 계산",
-            "hintAllDay": "시간이 없으면 근무는 휴가나 병가처럼 하루 전체를 나타내는 라벨입니다"
+            "hintAllDay": "시간이 없으면 근무는 휴가나 병가처럼 하루 전체를 나타내는 라벨입니다",
+            "rotationsEmpty": "가족 구성원을 위한 반복 근무 주기를 만드세요."
         },
         "title": "근무표",
         "today": "오늘",

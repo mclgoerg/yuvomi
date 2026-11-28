@@ -561,7 +561,7 @@ function openOverrideEditModal(group) {
 
 // Die Override-/Extra-Modale haengen am document.body, ausserhalb von `root` -
 // der Klick-/Change-Delegierte in renderShell() erreicht sie nicht, deshalb
-// hier eigens verdrahtet (derselbe Grund wie pick-shift-icon). Ein Feld-
+// hier eigens verdrahtet. Ein Feld-
 // Unterblock direkt nach dem Schichttyp-Feld, neu gebaut bei jedem Wechsel -
 // dieselbe dayRowFieldsHtml(), die auch der Zyklustage-Editor benutzt.
 // JEDES [name="shift_type_id"] im Bereich wird verdrahtet, nicht nur das
@@ -975,12 +975,12 @@ async function saveCustomField(event, fieldId) {
 }
 
 /**
- * Die rein lokalen Handgriffe der beiden Bearbeiten-Dialoge: Zeilen eines
- * Zyklustags und eigene Felder einer Schichtart hinzufuegen, entfernen,
- * umsortieren, das Symbol waehlen. Kein API-Aufruf - erst das EINE "Speichern"
- * des Dialogs schreibt. Die Dialoge haengen an document.body, ausserhalb von
- * `root`; der Klick-Delegierte der Seite erreicht sie nicht, deshalb verdrahtet
- * jeder Dialog diese Funktion selbst (wireEditorActions()).
+ * Die rein lokalen Handgriffe des Plan-Dialogs: Zeilen eines Zyklustags
+ * hinzufuegen und entfernen (die Handgriffe der Schichtart stehen in
+ * type-dialog.js). Kein API-Aufruf - erst das EINE "Speichern" des Dialogs
+ * schreibt. Der Dialog haengt an document.body, ausserhalb von `root`; der
+ * Klick-Delegierte der Seite erreicht ihn nicht, deshalb verdrahtet er diese
+ * Funktion selbst (wireEditorActions()).
  */
 function editorAction(button) {
   const kind = button.dataset.action;

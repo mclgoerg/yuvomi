@@ -6727,7 +6727,8 @@
             "previewToday": "Hari ini",
             "hintOvernight": "Berakhir keesokan paginya · dihitung {{duration}} pada hari mulai",
             "hintFullDay": "Waktu mulai dan selesai sama = tugas 24 jam, dihitung 24 jam",
-            "hintAllDay": "Tanpa jam, shift menjadi label untuk seharian penuh, misalnya cuti atau sakit"
+            "hintAllDay": "Tanpa jam, shift menjadi label untuk seharian penuh, misalnya cuti atau sakit",
+            "rotationsEmpty": "Buat siklus shift berulang untuk anggota rumah tangga."
         },
         "title": "Jadwal shift",
         "today": "Hari ini",

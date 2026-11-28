@@ -6727,7 +6727,8 @@
             "previewToday": "Oggi",
             "hintOvernight": "Finisce la mattina dopo · conta {{duration}} nel giorno di inizio",
             "hintFullDay": "Stessa ora di inizio e fine = servizio di 24 ore, conta 24 ore",
-            "hintAllDay": "Senza orari il turno è un’etichetta per l’intera giornata, ad esempio ferie o malattia"
+            "hintAllDay": "Senza orari il turno è un’etichetta per l’intera giornata, ad esempio ferie o malattia",
+            "rotationsEmpty": "Crea un ciclo di turni ricorrente per un membro della famiglia."
         },
         "title": "Turni",
         "today": "Oggi",

@@ -2877,6 +2877,47 @@ test('Einrichten: a rotation row shows person, meta and a week strip with multi-
   }
 });
 
+test('Einrichten: a weekly strip labels its days from the anchor weekday, whole and distinct', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const { weekdayShort } = await import('../public/utils/date-format.js');
+  const state = __test.scheduleState();
+  const saved = state.types;
+  try {
+    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
+    // 2026-10-07 is a Wednesday: the strip starts there, not on Monday.
+    const pattern = { id: 9, user_id: 7, name: 'Woche', anchor_date: '2026-10-07', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3 }] };
+    const labels = [...__test.rotationStripHtml(pattern).matchAll(/<small>([^<]*)<\/small>/g)].map((m) => m[1]);
+    assert.equal(labels.length, 7);
+    assert.equal(labels[0], weekdayShort('2026-10-07'), 'the first day is the anchor weekday');
+    assert.deepEqual(labels, ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13'].map((day) => weekdayShort(day)));
+    assert.equal(new Set(labels).size, 7, 'seven different labels - none cut short into a collision');
+  } finally {
+    state.types = saved;
+  }
+});
+
+test('Einrichten: without rotations the section shows the compact empty form, not a second full empty state', async () => {
+  const { __test } = await import('../public/pages/schedule.js');
+  const state = __test.scheduleState();
+  const saved = { types: state.types, patterns: state.patterns };
+  try {
+    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
+    state.patterns = [];
+    const html = __test.rotationsSection();
+    assert.match(html, /empty-state--compact/);
+    assert.doesNotMatch(html, /empty-state__title/, 'no title and icon of a full empty state');
+    assert.match(html, /data-action="setup-create-rotation"/);
+  } finally {
+    Object.assign(state, saved);
+  }
+});
+
+test('Schichtart-Dialog: the preview listens to typing and picking (input and change on the form)', () => {
+  const dialog = scheduleSource('type-dialog');
+  assert.match(dialog, /form\.addEventListener\('input', \(\) => updateTypePreview\(form\)\);/);
+  assert.match(dialog, /form\.addEventListener\('change', \(\) => updateTypePreview\(form\)\);/);
+});
+
 test('Einrichten: a custom field shows which shift types carry it', async () => {
   const { __test } = await import('../public/pages/schedule.js');
   const state = __test.scheduleState();

@@ -6727,7 +6727,8 @@
             "previewToday": "Hoje",
             "hintOvernight": "Termina na manhã seguinte · conta {{duration}} no dia de início",
             "hintFullDay": "Mesma hora de início e de fim = serviço de 24 horas, conta 24 horas",
-            "hintAllDay": "Sem horas, o turno é uma etiqueta para o dia inteiro, como férias ou baixa"
+            "hintAllDay": "Sem horas, o turno é uma etiqueta para o dia inteiro, como férias ou baixa",
+            "rotationsEmpty": "Crie um ciclo de turnos recorrente para um membro do agregado."
         },
         "title": "Turnos",
         "today": "Hoje",

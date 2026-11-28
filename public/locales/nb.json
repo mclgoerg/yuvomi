@@ -6727,7 +6727,8 @@
             "previewToday": "I dag",
             "hintOvernight": "Slutter neste morgen · teller {{duration}} på startdagen",
             "hintFullDay": "Samme start- og sluttid = 24-timers vakt, teller 24 timer",
-            "hintAllDay": "Uten klokkeslett er vakten en merkelapp for hele dagen, for eksempel ferie eller sykdom"
+            "hintAllDay": "Uten klokkeslett er vakten en merkelapp for hele dagen, for eksempel ferie eller sykdom",
+            "rotationsEmpty": "Opprett en gjentakende vaktsyklus for et familiemedlem."
         },
         "title": "Planlegging",
         "today": "I dag",

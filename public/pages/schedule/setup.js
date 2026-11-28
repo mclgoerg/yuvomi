@@ -2,14 +2,14 @@ import { t } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { api } from '/api.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { dateText } from '/utils/date-format.js';
-import { parseLocalDateKey } from '/utils/date.js';
+import { dateText, weekdayShort } from '/utils/date-format.js';
+import { addLocalDays } from '/utils/date.js';
 import { safeHexColor } from '/utils/color.js';
 import { confirmModal } from '/components/modal.js';
 import { emptyStateHTML } from '/utils/empty-state.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { canEditType, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, emptyPatternState, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { patternDaysByPosition } from '/pages/schedule/rotation.js';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
@@ -324,8 +324,6 @@ export function shiftTypeRow(type) {
 // Rotationen: eine Zeile je Plan mit dem Wochenstreifen seiner Zyklustage
 // ---------------------------------------------------------------------------
 
-const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 /**
  * Der Zyklus als Streifen: je Tag eine Spalte mit seinen Kacheln, mehrere
  * Eintraege eines Tages UEBEREINANDER. Ein Zyklus in ganzen Wochen traegt die
@@ -334,14 +332,14 @@ const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 export function rotationStripHtml(pattern) {
   const byPosition = patternDaysByPosition(pattern);
   const weekly = Number(pattern.cycle_length) % 7 === 0;
-  const anchorDay = weekly ? parseLocalDateKey(pattern.anchor_date).getDay() : 0;
   const tile = (entry) => {
     const type = entry.shiftTypeId == null ? null : state.types.find((item) => Number(item.id) === Number(entry.shiftTypeId));
     return shiftUnitHtml(type, { variant: 'tile', free: !type });
   };
   const cells = Array.from({ length: Number(pattern.cycle_length) }, (_, position) => {
     const entries = byPosition.get(position) ?? [];
-    const label = weekly ? Array.from(t(`calendar.dayShort${WEEKDAY_KEYS[(anchorDay + position) % 7]}`)).slice(0, 2).join('') : String(position + 1);
+    // Der Wochentag dieses Zyklustags (Anker + Position), in voller Kurzform der Sprache - nie gekuerzt.
+    const label = weekly ? weekdayShort(addLocalDays(pattern.anchor_date, position)) : String(position + 1);
     return '<span class="setup-cycle__day"><small>' + esc(label) + '</small>'
       + (entries.length ? entries.map(tile).join('') : shiftUnitHtml(null, { variant: 'tile', free: true })) + '</span>';
   }).join('');
@@ -376,13 +374,22 @@ export function rotationsSorted(patterns = state.patterns) {
   return [...patterns].sort((a, b) => byText(userName(a.user_id), userName(b.user_id)) || byText(a.name, b.name));
 }
 
+// Wie "Eigene Felder": EIN voller Leerzustand je Seite, dieser Nebenabschnitt traegt die kompakte Form.
+export function emptyRotationsState() {
+  return emptyStateHTML({
+    compact: true,
+    description: t('schedule.setup.rotationsEmpty'),
+    actions: readOnly() ? [] : [{ label: t('schedule.setup.addRotation'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'setup-create-rotation' } }],
+  });
+}
+
 export function rotationsSection() {
   if (!state.types.length) return '';
   const action = state.patterns.length && !readOnly()
     ? '<button type="button" class="btn btn--secondary btn--sm" data-action="setup-create-rotation"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.setup.addRotation')) + '</button>'
     : '';
   return '<section class="schedule-library schedule-library--rotations"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.setup.rotations')) + '</h2>' + action + '</div>'
-    + (state.patterns.length ? '<div class="row-carrier">' + rotationsSorted().map(rotationRow).join('') + '</div>' : emptyPatternState())
+    + (state.patterns.length ? '<div class="row-carrier">' + rotationsSorted().map(rotationRow).join('') + '</div>' : emptyRotationsState())
     + '</section>';
 }
 
@@ -599,7 +606,8 @@ const readSafeActions = ['setup-edit-pattern'];
 async function activate({ paint }) {
   paint();
   await loadUsage();
-  renderSchedulePage();
+  // Wer den Reiter inzwischen verlassen hat, braucht kein Neuzeichnen.
+  if (activeView === 'setup') renderSchedulePage();
 }
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
@@ -612,5 +620,5 @@ export const view = {
   fabIntent: () => 'setup',
   actions,
   readSafeActions,
-  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, countUsage, typeUsage, rotationStripHtml, rotationMeta, rotationRow, rotationsSection, typesCarryingField, setUsageForTest: (counts) => { usage = counts; } },
+  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, countUsage, typeUsage, rotationStripHtml, rotationMeta, rotationRow, rotationsSection, emptyRotationsState, typesCarryingField, setUsageForTest: (counts) => { usage = counts; } },
 };
