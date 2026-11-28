@@ -69,8 +69,9 @@ export function dayOrigin(userId, entries) {
   return { kind: 'rotation', name: pattern?.name ?? '' };
 }
 
-function originText(origin) {
-  if (origin.kind === 'rotation') return t('schedule.day.originRotation', { name: origin.name });
+function originText(origin, writable = true) {
+  // Wer nichts aendern darf, liest keinen Hinweis auf Aenderungen.
+  if (origin.kind === 'rotation') return t(writable ? 'schedule.day.originRotation' : 'schedule.day.originRotationRead', { name: origin.name });
   if (origin.kind === 'changed') return t('schedule.day.originChanged');
   if (origin.kind === 'entered') return t('schedule.day.originEntered');
   return t('schedule.day.originNone');
@@ -144,7 +145,7 @@ export function daySheetHtml({ userId, dateKey, entries }) {
   const discHtml = person ? personDiscHtml(person, { size: 32 }) : '';
   return '<div class="day-sheet" data-user-id="' + esc(String(userId)) + '" data-date="' + esc(dateKey) + '">'
     + '<div class="day-sheet__who">' + discHtml + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
-    + '<span class="day-sheet__origin">' + esc(originText(origin)) + '</span></div></div>'
+    + '<span class="day-sheet__origin">' + esc(originText(origin, writable)) + '</span></div></div>'
     + cards + extraCards + quick
     + '<div class="modal-panel__footer modal-panel__footer--plain">' + revert
     + '<button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.close')) + '</button></div></div>';
@@ -173,13 +174,17 @@ export async function restoreOverrides(userId, rows) {
 }
 
 // Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
-// trotzdem da (der Schreibvorgang gilt), und der Fehler kommt als eigener Toast.
-async function reloadAfterWrite(refresh) {
-  try { await refresh(); } catch (error) { toastError(error); }
+// trotzdem da (der Schreibvorgang gilt). Die App zeigt EINE Rueckmeldung zugleich: ein Fehler-Toast
+// wuerde den Undo-Toast ersetzen, darum traegt der stehende Toast den Fehlersatz in seinem Text.
+async function reloadAfterWrite(refresh, offer = null) {
+  try { await refresh(); } catch (error) {
+    if (offer?.shown) offer.update(offer.message + ' ' + scheduleErrorMessage(error));
+    else toastError(error);
+  }
 }
 
 function undoOffer({ message, previous, userId, clear = [], refresh }) {
-  offerUndo({
+  const offer = offerUndo({
     message,
     undo: async () => {
       if (clear.length) await writeOverrides({ userId, clear });
@@ -188,6 +193,7 @@ function undoOffer({ message, previous, userId, clear = [], refresh }) {
     },
     onError: async (error) => { toastError(error); await reloadAfterWrite(refresh); },
   });
+  return { ...offer, message };
 }
 
 /** Ein Tipp: der Tag bekommt diese Schichtart (null = frei) - sofort, mit Rueckgaengig. */
@@ -195,14 +201,14 @@ export async function changeDay({ userId, dateKey, typeId, refresh = refreshPage
   const previous = overrideOn(userId, dateKey);
   await writeOverrides({ userId, days: [{ date_key: dateKey, shift_type_id: typeId }] });
   const type = typeId == null ? null : state.types.find((item) => Number(item.id) === Number(typeId));
-  undoOffer({
+  const offer = undoOffer({
     message: t('schedule.day.changed', { date: dateText(dateKey), type: type ? shiftTypeLabel(type) : t('schedule.freeDay') }),
     previous: previous ? [previous] : [],
     clear: previous ? [] : [dateKey],
     userId,
     refresh,
   });
-  await reloadAfterWrite(refresh);
+  await reloadAfterWrite(refresh, offer);
 }
 
 /**
@@ -218,8 +224,8 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
     if (!ok) return false;
   }
   await writeOverrides({ userId, clear: rows.map((row) => row.date_key) });
-  undoOffer({ message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'), previous: rows, userId, refresh });
-  await reloadAfterWrite(refresh);
+  const offer = undoOffer({ message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'), previous: rows, userId, refresh });
+  await reloadAfterWrite(refresh, offer);
   return true;
 }
 

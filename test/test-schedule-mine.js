@@ -218,6 +218,7 @@ test('the read-only sheet is the detail view: origin, shift with times, note, fi
     ],
   }));
   assert.match(html, /schedule\.day\.originChanged/, 'origin');
+  assert.match(plain(sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-06', entries: [entry('2026-11-06', EARLY, 'pattern', { user_id: 2, pattern_id: 9 })] })), /schedule\.day\.originRotationRead\{"name":"Early week"\}/, 'a viewer reads no "a change only applies to this day"');
   assert.match(html, /day-sheet__shift-time">calendar\.dayRangeLabel\{"from":"06:00","to":"14:00"\}/, 'the shift with its times');
   assert.match(html, /day-sheet__note">swap with Mia</, 'the note');
   assert.match(html, /day-sheet__tag">Ward: 3B</, 'the custom field values');
@@ -226,7 +227,7 @@ test('the read-only sheet is the detail view: origin, shift with times, note, fi
   assert.doesNotMatch(html, /data-day-action|btn--danger-outline|day-sheet__quick/, 'no quick row, no actions, no danger action');
   assert.match(html, /data-action="close-modal"/);
   const free = plain(sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-06', entries: [entry('2026-11-06', null, 'pattern', { user_id: 2, pattern_id: 9 })] }));
-  assert.match(free, /schedule\.day\.originRotation\{"name":"Early week"\}/);
+  assert.match(free, /schedule\.day\.originRotationRead\{"name":"Early week"\}/);
   assert.doesNotMatch(free, /data-day-action/);
 });
 
@@ -296,15 +297,26 @@ test('Undo on a day that had an override restores it EXACTLY: type, note and fie
   } finally { done(); }
 });
 
-test('Undo is offered right after the write; a failed reload neither hides it nor throws', async () => {
+test('a failed reload keeps Undo: the app shows ONE feedback toast, so the error must not replace it', async () => {
   setUp();
-  let offered = 0;
   const { writes } = stubWrites();
-  globalThis.window.yuvomi.showToast = (message, type) => { if (type !== 'danger') offered += 1; return true; };
+  // Wie der echte Toast: hoechstens einer steht, ein neuer ersetzt den alten.
+  let current = null;
+  globalThis.window.yuvomi.showToast = (message, type, duration, action, { handle } = {}) => {
+    current = { message, type, undo: typeof action === 'function' ? action : action?.onClick };
+    const shown = current;
+    if (handle) handle.setMessage = (text) => { shown.message = text; };
+    return true;
+  };
   try {
     await sheet.changeDay({ userId: 1, dateKey: '2026-11-03', typeId: 2, refresh: async () => { throw new Error('reload failed'); } });
-    assert.equal(offered, 1, 'the write stands, so Undo stands');
     assert.equal(writes.length, 1);
+    assert.equal(typeof current?.undo, 'function', 'the toast that stands still carries Undo');
+    assert.notEqual(current.type, 'danger', 'no error toast replaced it');
+    assert.match(current.message, /schedule\.day\.changed/, 'the Undo text is still the action');
+    assert.ok(current.message.length > current.message.indexOf('}') + 1, 'and carries the error sentence after it');
+    await current.undo();
+    assert.equal(writes.length, 2, 'Undo still works after the failed reload');
   } finally { done(); }
 });
 
