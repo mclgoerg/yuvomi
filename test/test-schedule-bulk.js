@@ -1,0 +1,224 @@
+/**
+ * Test: Schichtplan - Sammel-Schreiben (PUT /schedule/overrides/bulk)
+ * Zweck: der Monats-Editor speichert einen Monat unregelmaessiger Schichten mit
+ *        EINEM Aufruf. Geprueft wird der Vertrag: `days` setzt Overrides (null =
+ *        freier Tag), `clear` loescht sie (fehlende werden uebergangen), eine
+ *        Notiz bleibt, Feldwerte bleiben bei gleicher Schichtart und gehen bei
+ *        einer anderen, fremde Besitzer gibt 403, Grenzen und Doppelte gibt 400
+ *        ohne dass etwas geschrieben wird, ein Fehler mittendrin rollt ALLES
+ *        zurueck, und die Erinnerungen werden einmal abgeglichen, nicht je Tag.
+ * Ausführen: npm run test:schedule-bulk
+ *            (NICHT nackt `node --test` - siehe test-schedule-extras.js: ohne
+ *            den Shell-Prefix des npm-Skripts oeffnet server/db.js die echte DB.)
+ */
+
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret';
+process.env.DB_PATH = ':memory:';
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { get } from '../server/db.js';
+import scheduleRouter from '../server/routes/schedule.js';
+
+const database = get();
+database.prepare("INSERT INTO users (username, display_name, password_hash, role) VALUES ('bulk-alice', 'Alice', 'x', 'member')").run();
+database.prepare("INSERT INTO users (username, display_name, password_hash, role) VALUES ('bulk-bob', 'Bob', 'x', 'member')").run();
+database.prepare("INSERT INTO users (username, display_name, password_hash, role) VALUES ('bulk-admin', 'Admin', 'x', 'admin')").run();
+
+const ALICE = { id: 1, role: 'member' };
+const BOB = { id: 2, role: 'member' };
+const ADMIN = { id: 3, role: 'admin' };
+const early = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Early', '06:00', '14:00', '#6C3AED')").run().lastInsertRowid;
+const late = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Late', '14:00', '22:00', '#0891B2')").run().lastInsertRowid;
+const fieldId = database.prepare("INSERT INTO schedule_custom_fields (name) VALUES ('Ward')").run().lastInsertRowid;
+database.prepare('INSERT INTO schedule_shift_type_fields (shift_type_id, custom_field_id, position, show_in_overlay) VALUES (?, ?, 0, 1)').run(early, fieldId);
+
+const { defaultEmptyBody } = await import('../server/middleware/empty-body.js');
+const { createErrorHandler } = await import('../server/middleware/error-handler.js');
+let actor = ALICE;
+const app = express();
+app.use((req, _res, next) => {
+  req.authUserId = actor.id;
+  req.authRole = actor.role;
+  req.session = { userId: actor.id, role: actor.role };
+  next();
+});
+app.use(express.json());
+app.use(defaultEmptyBody);
+app.use('/api/v1/schedule', scheduleRouter);
+app.use(createErrorHandler({ warn: () => {}, error: () => {} }));
+const server = app.listen(0, '127.0.0.1');
+const baseUrl = await new Promise((resolveServer) => server.on('listening', () => resolveServer(`http://127.0.0.1:${server.address().port}/api/v1/schedule`)));
+test.after(() => server.close());
+
+async function call(method, path, { as = ALICE, body } = {}) {
+  actor = as;
+  const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
+  const response = await fetch(`${baseUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const contentType = response.headers.get('content-type') || '';
+  return { status: response.status, body: contentType.includes('application/json') ? await response.json() : null };
+}
+const bulk = (body, as = ALICE) => call('PUT', '/overrides/bulk', { as, body });
+const rows = (userId = ALICE.id) => database.prepare('SELECT date_key, shift_type_id, note FROM schedule_overrides WHERE user_id = ? ORDER BY date_key').all(userId);
+const valueRows = () => database.prepare("SELECT entry_id, custom_field_id, value FROM schedule_custom_field_values WHERE entry_type = 'override'").all();
+const reset = () => {
+  database.prepare("DELETE FROM schedule_custom_field_values WHERE entry_type = 'override'").run();
+  database.prepare('DELETE FROM schedule_overrides').run();
+};
+const seed = (userId, dateKey, typeId, note = null) => database.prepare('INSERT INTO schedule_overrides (user_id, date_key, shift_type_id, note) VALUES (?, ?, ?, ?) RETURNING id').get(userId, dateKey, typeId, note).id;
+
+test('is not swallowed by /overrides/:dateKey and writes new days, including an explicit day off', async () => {
+  reset();
+  const res = await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-04', shift_type_id: early }, { date_key: '2027-01-05', shift_type_id: null }], clear: [] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { data: { written: 2, cleared: 0 } });
+  assert.deepEqual(rows(), [
+    { date_key: '2027-01-04', shift_type_id: early, note: null },
+    { date_key: '2027-01-05', shift_type_id: null, note: null },
+  ]);
+});
+
+test('user_id left out is the caller; days and clear are both optional', async () => {
+  reset();
+  assert.equal((await bulk({ days: [{ date_key: '2027-01-04', shift_type_id: late }] })).status, 200);
+  assert.equal(rows().length, 1);
+  assert.deepEqual((await bulk({ clear: ['2027-01-04'] })).body, { data: { written: 0, cleared: 1 } });
+  assert.equal(rows().length, 0);
+});
+
+test('an existing override is changed in place and keeps its note', async () => {
+  reset();
+  seed(ALICE.id, '2027-01-04', early, 'swap with Bob');
+  const res = await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-04', shift_type_id: late }], clear: [] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(rows(), [{ date_key: '2027-01-04', shift_type_id: late, note: 'swap with Bob' }]);
+  await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-04', shift_type_id: null }], clear: [] });
+  assert.equal(rows()[0].note, 'swap with Bob', 'a day off keeps the note too');
+});
+
+test('field values stay while the shift type is unchanged and are cleared when it changes', async () => {
+  reset();
+  const keep = seed(ALICE.id, '2027-01-04', early);
+  const change = seed(ALICE.id, '2027-01-05', early);
+  const insertValue = database.prepare("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES ('override', ?, ?, 'North')");
+  insertValue.run(keep, fieldId);
+  insertValue.run(change, fieldId);
+  const res = await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-04', shift_type_id: early }, { date_key: '2027-01-05', shift_type_id: late }], clear: [] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(valueRows(), [{ entry_id: keep, custom_field_id: fieldId, value: 'North' }]);
+  // Type changes back: the cleared value does not come back, a day off clears too.
+  insertValue.run(change, fieldId);
+  await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-05', shift_type_id: null }], clear: [] });
+  assert.deepEqual(valueRows().map((v) => v.entry_id), [keep]);
+});
+
+test('clear deletes overrides with their field values and ignores days without one', async () => {
+  reset();
+  const gone = seed(ALICE.id, '2027-01-04', early);
+  seed(ALICE.id, '2027-01-06', late);
+  seed(BOB.id, '2027-01-04', late);
+  database.prepare("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES ('override', ?, ?, 'North')").run(gone, fieldId);
+  const res = await bulk({ user_id: ALICE.id, days: [], clear: ['2027-01-04', '2027-01-05'] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { data: { written: 0, cleared: 1 } }, 'the missing 2027-01-05 is not counted');
+  assert.deepEqual(rows().map((r) => r.date_key), ['2027-01-06']);
+  assert.deepEqual(valueRows(), []);
+  assert.equal(rows(BOB.id).length, 1, 'another member keeps their override');
+});
+
+test('a member may not write for someone else (403 before validation); an admin may', async () => {
+  reset();
+  const body = { user_id: BOB.id, days: [{ date_key: '2027-01-04', shift_type_id: early }], clear: [] };
+  assert.equal((await bulk(body, ALICE)).status, 403);
+  assert.equal((await bulk({ user_id: BOB.id, days: 'nonsense' }, ALICE)).status, 403, 'even with a broken body');
+  assert.equal(rows(BOB.id).length, 0);
+  const ok = await bulk(body, ADMIN);
+  assert.equal(ok.status, 200);
+  assert.equal(rows(BOB.id).length, 1);
+});
+
+test('refuses more than 366 dates, duplicates, bad dates, unknown types and unknown users - and writes nothing', async () => {
+  reset();
+  seed(ALICE.id, '2027-02-01', early);
+  const dates = (n) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+  const day = (date_key, shift_type_id = early) => ({ date_key, shift_type_id });
+  const refused = async (body, reason) => {
+    const res = await bulk({ user_id: ALICE.id, ...body });
+    assert.equal(res.status, 400, JSON.stringify(body).slice(0, 80));
+    if (reason) assert.equal(res.body.reason, reason);
+    assert.deepEqual(rows().map((r) => r.date_key), ['2027-02-01'], 'nothing written');
+  };
+  const year = dates(366);
+  assert.equal((await bulk({ user_id: ALICE.id, days: year.map((d) => day(d)), clear: [] })).status, 200, '366 dates are fine');
+  reset();
+  seed(ALICE.id, '2027-02-01', early);
+  const more = dates(367);
+  await refused({ days: more.slice(0, 200).map((d) => day(d)), clear: more.slice(200) }, 'schedule_bulk_too_many_days');
+  await refused({ days: [day('2027-03-01'), day('2027-03-01', late)], clear: [] }, 'schedule_bulk_duplicate_day');
+  await refused({ days: [day('2027-03-01')], clear: ['2027-03-01'] }, 'schedule_bulk_duplicate_day');
+  await refused({ days: [], clear: ['2027-03-01', '2027-03-01'] }, 'schedule_bulk_duplicate_day');
+  await refused({ days: [day('2027-02-30')], clear: [] });
+  await refused({ days: [], clear: ['not-a-date'] });
+  await refused({ days: [day('2027-03-01', 99999)], clear: [] }, 'schedule_selected_shift_type_not_found');
+  await refused({ days: [{ date_key: '2027-03-01' }], clear: [] });
+  await refused({ days: [day('2027-03-01', 'abc')], clear: [] });
+  assert.equal((await bulk({ user_id: 99999, days: [], clear: [] }, ADMIN)).status, 400, 'unknown user');
+});
+
+test('is all-or-nothing: an error in the middle rolls every write and delete back', async () => {
+  reset();
+  seed(ALICE.id, '2027-01-10', early);
+  const original = database.prepare.bind(database);
+  database.prepare = (sql, ...rest) => {
+    const statement = original(sql, ...rest);
+    if (typeof sql === 'string' && sql.startsWith('DELETE FROM schedule_overrides WHERE id')) {
+      return { run: () => { throw new Error('injected failure'); }, get: statement.get.bind(statement) };
+    }
+    return statement;
+  };
+  let res;
+  try {
+    res = await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-04', shift_type_id: early }, { date_key: '2027-01-11', shift_type_id: late }], clear: ['2027-01-10'] });
+  } finally {
+    database.prepare = original;
+  }
+  assert.equal(res.status, 500, 'the failure surfaces');
+  assert.deepEqual(rows(), [{ date_key: '2027-01-10', shift_type_id: early, note: null }]);
+});
+
+test('resyncs the reminders once for the whole batch, not once per day', async () => {
+  reset();
+  database.prepare("INSERT INTO sync_config (key, value) VALUES ('household_timezone', 'UTC') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+  database.prepare("INSERT INTO sync_config (key, value) VALUES ('disabled_modules', '[]') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+  database.prepare('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?').run(ALICE.id);
+  const timed = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Timed', '09:00', '17:00', '#0a0a0a')").run().lastInsertRowid;
+  const upcoming = (offset) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+  const original = database.prepare.bind(database);
+  let syncs = 0;
+  database.prepare = (sql, ...rest) => {
+    if (typeof sql === 'string' && sql.includes('SELECT id, schedule_reminder_offset_minutes FROM users')) syncs += 1;
+    return original(sql, ...rest);
+  };
+  try {
+    assert.equal((await bulk({ user_id: ALICE.id, days: [{ date_key: upcoming(1), shift_type_id: timed }], clear: [] })).status, 200);
+    assert.equal(syncs, 1, 'a single day resyncs once');
+    syncs = 0;
+    const res = await bulk({ user_id: ALICE.id, days: [1, 2, 3, 4].map((n) => ({ date_key: upcoming(n), shift_type_id: timed })), clear: [upcoming(5)] });
+    assert.equal(res.status, 200);
+    assert.equal(syncs, 1, 'four days and a clear still resync once');
+  } finally {
+    database.prepare = original;
+  }
+  const anchors = database.prepare('SELECT count(*) AS c FROM schedule_reminder_entries WHERE user_id = ?').get(ALICE.id).c;
+  assert.equal(anchors, 4, 'the reminders for the written days exist right away');
+  // A resync that throws does not fail the write.
+  database.prepare = (sql, ...rest) => {
+    if (typeof sql === 'string' && sql.includes('schedule_reminder_entries')) throw new Error('injected resync failure');
+    return original(sql, ...rest);
+  };
+  let res;
+  try { res = await bulk({ user_id: ALICE.id, days: [{ date_key: upcoming(6), shift_type_id: timed }], clear: [] }); } finally { database.prepare = original; }
+  assert.equal(res.status, 200);
+  database.prepare('UPDATE users SET schedule_reminder_offset_minutes = NULL WHERE id = ?').run(ALICE.id);
+});

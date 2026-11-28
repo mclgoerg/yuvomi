@@ -6888,6 +6888,8 @@
         "typesWithTime": "Saatli",
         "errorShiftTypeGone": "Bu vardiya türü artık yok.",
         "errorSelectedShiftTypeGone": "Seçilen vardiya türü artık yok.",
+        "bulkErrorTooManyDays": "Aynı anda en fazla 366 gün kaydedilebilir.",
+        "bulkErrorDuplicateDay": "Bu değişiklikte bir gün iki kez geçiyor.",
         "errorCustomFieldGone": "Bu alan artık yok.",
         "errorSelectedCustomFieldGone": "Seçilen alanlardan biri artık yok.",
         "errorPatternGone": "Bu vardiya düzeni artık yok.",

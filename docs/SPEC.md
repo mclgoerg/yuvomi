@@ -5214,6 +5214,14 @@ reassignment) instead of one `PUT` per day. Its cap is a separate constant from 
 *writes* real rows, cutting against the "computed on read, never materialized" rule above if it
 were allowed to run for years at a time; the number is sized for an absence, not a shadow pattern.
 
+`PUT /overrides/bulk` (`user_id`, `days: [{ date_key, shift_type_id | null }]`, `clear: [date_key]`)
+is the write path of the month editor: one transaction and one reminder resync for any number of
+days. `days` upserts (NULL is an explicit day off); an existing override keeps its `note`, and its
+custom field values stay while the shift type is unchanged and are cleared when it changes (fields
+belong to a type). `clear` deletes overrides with their field values and skips days that have none.
+`days` and `clear` together name at most 366 dates (`MAX_BULK_OVERRIDE_DAYS`), no date twice. It
+answers `{ data: { written, cleared } }`; any refusal or error writes nothing.
+
 #### Schedule Extra Shifts (Schedule v3, migration 186)
 
 Additive to whatever the primary pattern/override slot resolves for a day - never a replacement

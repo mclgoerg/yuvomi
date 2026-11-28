@@ -6888,6 +6888,8 @@
         "typesWithTime": "Időponttal",
         "errorShiftTypeGone": "Ez a műszaktípus már nem létezik.",
         "errorSelectedShiftTypeGone": "A kiválasztott műszaktípus már nem létezik.",
+        "bulkErrorTooManyDays": "Egyszerre legfeljebb 366 nap menthető.",
+        "bulkErrorDuplicateDay": "Egy nap kétszer szerepel ebben a módosításban.",
         "errorCustomFieldGone": "Ez a mező már nem létezik.",
         "errorSelectedCustomFieldGone": "Az egyik kiválasztott mező már nem létezik.",
         "errorPatternGone": "Ez a műszakciklus már nem létezik.",

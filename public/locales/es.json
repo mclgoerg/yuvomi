@@ -6888,6 +6888,8 @@
         "typesWithTime": "Con horario",
         "errorShiftTypeGone": "Este tipo de turno ya no existe.",
         "errorSelectedShiftTypeGone": "El tipo de turno elegido ya no existe.",
+        "bulkErrorTooManyDays": "Solo se pueden guardar 366 días a la vez como máximo.",
+        "bulkErrorDuplicateDay": "Un día aparece dos veces en este cambio.",
         "errorCustomFieldGone": "Este campo ya no existe.",
         "errorSelectedCustomFieldGone": "Uno de los campos elegidos ya no existe.",
         "errorPatternGone": "Esta rotación ya no existe.",
