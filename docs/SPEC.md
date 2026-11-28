@@ -5341,6 +5341,7 @@ and `POST /overrides/fill` (and their extra-shift equivalents) follow the same s
 `note` already established: a fill applies one set of values to every day in the range, not a value
 per day. Every read endpoint (`GET /patterns/{id}/days`, `GET /overrides`, `GET /extras`) embeds
 `field_values` per row; every delete path (`DELETE /overrides/{dateKey}`, `DELETE /overrides`, `PUT /overrides/bulk` (on `clear`, and when a day's shift type changes),
+`PUT /shift-types/{id}/fields` (the values of a field taken off the type),
 `DELETE /extras/{id}`, `DELETE /patterns/{id}` — whose pattern days only cascade at the FK level —
 and the user-deletion transaction, which cascades away all three entry kinds at once) explicitly
 deletes the matching `schedule_custom_field_values` rows first, since `entry_id` carries no real
