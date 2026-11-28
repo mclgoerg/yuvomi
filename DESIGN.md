@@ -4075,7 +4075,8 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
 - **Die kompakte Zeit hat EINE Quelle: `shiftTimeShortText()` (utils/date-format.js).** „6-14",
   „22-6", „16-24" (ein Ende um Mitternacht ist das Ende des Tages, nie „16-0"), „24 h" fuer
   einen 24-Stunden-Dienst, „ganztaegig" ohne Zeiten; sie folgt der 12-/24-Stunden-Einstellung und
-  den Ziffern der Sprache. Die Achse eines 0-24-h-Lineals beschriftet `hourAxisText()`. Nichts
+  den Ziffern der Sprache. Die Achse eines 0-24-h-Lineals beschriftet `hourAxisText()`, in „Haushalt" (Leisten) wie in
+  „Einrichten" (Tageskarte). Nichts
   im Schichtplan formatiert eine Uhrzeit oder einen Wochentag von Hand (Wochentage:
   `weekdayShortByIndex()` bzw. `weekdayShort()`, nie ein Zeichenschnitt - „Mo" und „Mi"
   kollidieren in pt/id/hu und zerreissen Hindi).
@@ -4093,7 +4094,8 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
 - **Der Monatskalender zum Eintragen ist ein Kalenderraster, keine Liste** (Monats-Editor, die
   Vorschau des Rotations-Editors, „Mein Plan"): Wochentagskoepfe, Ziffer mit Akzentkreis fuer
   heute (keine Zellflaeche), Wochenende als ruhige Mulde, Tage ausserhalb des Monats nur als
-  Orientierung (leise Ziffer, keine Schicht, keine Notiz- oder Zusatzmarke). Ungespeichertes
+  Orientierung: in „Mein Plan" mit leiser Ziffer und ausgewaschener Schicht, im Monats-Editor
+  leer (keine Schicht, keine Notiz- oder Zusatzmarke). Ungespeichertes
   traegt einen Akzentpunkt in der Ecke, Auswahl den Akzentring (in jedem Modul dasselbe), die
   Palette steht breit als Schiene rechts, am Telefon als Leiste im Daumenbereich.
 - **Schichtplan: der Plan zuerst, Einrichten zuletzt.** „Mein Plan" ist Startreiter, die eigene
