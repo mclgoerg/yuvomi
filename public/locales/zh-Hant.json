@@ -6713,6 +6713,22 @@
             "statistics": "統計",
             "setup": "設定"
         },
+        "setup": {
+            "usedThisMonth": "本月 {{uses}} 次",
+            "rotations": "輪替",
+            "addRotation": "輪替",
+            "rotationFrom": "自 {{date}} 起",
+            "rotationUntil": "至 {{date}} 止",
+            "rotationInactive": "未啟用",
+            "fieldUnattached": "尚未歸屬任何班次類型",
+            "previewLabel": "預覽",
+            "previewRoster": "排班表",
+            "previewCalendar": "行事曆",
+            "previewToday": "今天",
+            "hintOvernight": "隔天早上結束 · 於開始當天計為 {{duration}}",
+            "hintFullDay": "開始與結束時間相同 = 24 小時值勤，計為 24 小時",
+            "hintAllDay": "未設定時間時，班次是整天的標籤，例如休假或病假"
+        },
         "title": "排班",
         "today": "今天",
         "shiftTypes": "班次類型",

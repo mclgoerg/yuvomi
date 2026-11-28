@@ -6713,6 +6713,22 @@
             "statistics": "Mga estadistika",
             "setup": "Pag-setup"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× ngayong buwan",
+            "rotations": "Mga rotation",
+            "addRotation": "Rotation",
+            "rotationFrom": "mula {{date}}",
+            "rotationUntil": "hanggang {{date}}",
+            "rotationInactive": "hindi aktibo",
+            "fieldUnattached": "Wala pa sa anumang uri ng shift",
+            "previewLabel": "Preview",
+            "previewRoster": "Iskedyul",
+            "previewCalendar": "Kalendaryo",
+            "previewToday": "Ngayon",
+            "hintOvernight": "Natatapos kinaumagahan · binibilang bilang {{duration}} sa araw ng simula",
+            "hintFullDay": "Parehong oras ng simula at wakas = 24-oras na duty, binibilang na 24 oras",
+            "hintAllDay": "Kapag walang oras, ang shift ay label para sa buong araw, tulad ng bakasyon o sick leave"
+        },
         "title": "Iskedyul ng shift",
         "today": "Ngayon",
         "shiftTypes": "Mga uri ng shift",

@@ -6713,6 +6713,22 @@
             "statistics": "İstatistikler",
             "setup": "Kurulum"
         },
+        "setup": {
+            "usedThisMonth": "Bu ay {{uses}}×",
+            "rotations": "Rotasyonlar",
+            "addRotation": "Rotasyon",
+            "rotationFrom": "{{date}} tarihinden",
+            "rotationUntil": "{{date}} tarihine kadar",
+            "rotationInactive": "pasif",
+            "fieldUnattached": "Henüz hiçbir vardiya türünde yok",
+            "previewLabel": "Önizleme",
+            "previewRoster": "Vardiya listesi",
+            "previewCalendar": "Takvim",
+            "previewToday": "Bugün",
+            "hintOvernight": "Ertesi sabah biter · başlangıç gününde {{duration}} sayılır",
+            "hintFullDay": "Aynı başlangıç ve bitiş saati = 24 saatlik nöbet, 24 saat sayılır",
+            "hintAllDay": "Saat yoksa vardiya, izin veya hastalık gibi tüm güne ait bir etikettir"
+        },
         "title": "Vardiya planı",
         "today": "Bugün",
         "shiftTypes": "Vardiya türleri",

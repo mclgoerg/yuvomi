@@ -7,22 +7,22 @@ import { swapContent } from '/utils/content-swap.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays } from '/utils/date.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
-import { makeSortable } from '/utils/sortable.js';
 import { createPageFab, setPageFabAction } from '/utils/fab.js';
 import { mountLoadError } from '/utils/empty-state.js';
 import { installPopoverMenus } from '/utils/popover-menu.js';
 import { wireTablist } from '/utils/tablist.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { formSwitchRowHtml } from '/settings/components.js';
-import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.js';
+import { wireColorPicker } from '/utils/color-picker.js';
 import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, activeView, canWrite, colorField, emptyPatternState, formData, formField, formValue, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
+import { registerScheduleHost, activeView, canWrite, emptyPatternState, formData, formField, formValue, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
 import { view as householdView } from '/pages/schedule/household.js';
 import { view as statisticsView } from '/pages/schedule/statistics.js';
-import { view as setupView, ALL_PRESETS, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, syncTypeFieldPicker } from '/pages/schedule/setup.js';
+import { view as setupView } from '/pages/schedule/setup.js';
+import { openTypeDialog, testApi as typeDialogTestApi } from '/pages/schedule/type-dialog.js';
 import { view as mineView } from '/pages/schedule/mine.js';
 import { cycleDayHeaderLabel, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, findOverlappingActivePattern, patternDaysEditorHtml, patternDaysExceedingCycleLength } from '/pages/schedule/rotation.js';
 
@@ -41,7 +41,7 @@ registerScheduleHost({
     'pattern-edit': openPatternEditModal,
     'override-edit': openOverrideEditModal,
     'extra-edit': openExtraGroupEditModal,
-    'shift-type-edit': openShiftTypeEditModal,
+    'shift-type-edit': openTypeDialog,
     'custom-field': openCustomFieldModal,
   },
 });
@@ -227,72 +227,12 @@ async function activateView(view, { step = null } = {}) {
   await view_.activate({ step, paint, bodyEl });
 }
 
-function setShiftIconButtonIcon(button, iconName) {
-  button.querySelectorAll('i[data-lucide], svg.lucide').forEach((el) => el.remove());
-  button.insertAdjacentHTML('afterbegin', '<i data-lucide="' + esc(iconName || 'plus') + '" aria-hidden="true"></i>');
-  window.lucide?.createIcons({ el: button });
-}
-
-function applyShiftPreset(form) {
-  const selected = ALL_PRESETS.find((preset) => preset.key === form.elements.shift_preset?.value);
-  if (!selected) return;
-  form.elements.name.value = shiftPresetLabel(selected.key);
-  form.elements.short_code.value = presetShortCode(selected);
-  form.elements.start_time.value = selected.startTime;
-  form.elements.end_time.value = selected.endTime;
-  setColorPickerValue(form.querySelector('[data-color-picker]'), selected.color);
-  form.elements.icon.value = selected.icon ?? '';
-  const iconButton = form.querySelector('[data-action="pick-shift-icon"]');
-  if (iconButton) setShiftIconButtonIcon(iconButton, selected.icon);
-}
-
 /** Nur fuer Tests: den Zustand setzen, aus dem die Besitzer-Auswahl liest. */
 function setOwnerContext({ users = [], people = [], patterns = [], overrides = [], extras = [], me = null, mayManageOthers = false } = {}) {
   setState({ ...state, users, patterns, overrides, extras });
   setOverview({ ...overview, people });
   setCurrentUserId(me);
   setCanManageOthers(mayManageOthers);
-}
-
-function shiftFields(type = {}) {
-  return [
-    formField(t('schedule.name'), '<input class="form-input" required name="name" maxlength="200" value="' + esc(type.name ?? '') + '">'),
-    formField(t('schedule.shortCode'), '<input class="form-input" name="short_code" maxlength="12" value="' + esc(type.short_code ?? '') + '">'),
-    colorField(type.color),
-    // EIN Bedienelement fuer das Symbol (Critique R24 G1-Schichtplan-P2-3):
-    // ohne Symbol steht kein durchgestrichenes Bild ("image-off" las sich wie
-    // ein Fehler), sondern das Plus der Auswahl, die man gleich oeffnet.
-    formField(t('schedule.icon'), '<button type="button" class="btn btn--secondary schedule-icon-picker" data-action="pick-shift-icon">'
-      + '<i data-lucide="' + esc(type.icon || 'plus') + '" aria-hidden="true"></i>'
-      + '<span>' + esc(t('schedule.chooseIcon')) + '</span></button>'
-      + '<input type="hidden" name="icon" value="' + esc(type.icon ?? '') + '">'),
-    // Beginn und Ende in EINER Zeile (`.form-pair`, Critique R24
-    // G1-Schichtplan-P2-3) - die Zeitspanne liest sich wie im Termin-Dialog
-    // als ein Paar; im schmalen Blatt faellt sie von selbst untereinander.
-    '<div class="form-pair schedule-time-pair">'
-      + formField(t('schedule.startTime'), '<yuvomi-datepicker name="start_time" type="time" label="' + esc(t('schedule.startTime')) + '" value="' + esc(type.start_time ?? '') + '"></yuvomi-datepicker>')
-      + formField(t('schedule.endTime'), '<yuvomi-datepicker name="end_time" type="time" label="' + esc(t('schedule.endTime')) + '" value="' + esc(type.end_time ?? '') + '"></yuvomi-datepicker>')
-      + '</div>',
-  ].join('');
-}
-
-/**
- * Oeffnet die Symbolauswahl fuer den Knopf, der gerade geklickt wurde, und
- * schreibt das Ergebnis ins versteckte `icon`-Feld desselben Formulars -
- * gemeinsame Logik fuer beide Wege dorthin: den Klick-Delegierten von
- * action() (Inline-Bearbeitung, im DOM von `root`) und die Verdrahtung in
- * openScheduleCreateModal()'s onSave (das Modal haengt an document.body,
- * ausserhalb von `root`, der Delegierte erreicht es nicht).
- */
-async function pickShiftIcon(button) {
-  const form = button.closest('form');
-  const hidden = form?.elements?.icon;
-  if (!hidden) return;
-  const { openIconPicker } = await import('/components/icon-picker.js');
-  const chosen = await openIconPicker(hidden.value || null, { owner: button });
-  if (chosen === undefined) return;
-  hidden.value = chosen ?? '';
-  setShiftIconButtonIcon(button, chosen);
 }
 
 // "Zyklus beginnt am" und "Gueltig ab" standen als zwei Datumsfelder direkt
@@ -539,18 +479,6 @@ function renderTodayCard() {
   slot.insertAdjacentHTML('beforeend', renderScheduleWarnings());
 }
 
-// Drag ist NIE der einzige Weg (siehe utils/sortable.js) - die Auf/Ab-Knoepfe
-// in shiftTypeFieldRow() bedienen dieselbe lokale Umsortierung tastaturbasiert.
-// `onEnd` bleibt bewusst leer: SortableJS hat das DOM bereits physisch
-// umgestellt, und wie beim Zyklustage-Editor schreibt erst der eigene
-// Speichern-Klick etwas - keine Instanz-Nachverfolgung noetig, `renderPage()`
-// ersetzt den ganzen Teilbaum bei jeder Aenderung ohnehin neu.
-function wireShiftTypeFieldSortables(body) {
-  body.querySelectorAll('[data-type-fields-rows]').forEach((listEl) => {
-    makeSortable(listEl, { handle: '.schedule-type-field-row__handle', onEnd: () => {} }).catch(() => {});
-  });
-}
-
 /**
  * Was der FAB auf einem Tab anlegt. Auf der Planung OHNE Schichtart
  * (planningNeedsShiftTypes(), Re-Critique 2026-09-28 A2 P2-6) nennt er das
@@ -694,15 +622,14 @@ function openExtraGroupEditModal(group) {
 }
 
 function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
+  // Die Schichtart hat einen eigenen Dialog (pages/schedule/type-dialog.js).
+  if (view === 'setup') {
+    openTypeDialog();
+    return;
+  }
   let title;
   let content;
-  if (view === 'setup') {
-    title = t('schedule.createShiftType');
-    content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="shift-create">'
-      + formField(t('schedule.preset'), '<select class="form-input" name="shift_preset">' + shiftPresetOptions() + '</select>')
-      + shiftFields()
-      + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary">' + esc(t('common.add')) + '</button></div></form>';
-  } else if (view === 'mine') {
+  if (view === 'mine') {
     // EIN Formular fuer drei Faelle statt drei getrennter Modale: eine
     // wiederkehrende Rotation (Muster), eine einmalige ERSETZUNG eines Tages
     // (frueher "Override", ersetzt was das Muster sagt - NULL ist ein
@@ -782,12 +709,6 @@ function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
     content,
     onSave: (modal) => {
       const form = modal.querySelector('#schedule-create-form');
-      form?.querySelector('[name="shift_preset"]')?.addEventListener('change', () => applyShiftPreset(form));
-      wireColorPicker(form);
-      // Wie der Fuell-Umschalter direkt darunter: das Modal haengt an
-      // document.body, ausserhalb von `root` - der Klick-Delegierte in
-      // action() erreicht es nicht, also eigens verdrahten.
-      form?.querySelector('[data-action="pick-shift-icon"]')?.addEventListener('click', (event) => pickShiftIcon(event.currentTarget));
       // Ein dreiteiliger Umschalter statt zweier verschachtelter Kippschalter:
       // jeder Klick setzt `hidden` UND `disabled` gemeinsam auf jedem
       // <fieldset> - `disabled` ist der eigentliche Fix, nicht nur Kosmetik,
@@ -873,7 +794,6 @@ async function saveCreatedSchedule(event) {
   // der Anfrage aufgegangen ist (#1997).
   const modalContext = captureModalContext();
   try {
-    if (form.dataset.form === 'shift-create') await api.post('/schedule/shift-types', data);
     if (form.dataset.form === 'pattern-create') {
       if (data.mode === 'pattern') {
         data.user_id = Number(data.user_id);
@@ -1064,7 +984,6 @@ async function saveCustomField(event, fieldId) {
  */
 function editorAction(button) {
   const kind = button.dataset.action;
-  if (kind === 'pick-shift-icon') { pickShiftIcon(button); return; }
   if (kind === 'add-pattern-day-row') {
     const rows = button.closest('[data-day-group]')?.querySelector('.schedule-day-rows');
     rows?.insertAdjacentHTML('beforeend', dayRowHtml(Number(button.dataset.position), null, true));
@@ -1075,48 +994,6 @@ function editorAction(button) {
     button.closest('[data-day-row]')?.remove();
     return;
   }
-  if (kind === 'add-type-field') {
-    const scope = button.closest('form');
-    const container = scope?.querySelector('[data-type-fields-rows]');
-    const picker = scope?.querySelector('[data-field-picker]');
-    if (!container || !picker?.value) return;
-    const field = state.customFields.find((item) => Number(item.id) === Number(picker.value));
-    if (!field) return;
-    container.querySelector('.u-meta')?.remove();
-    // Ein Feld, das in DIESEM Dialog entfernt wurde, kommt mit seinem Haken
-    // zurueck (removedOverlayState); ein neues beginnt ohne.
-    const overlay = removedOverlayState.get(scope)?.get(String(field.id)) ?? false;
-    container.insertAdjacentHTML('beforeend', shiftTypeFieldRow({ ...field, show_in_overlay: overlay }));
-    syncTypeFieldPicker(scope);
-    window.lucide?.createIcons({ el: container.parentElement });
-    // War das das letzte waehlbare Feld, ist die Auswahl samt diesem Knopf
-    // jetzt verborgen - der Fokus geht auf die neue Zeile statt ins Leere.
-    if (button.closest('[hidden]')) container.lastElementChild?.querySelector('[data-action="remove-type-field"]')?.focus();
-    return;
-  }
-  if (kind === 'remove-type-field') {
-    const row = button.closest('[data-type-field-row]');
-    const container = row?.closest('[data-type-fields-rows]');
-    const scope = button.closest('form');
-    if (row && scope) {
-      if (!removedOverlayState.has(scope)) removedOverlayState.set(scope, new Map());
-      removedOverlayState.get(scope).set(String(row.dataset.customFieldId), Boolean(row.querySelector('[data-show-in-overlay]')?.checked));
-    }
-    row?.remove();
-    if (container && !container.children.length) container.insertAdjacentHTML('beforeend', '<p class="u-meta">' + esc(t('schedule.noFieldsAttached')) + '</p>');
-    // Das entfernte Feld kehrt in die Auswahl zurueck (#1775).
-    syncTypeFieldPicker(scope);
-    return;
-  }
-  // Tastaturbedienbarer Reorder-Pfad neben dem Ziehen ueber makeSortable()
-  // (utils/sortable.js verlangt genau das).
-  if (kind === 'move-type-field') {
-    const row = button.closest('[data-type-field-row]');
-    const sibling = button.dataset.direction === 'up' ? row?.previousElementSibling : row?.nextElementSibling;
-    if (!row || !sibling) return;
-    if (button.dataset.direction === 'up') row.parentElement.insertBefore(row, sibling);
-    else row.parentElement.insertBefore(sibling, row);
-  }
 }
 
 function wireEditorActions(form) {
@@ -1125,17 +1002,6 @@ function wireEditorActions(form) {
     const button = event.target.closest('[data-action]');
     if (button && button.dataset.action !== 'close-modal') editorAction(button);
   });
-}
-
-/** Die eigenen Felder einer Schichtart, wie sie im Dialog gerade stehen. */
-function collectShiftTypeFields(form) {
-  const container = form.querySelector('[data-type-fields-rows]');
-  if (!container) return null;
-  return [...container.querySelectorAll('[data-type-field-row]')].map((row, index) => ({
-    custom_field_id: Number(row.dataset.customFieldId),
-    position: index,
-    show_in_overlay: row.querySelector('[data-show-in-overlay]')?.checked ?? false,
-  }));
 }
 
 /** Die Zyklustage, wie sie im Dialog gerade stehen - eine Zeile je Schicht. */
@@ -1175,68 +1041,6 @@ function syncPatternDayGroups(form) {
   const hint = form.querySelector('[data-cycle-hint]');
   if (hint) hint.textContent = t('schedule.cycleDaysHint', { count: cycleLength });
   window.lucide?.createIcons({ el: host });
-}
-
-/**
- * Bearbeiten einer Schichtart: DERSELBE Dialog wie das Anlegen (Entscheidung
- * R17, E1) - dieselben Felder, derselbe Fuss "Abbrechen + Speichern". Die
- * eigenen Felder stehen als aufklappbarer Abschnitt darunter und gehen mit
- * demselben Knopf mit.
- */
-function openShiftTypeEditModal(type) {
-  const fieldsEditor = state.customFields.length ? shiftTypeFieldsEditor(type) : '';
-  const content = '<form id="schedule-edit-form" novalidate class="form-stack schedule-modal-form" data-form="shift-update" data-id="' + type.id + '">'
-    + shiftFields(type)
-    + fieldsEditor
-    + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary">' + esc(t('schedule.save')) + '</button></div></form>';
-  openModal({
-    title: t('schedule.editShiftType'),
-    size: 'md',
-    content,
-    onSave: (modal) => {
-      const form = modal.querySelector('#schedule-edit-form');
-      wireEditorActions(form);
-      wireShiftTypeFieldSortables(form);
-      form?.addEventListener('submit', saveShiftTypeEdit);
-    },
-  });
-}
-
-async function saveShiftTypeEdit(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (readOnly()) return;
-  // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
-  // traegt `novalidate`, die Regeln des Markups melden sich am Feld.
-  if (reportFieldErrors(constraintErrors(form))) return;
-  const id = form.dataset.id;
-  // ZWEI Schreibvorgaenge hinter EINEM "Speichern": die Stammdaten und die
-  // Felder. Scheitert der zweite (ein gewaehltes Feld wurde inzwischen
-  // geloescht), ist der erste schon geschrieben.
-  let typeSaved = false;
-  const modalContext = captureModalContext();
-  try {
-    await api.put(`/schedule/shift-types/${id}`, formData(form));
-    typeSaved = true;
-    const fields = collectShiftTypeFields(form);
-    if (fields) await api.put(`/schedule/shift-types/${id}/fields`, { fields });
-    // Geschrieben ist: erst schliessen, dann neu bauen. Die Zeile mit dem
-    // ausloesenden "Bearbeiten" entsteht dabei neu - refocusAfterRender()
-    // zieht den Fokus dorthin nach statt ihn auf <body> fallen zu lassen.
-    await closeModal({ force: true, context: modalContext });
-    await reloadAfterSave(() => reloadAfterWrite());
-    renderPage();
-    refocusAfterRender();
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
-  } catch (error) {
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
-    // Halb geschrieben: die Seite unter dem Dialog zeigt den Stand des
-    // Servers, nicht den von vor dem Speichern - sonst blieben Name, Zeit und
-    // Farbe bis zum Neuladen verborgen geaendert. Der Dialog bleibt offen.
-    if (typeSaved) {
-      try { await reloadAfterWrite(); renderPage(); } catch { /* die Meldung oben steht schon */ }
-    }
-  }
 }
 
 /**
@@ -1409,10 +1213,6 @@ async function action(event) {
       navigateToView('setup');
       return;
     }
-    if (button.dataset.action === 'pick-shift-icon') {
-      await pickShiftIcon(button);
-      return;
-    }
   } catch (error) {
     await reportScheduleError(error);
   }
@@ -1569,7 +1369,8 @@ export async function update({ path } = {}) {
 // pruefen, statt nur zu belegen, dass der Funktionsname im Quelltext steht.
 export const __test = {
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
-  reportMissingShiftTypes, editorAction, patternSaveOrder, scheduleFabIntent, patternFields, formField, shiftFields, reminderOffsetField, emptyPatternState,
-  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit,
-  setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, scheduleErrorMessage, VIEWS,
+  ...typeDialogTestApi,
+  reportMissingShiftTypes, editorAction, patternSaveOrder, scheduleFabIntent, patternFields, formField, reminderOffsetField, emptyPatternState,
+  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit,
+  setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,
 };

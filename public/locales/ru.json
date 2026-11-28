@@ -7047,6 +7047,22 @@
             "statistics": "Статистика",
             "setup": "Настройка"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× в этом месяце",
+            "rotations": "Ротации",
+            "addRotation": "Ротация",
+            "rotationFrom": "с {{date}}",
+            "rotationUntil": "до {{date}}",
+            "rotationInactive": "неактивна",
+            "fieldUnattached": "Пока не назначено ни одному виду смены",
+            "previewLabel": "Предпросмотр",
+            "previewRoster": "График",
+            "previewCalendar": "Календарь",
+            "previewToday": "Сегодня",
+            "hintOvernight": "Заканчивается утром следующего дня · в день начала считается как {{duration}}",
+            "hintFullDay": "Одинаковое время начала и конца = суточное дежурство, считается как 24 часа",
+            "hintAllDay": "Без времени смена служит меткой на весь день, например отпуск или болезнь"
+        },
         "title": "График смен",
         "today": "Сегодня",
         "shiftTypes": "Типы смен",

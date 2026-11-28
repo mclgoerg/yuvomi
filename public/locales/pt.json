@@ -6713,6 +6713,22 @@
             "statistics": "Estatísticas",
             "setup": "Configuração"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× este mês",
+            "rotations": "Rotações",
+            "addRotation": "Rotação",
+            "rotationFrom": "a partir de {{date}}",
+            "rotationUntil": "até {{date}}",
+            "rotationInactive": "inativa",
+            "fieldUnattached": "Ainda não está em nenhum tipo de turno",
+            "previewLabel": "Pré-visualização",
+            "previewRoster": "Escala",
+            "previewCalendar": "Calendário",
+            "previewToday": "Hoje",
+            "hintOvernight": "Termina na manhã seguinte · conta {{duration}} no dia de início",
+            "hintFullDay": "Mesma hora de início e de fim = serviço de 24 horas, conta 24 horas",
+            "hintAllDay": "Sem horas, o turno é uma etiqueta para o dia inteiro, como férias ou baixa"
+        },
         "title": "Turnos",
         "today": "Hoje",
         "shiftTypes": "Tipos de turno",

@@ -6713,6 +6713,22 @@
             "statistics": "集計",
             "setup": "設定"
         },
+        "setup": {
+            "usedThisMonth": "今月 {{uses}} 回",
+            "rotations": "ローテーション",
+            "addRotation": "ローテーション",
+            "rotationFrom": "{{date}} から",
+            "rotationUntil": "{{date}} まで",
+            "rotationInactive": "無効",
+            "fieldUnattached": "まだどのシフトの種類にも付いていません",
+            "previewLabel": "プレビュー",
+            "previewRoster": "シフト表",
+            "previewCalendar": "カレンダー",
+            "previewToday": "今日",
+            "hintOvernight": "翌朝に終了 · 開始日に {{duration}} として数えます",
+            "hintFullDay": "開始と終了が同じ時刻 = 24時間勤務、24時間として数えます",
+            "hintAllDay": "時刻がない場合、シフトは休暇や病欠のような終日のラベルになります"
+        },
         "title": "シフト表",
         "today": "今日",
         "shiftTypes": "シフトの種類",

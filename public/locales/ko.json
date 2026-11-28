@@ -6713,6 +6713,22 @@
             "statistics": "통계",
             "setup": "설정"
         },
+        "setup": {
+            "usedThisMonth": "이번 달 {{uses}}회",
+            "rotations": "로테이션",
+            "addRotation": "로테이션",
+            "rotationFrom": "{{date}}부터",
+            "rotationUntil": "{{date}}까지",
+            "rotationInactive": "비활성",
+            "fieldUnattached": "아직 어떤 근무 유형에도 없음",
+            "previewLabel": "미리보기",
+            "previewRoster": "근무표",
+            "previewCalendar": "캘린더",
+            "previewToday": "오늘",
+            "hintOvernight": "다음 날 아침에 끝남 · 시작한 날에 {{duration}}로 계산",
+            "hintFullDay": "시작과 종료 시각이 같음 = 24시간 근무, 24시간으로 계산",
+            "hintAllDay": "시간이 없으면 근무는 휴가나 병가처럼 하루 전체를 나타내는 라벨입니다"
+        },
         "title": "근무표",
         "today": "오늘",
         "shiftTypes": "근무 유형",

@@ -6891,6 +6891,22 @@
             "statistics": "Statistika",
             "setup": "Nastavení"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× tento měsíc",
+            "rotations": "Rotace",
+            "addRotation": "Rotace",
+            "rotationFrom": "od {{date}}",
+            "rotationUntil": "do {{date}}",
+            "rotationInactive": "neaktivní",
+            "fieldUnattached": "Zatím u žádného druhu směny",
+            "previewLabel": "Náhled",
+            "previewRoster": "Rozpis",
+            "previewCalendar": "Kalendář",
+            "previewToday": "Dnes",
+            "hintOvernight": "Končí příští ráno · počítá se jako {{duration}} v den začátku",
+            "hintFullDay": "Stejný začátek a konec = 24hodinová služba, počítá se jako 24 hodin",
+            "hintAllDay": "Bez časů je směna štítkem pro celý den, například dovolená nebo nemoc"
+        },
         "title": "Rozpis směn",
         "today": "Dnes",
         "shiftTypes": "Typy směn",

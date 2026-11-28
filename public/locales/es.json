@@ -6713,6 +6713,22 @@
             "statistics": "Estadísticas",
             "setup": "Configuración"
         },
+        "setup": {
+            "usedThisMonth": "{{uses}}× este mes",
+            "rotations": "Rotaciones",
+            "addRotation": "Rotación",
+            "rotationFrom": "desde el {{date}}",
+            "rotationUntil": "hasta el {{date}}",
+            "rotationInactive": "inactiva",
+            "fieldUnattached": "Aún no está en ningún tipo de turno",
+            "previewLabel": "Vista previa",
+            "previewRoster": "Cuadrante",
+            "previewCalendar": "Calendario",
+            "previewToday": "Hoy",
+            "hintOvernight": "Termina a la mañana siguiente · cuenta {{duration}} el día de inicio",
+            "hintFullDay": "Misma hora de inicio y de fin = guardia de 24 horas, cuenta 24 horas",
+            "hintAllDay": "Sin horas, el turno es una etiqueta para todo el día, como vacaciones o baja por enfermedad"
+        },
         "title": "Turnos",
         "today": "Hoy",
         "shiftTypes": "Tipos de turno",
