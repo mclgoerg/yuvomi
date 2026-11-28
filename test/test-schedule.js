@@ -9,7 +9,7 @@ import express from 'express';
 import { get } from '../server/db.js';
 import scheduleRouter, { isStillReferenced, validateFieldValues, fieldValuesFor } from '../server/routes/schedule.js';
 import { cyclePosition, resolveEntries } from '../server/services/schedule.js';
-import { scheduleSource } from './schedule-source.js';
+import { scheduleSource, scheduleCss as readScheduleCss } from './schedule-source.js';
 
 // Fuer die Verhaltenstests von overrideGroups()/rangeDifference() unten - laedt
 // public/pages/schedule.js als echtes Modul statt nur seinen Quelltext zu lesen.
@@ -1497,7 +1497,7 @@ test('R24 S7b: scrollGridToNow rechnet ohne die verdeckte Tab-Leiste, der Morgen
 // haftete, der senkrecht nie rollte. Seit EIN Port beide Achsen rollt, klebt
 // der Titel wie im Kalender an der sichtbaren Oberkante - die Zeit darunter.
 test('R22-F: der Titel einer Schicht klebt an der sichtbaren Oberkante seines Blocks', async () => {
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(css)];
   const title = rules.find((r) => r.selector === '.schedule-overview__lane > .schedule-overview__block > .schedule-overview__block-title');
@@ -1904,7 +1904,7 @@ test('the Statistics tab offers a print action that leaves nav/tabs/filters off 
   const schedulePage = scheduleSource();
   assert.match(schedulePage, /data-action="print-statistics"/);
   assert.match(schedulePage, /window\.print\(\)/);
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   const printBlock = scheduleCss.slice(scheduleCss.indexOf('@media print'));
   assert.match(printBlock, /\.schedule-tabs/, 'the tab bar has no purpose on a single printed view');
   assert.match(printBlock, /\.schedule-stat-filter-actions/, 'Save/Print buttons must not print themselves');
@@ -1945,7 +1945,7 @@ test('schedule statistics tab uses the computed entries API and includes overnig
 
 test('Schedule uses the full desktop module shell and responsive library/statistics grids', () => {
   const schedulePage = scheduleSource();
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   assert.doesNotMatch(schedulePage, /page-measure--narrow schedule-page/);
   // Die Wurzel traegt die Modulklasse; seit dem Kompositionssystem stehen die
   // Layout-Primitives daneben (app-page app-page--full). Geprueft wird die Sache -
@@ -2167,7 +2167,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   assert.deepEqual(__test.patternSaveOrder(7, 8), ['pattern', 'days']);
   assert.deepEqual(__test.patternSaveOrder(7, 7), ['pattern', 'days']);
 
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   assert.doesNotMatch(css, /\.schedule-details/, 'the accordion card has no rules left');
 });
 
@@ -2397,7 +2397,7 @@ test('R24 G1-Schichtplan-P2-2: keine Heute-Zeile ueber den Reitern, der Slot tra
   const cardFn = schedulePage.slice(schedulePage.indexOf('function renderTodayCard()'), schedulePage.indexOf('function wireShiftTypeFieldSortables('));
   assert.match(cardFn, /slot\.insertAdjacentHTML\('beforeend', renderScheduleWarnings\(\)\)/, 'der Slot traegt die Ueberschneidungs-Warnung');
   const { eachRule } = await import('./css-rules.js');
-  const rules = [...eachRule(readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8'))];
+  const rules = [...eachRule(readScheduleCss())];
   assert.ok(!rules.some((r) => /\.schedule-today(?![-\w])/.test(r.selector)), 'keine Regel fuer die alte Zeile');
   const empty = rules.find((r) => r.selector.trim() === '.schedule-today-slot:empty');
   assert.match(empty?.body ?? '', /display:\s*none/, 'ein leerer Slot nimmt keine Rasterzeile');
@@ -2407,7 +2407,7 @@ test('R24 G1-Schichtplan-P2-2: keine Heute-Zeile ueber den Reitern, der Slot tra
 
 test('R17/E1: seven day columns fit the 996px stage for one person', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const rules = [...eachRule(readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8'))];
+  const rules = [...eachRule(readScheduleCss())];
   const host = rules.find((r) => r.selector.trim() === '.schedule-overview' && /--schedule-lane-min/.test(r.body));
   const rem = Number(/--schedule-lane-min:\s*([\d.]+)rem/.exec(host?.body ?? '')?.[1]);
   assert.ok(rem > 0, 'the lane minimum is a rem value on .schedule-overview');
@@ -2697,7 +2697,7 @@ test('Shift types quick-start: plain buttons replace the misused `.segmented` co
 // Klebekante aus dem angedockten Kopf entfallen.
 test('Compare/Overview tab: Werkzeuge im Kopf, Tageskoepfe ueber dem eigenen Port; Woche/Tag bleibt ein Segment', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   const all = [...eachRule(scheduleCss)];
   assert.ok(!all.some((r) => /schedule-overview__dock|--schedule-dock-top|schedule-toolbar--held/.test(r.selector + r.body)), 'keine klebende Inhaltszeile, keine Klebekante, kein gehaltener Kopf');
   const page = all.find((r) => r.selector.trim() === '.schedule-page' && !r.at.length);
@@ -2721,7 +2721,7 @@ test('Compare/Overview tab: Werkzeuge im Kopf, Tageskoepfe ueber dem eigenen Por
 test('Shift types grid: the section head and the empty state span both desktop columns, so the first card starts in column 1', async () => {
   const { eachRule } = await import('./css-rules.js');
   const schedulePage = scheduleSource();
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   // The element the page really renders as the first child of the shifts
   // section - read from the markup, so a future wrapper change turns this red
   // instead of leaving the CSS aimed at a child that no longer exists.
@@ -2738,7 +2738,7 @@ test('Shift types grid: the section head and the empty state span both desktop c
 
 test('Compare tab on phones: the section track and the week nav may shrink below their content, so nothing pushes the page sideways', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   const rules = [...eachRule(scheduleCss)].filter((rule) => rule.at.length === 0);
   const bodyOf = (selector) => rules
     .filter((rule) => rule.selector.split(',').map((s) => s.trim()).includes(selector))
@@ -2761,7 +2761,7 @@ test('Compare tab on phones: the section track and the week nav may shrink below
 test('statistics range: a narrow field shows a select with the same choices instead of a scrolling segment (R9 M11)', async () => {
   const { eachRule } = await import('./css-rules.js');
   const schedulePage = scheduleSource('statistics');
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   const rules = [...eachRule(scheduleCss)];
   const sel = (r, s) => r.selector.split(',').some((x) => x.trim() === s);
 
@@ -2861,7 +2861,7 @@ test('ein Anlege-Verb im Schichtplan: jedes Anlegen heisst "hinzufuegen"', () =>
 // Feiertag und Ganztagszone -, wie die Schicht-Chips des Kalenders.
 test('Planblock auf der Achse wie der Kalender-Termin, Punkt nur ohne Stunde', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const scheduleCss = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const scheduleCss = readScheduleCss();
   const calendarCss = readFileSync(new URL('../public/styles/calendar.css', import.meta.url), 'utf8');
   const rules = [...eachRule(scheduleCss)].filter((r) => !r.at.length);
   const timed = rules.find((r) => r.selector.trim() === '.schedule-overview__block:not(.schedule-overview__block--allday)');
@@ -2887,7 +2887,7 @@ test('Planblock auf der Achse wie der Kalender-Termin, Punkt nur ohne Stunde', a
 // der Stundenachse, und ein Reiterwechsel klappte den Kopf auf und zu.
 test('Uebersicht: Tage rasten an der Achse ein, am Telefon ganze Tage; ein Reiterwechsel haelt seinen Stand', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const js = scheduleSource();
   const router = readFileSync(new URL('../public/utils/router-navigate.js', import.meta.url), 'utf8');
   const all = [...eachRule(css)];
@@ -2912,7 +2912,7 @@ test('Uebersicht: Tage rasten an der Achse ein, am Telefon ganze Tage; ein Reite
 // Mindestmass erlaubt; gemessen am Abschnitt (cqi), nicht am Viewport.
 test('Uebersicht neben der Seitenleiste: ganze Tage, gemessen am Abschnitt', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const wide = [...eachRule(css)].find((r) => r.selector.trim() === '.schedule-overview' && r.at.some((a) => /min-width:\s*768px/.test(a)));
   assert.ok(wide, 'eine Regel ab 768px');
   assert.ok(wide.at.some((a) => /@supports/.test(a)), 'nur wo Laengen geteilt werden koennen');
@@ -2930,7 +2930,7 @@ test('Uebersicht neben der Seitenleiste: ganze Tage, gemessen am Abschnitt', asy
 test('R24 S7b: ein kurzer Reiter braucht keinen Nachlauf - der Kopf liegt ausserhalb des Ports', async () => {
   const { eachRule } = await import('./css-rules.js');
   const js = scheduleSource();
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   assert.doesNotMatch(js, /--schedule-tail/, 'kein gemessener Nachlauf');
   assert.ok(![...eachRule(css)].some((r) => /--schedule-tail/.test(r.body)), 'keine Regel liest ihn');
   const body = [...eachRule(css)].find((r) => r.selector.trim() === '.schedule-body' && !r.at.length);
@@ -3046,7 +3046,7 @@ test('P9: a shift type created without a colour starts on the palette default, n
 // verschwindet. Beide Dark-Wege (System-Dark und erzwungenes Dark).
 test('P9: the shift swatch carries an edge in both dark paths', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const rules = [...eachRule(css)].filter((r) => /\.schedule-swatch\b/.test(r.selector) && /box-shadow:\s*inset 0 0 0 1px var\(--/.test(r.body));
   assert.ok(rules.some((r) => /:root\[data-theme="dark"\]/.test(r.selector)), 'erzwungenes Dark');
   assert.ok(rules.some((r) => /prefers-color-scheme: dark/.test(r.at.join(' ')) && /:root:not\(\[data-theme="light"\]\)/.test(r.selector)), 'System-Dark');
@@ -3118,7 +3118,7 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
   assert.match(src, /function applyStatistics\(\) \{\s*root\?\.querySelector\('form\[data-form="statistics"\]'\)\?\.requestSubmit\?\.\(\);/);
   assert.match(src, /requestRender\(\);\s*applyStatistics\(\);\s*\}/, 'der Zeitraum-Wechsel rechnet sofort');
   assert.match(src, /event\.target\.closest\('form\[data-form="statistics"\]'\)\) \{[\s\S]{0,120}applyStatistics\(\);/, 'Person und Daten ebenso');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   assert.match(css, /\.schedule-stat-card \{\s*align-content: start;/, 'die Zeilen stehen oben, nebeneinander auf einer Linie');
   const list = css.match(/\.schedule-stat-list \{[^}]*\}/)?.[0] ?? '';
   assert.doesNotMatch(list, /background|padding/, 'keine zweite Flaeche in der Karte');
@@ -3133,7 +3133,7 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
 // ueberschreiten.
 test('P12: the comparison fits seven days of one person into the desktop width', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const schedulePage = scheduleSource();
   const rules = [...eachRule(css)].filter((r) => !r.at.length);
   const sel = (r, s) => r.selector.split(',').some((x) => x.trim() === s);
@@ -3161,7 +3161,7 @@ test('P12: the comparison fits seven days of one person into the desktop width',
  * mobil zwei Zeilen: gemessen 110 bzw. 104px, Inhalt ab y=248 bzw. 242. */
 test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Bedienzeilen', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const src = scheduleSource();
   const all = [...eachRule(css)].map((r) => ({ ...r, selector: r.selector.trim() }));
   const at = (re) => all.filter((r) => r.at.some((a) => re.test(a)));
@@ -3551,7 +3551,7 @@ test('R20: Schichtarten stehen nach Tageszeit, Ganztaegiges als eigene Gruppe', 
 // `.schedule-reminder-settings*` erreichten damit nichts - das Blatt in den
 // Einstellungen laedt settings.css.
 test('schedule.css traegt keine Regeln fuer das Einstellungsblatt, das sie nie laedt', () => {
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8')
+  const css = readScheduleCss()
     .replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /\.schedule-reminder-settings/);
   const page = scheduleSource();
@@ -3714,7 +3714,7 @@ test('R21: der Haushalt-Reiter fehlt solange nichts geplant ist, und kein Titel 
 // und Zusatzschichten ohne Eintrag sind eine ruhige Zeile (56px).
 test('R21 S7: Segment in Inhaltsbreite, Nebenabschnitte ohne Eintrag als ruhige Zeile', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const css = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
+  const css = readScheduleCss();
   const rules = [...eachRule(css)];
   const seg = rules.find((r) => r.selector.trim() === '.schedule-stat-range__choices' && !r.at.length);
   assert.match(seg?.body ?? '', /inline-size:\s*fit-content/, 'das Segment ist so breit wie seine Worte');
@@ -3807,7 +3807,7 @@ test('R24 G1-Schichtplan-P2-1: das Ausrichten rollt nur den Port, der Kopf bleib
   assert.match(align, /const port = section\?\.querySelector\('\.schedule-overview__scroll'\);/, 'gerollt wird der Port des Rasters');
   assert.doesNotMatch(align, /main-content|schedule-toolbar|is-docked/, 'kein Griff an Seitenport oder Kopf');
   const { eachRule } = await import('./css-rules.js');
-  const css = [...eachRule(readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8'))];
+  const css = [...eachRule(readScheduleCss())];
   assert.ok(!css.some((r) => /schedule-toolbar--held/.test(r.selector)), 'kein gehaltener Kopf mehr');
   const label = css.find((r) => r.at.length === 0 && r.selector.trim() === '.schedule-overview__week-label');
   assert.match(label?.body ?? '', /font-size:\s*var\(--text-base\)/, 'der Zeitraum 16 wie im Budget (G1-Schichtplan-P3-3)');

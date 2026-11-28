@@ -1,0 +1,109 @@
+/* Schedule - Einrichten-Reiter (Schichtarten, Felder, Schnellstart).
+ * Von schedule.css eingebunden (@import); geteilte Regeln stehen dort. */
+
+/* A shift type's attached custom fields (migration 181) - same list/row shape
+ * as the cycle-day editor above, plus a drag handle and the reorder buttons
+ * makeSortable() requires alongside it. */
+.schedule-type-fields-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.schedule-type-field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.schedule-type-field-row__handle {
+  background: none;
+  border: none;
+  padding: var(--space-1);
+  cursor: grab;
+  color: var(--color-text-secondary);
+  flex: 0 0 auto;
+}
+
+.schedule-type-field-row__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-type-field-row__overlay {
+  flex: 0 0 auto;
+  font-size: var(--text-2xs);
+}
+
+.schedule-type-field-add {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.schedule-type-field-add .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* App-weite UX-Durchsicht 2026-09-12 (Batch 4): Ersatz fuer das zuvor hier
+ * missbrauchte `.segmented` (eine Reihe einmaliger Aktionen, kein Umschalter
+ * zwischen sich ausschliessenden Zustaenden) - eine schlichte, umbrechende
+ * Knopfreihe, dieselbe Koernung wie `.empty-state__actions` (layout.css). */
+.schedule-quickstart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Unter der Liste, leise (R20). Seit R24 (Critique G1-Schichtplan-P3-2) sagt
+ * das Etikett, was die Knoepfe tun („Typische Schichtarten anlegen:"), und
+ * steht als eigene Zeile ueber ihnen - neben ihnen brach mobil der erste Knopf
+ * in die Etikettzeile und die anderen darunter, mit 56px Luecke. */
+.schedule-quickstart-actions--more {
+  align-items: center;
+}
+
+.schedule-quickstart-actions__label {
+  flex-basis: 100%;
+  color: var(--color-text-secondary);
+}
+
+/* Zwei Gruppen in der Schichtarten-Liste (R20): mit Uhrzeit, ganztaegig. Den
+ * Abstand zwischen ihnen traegt das Raster des Abschnitts; ab 720px stehen sie
+ * als seine zwei Spalten nebeneinander. */
+.schedule-type-group__title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.schedule-icon-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+}
+
+/* Desktop follows the shared full-width module shell.  The Schedule page
+ * used to opt into the narrow reading measure and then split its only content
+ * panel into two columns, leaving the right half of desktop screens empty. */
+@container schedule-page (min-width: 720px) {
+  .schedule-library--shifts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  /* Kopf (Ueberschrift + Vorlagen) und Leerzustand ueber beide Spalten -
+   * der Kopf steckt seit dem Vorlagen-Umbau in `.schedule-library__head`;
+   * ein Selektor auf `> h2` griff ins Leere, und die erste Karte rutschte
+   * neben die Ueberschrift. */
+  .schedule-library--shifts > .schedule-library__head,
+  .schedule-library--shifts > .row-carrier,
+  .schedule-library--shifts > .schedule-quickstart-actions--more,
+  .schedule-library--shifts > .empty-state {
+    grid-column: 1 / -1;
+  }
+
+}

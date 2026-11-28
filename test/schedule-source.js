@@ -17,3 +17,12 @@ export function scheduleSource(part) {
   const files = part ? [part === 'shell' ? 'schedule.js' : `schedule/${part}.js`] : scheduleSourceFiles();
   return files.map((file) => readFileSync(new URL(file, PAGES), 'utf8')).join('\n');
 }
+
+// schedule.css holds the shell and shared rules and @imports one sheet per tab.
+// Rule assertions about "the schedule styles" read them all as one text.
+const STYLES = new URL('../public/styles/', import.meta.url);
+const SCHEDULE_SHEETS = ['schedule.css', 'schedule-mine.css', 'schedule-household.css', 'schedule-statistics.css', 'schedule-setup.css', 'schedule-editor.css'];
+
+export function scheduleCss() {
+  return SCHEDULE_SHEETS.map((file) => readFileSync(new URL(file, STYLES), 'utf8')).join('\n');
+}

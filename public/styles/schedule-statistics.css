@@ -1,0 +1,271 @@
+/* Schedule - Statistik-Reiter (Filter, Kennzahlen, Balken, Druck).
+ * Von schedule.css eingebunden (@import); geteilte Regeln stehen dort. */
+
+/* Hier stand `.schedule-override-actions`: zwei Textkapseln je Zeile, unter
+ * 640px als eigene zweite Zeile. Seit R18 (2026-10-07) traegt jede Listenzeile
+ * EINEN Mehr-Knopf (utils/row-action.js, `rowMenuHtml`), der in der Zeile
+ * bleibt - die Geometrie kommt aus `.row-actions` (layout.css). */
+
+.schedule-statistics,
+.schedule-stat-sections,
+.schedule-stat-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* EINE GRUNDLINIE NEBENEINANDER (R19, Critique 2026-10-16): die Karten einer
+ * Reihe sind gleich hoch, und die kuerzere verteilte die Resthoehe auf ihre
+ * Zeilen - "Stunden je Schichtart" begann ihre Liste 24px tiefer als
+ * "Schichtanzahl". Die Zeilen stehen oben, die Luft bleibt unten. */
+.schedule-stat-card {
+  align-content: start;
+}
+
+.schedule-stat-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.schedule-stat-filters > :first-child,
+.schedule-stat-range,
+.schedule-stat-dates,
+.schedule-stat-filter-actions {
+  grid-column: 1 / -1;
+}
+
+.schedule-stat-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.schedule-stat-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* DER ZEITRAUM WIRD SCHMAL ZUR AUSWAHL, NICHT ZUM SCROLLER (R9 M11).
+ *
+ * Hier stand `overflow-x: auto`: bei 390px war das Feld 324px breit, die drei
+ * Segmente brauchten 387px, und "Eigener Zeitraum" endete bei x=418 hinter
+ * dem Rand - eine Wahl, die man erst durch Wischen findet (A2 P2). Das Segment
+ * umbrechen zu lassen hiesse zwei Zeilen fuer drei Worte. Unter der Breite,
+ * die es braucht, steht deshalb das native Auswahlfeld mit denselben drei
+ * Eintraegen (schedule.js, STATISTICS_RANGES).
+ *
+ * Der Container ist das Feld selbst, nicht das Fenster: ob drei Labels
+ * passen, haengt an der Breite der Karte (und der Sprache), und dieselbe
+ * Karte steht am Desktop in einer Spalte. Die Schwelle ist die gemessene
+ * Segmentbreite in Deutsch plus Polster. */
+.schedule-stat-range {
+  container: schedule-stat-range / inline-size;
+}
+
+/* SO BREIT WIE SEINE DREI WORTE (R21 S7, Critique a3). Das Segment nahm die
+ * volle Breite der Karte - bei 1440 788px fuer "Aktueller Monat | Volle Monate
+ * | Eigener Zeitraum", jedes Segment 260px um ein Wort. Ein Segment ist eine
+ * Wahl, keine Leiste (panel.css): es steht in seiner Inhaltsbreite am Anfang. */
+.schedule-stat-range__choices {
+  display: flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.schedule-stat-range__choices .segmented__item {
+  flex: 0 0 auto;
+}
+
+.schedule-stat-range__select {
+  display: none;
+}
+
+@container schedule-stat-range (max-width: 399px) {
+  .schedule-stat-range__choices {
+    display: none;
+  }
+
+  .schedule-stat-range__select {
+    display: block;
+    inline-size: 100%;
+  }
+}
+
+.schedule-stat-period,
+.schedule-stat-card > div > p,
+.schedule-stat-empty,
+.schedule-stat-loading {
+  margin: 0;
+}
+
+.schedule-stat-empty,
+.schedule-stat-loading {
+  color: var(--color-text-secondary);
+}
+
+/* Nur-Lese-Hinweis auf einer fremden Schichttyp-Karte: derselbe gedaempfte Ton
+   wie die Leer- und Ladezustaende darueber, damit die Karte nicht so wirkt, als
+   sei etwas schiefgegangen - es ist bloss nicht die eigene. */
+.schedule-readonly {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.schedule-stat-metrics {
+  --summary-cards: 2;
+}
+
+/* Nur gesetzt, wenn die Ueberstunden-Kachel tatsaechlich dabei ist - die
+ * Kartenzahl in --summary-cards muss zur tatsaechlichen Kartenzahl passen,
+ * sonst zieht die dritte Karte eine leere Spalte oder bricht in eine
+ * eigene Zeile mit nur sich selbst. */
+.schedule-stat-metrics--with-overtime {
+  --summary-cards: 3;
+}
+
+/* `.metric-card--warning` steht seit 2026-09-25 in panel.css - eine Variante der geteilten Karte. */
+
+.schedule-stat-card > div > h2 {
+  margin-bottom: var(--space-1);
+}
+
+/* Keine Karte in der Karte (R19): die Liste stand auf einer zweiten,
+ * gehobenen Flaeche in der Karte. Die Zeilen stehen direkt in ihr. */
+.schedule-stat-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.schedule-stat-row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.schedule-stat-row__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.schedule-stat-row__name {
+  min-width: 0;
+  flex: 1;
+}
+
+.schedule-stat-row strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bar track/fill: same tokens and technique as .budget-bar-row (budget.css) -
+ * --color-fill-well over --color-surface-2 for contrast (Critique 2026-08-10:
+ * surface-2 measured 1.02:1 on a white card, invisible as a track), and
+ * scaleX over width so the fill animates on a GPU layer instead of forcing
+ * layout on every statistics refresh. */
+.schedule-stat-row__track {
+  height: var(--space-2);
+  background-color: var(--color-fill-well);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.schedule-stat-row__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--schedule-color);
+  transform: scaleX(var(--bar-scale, 0));
+  transform-origin: left center;
+  transition: transform var(--transition-slow);
+}
+
+[dir='rtl'] .schedule-stat-row__fill {
+  transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-stat-row__fill {
+    transition: none;
+  }
+}
+
+/* Auswertung mobil: zwei Zeilen statt einer 257px-Formularkarte (R16) - die
+ * Begruendung steht am Dateiende bei der Bedienflaeche des Vergleichs. */
+@media (max-width: 639px) {
+  .schedule-stat-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .schedule-stat-filters > :first-child,
+  .schedule-stat-range {
+    grid-column: auto;
+  }
+
+  .schedule-stat-filters > :first-child > .form-label,
+  .schedule-stat-range > .form-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .schedule-stat-filter-actions > .btn {
+    flex: 1 1 0;
+  }
+}
+
+@container schedule-page (min-width: 900px) {
+  .schedule-stat-filters {
+    grid-template-columns: minmax(13rem, 19rem) minmax(22rem, 1fr) auto;
+    align-items: end;
+  }
+
+  .schedule-stat-filters > :first-child,
+  .schedule-stat-range,
+  .schedule-stat-filter-actions {
+    grid-column: auto;
+  }
+
+  .schedule-stat-dates {
+    grid-column: 1 / -1;
+  }
+
+  .schedule-stat-filter-actions {
+    justify-content: flex-end;
+  }
+
+  .schedule-stat-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container schedule-page (max-width: 639px) {
+  .schedule-stat-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+
+  .schedule-statistics {
+    display: block;
+  }
+
+  .schedule-stat-period {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  .schedule-stat-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

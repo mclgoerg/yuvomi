@@ -18,7 +18,7 @@ import {
 } from './dialog-grammar.js';
 import { lateModalCalls } from './late-modal-close.js';
 import { reloadsAfterWrite } from './reload-after-write.js';
-import { scheduleSource } from './schedule-source.js';
+import { scheduleSource, scheduleCss as scheduleCssText } from './schedule-source.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r/g, '');
 
@@ -12401,7 +12401,7 @@ test('.btn--sm haelt die Zielgroesse der Geraetewelt, auch am Zeiger', () => {
 test('Schicht-Chips im Kalender: getoent wie im Schichtplan, Schrift >= 4,5:1 fuer die Startpalette', async () => {
   const { contrastRatio } = await import('../public/utils/contrast.js');
   const calendarCss = read('../public/styles/calendar.css');
-  const scheduleCss = read('../public/styles/schedule.css');
+  const scheduleCss = scheduleCssText();
   const tokensCss = read('../public/styles/tokens.css');
   const scheduleJs = read('../public/pages/schedule/setup.js');
   const calendarJs = read('../public/pages/calendar.js');

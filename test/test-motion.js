@@ -32,6 +32,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { scheduleSource } from './schedule-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
@@ -1873,7 +1874,7 @@ test('Diagramme: Kurven und Ring der Berichte zeichnen sich einmal ein (drawChar
 });
 
 test('Schichtplan: Laden zeigt das geteilte Skelett, Blaettern haelt den Inhalt bis zur Antwort', () => {
-  const schedule = pageSource('schedule');
+  const schedule = scheduleSource();
   assert.doesNotMatch(schedule, /card card--padded schedule-stat-loading/, 'keine Textkarte "Laedt..." mehr');
   assert.match(schedule, /function scheduleLoadingHtml\([^)]*\) \{[\s\S]{0,200}renderSkeletonList\(/);
   const fn = schedule.slice(schedule.indexOf('async function activateView('), schedule.indexOf('async function activateView(') + 1500);

@@ -1,0 +1,74 @@
+/* Schedule - Mein-Plan-Reiter (Ausnahmen, Zusatzschichten, Plan-Zeilen).
+ * Von schedule.css eingebunden (@import); geteilte Regeln stehen dort. */
+
+/* Additiv zu Muster/Override, nie ein Ersatz - eine eigene Form (nicht nur
+ * eine Farbe) haelt die Kennzeichnung auch fuer Farbfehlsicht eindeutig. */
+.schedule-extra-badge {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+}
+
+/* S-05: "gewinnt heute"-Abzeichen auf der Musterkarte, deren Name im
+ * Ueberlappungsfall server-seitig obsiegt (resolveWinningPatternId() spiegelt
+ * "ORDER BY valid_from DESC, id DESC" aus server/services/schedule.js). Eigene,
+ * modul-eigene Abzeichenklasse statt eines generischen Badges (DESIGN.md:
+ * jedes Modul definiert sein eigenes {modul}-{begriff}-badge) - Tinte ueber die
+ * benannten Stufen der Toenungsskala (tokens.css), keine rohe Prozentzahl. */
+.schedule-wins-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--color-fill-well);
+  color: var(--color-text-secondary);
+}
+
+/* Rangmarke nach der Skalen-Regel (test-frontend-audit): Vollton-Punkt neben
+ * neutraler Schrift statt Flaeche UND Tinte derselben Beimischung. */
+.schedule-wins-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--module-accent, var(--color-accent));
+}
+
+/* NEBENABSCHNITTE OHNE EINTRAG SIND EINE RUHIGE ZEILE (R21 S7, Critique a3:
+ * "drei gestapelte Leerzustaende"). Ausnahmen und Zusatzschichten trugen
+ * ihren kompakten Leerzustand mittig mit Knopf darunter - 145px je
+ * Abschnitt, zusammen mit dem vollen Leerzustand der Schichtplaene 589px
+ * Leere bei 1440. Hier steht er wie die leere Zeile der Gesundheit (D6): auf
+ * der Flaeche einer Zeile, der Satz links, die Anlege-Aktion rechts. Der volle
+ * Leerzustand bleibt dem Hauptabschnitt. */
+.schedule-library--overrides > .empty-state--compact,
+.schedule-library--extras > .empty-state--compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  min-block-size: var(--target-base);
+  text-align: start;
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.schedule-library--overrides > .empty-state--compact .empty-state__description,
+.schedule-library--extras > .empty-state--compact .empty-state__description {
+  flex: 1 1 18rem;
+  margin: 0;
+  max-inline-size: none;
+}
+
+.schedule-library--overrides > .empty-state--compact .empty-state__cta,
+.schedule-library--extras > .empty-state--compact .empty-state__cta {
+  margin: 0;
+}
