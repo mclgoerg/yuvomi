@@ -1,48 +1,45 @@
 import { api } from '/api.js';
-import { t, formatDayMonth, getNumberFormat, setWeekStart } from '/i18n.js';
-import { shiftTimeText, clockText, dateRangeText, dateText } from '/utils/date-format.js';
-import { esc, REQUIRED_MARK } from '/utils/html.js';
-import { periodStepperHtml, swapPeriod, periodArrowKeys, wirePeriodArrowKeys } from '/utils/period-stepper.js';
+import { t, setWeekStart } from '/i18n.js';
+import { dateText } from '/utils/date-format.js';
+import { esc } from '/utils/html.js';
+import { swapPeriod, wirePeriodArrowKeys } from '/utils/period-stepper.js';
 import { swapContent } from '/utils/content-swap.js';
-import { renderSkeletonList } from '/utils/skeleton.js';
-import { initials } from '/utils/initials.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, startOfLocalWeekKey } from '/utils/date.js';
+import { todayKey, addLocalDays } from '/utils/date.js';
 import { openModal, closeModal, captureModalContext, confirmModal, confirmOverModal, advancedSection, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import { makeSortable } from '/utils/sortable.js';
-import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { createPageFab, setPageFabAction } from '/utils/fab.js';
-import { emptyStateHTML, loadErrorHTML, mountLoadError } from '/utils/empty-state.js';
-import { rowActionHtml, rowMenuHtml } from '/utils/row-action.js';
+import { mountLoadError } from '/utils/empty-state.js';
 import { installPopoverMenus } from '/utils/popover-menu.js';
 import { wireScrollFade } from '/utils/ux.js';
 import { wireTablist } from '/utils/tablist.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { toggleRowHtml, formSwitchRowHtml } from '/settings/components.js';
-import { renderAvatarStack, sharedSurname } from '/components/user-multi-select.js';
-import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.js';
-import { hourOffset, scrollGridToNow, timeGridDayHeadHtml, timeGridHoursHtml, timeGridHourLinesHtml, timeGridNowLineHtml } from '/utils/time-grid.js';
-import { nowFields } from '/utils/timezone.js';
-import { isNavModuleReadOnly } from '/permissions.js';
-import { USER_COLOR_DEFAULT } from '/utils/color.js';
-import { colorPickerHtml, setColorPickerValue, wireColorPicker } from '/utils/color-picker.js';
+import { formSwitchRowHtml } from '/settings/components.js';
+import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.js';
 import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
-import { errorSentence, isAlreadyDeleted, isGone } from '/utils/friendly-error.js';
+import { isAlreadyDeleted, isGone } from '/utils/friendly-error.js';
+import { registerScheduleHost, activeView, bumpOverviewRequestId, bumpStatisticsRequestId, canEditType, canWrite, colorField, currentUserId, emptyPatternState, formData, formField, formValue, monthKey, overview, overviewRequestId, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, setStatistics, state, statistics, statisticsRequestId, typeOptions, userName, userOptions } from '/pages/schedule/shared.js';
+import { alignOverviewToNow, buildOverviewLanes, findScheduleEntry, hasSavedOverviewSelection, initialOverviewSelection, isOvernightEntry, loadSavedOverviewSelection, normalizeOverviewSelection, openOverviewPeople, openScheduleEntryDetailModal, overlayMeta, overviewEntryBlock, overviewFetchRange, overviewLaneHeader, refreshOverview, renderOverview, renderOverviewNav, scheduleEntryMatchKey, wireOverviewScroll } from '/pages/schedule/household.js';
+import { applyStatistics, overtimeInfo, refreshStatistics, renderStatistics, setStatisticsRange, submitStatisticsForm } from '/pages/schedule/statistics.js';
+import { shiftTypesPanel, ALL_PRESETS, NUMERIC_PRESET_CODES, PRESET_TEMPLATES, availableTypeFields, customFieldsSection, emptyCustomFieldsState, emptyShiftTypesState, presetAlreadyThere, presetShortCode, removedOverlayState, shiftPresetLabel, shiftPresetOptions, shiftTypeFieldRow, shiftTypeFieldsEditor, shiftTypeGroups, shiftTypeListHtml, shiftTypeRow, syncTypeFieldPicker } from '/pages/schedule/setup.js';
+import { cycleDayHeaderLabel, cycleDayNextDate, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, emptyExtraShiftsState, emptyOverrideState, extraGroups, findOverlappingActivePattern, overrideGroups, patternDaysEditorHtml, patternDaysExceedingCycleLength, patternRow, patternsInMemberOrder, planningPanel, resolveWinningPatternId, sameFieldValues, windowsOverlap } from '/pages/schedule/mine.js';
+
+// Die Reiter rufen Neuzeichnen/Aktivieren ueber pages/schedule/shared.js, ohne diese Huelle zu importieren.
+registerScheduleHost({ renderPage, activateView });
 
 // ZWEISPALTIG: Schedule is a full-width responsive library and statistics view;
 // constraining its row lists to the narrow reading measure would recreate the
 // unused desktop column this module intentionally avoids.
 
-let root;
 let scheduleFab = null;
+
 let scheduleTablist = null;
-let currentUserId = null;
-let canManageOthers = false;
-let activeView = 'overview';
+
 // Der letzte Ladeversuch scheiterte: update() rendert dann ganz neu (render()).
 let loadFailed = false;
+
 // Der Vorgabewert oben gilt nur, bevor jemals entschieden wurde - render()
 // setzt ihn beim ALLERERSTEN Laden dieses Moduls (in dieser Sitzung) auf den
 // Startreiter "Vergleich" (R17, siehe dort), aber niemals danach: `activeView` ist ausdruecklich
@@ -50,252 +47,6 @@ let loadFailed = false;
 // render() weiter unten), ein spaeterer Besuch soll die eigene Tab-Wahl der
 // Person nicht wieder ueberschreiben.
 let initialViewDecided = false;
-let state = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
-// Die drei Berichtszeitraeume der Auswertung - EINE Liste fuer Segment und
-// Auswahlfeld (R9 M11), damit beide nie verschiedene Wahlen anbieten.
-const STATISTICS_RANGES = [['current', 'schedule.currentMonth'], ['months', 'schedule.selectedMonths'], ['custom', 'schedule.customRange']];
-let statistics = { userId: null, range: 'current', monthFrom: '', monthTo: '', from: '', to: '', entries: [], bounds: null, loading: false, error: false };
-// Generationszaehler gegen ein Wettrennen zweier ueberlappender Ladevorgaenge
-// (schnelles Tab-Wechseln/Woche-Vor-Zurueck/erneutes Absenden des Filters):
-// jeder Aufruf reserviert sich vor dem eigentlichen Fetch die naechste Nummer,
-// und nur wer beim Zurueckkommen noch die AKTUELLE Nummer traegt, darf sein
-// Ergebnis uebernehmen - eine spaeter gestartete, aber frueher zurueckkommende
-// Anfrage gewinnt sonst gegen eine juengere, die correcter waere. Dasselbe
-// Prinzip wie calendar.js' createCalendarLoadCoordinator(), hier als schlichter
-// lokaler Zaehler statt einer geteilten Abstraktion (kein weiteres Modul
-// braucht das gleiche Muster).
-let statisticsRequestId = 0;
-let overviewRequestId = 0;
-// "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
-// (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
-// Server (GET /schedule/household-members, householdMemberSql()); selectedIds
-// ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
-// tut das (siehe refreshOverview()).
-const OVERVIEW_SELECTION_KEY = 'yuvomi:schedule:overview:people';
-const OVERVIEW_VIEW_KEY = 'yuvomi:schedule:overview:mode';
-let overview = { people: [], selectedIds: [], weekCursor: todayKey(), viewMode: loadSavedOverviewViewMode(), entries: [], holidays: [], loading: false, error: false };
-
-function loadSavedOverviewViewMode() {
-  try { return localStorage.getItem(OVERVIEW_VIEW_KEY) === 'day' ? 'day' : 'week'; } catch { return 'week'; }
-}
-
-function saveOverviewViewMode(mode) {
-  try { localStorage.setItem(OVERVIEW_VIEW_KEY, mode); } catch {}
-}
-
-/**
- * Reine Filterfunktion: eine gespeicherte Auswahl gegen die Liste der heute
- * tatsaechlich waehlbaren Personen pruefen. Eine veraltete Id (Haushaltshilfe
- * geworden, entfernter Gast, geloeschtes Konto) faellt still heraus statt
- * einen Fehler zu werfen - dieselbe Toleranz wie calendar.js'
- * normalizeCalendarView() gegenueber einem unbekannten gespeicherten Wert.
- */
-function normalizeOverviewSelection(rawIds, eligibleIds) {
-  if (!Array.isArray(rawIds)) return [];
-  // IN DER REIHENFOLGE DER WAEHLBAREN, NICHT DER GESPEICHERTEN (#1644). Die
-  // Spuren stehen in der Haushaltsreihenfolge, in der `eligibleIds` vom Server
-  // kommt. Die gespeicherte Folge war die des Auswahlfelds beim letzten
-  // Antippen - nach einem Umordnen der Familie haette sie die alte Ordnung
-  // gehalten, bis jemand ein Haekchen anfasst.
-  const chosen = new Set(rawIds);
-  return [...eligibleIds].filter((id) => chosen.has(id));
-}
-
-function loadSavedOverviewSelection() {
-  try {
-    const raw = localStorage.getItem(OVERVIEW_SELECTION_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(Number) : [];
-  } catch { return []; }
-}
-
-/* Hat die Person je selbst gewaehlt? Eine gespeicherte LEERE Auswahl ist eine
- * Wahl ("Auswahl leeren") und bleibt leer; nur wer nie gewaehlt hat, bekommt
- * die Vorgabe aus initialOverviewSelection(). */
-function hasSavedOverviewSelection() {
-  try { return localStorage.getItem(OVERVIEW_SELECTION_KEY) !== null; } catch { return false; }
-}
-
-/**
- * Die Auswahl, mit der der Vergleich aufgeht (Entscheidung R17, E1): die
- * gespeicherte, und ohne eine solche DIE EIGENE PERSON - der Startreiter zeigt
- * sofort einen Plan statt der Aufforderung, erst jemanden zu waehlen. Wer
- * selbst nicht waehlbar ist (kein Haushaltsmitglied in der Liste), startet
- * leer wie bisher. Rein: Eingaben als Parameter, damit ein Test sie belegt.
- */
-function initialOverviewSelection({ saved, hasSaved, eligibleIds, ownId }) {
-  if (hasSaved) return normalizeOverviewSelection(saved, eligibleIds);
-  return normalizeOverviewSelection(ownId == null ? [] : [Number(ownId)], eligibleIds.map(Number));
-}
-
-function saveOverviewSelection(ids) {
-  try { localStorage.setItem(OVERVIEW_SELECTION_KEY, JSON.stringify(ids)); } catch {}
-}
-// Schichtfarben sind NUTZERFARBEN (freier Waehler im Formular); die Presets
-// sind nur Startwerte. Eine Grenze gilt trotzdem: keine davon darf die STIMME
-// imitieren. „Spaet" trug #7C3AED - eine Ziffer neben der Marke #6C3AED - und
-// der Waehler-Default war die Marke selbst: eine Schicht im Quasi-Markenviolett
-// liest sich im Kalender als Systemzustand statt als Inhalt (Eine-Stimme-Regel;
-// Critique 2026-08-27 + Detektor design-system-color). Jetzt Magenta fuer die
-// Abendschicht, und neue Typen starten auf dem Fruehschicht-Cyan.
-// SEIT R14 (Re-Critique 2026-09-28, P9) stammt JEDER Preset-Ton aus der EINEN
-// Startpalette `USER_COLORS` (utils/color.js), die in Light UND Dark >= 3:1 auf
-// der Kartenflaeche haelt - die alten 700-900er Toene waren nur gegen Weiss
-// gewaehlt und fielen im Dark unter 2:1 (Nacht, Pruefung, Urlaub und Labor
-// sahen gleich aus). Nur Startwerte: angelegte Schichtarten behalten ihre Farbe.
-// test-schedule.js prueft jedes Farbliteral dieser Datei gegen die Palette.
-// `vacation`/`sick` tragen bewusst KEINE Uhrzeiten (start_time/end_time bleiben
-// beide NULL - der CHECK der Tabelle verlangt genau das paarweise): sie sind
-// keine Arbeitsschicht, sondern ein Tages-ETIKETT ohne Dauer. Das Datenmodell
-// erlaubt das schon seit Migration 165 (ein Schichttyp ohne Zeiten rendert als
-// "ganztaegig", clockLabel() oben), nur bot bisher nichts diesen Weg an - eine
-// Ausnahme liess sich nur ueber "Freier Tag" (kein Typ) oder eine echte Schicht
-// abbilden, nichts dazwischen. Eigene Farben ausserhalb der fuenf Arbeits-Presets:
-// Blaugrau fuer Urlaub (Abwesenheit, keine Dringlichkeit), Rot fuer krank
-// (der einzige Rot-Ton unter den Presets).
-// Absenz ist kontextunabhaengig - ob Arbeit, Schule oder Uni, es braucht immer
-// einen Weg, einen Tag als "nicht da" zu kennzeichnen. Deshalb an jede
-// Vorlage angehaengt statt dreifach dupliziert.
-const SHARED_PRESETS = Object.freeze([
-  { key: 'vacation', shortCode: 'V', startTime: null, endTime: null, color: '#78808C', icon: 'tree-palm' },
-  { key: 'sick', shortCode: 'S', startTime: null, endTime: null, color: '#EF4444', icon: 'thermometer' },
-]);
-// Drei Vorlagen statt einer einzigen festen Liste - derselbe Quickstart-Weg
-// (vormals nur Arbeitsschichten) deckt jetzt auch Schule und Universitaet ab.
-// Die Zeiten sind Startwerte zum Anpassen, keine Behauptung universeller
-// Richtigkeit - dieselbe Haltung wie die bestehenden Arbeits-Presets schon
-// immer hatten ("Fruehschicht" 06-14 Uhr passt auch nicht jedem Betrieb).
-const PRESET_TEMPLATES = Object.freeze({
-  work: Object.freeze([
-    { key: 'early', shortCode: 'E', startTime: '06:00', endTime: '14:00', color: '#0891B2', icon: 'sunrise' },
-    { key: 'late', shortCode: 'L', startTime: '14:00', endTime: '22:00', color: '#D946EF', icon: 'sunset' },
-    { key: 'night', shortCode: 'N', startTime: '22:00', endTime: '06:00', color: '#3B82F6', icon: 'moon' },
-    { key: 'day', shortCode: 'D', startTime: '08:00', endTime: '16:00', color: '#16A34A', icon: 'sun' },
-    { key: 'fullDay', shortCode: '24', startTime: '10:00', endTime: '10:00', color: '#D97706', icon: 'clock' },
-    ...SHARED_PRESETS,
-  ]),
-  school: Object.freeze([
-    { key: 'period1', shortCode: 'P1', startTime: '08:00', endTime: '08:45', color: '#3B82F6', icon: 'book-open' },
-    { key: 'period2', shortCode: 'P2', startTime: '08:55', endTime: '09:40', color: '#059669', icon: 'book-open' },
-    { key: 'period3', shortCode: 'P3', startTime: '09:55', endTime: '10:40', color: '#EA580C', icon: 'book-open' },
-    { key: 'period4', shortCode: 'P4', startTime: '10:50', endTime: '11:35', color: '#EC4899', icon: 'book-open' },
-    { key: 'exam', shortCode: 'EX', startTime: '09:00', endTime: '11:00', color: '#D97706', icon: 'file-text' },
-    ...SHARED_PRESETS,
-  ]),
-  university: Object.freeze([
-    { key: 'lecture', shortCode: 'VL', startTime: '09:00', endTime: '10:30', color: '#3B82F6', icon: 'presentation' },
-    { key: 'seminar', shortCode: 'SE', startTime: '10:45', endTime: '12:15', color: '#059669', icon: 'users' },
-    { key: 'lab', shortCode: 'LAB', startTime: '13:00', endTime: '15:00', color: '#16A34A', icon: 'flask-conical' },
-    { key: 'exam', shortCode: 'EX', startTime: '09:00', endTime: '11:00', color: '#D97706', icon: 'file-text' },
-    ...SHARED_PRESETS,
-  ]),
-});
-// Fuer den EINZEL-Vorlagen-Waehler im "Schichtart erstellen"-Formular
-// (shiftPresetOptions()/applyShiftPreset() weiter unten) - der darf aus JEDER
-// Vorlage waehlen, nicht nur aus Arbeit, unabhaengig davon, welche Vorlage
-// zuletzt per Quickstart lief. Ein Map-Umweg entdoppelt exam/vacation/sick,
-// die in mehreren Vorlagen mit identischen Werten auftauchen.
-const ALL_PRESETS = Object.freeze([...new Map(
-  [...PRESET_TEMPLATES.work, ...PRESET_TEMPLATES.school, ...PRESET_TEMPLATES.university].map((preset) => [preset.key, preset]),
-).values()]);
-const SHIFT_COLOR_FALLBACK = USER_COLOR_DEFAULT;
-
-// DER KURZCODE SPRICHT DIE SPRACHE DES HAUSHALTS (R20, Re-Critique 2026-10-17
-// a3 P2-3). `shortCode` oben ist der englische Stand ("E", "L", "S"), und er
-// stand so in jeder Sprache: "S · Krank" neben "L · Spätschicht". Der Code
-// kommt jetzt aus `schedule.presetCodes.<key>` (in jeder Vorlage eindeutig,
-// test:schedule prueft das je Locale); Stunden heissen ueberall 1-4 und die
-// 24-Stunden-Schicht "24" - Ziffern brauchen keine Uebersetzung. Gespeichert
-// wird der Code beim Anlegen; bestehende Schichtarten behalten ihren.
-const NUMERIC_PRESET_CODES = Object.freeze({ period1: '1', period2: '2', period3: '3', period4: '4', fullDay: '24' });
-function presetShortCode(preset) {
-  if (NUMERIC_PRESET_CODES[preset.key]) return NUMERIC_PRESET_CODES[preset.key];
-  const key = `schedule.presetCodes.${preset.key}`;
-  const code = t(key);
-  return code && code !== key ? code : preset.shortCode;
-}
-
-/**
- * Hat der Haushalt diese Vorlage schon? Ja bei ihrem Code von heute, dem
- * englischen von frueher (vor R20 angelegt), ihrem Namen in der eigenen
- * Sprache - ODER Symbol und Farbe der Vorlage. Code und Name allein reichen
- * nicht, weil die Vorlage beide in der Sprache dessen anlegt, der getippt hat:
- * eine deutsche "Frühschicht" mit Code F traf weder das englische E noch
- * "Early shift", und "Arbeit" legte sie ein zweites Mal an (Codex-Review
- * PR #2053, dasselbe Muster wie die Abfallvorlagen in pages/waste.js). Symbol
- * und Farbe schreibt die Vorlage in jeder Sprache gleich, und kein Paar steht
- * in zwei Vorlagen (test:schedule).
- */
-function presetAlreadyThere(preset, types = state.types) {
-  const codes = new Set(types.map((type) => type.short_code));
-  const names = new Set(types.map((type) => String(type.name ?? '').trim().toLowerCase()));
-  const looks = new Set(types.map((type) => `${type.icon ?? ''}|${String(type.color ?? '').toUpperCase()}`));
-  return codes.has(presetShortCode(preset)) || codes.has(preset.shortCode)
-    || names.has(shiftPresetLabel(preset.key).trim().toLowerCase())
-    || looks.has(`${preset.icon}|${preset.color.toUpperCase()}`);
-}
-
-// Welche Vorlagen ueberhaupt als Knopf angeboten werden, ist selbst haushalt-
-// weit konfigurierbar (server/routes/preferences.js#schedule_hidden_templates,
-// Settings > Module > Optionen) - ein Haushalt, der nur Arbeit braucht, muss
-// nicht dauerhaft Schule/Uni-Knoepfe sehen. `PRESET_TEMPLATES` selbst bleibt
-// unveraendert (die Vorlagen existieren weiter, nur ihr Einstiegsknopf kann
-// fehlen); bereits angelegte Schichtarten sind davon ohnehin unberuehrt.
-const QUICKSTART_TEMPLATES = [['work', 'schedule.templateWork'], ['school', 'schedule.templateSchool'], ['university', 'schedule.templateUniversity']];
-function visibleQuickstartTemplates() {
-  const hidden = new Set(state.hiddenTemplates ?? []);
-  return QUICKSTART_TEMPLATES.filter(([key]) => !hidden.has(key));
-}
-
-const option = (value, label, selected = false) => `<option value="${esc(String(value ?? ''))}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
-const userName = (id) => state.users.find((user) => Number(user.id) === Number(id))?.display_name
-  || state.users.find((user) => Number(user.id) === Number(id))?.username
-  || String(id);
-const selectedOwner = () => currentUserId ?? state.users[0]?.id ?? '';
-
-/**
- * Nur-lesen-Mitglied fuer das Schedule-Modul (Modulrecht 'read'): der Server
- * blockt jedes POST/PUT/DELETE unter /schedule ohnehin mit 403 (zentrales Gate,
- * server/index.js + moduleAccessVerdict()) - diese Abfrage ist die ehrliche
- * UI-Entsprechung dazu, nicht die eigentliche Sperre. Als Funktion statt einer
- * Konstante, weil ein Rechtewechsel ohne Reload ankommt und jedes Re-Render neu
- * fragen soll. Selbes Muster wie readOnly() in public/pages/waste.js.
- */
-function readOnly() {
-  return isNavModuleReadOnly('schedule');
-}
-
-// canWrite/canEditType tragen jetzt BEIDE Achsen: die Eigentuemer-Pruefung
-// (wem gehoert die Zeile) UND das Modul-Nur-lesen-Recht (darf diese Person
-// ueberhaupt etwas im Modul schreiben, egal wessen Zeile). Eine zentrale
-// Stelle statt eines Extra-`&& !readOnly()` an jeder Aufrufstelle - patternCard(),
-// shiftTypeCard(), customFieldRow(), overrideRows() und extraRows() lesen
-// beide Funktionen ohnehin schon fuer ihre "gehoert es mir"-Frage.
-const canWrite = (userId) => !readOnly() && (canManageOthers || Number(userId) === Number(currentUserId));
-
-// Ein Schichttyp gehoert dem Haushalt und nicht einer Person: jeder darf einen
-// anlegen, aendern und loeschen nur der Ersteller oder ein Admin. Ein Typ, dessen
-// Ersteller nicht mehr da ist, traegt `created_by = null` und liegt bei den Admins.
-// Ohne diese Pruefung stuenden Formular und Loeschknopf bei jedem - und endeten
-// verlaesslich in 403.
-const canEditType = (type) => !readOnly() && (canManageOthers
-  || (type?.created_by != null && Number(type.created_by) === Number(currentUserId)));
-// Die Spanne im Zeitformat des Nutzers (R23, D11): hier stand sie roh als
-// "22:00-06:00", auch wer 12 Stunden eingestellt hat, und anders als dieselbe
-// Schicht im Kalender. Jetzt fragen beide utils/date-format.js.
-const clockLabel = (shiftType) => shiftTimeText(shiftType) || t('schedule.allDay');
-
-// DER SATZ DER APP, NIE DER DES SERVERS (#1909). Bis dahin ordnete diese
-// Seite drei Texte des Servers an ihrem WORTLAUT einem Satz zu (S-02) und
-// zeigte jeden anderen unveraendert - englisch, in jeder Sprache. Jetzt nennt
-// der Server den Fall (`reason`, server/routes/schedule.js), und
-// utils/friendly-error.js (CASE_MESSAGES) haelt den Satz dazu: "Von nach Bis"
-// (#1777), Schichtart noch in Benutzung, Zyklus zu kurz, keine Schichtart
-// gewaehlt, und was es inzwischen nicht mehr gibt. Alles andere bekommt den
-// allgemeinen Satz.
-function scheduleErrorMessage(error) {
-  return errorSentence(error);
-}
 
 /**
  * Ein Schreibvorgang ist gescheitert: der Satz, und wenn sein Ziel inzwischen
@@ -403,7 +154,7 @@ async function load() {
   ]);
   const patterns = patternResult.data ?? [];
   const days = await Promise.all(patterns.map((pattern) => api.get(`/schedule/patterns/${pattern.id}/days`)));
-  state = {
+  setState({
     users: users.data ?? [],
     types: types.data ?? [],
     customFields: customFields.data ?? [],
@@ -417,10 +168,10 @@ async function load() {
     overtimeEnabled: preferences.data?.overtimeEnabled !== false,
     hiddenTemplates: Array.isArray(householdPrefs.data?.schedule_hidden_templates) ? householdPrefs.data.schedule_hidden_templates : [],
     weekStartPref: householdPrefs.data?.week_start ?? null,
-  };
+  });
   // Der frische Wert auch fuer den Datepicker, der ihn aus i18n.js liest (#2533).
   if (state.weekStartPref) setWeekStart(state.weekStartPref);
-  overview = {
+  setOverview({
     ...overview,
     people: householdMembers.data ?? [],
     selectedIds: initialOverviewSelection({
@@ -429,218 +180,8 @@ async function load() {
       eligibleIds: (householdMembers.data ?? []).map((person) => person.id),
       ownId: currentUserId,
     }),
-  };
+  });
 }
-
-function monthKey(dateKey = todayKey()) { return dateKey.slice(0, 7); }
-
-function monthBounds(month) {
-  if (!/^\d{4}-\d{2}$/.test(month || '')) return null;
-  const [year, value] = month.split('-').map(Number);
-  if (value < 1 || value > 12) return null;
-  const lastDay = new Date(Date.UTC(year, value, 0)).getUTCDate();
-  return { from: month + '-01', to: month + '-' + String(lastDay).padStart(2, '0') };
-}
-
-function statisticBounds() {
-  const current = monthBounds(monthKey());
-  if (statistics.range === 'current') return current;
-  if (statistics.range === 'months') {
-    const first = monthBounds(statistics.monthFrom);
-    const last = monthBounds(statistics.monthTo);
-    if (!first || !last || first.from > last.from) return null;
-    return { from: first.from, to: last.to };
-  }
-  if (!statistics.from || !statistics.to || statistics.from > statistics.to) return null;
-  return { from: statistics.from, to: statistics.to };
-}
-
-function shiftMinutes(shiftType) {
-  if (!shiftType?.start_time || !shiftType?.end_time) return null;
-  const toMinutes = (value) => {
-    const [hours, minutes] = value.split(':').map(Number);
-    return hours * 60 + minutes;
-  };
-  const start = toMinutes(shiftType.start_time);
-  let end = toMinutes(shiftType.end_time);
-  if (end <= start) end += 24 * 60;
-  return end - start;
-}
-
-function formatHours(minutes) {
-  const hours = minutes / 60;
-  // Locale-abhaengiges Dezimaltrennzeichen (Komma im Deutschen) statt eines
-  // festen toFixed(1) - der geteilte Zahlenformatierer (i18n.js) traegt
-  // dieselbe Rundung auf eine Nachkommastelle, faellt aber bei einer ganzen
-  // Zahl von selbst auf keine Nachkommastelle zurueck (minimumFractionDigits
-  // bleibt bei 0), genau das vorherige "9" statt "9.0".
-  const value = getNumberFormat({ maximumFractionDigits: 1 }).format(hours);
-  return t('schedule.hoursValue', { value });
-}
-
-// Personenbezogen und konfigurierbar (users.schedule_weekly_hours), NICHT ein
-// Haushaltsfeld - ein Teilzeit- und ein Vollzeit-Mitglied im selben Haushalt
-// haben unterschiedliche Sollstunden. 40 ist der Rueckfall, solange niemand
-// einen eigenen Wert gesetzt hat; die Markierung bleibt ein Hinweis, kein
-// Urteil - es gibt keine Ablehnung, nur eine Zahl neben einer anderen.
-const DEFAULT_WEEKLY_HOURS = 40;
-
-// Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
-// ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
-// zusammenhaengende fuenf Tage) - feste Wochen zerschneiden ihn dann in zwei
-// Haelften, von denen keine allein die Schwelle reisst, obwohl die
-// zusammenhaengenden sieben Tage es sehr wohl tun. Der Wochenstart des
-// Haushalts ist hier deshalb irrelevant: jedes Fenster von genau sieben
-// aufeinanderfolgenden Kalendertagen zaehlt, nicht nur die, die an einem
-// bestimmten Wochentag beginnen. Gemeldet wird nur das SCHLIMMSTE Fenster
-// (nicht die Summe ueber alle ueberlappenden Fenster - die teilen sich
-// dieselben Tage mehrfach, das wuerde denselben Ueberschuss vielfach zaehlen).
-// S-02: derselbe Check, den der Server ohnehin durchsetzt (server/routes/
-// schedule.js: "SELECT 1 FROM schedule_pattern_days WHERE pattern_id=? AND
-// position>=?"), hier VORAB gegen die bereits im Client vorliegenden
-// Zyklustage - eine Verkuerzung, die eine bestehende Zeile ausschliessen
-// wuerde, kam bisher erst als Rohtext ("cycle_length cannot exclude existing
-// pattern days.") vom Server zurueck. Reine Funktion (kein state-Zugriff),
-// damit ein Test echte Tage hineingeben kann - dasselbe Muster wie
-// overtimeInfo()/rangeDifference() in diesem Modul. `days` ist bewusst KEIN
-// state.patterns-Zugriff hier: erwartet wird das bereits geladene
-// `pattern.days`-Array (ein Eintrag je tatsaechlich in der Tabelle
-// vorhandenen Zyklustag), 1-indexierte Position im Rueckgabewert, weil die
-// Kartenansicht Positionen selbst auch 1-indexiert beschriftet (`position + 1`).
-function patternDaysExceedingCycleLength(days, cycleLength) {
-  const excludedPositions = (days ?? [])
-    .map((day) => Number(day.position))
-    .filter((position) => position >= cycleLength);
-  if (!excludedPositions.length) return null;
-  return { from: Math.min(...excludedPositions) + 1, to: Math.max(...excludedPositions) + 1 };
-}
-
-// S-04: Tage seit `fromKey` bis `toKey` (kann negativ sein, wenn `toKey` vor
-// `fromKey` liegt) - beide sind reine YYYY-MM-DD-Schluessel, `parseLocalDateKey`
-// baut daraus lokale Mitternachts-Zeitpunkte. Gerundet statt ganzzahlig geteilt:
-// eine Zeitzone mit Sommerzeit-Umstellung zwischen den beiden Tagen liefert
-// sonst 23h/25h-Differenzen, die knapp unter/ueber einem vollen Tag landen -
-// derselbe Rundungs-Kommentar wie overtimeInfo()'s sixDaysMs-Fenster oben.
-function daysBetweenKeys(fromKey, toKey) {
-  return Math.round((parseLocalDateKey(toKey).getTime() - parseLocalDateKey(fromKey).getTime()) / 86400000);
-}
-
-/**
- * S-04: naechstes Datum (>= todayKeyValue), an dem Zyklusposition `position`
- * (1-indexiert, wie die Kartenanzeige sie schon beschriftet) eintritt. Das
- * Muster wiederholt sich alle `cycleLength` Tage in BEIDE Richtungen ab
- * `anchor` - ein Tag VOR dem Anker ist kein Sonderfall, sondern dieselbe
- * Rechnung rueckwaerts (S-04: genau das war bisher unerklaert). Reine Funktion
- * (kein state-Zugriff) mit Vorgabewert fuer `todayKeyValue`, damit ein Test
- * ein festes "heute" hineingeben kann, ohne die Systemuhr zu faelschen.
- */
-function cycleDayNextDate(anchor, cycleLength, position, todayKeyValue = todayKey()) {
-  const length = Number(cycleLength);
-  if (!anchor || !Number.isInteger(length) || length < 1) return anchor;
-  const normalize = (value) => ((value % length) + length) % length;
-  const target = normalize(position - 1);
-  const diff = daysBetweenKeys(anchor, todayKeyValue);
-  const delta = normalize(target - normalize(diff));
-  return addLocalDays(anchor, diff + delta);
-}
-
-/**
- * S-04: die Kopfzeile einer Zyklusposition ("1 · Do 10.09.") - dieselbe
- * Wochentag-Kurzform wie renderOverview()'s Tageskopf weiter unten
- * (`calendar.dayShort<Weekday>` + formatDayMonth()), hier fuer einen einzelnen
- * Zyklustag statt einer ganzen Woche. Faellt die naechste Wiederholung
- * ausserhalb eines gesetzten Gueltigkeitsfensters (valid_from/valid_until),
- * zeigt der Kopf stattdessen die ERSTE Wiederholung (anchor + position - 1) -
- * nie ein Datum, das das Muster laut seinem eigenen Fenster gar nicht zeigen
- * wuerde.
- */
-function cycleDayHeaderLabel(anchor, cycleLength, validFrom, validUntil, position, todayKeyValue = todayKey()) {
-  if (!anchor || !cycleLength) return String(position);
-  let date = cycleDayNextDate(anchor, cycleLength, position, todayKeyValue);
-  if ((validFrom && date < validFrom) || (validUntil && date > validUntil)) {
-    date = addLocalDays(anchor, position - 1);
-  }
-  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parseLocalDateKey(date).getDay()];
-  return `${position} · ${t(`calendar.dayShort${weekday}`)} ${formatDayMonth(date)}`;
-}
-
-// S-05: Ueberlappungsfenster zweier Gueltigkeitsfenster (valid_from/valid_until,
-// leer = unbegrenzt) - dieselbe Bedingung, die der Server beim Aufloesen
-// bereits durchsetzt (server/services/schedule.js#resolveEntries:
-// "valid_from <= date_key AND valid_until >= date_key"), hier als reiner
-// Intervall-Vergleich statt Tag-fuer-Tag. String-Vergleich reicht wieder
-// (YYYY-MM-DD sortiert lexikographisch identisch zur Kalenderordnung, siehe
-// rangeDifference() oben).
-function windowsOverlap(aFrom, aUntil, bFrom, bUntil) {
-  const aStart = aFrom || '0000-01-01';
-  const aEnd = aUntil || '9999-12-31';
-  const bStart = bFrom || '0000-01-01';
-  const bEnd = bUntil || '9999-12-31';
-  return aStart <= bEnd && bStart <= aEnd;
-}
-
-// S-05: findet eine ANDERE aktive Musterkarte derselben Person, deren Fenster
-// das neue/gerade bearbeitete ueberschneidet - Grundlage sowohl fuer die
-// Rueckfrage vor dem Anlegen (saveCreatedSchedule()) als auch fuer die
-// Reaktivieren-Rueckfrage (submitForm()' pattern-update-Zweig).
-function findOverlappingActivePattern(patterns, userId, validFrom, validUntil, excludeId = null) {
-  return patterns.find((pattern) => pattern.is_active
-    && Number(pattern.user_id) === Number(userId)
-    && (excludeId == null || Number(pattern.id) !== Number(excludeId))
-    && windowsOverlap(pattern.valid_from, pattern.valid_until, validFrom, validUntil));
-}
-
-// S-05: dieselbe Prioritaet wie der Server (server/services/schedule.js#
-// scheduleData: "ORDER BY user_id, valid_from DESC, id DESC") - SQLite sortiert
-// NULL in DESC zuletzt, ein unbegrenztes valid_from verliert also gegen jedes
-// gesetzte Datum.
-function comparePatternPriority(a, b) {
-  const aFrom = a.valid_from ?? null;
-  const bFrom = b.valid_from ?? null;
-  if (aFrom !== bFrom) {
-    if (aFrom == null) return 1;
-    if (bFrom == null) return -1;
-    return aFrom < bFrom ? 1 : -1;
-  }
-  return Number(b.id) - Number(a.id);
-}
-
-/**
- * S-05: welches Muster gewinnt HEUTE fuer diese Person - null, solange sich
- * keine zwei aktiven Muster ueberhaupt ueberschneiden (eine einzelne aktive
- * Karte braucht kein "gewinnt"-Abzeichen, siehe patternCard()).
- */
-function resolveWinningPatternId(patterns, userId, dateKey) {
-  const candidates = patterns.filter((pattern) => pattern.is_active
-    && Number(pattern.user_id) === Number(userId)
-    && (!pattern.valid_from || pattern.valid_from <= dateKey)
-    && (!pattern.valid_until || pattern.valid_until >= dateKey));
-  if (candidates.length < 2) return null;
-  return [...candidates].sort(comparePatternPriority)[0].id;
-}
-
-function overtimeInfo(entries, weeklyHours = DEFAULT_WEEKLY_HOURS) {
-  const days = entries
-    .map((entry) => ({ day: parseLocalDateKey(entry.date_key).getTime(), minutes: entry.shift_type ? (shiftMinutes(entry.shift_type) ?? 0) : 0 }))
-    .sort((a, b) => a.day - b.day);
-  const sixDaysMs = 6 * 86400000;
-  let windowStart = 0;
-  let windowSum = 0;
-  let worstWindowMinutes = 0;
-  for (let end = 0; end < days.length; end += 1) {
-    windowSum += days[end].minutes;
-    while (days[windowStart].day < days[end].day - sixDaysMs) {
-      windowSum -= days[windowStart].minutes;
-      windowStart += 1;
-    }
-    worstWindowMinutes = Math.max(worstWindowMinutes, windowSum);
-  }
-  const excessMinutes = Math.max(0, worstWindowMinutes - weeklyHours * 60);
-  return { over: excessMinutes > 0, excessMinutes };
-}
-
-// Vorlauf-Auswahl (Presets, eigene Eingabe): utils/schedule-reminder-offset.js,
-// geteilt mit dem Einstellungsblatt des Moduls (settings/pages/personal-schedule.js).
 
 // Ein eigener Vorlauf je Extra, unabhaengig vom haushaltweiten Feld unten -
 // eine Bereitschaft will vielleicht einen laengeren Vorlauf als die eigene
@@ -655,84 +196,17 @@ function reminderOffsetField(selectedMinutes) {
     + '<select class="form-input" name="reminder_offset_minutes" aria-label="' + esc(t('schedule.extraReminderOffset')) + '"' + (active ? '' : ' disabled') + '>' + reminderOffsetOptions(selectedMinutes) + '</select>';
 }
 
-function statisticsSummary() {
-  const types = new Map();
-  let freeDays = 0;
-  for (const entry of statistics.entries) {
-    if (!entry.shift_type) { freeDays += 1; continue; }
-    const id = Number(entry.shift_type.id);
-    const item = types.get(id) || { type: entry.shift_type, count: 0, minutes: 0, hasHours: false };
-    const minutes = shiftMinutes(entry.shift_type);
-    item.count += 1;
-    if (minutes != null) { item.minutes += minutes; item.hasHours = true; }
-    types.set(id, item);
-  }
-  const values = [...types.values()].sort((a, b) => b.count - a.count || a.type.name.localeCompare(b.type.name));
-  return { values, freeDays, totalCount: values.reduce((total, item) => total + item.count, 0), totalMinutes: values.reduce((total, item) => total + item.minutes, 0) };
-}
-
-/**
- * `magnitudeOf` gives the raw number the bar length compares (count or
- * minutes); `valueFor` gives its display string ("9" vs "9 h"). The bar
- * scales relative to the largest item in THIS list, not a fixed axis - a
- * floor keeps the smallest bar visible instead of collapsing to a hairline.
- */
-function statisticsRows(items, valueFor, magnitudeOf, emptyLabel) {
-  if (!items.length) return '<p class="schedule-stat-empty">' + esc(emptyLabel) + '</p>';
-  const max = Math.max(...items.map(magnitudeOf), 1);
-  return '<div class="schedule-stat-list">' + items.map((item) => {
-    const scale = Math.max(0.03, magnitudeOf(item) / max).toFixed(3);
-    const color = esc(item.type.color);
-    const name = esc(shiftTypeLabel(item.type));
-    return '<div class="schedule-stat-row">'
-      + '<div class="schedule-stat-row__head">'
-      + '<span class="schedule-swatch" style="--schedule-color:' + color + '"></span>'
-      + '<span class="schedule-stat-row__name">' + name + '</span>'
-      + '<strong>' + esc(valueFor(item)) + '</strong>'
-      + '</div>'
-      + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + color + '; --bar-scale:' + scale + '"></div></div>'
-      + '</div>';
-  }).join('') + '</div>';
-}
-
-// Liest `statisticsRequestId` bewusst OHNE Parameter: der Aufrufer (activateView()/
-// submitForm()) erhoeht den geteilten Zaehler synchron, BEVOR er diese Funktion
-// ruft (kein await dazwischen), sodass die hier gelesene Nummer garantiert die
-// ist, die der Aufrufer gerade reserviert hat. Kommt die Antwort zurueck,
-// nachdem ein juengerer Aufruf den Zaehler weitergedreht hat, ist dieses
-// Ergebnis veraltet und darf `statistics` nicht mehr ueberschreiben - sonst
-// gewinnt ein schnelles Doppel-Klicken auf "Anwenden" oder ein rascher
-// Tab-Wechsel manchmal die AELTERE Antwort gegen die juengere.
-async function refreshStatistics() {
-  const requestId = statisticsRequestId;
-  const bounds = statisticBounds();
-  // S-06: ein ungueltiger Zeitraum (leer oder umgekehrt, from > to) ist kein
-  // Verbindungsfehler - kein Fetch, kein Fehler-Toast, nur der bereits
-  // vorhandene "Waehle einen gueltigen Zeitraum"-Zustand (renderStatistics()'
-  // !bounds-Zweig unten). Vorher warf diese Funktion hier, und beide Aufrufer
-  // (activateView()/submitForm()) fingen das im catch als generischen Fehler
-  // auf (statistics.error = true) - der invalidRange-Text existierte zwar
-  // schon lange, war aber ueber keinen der beiden Wege je erreichbar.
-  if (!bounds) {
-    if (requestId !== statisticsRequestId) return; // ueberholt, siehe Kommentar unten
-    statistics = { ...statistics, bounds: null, loading: false };
-    return;
-  }
-  const userId = statistics.userId || currentUserId;
-  const result = await api.get('/schedule/entries?from=' + encodeURIComponent(bounds.from) + '&to=' + encodeURIComponent(bounds.to) + '&user_id=' + encodeURIComponent(userId));
-  if (requestId !== statisticsRequestId) return; // ueberholt - eine juengere Anfrage laeuft/liegt bereits vor
-  statistics = { ...statistics, userId: Number(userId), entries: result.data?.entries ?? [], bounds, loading: false };
-}
-
 /* Richtung des naechsten Reiterwechsels (R16, Bewegung). Der Klick in der
  * Leiste navigiert ueber den Router (navigateToView -> navigate ->
  * update -> activateView); die Richtung reist deshalb nicht als Argument,
  * sondern wartet hier auf GENAU den naechsten activateView() und faellt dann.
  * null = kein Reiterwechsel (Deep-Link, Retry, FAB): tauschen ohne Blende. */
 let pendingTabDirection = null;
+
 // Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
 // (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
 let overviewAlignPending = false;
+
 // Welcher Reiter zuletzt gezeichnet wurde (renderPage: neuer Reiter beginnt oben).
 let renderedView = null;
 
@@ -744,7 +218,7 @@ let renderedView = null;
 async function activateView(view, { step = null } = {}) {
   const direction = pendingTabDirection;
   pendingTabDirection = null;
-  activeView = view;
+  setActiveView(view);
   const bodyEl = () => root?.querySelector('.schedule-body') ?? null;
   // Erster Aufbau dieser Aktivierung: beim Reiterwechsel als Blende in
   // Schrittrichtung der Leiste, sonst ein schlichtes Neuzeichnen.
@@ -754,12 +228,12 @@ async function activateView(view, { step = null } = {}) {
   };
   if (view === 'overview') {
     if (step === null) overviewAlignPending = true;
-    const requestId = ++overviewRequestId;
+    const requestId = bumpOverviewRequestId();
     const hold = step !== null && !overview.loading && !overview.error;
     if (hold) {
-      overview = { ...overview, error: false };
+      setOverview({ ...overview, error: false });
     } else {
-      overview = { ...overview, entries: [], holidays: [], loading: true, error: false };
+      setOverview({ ...overview, entries: [], holidays: [], loading: true, error: false });
       paint();
     }
     try { await refreshOverview(); }
@@ -768,7 +242,7 @@ async function activateView(view, { step = null } = {}) {
       // Das Fehlerobjekt selbst, und KEIN Toast (Critique R19): der
       // Fehlerzustand der Flaeche nennt die Ursache aus dem Fehler und bleibt
       // stehen - ein Toast daneben sagte dasselbe ein zweites Mal.
-      overview = { ...overview, loading: false, error };
+      setOverview({ ...overview, loading: false, error });
     }
     if (requestId === overviewRequestId) {
       if (hold) swapPeriod(bodyEl(), step, renderPage);
@@ -777,127 +251,15 @@ async function activateView(view, { step = null } = {}) {
     return;
   }
   if (view !== 'statistics') { paint(); return; }
-  const requestId = ++statisticsRequestId;
-  statistics = { ...statistics, entries: [], bounds: null, loading: true, error: false };
+  const requestId = bumpStatisticsRequestId();
+  setStatistics({ ...statistics, entries: [], bounds: null, loading: true, error: false });
   paint();
   try { await refreshStatistics(); }
   catch (error) {
     if (requestId !== statisticsRequestId) return;
-    statistics = { ...statistics, loading: false, error };
+    setStatistics({ ...statistics, loading: false, error });
   }
   if (requestId === statisticsRequestId) renderPage();
-}
-
-/**
- * Einen Tag vor dem ersten sichtbaren Tag mitholen: eine Nachtschicht auf dem
- * letzten Tag der VORIGEN Woche wird sonst nie geladen, und ihre Fortsetzung
- * auf dem ersten sichtbaren Tag der neuen Woche faellt ersatzlos weg statt zu
- * erscheinen (Review-Fund 2026-09-05, #1022). buildOverviewLanes() rendert
- * diesen zusaetzlichen Tag nie selbst als Spalte - er dient nur als Quelle
- * fuer eine Fortsetzung, die auf einen Tag aus `weekDays` faellt. Die
- * Feiertage brauchen das nicht, sie kennen keine Fortsetzung ueber Mitternacht.
- */
-function overviewFetchRange(weekCursor, weekStartPref) {
-  const weekStart = weekStartIndex(weekStartPref);
-  const from = startOfLocalWeekKey(weekCursor, weekStart);
-  return { entriesFrom: addLocalDays(from, -1), from, to: addLocalDays(from, 6) };
-}
-
-/**
- * Woche neu laden, wenn overview.weekCursor sich aendert - die Auswahl der
- * Personen (overview.selectedIds) loest NIE einen Fetch aus, nur eine
- * Neuzeichnung; nur der Wochenwechsel tut das (siehe activateView()/
- * navigateOverviewWeek()).
- *
- * Liest `overviewRequestId` bewusst OHNE Parameter, aus demselben Grund wie
- * refreshStatistics() oben: der Aufrufer erhoeht den Zaehler synchron direkt
- * vor diesem Aufruf, ohne await dazwischen - was hier gelesen wird, ist also
- * garantiert die gerade reservierte Nummer. Kommt die Antwort zurueck,
- * nachdem ein juengerer Wochen-/Tab-Wechsel den Zaehler weitergedreht hat, ist
- * sie veraltet und darf `overview` nicht mehr ueberschreiben (schnelles
- * Vor-/Zurueck-Klicken liess sonst manchmal die AELTERE Woche gewinnen).
- */
-/* LADEN ZEIGT DIE FORM DES INHALTS, NICHT EINEN SATZ (R16, Bewegung). Hier
- * stand eine Karte mit dem Wort "Laedt..." - die einzige Textkarte der App an
- * der Stelle, an der jedes andere Modul sein Skelett zeigt, und sie sprang
- * beim Eintreffen der Daten auf eine voellig andere Hoehe. Der Satz bleibt
- * fuer Screenreader (`role="status"`), sichtbar ist das geteilte Skelett:
- * eine Zeile je gewaehlter Person in der Uebersicht, drei Bloecke in der
- * Auswertung. */
-function scheduleLoadingHtml({ rows, lines }) {
-  return `<div class="schedule-stat-loading" role="status" aria-live="polite"><span class="sr-only">${esc(t('common.loading'))}</span>${renderSkeletonList({ rows, lines })}</div>`;
-}
-
-async function refreshOverview() {
-  const requestId = overviewRequestId;
-  const { entriesFrom, from, to } = overviewFetchRange(overview.weekCursor, state.weekStartPref);
-  const [entriesRes, holidaysRes] = await Promise.all([
-    api.get(`/schedule/entries?from=${entriesFrom}&to=${to}`),
-    api.get(`/calendar/holidays?from=${from}&to=${to}`).catch(() => ({ data: [] })),
-  ]);
-  if (requestId !== overviewRequestId) return; // ueberholt - siehe refreshStatistics()
-  overview = {
-    ...overview,
-    entries: entriesRes.data?.entries ?? [],
-    holidays: holidaysRes.data ?? [],
-    loading: false,
-  };
-}
-
-function typeOptions(selected, includeFree = true) {
-  const free = includeFree ? option('', t('schedule.freeDay'), selected == null || selected === '') : '';
-  return `${free}${state.types.map((type) => option(type.id, shiftTypeLabel(type), Number(selected) === Number(type.id))).join('')}`;
-}
-
-function shiftPresetLabel(key) {
-  const labels = {
-    early: t('schedule.presets.early'),
-    late: t('schedule.presets.late'),
-    night: t('schedule.presets.night'),
-    day: t('schedule.presets.day'),
-    fullDay: t('schedule.presets.fullDay'),
-    vacation: t('schedule.presets.vacation'),
-    sick: t('schedule.presets.sick'),
-    period1: t('schedule.presets.period1'),
-    period2: t('schedule.presets.period2'),
-    period3: t('schedule.presets.period3'),
-    period4: t('schedule.presets.period4'),
-    exam: t('schedule.presets.exam'),
-    lecture: t('schedule.presets.lecture'),
-    seminar: t('schedule.presets.seminar'),
-    lab: t('schedule.presets.lab'),
-  };
-  return labels[key] ?? '';
-}
-
-// S-22 (UX-Audit): 15 Presets in einer einzigen flachen Liste liessen sich
-// nur am Namen erkennen, aus welcher Vorlage sie stammen ("Periode 2" neben
-// "Vorlesung" neben "Fruehschicht"). Optgroups je Vorlage - dieselben drei,
-// die auch die Schnellstart-Knoepfe zeigen, plus eine gemeinsame Gruppe fuer
-// die vorlagenuebergreifenden Presets (Urlaub/Krank/Klausur, ueberall
-// identisch). Respektiert dieselbe Haushalts-Einstellung wie die Knoepfe
-// (visibleQuickstartTemplates()) - ein Haushalt, der nur "Arbeit" braucht,
-// sieht hier ebenso wenig Schule/Uni-Eintraege.
-function shiftPresetOptgroups() {
-  const shared = new Set(SHARED_PRESETS.map((preset) => preset.key));
-  shared.add('exam'); // identisch in Schule/Uni, eine gemeinsame Gruppe statt zwei Dopplungen.
-  const visible = new Set(visibleQuickstartTemplates().map(([key]) => key));
-  const groups = [];
-  for (const [templateKey, labelKey] of QUICKSTART_TEMPLATES) {
-    if (!visible.has(templateKey)) continue;
-    const presets = PRESET_TEMPLATES[templateKey].filter((preset) => !shared.has(preset.key));
-    if (presets.length) groups.push({ label: t(labelKey), presets });
-  }
-  const sharedPresets = ALL_PRESETS.filter((preset) => shared.has(preset.key));
-  if (sharedPresets.length) groups.push({ label: t('schedule.presetShared'), presets: sharedPresets });
-  return groups;
-}
-
-function shiftPresetOptions() {
-  const groupsHtml = shiftPresetOptgroups().map((group) => '<optgroup label="' + esc(group.label) + '">'
-    + group.presets.map((preset) => option(preset.key, shiftPresetLabel(preset.key))).join('')
-    + '</optgroup>').join('');
-  return option('', t('schedule.presetCustom'), true) + groupsHtml;
 }
 
 function setShiftIconButtonIcon(button, iconName) {
@@ -918,66 +280,13 @@ function applyShiftPreset(form) {
   const iconButton = form.querySelector('[data-action="pick-shift-icon"]');
   if (iconButton) setShiftIconButtonIcon(iconButton, selected.icon);
 }
-/**
- * Wer als Besitzer:in angeboten wird (#1207): die Haushaltsmitglieder aus
- * GET /schedule/household-members und wer schon einen Plan hat. `state.users`
- * bleibt das Namensverzeichnis fuer bestehende Zeilen - auch Hauspersonal kann
- * einen Plan haben -, angeboten wird daraus aber niemand, der nichts besitzt
- * und kein Mitglied ist. Die Vorauswahl eines NEUEN Formulars (selectedOwner())
- * macht niemanden waehlbar: POST /schedule/patterns lehnt so jemanden ab.
- */
-function ownerIds() {
-  const ids = new Set((overview.people ?? []).map((person) => Number(person.id)));
-  for (const row of [...state.patterns, ...state.overrides, ...state.extras]) ids.add(Number(row.user_id));
-  return ids;
-}
-function userOptions(selected) {
-  const eligible = ownerIds();
-  return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId))).map((user) => option(user.id, user.display_name || user.username, Number(selected) === Number(user.id))).join('');
-}
 
 /** Nur fuer Tests: den Zustand setzen, aus dem die Besitzer-Auswahl liest. */
 function setOwnerContext({ users = [], people = [], patterns = [], overrides = [], extras = [], me = null, mayManageOthers = false } = {}) {
-  state = { ...state, users, patterns, overrides, extras };
-  overview = { ...overview, people };
-  currentUserId = me;
-  canManageOthers = mayManageOthers;
-}
-
-// Label und Feld gehoeren zusammen: ohne `for`/`id` hoerte ein Screenreader
-// in beiden Schichtplan-Dialogen nur "Eingabefeld" (A2 P1-1). Das erste
-// beschriftbare Feld des Controls (input ausser hidden, select, textarea)
-// bekommt eine fortlaufende id, sofern es keine eigene traegt; die
-// Datumsauswahl benennt ihr inneres Feld selbst ueber ihr `label`-Attribut,
-// der Symbol-Knopf ueber seinen Text.
-let formFieldSeq = 0;
-const LABELABLE_CONTROL = /<(input|select|textarea)\b(?![^>]*\stype="hidden")([^>]*)>/;
-// DER STERN FOLGT DER PFLICHT (R23, D8, Q1): traegt das Feld `required`, steht
-// hinter seinem Label `REQUIRED_MARK` - die Dialoge mischen Pflicht- und
-// Kannfelder. Filterzeilen (Statistik-Zeitraum) fragen nichts ab, was man
-// vergessen koennte, und schalten ihn mit `{ star: false }` ab.
-const REQUIRED_CONTROL = /^\s*<(?:input|select|textarea|yuvomi-datepicker)\b(?![^>]*type="color")[^>]*\srequired\b/;
-function formField(label, control, className = '', { star = true } = {}) {
-  let html = control;
-  let forAttr = '';
-  const match = LABELABLE_CONTROL.exec(control);
-  if (match) {
-    const own = /\sid="([^"]+)"/.exec(match[2]);
-    const id = own ? own[1] : 'schedule-field-' + (++formFieldSeq);
-    if (!own) html = control.slice(0, match.index) + '<' + match[1] + ' id="' + id + '"' + control.slice(match.index + 1 + match[1].length);
-    forAttr = ' for="' + id + '"';
-  }
-  const mark = star && REQUIRED_CONTROL.test(control) ? REQUIRED_MARK : '';
-  return '<div class="form-field ' + className + '"><label class="form-label"' + forAttr + '>' + esc(label) + mark + '</label>' + html + '</div>';
-}
-
-// Die Farbe ist der geteilte Waehler (utils/color-picker.js, Critique R24
-// E6): eine radiogroup, also eine Gruppe mit sichtbarem Namen statt eines
-// `<label for>` - formField() wuerde sonst das "Eigene"-Feld darin benennen.
-function colorField(value) {
-  const labelId = 'schedule-color-label-' + (++formFieldSeq);
-  return '<div class="form-field schedule-color-field"><span class="form-label" id="' + labelId + '">' + esc(t('schedule.color')) + '</span>'
-    + colorPickerHtml({ name: 'color', value: value ?? SHIFT_COLOR_FALLBACK, labelledBy: labelId }) + '</div>';
+  setState({ ...state, users, patterns, overrides, extras });
+  setOverview({ ...overview, people });
+  setCurrentUserId(me);
+  setCanManageOthers(mayManageOthers);
 }
 
 function shiftFields(type = {}) {
@@ -1043,327 +352,6 @@ function patternFields(pattern = {}) {
   ].join('');
 }
 
-/* EINE ZEILE JE SCHICHTART, BEARBEITEN IM DIALOG (Entscheidung R17, E1). Bis
- * R17 war jede Schichtart ein Akkordeon mit dem ganzen Formular und zwei
- * "Speichern" (Angaben, eigene Felder). Jetzt dieselbe Zeile wie Ausnahmen und
- * Zusatzschichten darunter: Punkt, Symbol, Name, Uhrzeit, rechts "Bearbeiten"
- * und "Loeschen". Wer die Schichtart nicht aendern darf, liest in der
- * Metazeile, wem sie gehoert. */
-/**
- * Bearbeiten und Loeschen einer Listenzeile als EIN Mehr-Knopf (Entscheidung
- * 2026-10-07, utils/row-action.js). Hier standen je Zeile zwei Textkapseln,
- * "Bearbeiten" und ein rot umrandetes "Loeschen" - fuenf Listen, in den
- * Schichtarten sieben rote Rahmen untereinander, und unter 640px eine zweite
- * Zeile nur fuer die zwei Knoepfe. Die Eintraege tragen dieselben
- * data-Attribute wie die Knoepfe vorher; action() liest sie unveraendert.
- */
-function editDeleteMenu({ key, name, edit, remove }) {
-  return '<span class="row-actions schedule-row-actions">' + rowMenuHtml({
-    id: `schedule-menu-${key}`,
-    label: t('common.moreActionsNamed', { name }),
-    items: [
-      { ...edit, icon: 'pencil', label: t('common.edit') },
-      { ...remove, icon: 'trash-2', label: t('schedule.delete'), danger: true },
-    ],
-  }) + '</span>';
-}
-
-/**
- * SCHICHTARTEN NACH TAGESZEIT, GANZTAEGIGES FUER SICH (R20, Re-Critique
- * 2026-10-17 a3 P3). Die Liste kam lexikalisch vom Server: "24 · 24-Stunden",
- * "E · Fruehschicht", "S · Krank", "N · Nachtschicht", "LAB · Praktikum" -
- * Urlaub zwischen Vorlesung und Tagschicht. Jetzt zwei Gruppen: mit Uhrzeit,
- * nach Beginn sortiert (dann Name), und ganztaegig (Urlaub, Krank) nach Name.
- * Pure, damit test:schedule die Ordnung ohne DOM prueft.
- */
-function shiftTypeGroups(types = state.types) {
-  const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''));
-  const timed = types.filter((type) => type.start_time && type.end_time)
-    .sort((a, b) => a.start_time.localeCompare(b.start_time) || byName(a, b));
-  const allDay = types.filter((type) => !(type.start_time && type.end_time)).sort(byName);
-  return [
-    { key: 'timed', label: t('schedule.typesWithTime'), types: timed },
-    { key: 'allDay', label: t('schedule.allDay'), types: allDay },
-  ].filter((group) => group.types.length);
-}
-
-function shiftTypeListHtml(types = state.types) {
-  const groups = shiftTypeGroups(types);
-  // Eine Gruppe allein braucht keinen Titel - die Liste heisst schon "Schichtarten".
-  if (groups.length === 1) return '<div class="row-carrier">' + groups[0].types.map(shiftTypeRow).join('') + '</div>';
-  return groups.map((group) => '<div class="schedule-type-group" data-type-group="' + group.key + '">'
-    + '<h3 class="schedule-type-group__title">' + esc(group.label) + '</h3>'
-    + '<div class="row-carrier">' + group.types.map(shiftTypeRow).join('') + '</div></div>').join('');
-}
-
-function shiftTypeRow(type) {
-  const editable = canEditType(type);
-  const icon = type.icon ? `<i data-lucide="${esc(type.icon)}" class="schedule-type-icon" aria-hidden="true"></i>` : '';
-  const name = shiftTypeLabel(type);
-  const owner = editable || readOnly() ? '' : (type?.created_by == null
-    ? t('schedule.typeOrphaned')
-    : t('schedule.typeOwnedBy', { user: userName(type.created_by) }));
-  const meta = [clockLabel(type), owner].filter(Boolean).join(' · ');
-  const actions = editable
-    ? editDeleteMenu({ key: `type-${type.id}`, name, edit: { action: 'edit-shift-type', id: type.id }, remove: { action: 'delete-shift', id: type.id } })
-    : '';
-  return `<div class="list-row schedule-type-row" data-shift-type="${type.id}"><span class="schedule-swatch" style="--schedule-color:${esc(type.color)}"></span>${icon}<div class="list-row__main"><span class="list-row__name">${esc(name)}</span><span class="list-row__meta">${esc(meta)}</span></div>${actions}</div>`;
-}
-
-function shiftTypeFieldRow(field) {
-  return '<div class="schedule-type-field-row" data-type-field-row data-custom-field-id="' + field.id + '">'
-    + '<button type="button" class="schedule-type-field-row__handle" aria-hidden="true" tabindex="-1"><i data-lucide="grip-vertical" aria-hidden="true"></i></button>'
-    + '<span class="schedule-type-field-row__name">' + esc(field.name) + '</span>'
-    + '<label class="toggle schedule-type-field-row__overlay"><input type="checkbox" role="switch" data-show-in-overlay' + (field.show_in_overlay ? ' checked' : '') + '><span class="toggle__track" aria-hidden="true"></span>' + esc(t('schedule.showInOverlay')) + '</label>'
-    + '<button type="button" class="btn btn--secondary btn--icon" data-action="move-type-field" data-direction="up" aria-label="' + esc(t('schedule.moveUp')) + '"><i data-lucide="chevron-up" aria-hidden="true"></i></button>'
-    + '<button type="button" class="btn btn--secondary btn--icon" data-action="move-type-field" data-direction="down" aria-label="' + esc(t('schedule.moveDown')) + '"><i data-lucide="chevron-down" aria-hidden="true"></i></button>'
-    + rowActionHtml({ icon: 'x', action: 'remove-type-field', label: t('common.removeNamed', { name: field.name }) })
-    + '</div>';
-}
-
-// Der Abschnitt "Eigene Felder" im Bearbeiten-Dialog einer Schichtart: rein
-// lokale Aenderungen (hinzufuegen/entfernen/umsortieren/Overlay-Haken), die
-// das EINE "Speichern" des Dialogs mitschreibt (saveShiftTypeEdit()). Bis R17
-// trug der Abschnitt einen zweiten Speichern-Knopf neben dem der Angaben.
-/** Pure: die Felder des Haushalts, die an dieser Schichtart (noch) nicht haengen. */
-function availableTypeFields(customFields, attachedIds) {
-  const taken = new Set([...attachedIds].map(Number));
-  return customFields.filter((field) => !taken.has(Number(field.id)));
-}
-
-function shiftTypeFieldsEditor(type) {
-  const available = availableTypeFields(state.customFields, type.fields.map((field) => field.id));
-  const rows = type.fields.map(shiftTypeFieldRow).join('');
-  // DIE AUSWAHL STEHT IMMER IM MARKUP (#1775), ohne waehlbares Feld nur
-  // `hidden`. Vorher fehlte sie ganz, wenn alle Felder angehaengt waren - ein
-  // versehentlich entferntes Feld liess sich im selben Dialog nicht wieder
-  // anhaengen, weil es nichts gab, wohin es haette zurueckkehren koennen.
-  // syncTypeFieldPicker() fuehrt sie nach jedem Anhaengen und Entfernen nach.
-  const picker = '<div class="schedule-type-field-add" data-field-add' + (available.length ? '' : ' hidden') + '>'
-      // Kein sichtbares Label: die Abschnittsueberschrift steht direkt darueber.
-      // Ohne Namen sagt ein Screenreader nur "Kombinationsfeld" und den Namen
-      // des ersten Feldes als Wert (#1782).
-      + '<select class="form-input" data-field-picker="' + type.id + '" aria-label="' + esc(t('schedule.fieldPickerLabel')) + '">' + available.map((field) => option(field.id, field.name)).join('') + '</select>'
-      + '<button type="button" class="btn btn--secondary" data-action="add-type-field" data-id="' + type.id + '">' + esc(t('common.add')) + '</button>'
-      + '</div>';
-  const body = '<div class="schedule-type-fields-rows" data-type-fields-rows="' + type.id + '">'
-    + (rows || '<p class="u-meta">' + esc(t('schedule.noFieldsAttached')) + '</p>') + '</div>'
-    + picker;
-  return advancedSection(body, { label: t('schedule.attachedFields'), open: type.fields.length > 0 });
-}
-
-/* WAS "ENTFERNEN" MITNAHM, BRINGT "HINZUFUEGEN" ZURUECK (#1775, Review). Die
- * Zeile traegt den Haken "Im Overlay zeigen"; wer ein Feld versehentlich
- * entfernte und wieder anhaengte, bekam es ohne den Haken zurueck, und
- * Speichern schrieb das fest - das Feld verschwand still aus Plan, Kalender
- * und ICS. Gemerkt wird je Formular, also je geoeffnetem Dialog. */
-const removedOverlayState = new WeakMap();
-
-/**
- * Zieht die Feld-Auswahl im Schichtart-Dialog auf den Stand der Zeilen nach:
- * waehlbar ist jedes Feld des Haushalts, das gerade KEINE Zeile hat, in der
- * Reihenfolge der Feldliste. Eine Quelle fuer beide Richtungen - ein
- * angehaengtes Feld verlaesst die Auswahl, ein entferntes kehrt zurueck
- * (#1775: vorher loeschte "Entfernen" nur die Zeile). Ohne waehlbares Feld
- * ist die Auswahl `hidden`.
- */
-function syncTypeFieldPicker(scope) {
-  const picker = scope?.querySelector('[data-field-picker]');
-  if (!picker) return;
-  const attached = [...scope.querySelectorAll('[data-type-field-row]')].map((row) => row.dataset.customFieldId);
-  const available = availableTypeFields(state.customFields, attached);
-  const keep = String(picker.value ?? '');
-  picker.replaceChildren();
-  picker.insertAdjacentHTML('beforeend', available.map((field) => option(field.id, field.name, String(field.id) === keep)).join(''));
-  picker.closest('[data-field-add]')?.toggleAttribute('hidden', available.length === 0);
-}
-
-// Ein Feld gehoert dem Haushalt, nicht einer Person - definiert einmal, an
-// beliebig viele Schichttypen anheftbar (Phase 2), damit "Raum" nicht pro
-// Schichttyp neu getippt werden muss. Anlegen darf jeder, aendern/loeschen
-// nur wer es angelegt hat oder ein Admin - derselbe Massstab wie bei
-// Schichttypen (canEditType() liest ohnehin nur created_by/canManageOthers,
-// unabhaengig von der Tabelle).
-function customFieldRow(field) {
-  const editable = canEditType(field);
-  const actions = editable
-    ? editDeleteMenu({ key: `field-${field.id}`, name: field.name, edit: { action: 'edit-custom-field', id: field.id }, remove: { action: 'delete-custom-field', id: field.id } })
-    : '';
-  return '<div class="list-row schedule-custom-field-row"><div class="list-row__main"><span class="list-row__name">' + esc(field.name) + '</span></div>' + actions + '</div>';
-}
-
-// EIN VOLLER LEERZUSTAND JE SEITE (R18, 2026-10-07). "Eigene Felder" ist ein
-// Nebenabschnitt unter den Schichtarten: sein Kopf nennt den Kontext, also
-// traegt er die kompakte Form (ein Satz, der Anlege-Weg darunter) - nicht ein
-// zweites Zeichen mit zweiter Ueberschrift unter der Liste.
-function emptyCustomFieldsState() {
-  return emptyStateHTML({
-    compact: true,
-    description: t('schedule.emptyCustomFieldsDescription'),
-    actions: readOnly() ? [] : [{ label: t('schedule.createCustomField'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create-custom-field' } }],
-  });
-}
-
-// Eigene Felder haengen an Schichtarten - ohne eine gibt es nichts, woran ein
-// Feld stuende, und der Abschnitt war nur ein zweiter Leerzustand mit eigenem
-// Anlege-Knopf unter dem ersten (A2 P2).
-function customFieldsSection() {
-  if (!state.types.length) return '';
-  return '<section class="schedule-library schedule-library--custom-fields"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.customFields')) + '</h2>'
-    + (state.customFields.length && !readOnly() ? '<button type="button" class="btn btn--secondary" data-action="open-create-custom-field"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.createCustomField')) + '</button>' : '') + '</div>'
-    + (state.customFields.length ? '<div class="row-carrier">' + state.customFields.map(customFieldRow).join('') + '</div>' : emptyCustomFieldsState())
-    + '</section>';
-}
-
-// EIN <select> je Zyklustag reichte, solange ein Tag hoechstens eine Klasse
-// trug. Fuer einen Stundenplan (mehrere Klassen zu verschiedenen Zeiten am
-// selben Tag) traegt jede Position jetzt eine variable Anzahl Zeilen (0..N),
-// mit "+"/"x" zum lokalen Hinzufuegen/Entfernen - erst der Save-Klick schreibt
-// etwas. save-days' Handler bleibt unveraendert: er sammelt ohnehin JEDES
-// [data-day]-Element, unabhaengig davon, wie viele dieselbe Position tragen.
-// Der Feld-Unterblock einer Zeile, sourced aus dem Schichttyp des GERADE
-// gewaehlten Werts - dieselbe Funktion baut ihn beim ersten Rendern UND beim
-// Nachziehen nach einem Schichttyp-Wechsel (siehe der 'change'-Zweig in
-// renderShell() weiter unten), damit beide Wege garantiert dasselbe Markup
-// erzeugen.
-// `writable=false` disabled JEDES Eingabefeld eines Zyklustags mit, nicht nur
-// den Entfernen-Knopf: ein fremdes Muster (patternCard()'s `writable`) rendert
-// diese Zeile rein lesend, und ein aktives <select>/<input> ohne Speicherpfad
-// (save-days schreibt ohnehin nur nach einem Klick auf den - hier fehlenden -
-// Speichern-Knopf) waere eine Eingabe, die niemals ankommt.
-function dayRowFieldsHtml(shiftTypeId, fieldValues = {}, writable = true) {
-  const type = state.types.find((t) => Number(t.id) === Number(shiftTypeId));
-  if (!type?.fields.length) return '';
-  const disabledAttr = writable ? '' : ' disabled';
-  return '<div class="schedule-day-row-fields" data-day-row-fields>' + type.fields.map((field) =>
-    formField(field.name, '<input class="form-input" data-field-value="' + field.id + '" maxlength="500" value="' + esc(fieldValues[field.id] ?? '') + '"' + disabledAttr + '>')
-  ).join('') + '</div>';
-}
-
-function dayRowHtml(position, shiftTypeId, writable, fieldValues = {}) {
-  const remove = writable ? rowActionHtml({ icon: 'x', action: 'remove-pattern-day-row', label: t('schedule.removeCycleDayShift', { day: position + 1 }) }) : '';
-  const disabledAttr = writable ? '' : ' disabled';
-  return '<div class="schedule-day-row" data-day-row>'
-    + '<div class="schedule-day-row__main"><select class="form-input" data-day="' + position + '"' + disabledAttr + '>' + typeOptions(shiftTypeId) + '</select>' + remove + '</div>'
-    + dayRowFieldsHtml(shiftTypeId, fieldValues, writable)
-    + '</div>';
-}
-
-/** Die Zeilen eines Zyklustags aus den gespeicherten Tagen, je Position. */
-function patternDaysByPosition(pattern) {
-  const assigned = new Map();
-  for (const day of pattern.days ?? []) {
-    const position = Number(day.position);
-    if (!assigned.has(position)) assigned.set(position, []);
-    assigned.get(position).push({ shiftTypeId: day.shift_type_id, fieldValues: day.field_values ?? {} });
-  }
-  return assigned;
-}
-
-/* EIN Zyklustag im Editor: Kopfzeile, seine Zeilen, "Hinzufuegen".
- * S-04: die Kopfzeile nennt das naechste tatsaechliche Datum dieser Position
- * ("1 · Do 10.09."), nicht nur eine nackte Nummer - `data-day-group-label` ist
- * der Anker, an dem updateCycleDayHeadersFor() den Text austauscht, sobald
- * Start oder Zykluslaenge sich aendern, ohne die Zeilen neu zu bauen. */
-function dayGroupHtml(position, classes, writable, { anchor, cycleLength, validFrom, validUntil }) {
-  const rows = (classes ?? [{ shiftTypeId: null, fieldValues: {} }]).map((day) => dayRowHtml(position, day.shiftTypeId, writable, day.fieldValues)).join('');
-  const add = writable ? '<button type="button" class="btn btn--secondary" data-action="add-pattern-day-row" data-position="' + position + '">' + esc(t('common.add')) + '</button>' : '';
-  const label = cycleDayHeaderLabel(anchor, cycleLength, validFrom, validUntil, position + 1);
-  return '<div class="form-field schedule-day-group" data-day-group="' + position + '"><span class="form-label" data-day-group-label>' + esc(label) + '</span><div class="schedule-day-rows">' + rows + '</div>' + add + '</div>';
-}
-
-function patternDaysEditorHtml(pattern, writable) {
-  const assigned = patternDaysByPosition(pattern);
-  const window_ = { anchor: pattern.anchor_date, cycleLength: pattern.cycle_length, validFrom: pattern.valid_from, validUntil: pattern.valid_until };
-  const days = Array.from({ length: pattern.cycle_length }, (_, position) => dayGroupHtml(position, assigned.get(position), writable, window_)).join('');
-  return `<h3 class="u-card-title">${esc(t('schedule.cycleDays'))}</h3><p class="u-meta schedule-cycle-hint" data-cycle-hint>${esc(t('schedule.cycleDaysHint', { count: pattern.cycle_length }))}</p><div class="schedule-days" data-pattern-days>${days}</div>`;
-}
-
-/* EINE ZEILE JE SCHICHTPLAN, BEARBEITEN IM DIALOG (Entscheidung R17, E1). Bis
- * R17 ein Akkordeon mit Angaben-Formular UND Zyklustage-Editor, je mit eigenem
- * "Speichern"; sieben Zyklustage waren mobil 964px Karte. Jetzt dieselbe Zeile
- * wie Ausnahmen und Zusatzschichten. Ein fremder Plan bleibt lesbar: "Details
- * anzeigen" oeffnet denselben Dialog ohne Schreibweg. */
-function patternRow(pattern) {
-  const writable = canWrite(pattern.user_id);
-  // S-05: nur sichtbar, wenn dieser Plan HEUTE tatsaechlich gegen einen anderen
-  // aktiven Plan derselben Person konkurriert (resolveWinningPatternId()
-  // liefert sonst null) - ein einzelner aktiver Plan traegt kein Abzeichen.
-  const winningId = resolveWinningPatternId(state.patterns, pattern.user_id, todayKey());
-  const winsBadge = winningId != null && Number(winningId) === Number(pattern.id)
-    ? '<span class="schedule-wins-badge">' + esc(t('schedule.patternWinsBadge')) + '</span>'
-    : '';
-  const meta = userName(pattern.user_id);
-  const actions = writable
-    ? editDeleteMenu({ key: `pattern-${pattern.id}`, name: pattern.name, edit: { action: 'edit-pattern', id: pattern.id }, remove: { action: 'delete-pattern', id: pattern.id } })
-    : '<span class="row-actions schedule-row-actions">' + rowActionHtml({ icon: 'eye', action: 'edit-pattern', label: t('common.showDetails') + ': ' + pattern.name, attrs: { 'data-id': pattern.id } }) + '</span>';
-  return `<div class="list-row schedule-pattern-row" data-pattern-row="${pattern.id}"><div class="list-row__main"><span class="list-row__name">${esc(pattern.name)}${winsBadge}</span><span class="list-row__meta">${esc(meta)}</span></div>${actions}</div>`;
-}
-
-/**
- * Fasst zusammenhaengende Tage derselben Person mit derselben Schichtart/Notiz
- * zu EINER Zeile zusammen - reine Anzeige- und Sammelaktions-Ebene, die
- * Tabelle bleibt unveraendert ein Eintrag pro Tag. Ohne das zeigte ein
- * zweiwoechiger "frei"-Bereich vierzehn identische Zeilen und liess sich nur
- * Tag fuer Tag bearbeiten oder loeschen - genau die Muehe, die `overrides/fill`
- * beim Anlegen schon abgenommen hatte (Nutzer-Feedback nach dem Live-Test).
- */
-// Zwei field_values-Objekte gelten als gleich, wenn sie dieselben Schluessel
-// UND Werte tragen - Schluesselreihenfolge ist bei einem aus JSON geparsten
-// Objekt kein verlaessliches Merkmal, deshalb kein blosser JSON.stringify()-Vergleich.
-function sameFieldValues(a = {}, b = {}) {
-  const keysA = Object.keys(a);
-  const keysB = Object.keys(b);
-  if (keysA.length !== keysB.length) return false;
-  return keysA.every((key) => a[key] === b[key]);
-}
-
-/**
- * Vergleich fuer Zeilen, die an einer Person haengen: Haushaltsreihenfolge
- * (#1644), bei Gleichstand die user_id. `state.users` ist das Kontenverzeichnis
- * und traegt die Position; wer dort fehlt, steht am Ende. Die user_id bleibt
- * als letzter Schluessel, damit die Zeilen EINER Person zusammenstehen - das
- * Verschmelzen aufeinanderfolgender Tage darunter verlaesst sich darauf.
- */
-function byPersonThenDate(people = state.users) {
-  const ranks = memberRanks(people);
-  return (a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
-    || Number(a.user_id) - Number(b.user_id) || a.date_key.localeCompare(b.date_key);
-}
-
-/**
- * Die Muster in der Haushaltsreihenfolge ihrer Personen (#1644). Der Server
- * liefert sie nach user_id und darin das juengste zuerst; `sort` ist stabil,
- * die Folge je Person bleibt also, wie sie kam.
- */
-function patternsInMemberOrder(patterns = state.patterns, people = state.users) {
-  const ranks = memberRanks(people);
-  return [...patterns].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
-    || Number(a.user_id) - Number(b.user_id));
-}
-
-function overrideGroups(overrides = state.overrides) {
-  const sorted = [...overrides].sort(byPersonThenDate());
-  const groups = [];
-  for (const row of sorted) {
-    const last = groups[groups.length - 1];
-    const sameSeries = last
-      && Number(last.user_id) === Number(row.user_id)
-      && ((last.shift_type_id == null && row.shift_type_id == null) || Number(last.shift_type_id) === Number(row.shift_type_id));
-    // field_values tragen dieselbe "muss uebereinstimmen, um zu verschmelzen"-
-    // Regel wie note schon immer - zwei Tage mit unterschiedlichen Werten sind
-    // keine eine Reihe, auch wenn Schichttyp und Notiz zufaellig gleich sind.
-    const consecutive = sameSeries && (last.note ?? '') === (row.note ?? '') && sameFieldValues(last.field_values, row.field_values) && addLocalDays(last.to, 1) === row.date_key;
-    if (consecutive) {
-      last.to = row.date_key;
-      last.ids.push(row.id);
-    } else {
-      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, field_values: row.field_values ?? {}, from: row.date_key, to: row.date_key, ids: [row.id] });
-    }
-  }
-  return groups;
-}
-
 /**
  * Was von der ALTEN Spanne ausserhalb der NEUEN liegt - 0 bis 2 Reststuecke
  * (verkuerzt sie an einem Ende, an beiden, oder erweitert sie nur, dann keins).
@@ -1382,803 +370,6 @@ function rangeDifference(oldFrom, oldTo, newFrom, newTo) {
     if (start <= oldTo) spans.push({ from: start, to: oldTo });
   }
   return spans;
-}
-
-// Dieselbe Grammatik wie die Muster- und Schichtarten-Leerzustaende
-// (emptyStateHTML) statt eines blossen Absatzes - die drei Tabs derselben
-// Seite sollen sich wie ein Modul lesen, nicht wie drei verschiedene.
-//
-// KOMPAKT (R18, 2026-10-07): in der Planung standen drei volle Leerzustaende
-// untereinander (Schichtplaene, Ausnahmen, Zusatzschichten) - dreimal
-// dasselbe Zeichen, drei Ueberschriften unter drei Abschnittskoepfen. Der
-// volle gehoert dem Hauptabschnitt (emptyPatternState); Ausnahmen und
-// Zusatzschichten sind Nebenabschnitte und sagen es in einem Satz, mit ihrem
-// Anlege-Weg darunter.
-function emptyOverrideState() {
-  return emptyStateHTML({
-    compact: true,
-    description: t('schedule.emptyOverridesDescription'),
-    action: readOnly() ? null : { label: t('schedule.createOverride'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create-override' } },
-  });
-}
-
-function overrideRows() {
-  const groups = overrideGroups();
-  if (!groups.length) return emptyOverrideState();
-  return '<div class="row-carrier">' + groups.map((group) => {
-    const type = state.types.find((item) => Number(item.id) === Number(group.shift_type_id));
-    const swatchColor = type ? type.color : 'var(--color-border)';
-    // DER ZEILENTITEL IST DAS OBJEKT (R24, Critique G1-Schichtplan-P3-2): was
-    // gilt („U · Urlaub"), darunter wann und fuer wen. Bis R24 stand das Datum
-    // als Titel und die Schicht nur in der Metazeile - eine Liste von Daten.
-    const typeLabel = type ? (shiftTypeLabel(type)) : t('schedule.freeDay');
-    const when = dateRangeText(group.from, group.to);
-    const meta = [when, userName(group.user_id), group.note].filter(Boolean).join(' · ');
-    const label = typeLabel;
-    const actions = canWrite(group.user_id)
-      ? editDeleteMenu({
-        key: `override-${group.user_id}-${group.from}`,
-        name: `${typeLabel}, ${when}`,
-        edit: { action: 'edit-override', attrs: { 'data-from': group.from, 'data-user-id': group.user_id } },
-        remove: { action: 'delete-override-range', attrs: { 'data-from': group.from, 'data-to': group.to, 'data-user-id': group.user_id } },
-      })
-      : '';
-    const icon = type?.icon ? '<i data-lucide="' + esc(type.icon) + '" class="schedule-type-icon" aria-hidden="true"></i>' : '';
-    return '<div class="list-row schedule-override"><span class="schedule-swatch" style="--schedule-color:' + esc(swatchColor) + '"></span>' + icon + '<div class="list-row__main"><span class="list-row__name">' + esc(label) + '</span><span class="list-row__meta">' + esc(meta) + '</span></div>' + actions + '</div>';
-  }).join('') + '</div>';
-}
-
-// Additiv zu Muster/Override, nie ein Ersatz - dieselbe Kennzeichnung ueberall,
-// wo ein Eintrag mit source==='extra' auftauchen kann (Heute-Liste hier,
-// Uebersichts-Kachel in dashboard.js, Kalender-Ueberlagerung in calendar.js),
-// damit Bereitschaft neben einer regulaeren Schicht auf den ersten Blick als
-// ZUSAETZLICH erkennbar bleibt, nicht wie ein zweiter Haupttermin.
-function extraBadge() {
-  return '<i data-lucide="layers" class="schedule-extra-badge" aria-label="' + esc(t('schedule.extraBadgeLabel')) + '"></i>';
-}
-
-function emptyExtraShiftsState() {
-  return emptyStateHTML({
-    compact: true,
-    description: t('schedule.emptyExtraShiftsDescription'),
-    action: readOnly() ? null : { label: t('schedule.addExtraShift'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create-extra' } },
-  });
-}
-
-/**
- * Dieselbe Zusammenfassung wie overrideGroups(), plus eine Achse, die
- * Overrides nicht kennen: reminder_offset_minutes. "Aufeinanderfolgend"
- * verlangt weiterhin den naechsten Kalendertag - zwei Zusatzschichten am
- * SELBEN Tag (erlaubt, Extras duerfen sich stapeln) verschmelzen deshalb nie,
- * das bleiben zwei Gruppen mit identischem Datum statt einer falsch
- * zusammengefassten.
- */
-// Parameter mit state-Default wie overrideGroups(): so laesst sich das
-// Verschmelzen behavioral testen, ohne state von aussen zu beschreiben.
-function extraGroups(extras = state.extras) {
-  const sorted = [...extras].sort(byPersonThenDate());
-  const groups = [];
-  for (const row of sorted) {
-    const last = groups[groups.length - 1];
-    const sameSeries = last
-      && Number(last.user_id) === Number(row.user_id)
-      && Number(last.shift_type_id) === Number(row.shift_type_id)
-      && (last.note ?? '') === (row.note ?? '')
-      && (last.reminder_offset_minutes ?? null) === (row.reminder_offset_minutes ?? null)
-      && sameFieldValues(last.field_values, row.field_values);
-    const consecutive = sameSeries && addLocalDays(last.to, 1) === row.date_key;
-    if (consecutive) {
-      last.to = row.date_key;
-      last.ids.push(row.id);
-    } else {
-      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, from: row.date_key, to: row.date_key, ids: [row.id] });
-    }
-  }
-  return groups;
-}
-
-function extraRows() {
-  const groups = extraGroups();
-  if (!groups.length) return emptyExtraShiftsState();
-  return '<div class="row-carrier">' + groups.map((group) => {
-    const type = state.types.find((item) => Number(item.id) === Number(group.shift_type_id));
-    const swatchColor = type ? type.color : 'var(--color-border)';
-    // Wie die Ausnahme: die Schicht ist der Titel, Datum und Person die Meta.
-    const when = dateRangeText(group.from, group.to);
-    const typeLabel = type ? (shiftTypeLabel(type)) : t('schedule.extraBadgeLabel');
-    const meta = [when, userName(group.user_id), group.note].filter(Boolean).join(' · ');
-    const label = typeLabel;
-    const icon = type?.icon ? '<i data-lucide="' + esc(type.icon) + '" class="schedule-type-icon" aria-hidden="true"></i>' : '';
-    const actions = canWrite(group.user_id)
-      ? editDeleteMenu({
-        key: `extra-${group.ids.join('-')}`,
-        name: `${typeLabel}, ${when}`,
-        edit: { action: 'edit-extra-range', attrs: { 'data-ids': group.ids.join(',') } },
-        remove: { action: 'delete-extra-range', attrs: { 'data-ids': group.ids.join(','), 'data-user-id': group.user_id, 'data-from': group.from, 'data-to': group.to } },
-      })
-      : '';
-    return '<div class="list-row schedule-override"><span class="schedule-swatch" style="--schedule-color:' + esc(swatchColor) + '"></span>' + icon + extraBadge() + '<div class="list-row__main"><span class="list-row__name">' + esc(label) + '</span><span class="list-row__meta">' + esc(meta) + '</span></div>' + actions + '</div>';
-  }).join('') + '</div>';
-}
-
-/**
- * Wechselt den Berichtszeitraum der Auswertung - aus dem Segment wie aus dem
- * schmalen Auswahlfeld (R9 M11).
- *
- * Review zu #1099: ++statisticsRequestId hier, aus demselben Grund wie beim
- * Wochenwechsel in Overview (++overviewRequestId) - ohne den Zaehler
- * weiterzudrehen, besteht eine noch laufende Anfrage von VOR dem Range-Wechsel
- * ihren statisticsRequest === statisticsRequestId-Vergleich weiterhin und
- * zeichnet die Zahlen des ALTEN Bereichs unter der neu gewaehlten Spanne.
- * `error: false` daneben, sonst ueberlebt ein Fehlerzustand vom vorigen
- * Bereich den Wechsel.
- */
-function setStatisticsRange(range) {
-  if (!STATISTICS_RANGES.some(([value]) => value === range)) return;
-  statistics = { ...statistics, range, entries: [], bounds: null, loading: false, error: false };
-  ++statisticsRequestId;
-  renderPage();
-  applyStatistics();
-}
-
-/**
- * KEIN ANWENDEN-KNOPF (R19, Critique 2026-10-16): wer Person oder Zeitraum
- * wechselte, sah bis zum Tipp auf "Auswertung anzeigen" die alten oder gar
- * keine Zahlen. Jede Aenderung im Filter rechnet jetzt sofort neu - ueber
- * denselben Weg wie vorher das Absenden (submitForm, Generationszaehler).
- */
-function applyStatistics() {
-  root?.querySelector('form[data-form="statistics"]')?.requestSubmit?.();
-}
-
-function renderStatistics() {
-  const bounds = statistics.bounds || statisticBounds();
-  const summary = statisticsSummary();
-  const weeklyHours = state.weeklyHours ?? DEFAULT_WEEKLY_HOURS;
-  // S-24: aus heisst wirklich aus - keine Karte, kein Rechnen, nicht nur ein
-  // verstecktes Ergebnis. `overtime?.over` unten bleibt dieselbe Pruefung wie
-  // zuvor, `null` faellt einfach durch wie ein "kein Ueberschuss"-Ergebnis es
-  // auch schon tat.
-  const overtime = state.overtimeEnabled ? overtimeInfo(statistics.entries, weeklyHours) : null;
-  const selectedUser = statistics.userId || currentUserId;
-  const range = statistics.range;
-  const countItems = [...summary.values];
-  const hourItems = summary.values.filter((item) => item.hasHours);
-  const controls = range === 'months'
-    ? formField(t('schedule.monthFrom'), '<input class="form-input" required type="month" name="month_from" value="' + esc(statistics.monthFrom || monthKey()) + '">', '', { star: false })
-      + formField(t('schedule.monthTo'), '<input class="form-input" required type="month" name="month_to" value="' + esc(statistics.monthTo || monthKey()) + '">', '', { star: false })
-    : range === 'custom'
-      // S-06: "Valid from/until" ist Muster-Vokabular (patternFields() oben) -
-      // ein Berichtszeitraum ist kein Gueltigkeitsfenster. rangeFrom/rangeTo
-      // sind dieselben Schluessel, die Override-/Extra-Bereiche schon tragen.
-      ? formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(statistics.from || bounds?.from || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
-        + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(statistics.to || bounds?.to || todayKey()) + '"></yuvomi-datepicker>', '', { star: false })
-      : '';
-  // Ohne `bounds` gibt es keine Auswertung, sondern einen ungueltigen Zeitraum:
-  // `statisticBounds()` antwortet mit null, `refreshStatistics()` wirft, und der
-  // catch-Zweig rendert genau hierher zurueck. Vorher stand da `bounds.from` -
-  // ein TypeError, noch bevor der Fehler-Toast lief. Die Seite blieb auf dem
-  // vorigen Ergebnis stehen und sagte nichts.
-  // Ein fehlgeschlagener Ladevorgang darf NIE als "0 Schichten - 0 h" landen -
-  // das ist von einem echten leeren Monat nicht zu unterscheiden und ohne den
-  // (laengst verschwundenen) Fehler-Toast bliebe der Nutzer bei einer stillen
-  // Falschaussage. Eigener Zweig, denselben Fehlerzustand wie andere Module
-  // (mountLoadError/emptyStateHTML variant:'error') statt erfundener Zahlen.
-  const printable = !statistics.loading && !statistics.error && Boolean(bounds) && statistics.entries.length > 0;
-  const results = statistics.loading
-    ? scheduleLoadingHtml({ rows: 3, lines: 2 })
-    : statistics.error
-      ? loadErrorHTML({ title: t('common.errorGeneric'), error: statistics.error, attrs: { 'data-action': 'retry-statistics' } })
-      : !bounds
-      ? '<p class="card card--padded schedule-stat-empty" role="status">' + esc(t('schedule.invalidRange')) + '</p>'
-      : !statistics.entries.length
-      // LEER IST EIN ZUSTAND, KEINE ZWEI LEEREN KARTEN (R19): ohne einen
-      // Eintrag im Zeitraum standen "0 Schichten", "0 h" und zwei Karten mit
-      // "Keine Daten". Jetzt EIN Leerzustand, der Zeitraum und Person nennt.
-      ? '<p class="schedule-stat-period u-meta">' + esc(t('schedule.statisticsFor', { user: userName(selectedUser), from: dateText(bounds.from), to: dateText(bounds.to) })) + '</p>'
-        + emptyStateHTML({ icon: 'chart-column', title: t('schedule.noStatistics') })
-      : '<p class="schedule-stat-period u-meta">' + esc(t('schedule.statisticsFor', { user: userName(selectedUser), from: dateText(bounds.from), to: dateText(bounds.to) })) + '</p>'
-      + '<div class="metric-grid schedule-stat-metrics' + (overtime?.over ? ' schedule-stat-metrics--with-overtime' : '') + '">'
-      + '<article class="metric-card"><div class="metric-card__label">' + esc(t('schedule.shiftCounts')) + '</div><div class="metric-card__value">' + esc(String(summary.totalCount)) + '</div><div class="metric-card__note">' + esc(summary.freeDays ? t('schedule.shifts') + ' · ' + t('schedule.freeDaysCount', { count: summary.freeDays }) : t('schedule.shifts')) + '</div></article>'
-      // Re-Critique 2026-09-28 (A2 P2-4): die Kachel zeigt die SUMME und heisst
-      // so - vorher "Stunden je Schichtart" ueber einer Gesamtzahl. Die Summen
-      // stehen nur hier; die Karten darunter tragen keine "Gesamt"-Zeile mehr.
-      + '<article class="metric-card"><div class="metric-card__label">' + esc(t('schedule.totalHours')) + '</div><div class="metric-card__value">' + esc(formatHours(summary.totalMinutes)) + '</div><div class="metric-card__note">' + esc(t('schedule.plannedNote')) + '</div></article>'
-      + (overtime?.over ? '<article class="metric-card metric-card--warning"><div class="metric-card__label">' + esc(t('schedule.overtime')) + '</div><div class="metric-card__value">+' + esc(formatHours(overtime.excessMinutes)) + '</div><div class="metric-card__note">' + esc(t('schedule.overtimeNote', { hours: weeklyHours })) + '</div></article>' : '')
-      + '</div>'
-      + '<div class="schedule-stat-sections">'
-      + '<section class="card card--padded schedule-stat-card"><div><h2 class="u-section-title">' + esc(t('schedule.shiftCounts')) + '</h2><p class="u-meta">' + esc(t('schedule.shiftCountsDescription')) + '</p></div>' + statisticsRows(countItems, (item) => String(item.count), (item) => item.count, t('schedule.noStatistics')) + '</section>'
-      + '<section class="card card--padded schedule-stat-card"><div><h2 class="u-section-title">' + esc(t('schedule.workedHours')) + '</h2><p class="u-meta">' + esc(t('schedule.workedHoursDescription')) + '</p></div>' + statisticsRows(hourItems, (item) => formatHours(item.minutes), (item) => item.minutes, t('schedule.noStatistics')) + '</section>'
-      + '</div>';
-  // DIE AUSWERTUNG OEFFNET MIT DEN ZAHLEN (Re-Critique 2026-09-27, A2 P1).
-  // "Meine Einstellungen" stand als erste Karte ueber allem: mobil 525px hoch,
-  // die erste Kennzahl bei y=994 unter einem 844er-Fenster - wer "Auswertung"
-  // antippte, sah Einstellungen. Jetzt: Zeitraum, Zahlen, und die
-  // Einstellungen dahinter. Sie bleiben auf diesem Tab, weil sie die Zahlen
-  // betreffen (Wochenstunden -> Ueberstunden-Kachel).
-  return '<section class="schedule-statistics">'
-    + '<form class="card card--padded schedule-stat-filters" novalidate data-form="statistics">'
-    // S-13 (UX-Audit, Entscheidung D-B): userOptions() statt der vollen
-    // state.users-Liste - ein Nicht-Admin sieht hier nur sich selbst, ein
-    // Admin weiterhin alle. Das ist eine reine Client-Einschraenkung der
-    // AGGREGAT-Ansicht: GET /schedule/entries selbst bleibt fuer jeden mit
-    // Schichtplan-Lesezugriff fuer JEDEN user_id abrufbar (Today-Karte/
-    // Uebersicht/Kalender/Dashboard-Kachel brauchen genau das, absichtlich
-    // haushaltweit) - diese Auswahl versteckt nur die bequeme Auswertungs-
-    // Zusammenfassung fuer fremde Konten, sie sperrt keine Rohdaten.
-    + formField(t('schedule.owner'), '<select class="form-input" required name="user_id">' + userOptions(canManageOthers ? selectedUser : currentUserId) + '</select>')
-    + '<div class="form-field schedule-stat-range"><span class="form-label">' + esc(t('schedule.statisticsRange')) + '</span><div class="segmented schedule-stat-range__choices" role="group" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
-    + STATISTICS_RANGES.map(([value, label]) => '<button type="button" class="segmented__item' + (range === value ? ' is-active' : '') + '" data-action="statistics-range" data-range="' + value + '" aria-pressed="' + (range === value ? 'true' : 'false') + '">' + esc(t(label)) + '</button>').join('')
-    + '</div>'
-    // R9 M11: dieselbe Wahl als Auswahlfeld fuer ein schmales Feld. Drei
-    // Segmente brauchen gemessen 387px; bei 390px stand das Feld auf 324px und
-    // scrollte seitlich ("Eigener Zeitraum" endete bei x=418). Welche der beiden
-    // Formen sichtbar ist, entscheidet die Breite des Felds (schedule.css,
-    // Container `schedule-stat-range`), nicht das Fenster - die unsichtbare ist
-    // `display: none` und damit auch fuer Screenreader weg.
-    + '<select class="form-input schedule-stat-range__select" name="statistics_range" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
-    + STATISTICS_RANGES.map(([value, label]) => '<option value="' + value + '"' + (range === value ? ' selected' : '') + '>' + esc(t(label)) + '</option>').join('')
-    + '</select></div>' + (controls ? '<div class="schedule-stat-dates">' + controls + '</div>' : '')
-    // DRUCKEN NUR, WO ES ETWAS ZU DRUCKEN GIBT (R20, Re-Critique 2026-10-17 a3):
-    // ueber dem Leerzustand druckte der Knopf eine leere Seite.
-    + (printable ? '<div class="schedule-stat-filter-actions">'
-    + '<button type="button" class="btn btn--secondary" data-action="print-statistics"><i data-lucide="printer" aria-hidden="true"></i>' + esc(t('schedule.print')) + '</button></div>' : '') + '</form>'
-    + results + '</section>';
-}
-/**
- * Der Planung-Tab. OHNE eine einzige Schichtart und ohne irgendetwas Geplantes
- * (Re-Critique 2026-09-28, A2 P2-6) stand hier ein Stapel aus drei
- * Leerzustaenden - Schichtplaene, Ausnahmen, Zusatzschichten - mit je einem
- * Anlege-Knopf, der FAB "Eintrag" daneben: vier Wege in dieselbe Sackgasse,
- * nur der erste nannte die Vorbedingung. Jetzt EIN Leerzustand mit EINEM Weg
- * ("Zu den Schichtarten"), und der FAB legt dort die fehlende Schichtart an
- * (scheduleFabIntent()). Sobald es eine Schichtart gibt - oder schon etwas
- * geplant ist, etwa ein freier Tag -, kommen die drei Abschnitte zurueck.
- */
-function planningNeedsShiftTypes() {
-  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
-}
-
-function emptyPlanningNeedsTypesState() {
-  return emptyStateHTML({
-    icon: 'calendar-clock',
-    title: t('schedule.planningNeedsTypesTitle'),
-    description: t('schedule.planningNeedsTypesDescription'),
-    action: { label: t('schedule.goToShiftTypes'), icon: 'arrow-right', tone: 'secondary', attrs: { 'data-action': 'go-to-shift-types' } },
-  });
-}
-
-function planningPanel() {
-  if (planningNeedsShiftTypes()) {
-    return '<section class="schedule-library schedule-library--patterns"><h2 class="u-section-title">' + esc(t('schedule.patterns')) + '</h2>' + emptyPlanningNeedsTypesState() + '</section>';
-  }
-  return '<section class="schedule-library schedule-library--patterns"><h2 class="u-section-title">' + esc(t('schedule.patterns')) + '</h2>' + (state.patterns.length ? '<div class="row-carrier">' + patternsInMemberOrder().map(patternRow).join('') + '</div>' : emptyPatternState()) + '</section>'
-        // App-weite UX-Durchsicht 2026-09-12 (Batch 4, "bis zu vier
-        // konkurrierende Anlege-Wege"): Override/Extra trugen bisher JE EINEN
-        // Anlege-Knopf im Abschnittskopf, IMMER sichtbar - zusaetzlich zur
-        // eigenen leeren-Zustand-CTA (emptyOverrideState()/
-        // emptyExtraShiftsState(), nur ohne Eintraege) und zum globalen FAB
-        // ("Add entry", oeffnet dasselbe Formular mit demselben Modus - siehe
-        // 'open-create-override'/'open-create-extra' weiter unten, die schon
-        // vorher nur openScheduleCreateModal('patterns', {mode}) aufriefen).
-        // Bei leerem Abschnitt standen so ZWEI identische Knoepfe uebereinander.
-        // DESIGN.md untersagt genau das ("kein zweiter Anlege-Weg neben einem
-        // sichtbaren, es sei denn unter DERSELBEN Bedingung") - jetzt EIN
-        // Kopf ohne eigenen Knopf, wie ihn die Muster-Sektion direkt darueber
-        // schon immer hatte: der FAB bleibt der durchgehende Weg, die
-        // Leerzustand-CTA bleibt der kontextuelle (nur wenn wirklich nichts
-        // da ist) - nichts entfernt, nur nicht mehr doppelt angeboten.
-        + '<section class="schedule-library schedule-library--overrides"><h2 class="u-section-title">' + esc(t('schedule.overrides')) + '</h2>' + overrideRows() + '</section>'
-        + '<section class="schedule-library schedule-library--extras"><h2 class="u-section-title">' + esc(t('schedule.extraShifts')) + '</h2>' + extraRows() + '</section>';
-}
-
-// S-07: ohne einen einzigen Schichttyp fuehrt "Schichtplan hinzufuegen" in
-// dasselbe Anlege-Formular, dessen Muster-Modus dann nichts zum Waehlen hat
-// (typeOptions() liefert nur "Freier Tag") - derselbe Hinweistext wie im
-// Anlege-Formular (schedule.noShiftTypesHint, S-02/S-07), hier an die
-// Beschreibung angehaengt statt eines zweiten, aehnlich klingenden Schluessels.
-function emptyPatternState() {
-  const description = state.types.length
-    ? t('schedule.emptyPatternsDescription')
-    : `${t('schedule.emptyPatternsDescription')} ${t('schedule.noShiftTypesHint')}`;
-  return emptyStateHTML({
-    icon: 'calendar-clock',
-    title: t('schedule.emptyPatternsTitle'),
-    description,
-    action: readOnly() ? null : { label: t('schedule.addPattern'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'open-create', 'data-view': 'patterns' } },
-  });
-}
-
-// Eine leere Typenliste zwingt sonst dazu, jeden Preset einzeln ueber das
-// Anlegen-Formular durchzuklicken, obwohl der Waehler dort (shiftPresetOptions)
-// sie schon alle kennt - der Reibungspunkt war die Wiederholung, nicht das
-// Fehlen der Presets selbst. Drei Vorlagen statt einer, weil dieselbe
-// Bequemlichkeit fuer Schule/Uni genauso gilt wie fuer Arbeit. „Manuell
-// anlegen" bleibt letzte Wahl (Grammatik-Praezedenz), fuer wer lieber sofort
-// einen eigenen Typ benennt.
-function emptyShiftTypesState() {
-  return emptyStateHTML({
-    icon: 'calendar-clock',
-    title: t('schedule.emptyShiftTypesTitle'),
-    description: t('schedule.emptyShiftTypesDescription'),
-    // DER FAB IST DER EINE ANLEGE-WEG (Critique 2026-10-16, D5): „+ Schichtart"
-    // steht auf diesem Reiter immer da. Hier stand er ein zweites Mal als
-    // vierte gleichrangige Pille neben den drei Vorlagen; die Vorlagen bleiben
-    // als kleine Sekundaerknoepfe - ein Angebot neben dem Weg, kein zweiter.
-    actions: readOnly() ? [] : visibleQuickstartTemplates().map(([key, labelKey]) => ({
-      label: t(labelKey), icon: 'sparkles', tone: 'secondary', className: 'btn--sm',
-      attrs: { 'data-action': 'quick-start-shifts', 'data-template': key },
-    })),
-  });
-}
-
-// Note plus jedes ueberlagerungssichtbare Feld mit einem Wert, gemeinsam eine
-// Zeile - dieselbe Form nutzen die Uebersicht-Bloecke hier UND calendar.js'
-// scheduleEntryTitle()-Tooltip, damit "was ergaenzt den Namen" an genau einer
-// Stelle definiert ist statt zweimal (leicht) verschieden nachgebaut zu werden.
-// Bewusst NUR die Felder, deren show_in_overlay gesetzt ist - ein Feld ohne
-// diesen Haken ist im Editor pflegbar, aber hier absichtlich unsichtbar.
-function overlayMeta(entry) {
-  const overlayFields = (entry.shift_type?.fields ?? []).filter((field) => field.show_in_overlay && entry.field_values?.[field.id]);
-  return [entry.note, ...overlayFields.map((field) => `${field.name}: ${entry.field_values[field.id]}`)].filter(Boolean).join(' · ');
-}
-
-// S-17: Eintraege selbst tragen keine einzelne durchgehende Id - welche Spalte
-// zaehlt (pattern_day_id/override_id/extra_id), haengt von `source` ab (siehe
-// server/services/schedule.js#scheduleData). Diese zusammengesetzte Kennung
-// aus Datum+Person+Herkunft+Herkunfts-Id reicht, um einen Klick auf eine
-// gerenderte Zeile/einen Block (Heute-Karte, Uebersicht-Bloecke) wieder auf
-// genau dieses Objekt zurueckzufuehren, ohne den Eintrag selbst als
-// Data-Attribut zu serialisieren.
-function scheduleEntryMatchKey(entry) {
-  const sourceId = entry.source === 'pattern' ? (entry.pattern_day_id ?? `p${entry.pattern_id}`)
-    : entry.source === 'override' ? entry.override_id : entry.extra_id;
-  return [entry.date_key, entry.user_id, entry.source, sourceId].join(':');
-}
-
-// Sucht in BEIDEN moeglichen Quellen (Heute-Karte und Uebersicht-Tab laden
-// unabhaengig voneinander) - der Schluessel ist global eindeutig (Datum +
-// Person + Herkunft + Herkunfts-Id), welche Liste ihn traegt, ist fuer die
-// Suche selbst gleichgueltig.
-function findScheduleEntry(key) {
-  return [...state.entries, ...overview.entries].find((entry) => scheduleEntryMatchKey(entry) === key);
-}
-
-function scheduleEntryOriginLabel(entry) {
-  if (entry.source === 'pattern') {
-    const pattern = state.patterns.find((item) => Number(item.id) === Number(entry.pattern_id));
-    return pattern ? `${t('schedule.pattern')} · ${pattern.name}` : t('schedule.pattern');
-  }
-  if (entry.source === 'override') return t('schedule.override');
-  return t('schedule.extraBadgeLabel');
-}
-
-/**
- * S-17: read-only Detailinhalt fuer EIN aufgeloestes Vorkommen - kein neues
- * Popover-System (DESIGN.md untersagt eine weitere Kontextmenue-/Popover-
- * Implementierung), dasselbe kleine Modal wie ueberall sonst im Modul.
- * Feldwerte OHNE die show_in_overlay-Einschraenkung von overlayMeta(): die
- * Detailansicht ist ein bewusster Klick, keine beilaeufige Kachel, jedes
- * gepflegte Feld darf hier stehen.
- */
-function renderScheduleEntryDetailContent(entry) {
-  const type = entry.shift_type;
-  const swatchColor = type ? type.color : 'var(--color-border)';
-  const icon = type?.icon ? '<i data-lucide="' + esc(type.icon) + '" class="schedule-type-icon" aria-hidden="true"></i>' : '';
-  const label = type ? esc(shiftTypeLabel(type)) : esc(t('schedule.freeDay'));
-  const time = type ? esc(clockLabel(type)) : '';
-  const fieldRows = (type?.fields ?? [])
-    .filter((field) => entry.field_values?.[field.id])
-    .map((field) => '<div class="schedule-entry-detail__row"><dt>' + esc(field.name) + '</dt><dd>' + esc(entry.field_values[field.id]) + '</dd></div>')
-    .join('');
-  return '<div class="schedule-entry-detail">'
-    + '<div class="schedule-entry-detail__head"><span class="schedule-swatch" style="--schedule-color:' + esc(swatchColor) + '"></span>' + icon + '<span class="u-card-title u-compact">' + label + '</span>' + (time ? '<small>' + time + '</small>' : '') + '</div>'
-    + '<dl class="schedule-entry-detail__rows">'
-    + '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.owner')) + '</dt><dd>' + esc(userName(entry.user_id)) + '</dd></div>'
-    + (entry.note ? '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.note')) + '</dt><dd>' + esc(entry.note) + '</dd></div>' : '')
-    + fieldRows
-    + '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.origin')) + '</dt><dd>' + esc(scheduleEntryOriginLabel(entry)) + '</dd></div>'
-    + '</dl></div>';
-}
-
-function openScheduleEntryDetailModal(entry) {
-  // dirtyGuard:false - reine Leseansicht ohne Formularfelder, es gibt nichts
-  // zu verwerfen.
-  openModal({ title: t('schedule.entryDetailTitle'), size: 'sm', content: renderScheduleEntryDetailContent(entry), dirtyGuard: false });
-}
-
-// Uebersicht-Tab: mehrere Personen nebeneinander vergleichen.
-//
-// Feste Spur je Person, nie nach Aktivitaet umsortiert. Die Reihenfolge kommt
-// in der Haushaltsreihenfolge (#1644; seit R22 ordnet openOverviewPeople() die
-// Wahl danach, vorher die DOM-Reihenfolge des Multi-Select-Widgets) - NICHT aus der Klickreihenfolge,
-// wie ein frueherer Stand dieses Kommentars behauptete (Review-Fund
-// 2026-09-05, #1022). Das ist das richtige Verhalten, nur die Beschreibung
-// war falsch: die Haushaltsreihenfolge bleibt stabil ueber jede Auswahlaenderung hinweg,
-// eine Klickreihenfolge wuerde sich bei jedem Abwaehlen/Neuwaehlen verschieben.
-// Der ganze Sinn der Ansicht ist, dass "Kind 2s Spalte" jeden Tag an
-// derselben Stelle steht, damit das Auge sie ueber eine Woche verfolgen kann;
-// eine Person mit vielen Eintraegen darf ihr nicht mehr Platz oder eine
-// andere Position erkaufen (anders als layoutOverlaps() in calendar.js, das
-// bewusst dynamisch ist - dort geht es um sich ueberschneidende Termine EINER
-// Spalte, nicht um Personen-Identitaet). Jede Spur wird gerendert, auch mit
-// leerem entries-Array - eine ausgelassene Spur wuerde jede spaetere Spur an
-// diesem Tag verschieben und genau das Scan-Muster zerstoeren, fuer das die
-// Ansicht existiert.
-function isOvernightEntry(entry) {
-  const type = entry.shift_type;
-  return !!(type?.start_time && type?.end_time && type.end_time <= type.start_time);
-}
-
-function buildOverviewLanes(days, selectedUserIds, entries) {
-  const byDayAndUser = new Map();
-  for (const entry of entries) {
-    const key = `${entry.date_key}:${entry.user_id}`;
-    if (!byDayAndUser.has(key)) byDayAndUser.set(key, []);
-    byDayAndUser.get(key).push(entry);
-  }
-  // Eine Nachtschicht (Ende <= Beginn, ueber Mitternacht) bekommt eine ZWEITE
-  // Zeile auf dem FOLGETag - 00:00 bis zum echten Ende - sonst verschwindet
-  // ihre zweite Haelfte komplett, sobald der Starttag vorbei ist (nur die
-  // ersten paar Stunden bis Mitternacht waren je sichtbar). Aus den
-  // ORIGINALEN Eintraegen erzeugt, nie aus bereits eingefuegten
-  // Fortsetzungen - sonst kaeme jeden Tag eine weitere hinzu.
-  for (const entry of entries) {
-    if (!isOvernightEntry(entry)) continue;
-    const nextKey = `${addLocalDays(entry.date_key, 1)}:${entry.user_id}`;
-    // Ein "frei"-Eintrag (kein Schichttyp) fuer den Folgetag ist irrefuehrend,
-    // sobald eine Fortsetzung von gestern noch bis in den Morgen reicht - die
-    // Person ist erst ab Schichtende wirklich frei, nicht den ganzen Tag, und
-    // der unbezeitete "Frei"-Block wuerde sonst optisch mit der Fortsetzung
-    // an derselben Stelle (oben in der Spur) kollidieren.
-    const withoutFreeMarker = (byDayAndUser.get(nextKey) ?? []).filter((item) => item.shift_type);
-    byDayAndUser.set(nextKey, [...withoutFreeMarker, { ...entry, __continuation: true }]);
-  }
-  // Chronologisch innerhalb der Spur - eine Fortsetzung zaehlt als 00:00 (sie
-  // IST der Tagesanfang), dann untimed (frei), dann nach Beginn. Wichtig,
-  // weil GET /entries keine Sortiergarantie ueber mehrere Bloecke desselben
-  // Tages gibt (Migration 188, mehrere Bloecke je Zyklustag).
-  const startMinutes = (entry) => {
-    if (entry.__continuation) return -1;
-    const start = entry.shift_type?.start_time;
-    if (!start) return -1;
-    const [h, m] = start.split(':').map(Number);
-    return h * 60 + m;
-  };
-  for (const list of byDayAndUser.values()) list.sort((a, b) => startMinutes(a) - startMinutes(b));
-  return days.map((dateKey) => ({
-    dateKey,
-    lanes: selectedUserIds.map((userId, laneIndex) => ({
-      userId,
-      laneIndex,
-      entries: byDayAndUser.get(`${dateKey}:${userId}`) ?? [],
-    })),
-  }));
-}
-
-function overviewVisibleDays() {
-  if (overview.viewMode === 'day') return [overview.weekCursor];
-  const weekStart = weekStartIndex(state.weekStartPref);
-  const from = startOfLocalWeekKey(overview.weekCursor, weekStart);
-  return Array.from({ length: 7 }, (_, i) => addLocalDays(from, i));
-}
-
-/** Haushaltsweite Ferien-/Feiertagsbanner ueber dem Wochenraster - kein user_id, also keine eigene Spur. */
-function overviewHolidaysOnDay(dateKey) {
-  return overview.holidays.filter((holiday) => holiday.start_date <= dateKey && holiday.end_date >= dateKey);
-}
-
-// DIE UEBERSICHT STEHT AUF DEM RASTER DES KALENDERS (Critique R22, a3 P2
-// "zwei Wochenraster", D6). Bis R22 baute sie ein eigenes: Kopf "Mo 19.10."
-// linksbuendig, eine verdichtete Stundenskala nur aus den belegten Stunden,
-// keine Jetzt-Linie, und die Woche begann um 00:00 - wer aus dem Kalender kam,
-// las dieselbe Woche in einer zweiten Grammatik. Jetzt kommen Tageskopf
-// („MO 19", Heute-Kreis), Stundenachse (24 Stunden, `--cal-hour-height`),
-// Stundenlinien und Jetzt-Linie aus dem geteilten Zeitraster
-// (utils/time-grid.js, styles/time-grid.css), und das Raster steht beim Oeffnen
-// auf der laufenden Stunde (scrollGridToNow, derselbe Weg wie die Woche des
-// Kalenders). Die verdichtete Skala ist entfallen: auf der vollen Achse
-// ist eine 45-Minuten-Stunde 42px hoch, lesbar wie vorher, und die leeren
-// Stunden scrollen, statt zu verschwinden.
-//
-// DIE WERKZEUGE STEHEN IM KOPF: Zeitraum, Woche/Tag und die Personen.
-// Die Personen waren eine Chipreihe ueber der Woche (mobil eine eigene
-// Zeile); jetzt ist es ein Knopf mit den Gesichtern der Gewaehlten, der das
-// Personenblatt des Kalenders oeffnet (utils/filter-sheet.js) - dieselbe
-// Chip-Grammatik, derselbe Ort (Popover am Desktop, Blatt am Telefon).
-//
-// DIE BAUART DER KALENDER-WOCHE (R24 S7b, Entscheidung S7-F1; nimmt R22 D6
-// "die Seite scrollt" fuer den Schichtplan zurueck). R22 hatte die Woche aus
-// einem 70vh hohen Kasten geholt, weil der Kopf darueber nie andockte; dafuer
-// scrollte die Seite, und Werkzeugzeile samt Tageskoepfen klebten unter einem
-// Kopf, der mit negativem `top` andockte - die Ausrichtung auf jetzt dockte
-// ihn beim Laden schon an (R24 G1-Schichtplan-P2-1). Jetzt ist die Seite
-// gedeckelt wie Kalender und Budget: die Werkzeuge stehen im Kopf, das Raster
-// rollt in einem eigenen Port (`#schedule-week-scroll`, wie `#week-scroll`),
-// und der Kopf klappt beim Scrollen per Klasse ein - das Andock-Problem von
-// D6 loest die einklappende Kopfzeile. Waagerecht (viele Personen, schmale
-// Tage) rollt derselbe Port; die Kopfzeile folgt ihm (wireOverviewScroll()).
-const OVERVIEW_DAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function overviewPerson(userId) {
-  const person = overview.people.find((p) => Number(p.id) === Number(userId));
-  const name = person?.display_name ?? userName(userId) ?? '';
-  return { id: userId, display_name: name, color: person?.avatar_color ?? null, avatar_data: person?.avatar_data ?? null };
-}
-
-// Der Kopf einer Spur: Scheibe und Vorname. Den geteilten Nachnamen traegt er
-// nicht (sharedSurname, dieselbe Regel wie die Personen-Chips): sieben Tage
-// mal "Alex Johnson · Linda Johnson" waren vierzehnmal "Johnson". Der volle
-// Name bleibt der zugaengliche Name.
-function overviewLaneHeader(userId, surname = sharedSurname(overview.people)) {
-  const person = overview.people.find((p) => Number(p.id) === Number(userId));
-  const name = String(person?.display_name ?? userName(userId) ?? '').trim();
-  const short = surname && name.endsWith(` ${surname}`) ? name.slice(0, -(surname.length + 1)) : name;
-  const inner = person?.avatar_data ? `<img src="${esc(person.avatar_data)}" alt="" loading="lazy">` : esc(initials(name));
-  return `<div class="schedule-overview__lane-head" title="${esc(name)}"><span class="schedule-overview__lane-avatar" aria-hidden="true" style="background-color:${esc(person?.avatar_color ?? 'var(--color-border)')}">${inner}</span><span class="schedule-overview__lane-name">${esc(short)}${short !== name ? `<span class="sr-only"> ${esc(surname)}</span>` : ''}</span></div>`;
-}
-
-function overviewMinutes(time) {
-  const [h, m] = String(time).split(':').map(Number);
-  return h * 60 + m;
-}
-
-function overviewEntryBlock(entry) {
-  const type = entry.shift_type;
-  const overlay = overlayMeta(entry);
-  const label = type ? shiftTypeLabel(type) : t('schedule.freeDay');
-  // S-17: read-only Detailansicht bei Klick/Enter/Space - dieselbe Aktion wie
-  // der Kalender-Ueberlagerung, derselbe zusammengesetzte Schluessel
-  // (scheduleEntryMatchKey()) findet den Eintrag wieder unabhaengig davon, ob
-  // dieser Block eine Fortsetzungszeile (`__continuation`) ist oder nicht.
-  const detailAttrs = ` role="button" tabindex="0" data-action="view-schedule-entry" data-schedule-key="${esc(scheduleEntryMatchKey(entry))}" aria-label="${esc(scheduleOverviewEntryTitle(entry))}"`;
-  if (!type?.start_time || !type?.end_time) {
-    return `<div class="schedule-overview__block schedule-overview__block--allday"${type ? ` style="--schedule-color:${esc(type.color)}"` : ''} title="${esc(scheduleOverviewEntryTitle(entry))}"${detailAttrs}><span class="schedule-overview__block-title">${esc(overlay ? `${label} · ${overlay}` : label)}</span></div>`;
-  }
-  // Eine Fortsetzungszeile (siehe buildOverviewLanes()) IST der Tagesanfang -
-  // sie beginnt bei 00:00, nicht beim echten (gestrigen) Beginn der Schicht.
-  // Die ORIGINALZeile auf dem Starttag endet an Mitternacht.
-  const startMin = entry.__continuation ? 0 : overviewMinutes(type.start_time);
-  const endRaw = overviewMinutes(type.end_time);
-  const endMin = entry.__continuation ? endRaw : (endRaw <= startMin ? 24 * 60 : endRaw);
-  const duration = Math.max(endMin - startMin, 30);
-  // S-30 (UX-Audit): eine Fortsetzungszeile sitzt auf dem FOLGETAG bei 00:00 -
-  // die volle Spanne ("22:00-06:00 +1") daneben liest sich, als begaenne die
-  // Schicht heute erneut um 22 Uhr. Ein eigener, kuerzerer Text nennt nur das
-  // Ende und benennt die Fortsetzung, statt die Herkunftszeile zu wiederholen.
-  const timeLine = entry.__continuation
-    ? t('schedule.continuesUntil', { time: clockText(type.end_time, { suffix: false }) })
-    : overlay ? `${clockLabel(type)} · ${overlay}` : clockLabel(type);
-  return `<div class="schedule-overview__block"${entry.__continuation ? '' : ` data-start="${startMin}"`} style="top:${hourOffset(startMin)};height:calc(${hourOffset(duration)} - 2px);--schedule-color:${esc(type.color)}" title="${esc(scheduleOverviewEntryTitle(entry))}"${detailAttrs}><span class="schedule-overview__block-title">${esc(label)}</span><small class="schedule-overview__block-time">${esc(timeLine)}</small></div>`;
-}
-
-function scheduleOverviewEntryTitle(entry) {
-  const type = entry.shift_type;
-  const base = type ? shiftTypeLabel(type) : t('schedule.freeDay');
-  const overlay = overlayMeta(entry);
-  const who = userName(entry.user_id);
-  return [base, who, overlay].filter(Boolean).join(' · ');
-}
-
-function overviewIsTimed(entry) {
-  return Boolean(entry.shift_type?.start_time && entry.shift_type?.end_time);
-}
-
-/** Der Knopf der Personenwahl: die Gesichter der Gewaehlten, ihre Zahl im Namen. */
-function overviewPeopleButtonHtml() {
-  const chosen = overview.selectedIds.map(overviewPerson);
-  const label = chosen.length ? t('schedule.overviewPeopleCount', { count: chosen.length }) : t('schedule.overviewPeopleLabel');
-  return `<button type="button" class="btn btn--secondary schedule-overview__people" data-action="overview-people" aria-haspopup="dialog" aria-label="${esc(label)}" title="${esc(t('schedule.overviewPeopleLabel'))}">${chosen.length ? renderAvatarStack(chosen, { size: 24, maxVisible: 3 }) : '<i data-lucide="users" aria-hidden="true"></i>'}</button>`;
-}
-
-function overviewToolbarHtml(weekDays) {
-  const showsToday = weekDays.includes(todayKey());
-  const weekLabel = overview.viewMode === 'day'
-    ? dateText(weekDays[0])
-    : dateRangeText(weekDays[0], weekDays[weekDays.length - 1]);
-  const viewToggle = `<div class="segmented schedule-overview__mode" role="group" aria-label="${esc(t('calendar.viewWeek'))}/${esc(t('calendar.viewDay'))}">
-    <button type="button" class="segmented__item${overview.viewMode === 'week' ? ' is-active' : ''}" data-action="overview-view-mode" data-mode="week" aria-pressed="${overview.viewMode === 'week' ? 'true' : 'false'}">${esc(t('calendar.viewWeek'))}</button>
-    <button type="button" class="segmented__item${overview.viewMode === 'day' ? ' is-active' : ''}" data-action="overview-view-mode" data-mode="day" aria-pressed="${overview.viewMode === 'day' ? 'true' : 'false'}">${esc(t('calendar.viewDay'))}</button>
-  </div>`;
-  // DER ZEITRAUM-KOPF DER APP (DESIGN.md, R16): zurueck, Wert, vor - und
-  // DAHINTER der Reset, wie Kalender, Wochenplan, Budget und die Berichte der
-  // Haushaltshilfe. Markup und Reset-Regel aus dem EINEN Baustein
-  // (utils/period-stepper.js); "Heute" steht nur, wenn der heutige Tag NICHT
-  // zu sehen ist. Die Reihenfolge steht im MARKUP (= Tab-Folge).
-  // Drei Kinder des Center-Slots im Kopf (renderPage): Zeitraum, Woche/Tag,
-  // Personen. Bis R24 S7b eine klebende Inhaltszeile (`.schedule-overview__dock`).
-  return `<div class="schedule-overview__stepper" role="group" aria-label="${esc(weekLabel)}">${periodStepperHtml({
-      prev: { label: t(overview.viewMode === 'day' ? 'calendar.prevDay' : 'calendar.prevWeek'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'overview-week', 'data-direction': 'prev' } },
-      value: { className: `schedule-overview__week-label${showsToday ? '' : ' period-stepper__value--away'}`, text: weekLabel, live: true },
-      next: { label: t(overview.viewMode === 'day' ? 'calendar.nextDay' : 'calendar.nextWeek'), keys: periodArrowKeys().next, attrs: { 'data-action': 'overview-week', 'data-direction': 'next' } },
-      reset: { label: t('calendar.today'), current: showsToday, attrs: { 'data-action': 'overview-week', 'data-direction': 'today' } },
-    })}
-    </div>
-    ${viewToggle}
-    ${overviewPeopleButtonHtml()}`;
-}
-
-function renderOverview() {
-  // DER STARTREITER FUEHRT ZUR ERSTEN HANDLUNG (Entscheidung R17, E1). Ohne
-  // Schichtart und ohne Plan gibt es nichts zu vergleichen - Personenwahl,
-  // Wochenstepper und ein leeres Raster waeren Verwaltung vor dem Inhalt. Der
-  // Reiter zeigt stattdessen den Leerzustand, der das Fehlende anlegt:
-  // derselbe wie auf "Schichtarten" (Vorlagen + "Schichtart hinzufuegen") bzw.
-  // wie auf "Planung" ("Schichtplan hinzufuegen"). Nach dem Speichern steht
-  // man weiter hier (reloadAfterWrite()) und sieht den naechsten Schritt.
-  // Der Vergleich ist eine Leseansicht ohne FAB: ohne Schichtart fuehrt EIN
-  // Weg dorthin, wo sie entsteht - derselbe Leerzustand wie in der Planung.
-  if (planningNeedsShiftTypes()) return `<section class="schedule-overview schedule-overview--start">${emptyPlanningNeedsTypesState()}</section>`;
-  if (overviewIsStart()) {
-    return `<section class="schedule-overview schedule-overview--start">${emptyPatternState()}</section>`;
-  }
-  const weekDays = overviewVisibleDays();
-  if (overview.error) {
-    return `<section class="schedule-overview">${loadErrorHTML({ title: t('common.errorGeneric'), error: overview.error, attrs: { 'data-action': 'retry-overview' } })}</section>`;
-  }
-  if (!overview.selectedIds.length) {
-    return `<section class="schedule-overview">${emptyStateHTML({ title: t('schedule.overviewEmptyTitle'), description: t('schedule.overviewEmptyDescription') })}</section>`;
-  }
-
-  // LADEN ZEIGT DAS RASTER, NICHT EINE LISTE (D4): Kopf, Achse und Spuren
-  // stehen in ihrer Zielform, nur ohne Bloecke - beim Eintreffen der Daten
-  // springt nichts. Der Satz bleibt fuer Screenreader (`role="status"`).
-  const lanesByDay = buildOverviewLanes(weekDays, overview.selectedIds, overview.loading ? [] : overview.entries);
-  const laneCount = overview.selectedIds.length;
-  const today = todayKey();
-  const cols = `--schedule-days:${weekDays.length};--schedule-lanes:${laneCount}`;
-  const showLaneHeads = laneCount > 1;
-  const surname = sharedSurname(overview.people);
-  const now = nowFields();
-
-  const heads = lanesByDay.map(({ dateKey, lanes }) => {
-    const date = parseLocalDateKey(dateKey);
-    const holidays = overviewHolidaysOnDay(dateKey)
-      .map((h) => `<div class="schedule-overview__holiday" style="--holi-color:${esc(h.color)}" title="${esc(h.name)}"><span>${esc(h.name)}</span></div>`).join('');
-    // Der Tageskopf fuehrt in den Tag, wie im Kalender - nur in der Woche.
-    const attrs = overview.viewMode === 'week'
-      ? { role: 'button', tabindex: '0', 'data-action': 'overview-open-day', 'data-date': dateKey, 'aria-label': t('calendar.monthOpenDay', { date: dateText(dateKey) }) }
-      : { 'data-date': dateKey };
-    const laneCells = lanes.map((lane) => `<div class="schedule-overview__lane-cell" data-user="${lane.userId}">${showLaneHeads ? overviewLaneHeader(lane.userId, surname) : ''}${lane.entries.filter((entry) => !overviewIsTimed(entry)).map(overviewEntryBlock).join('')}</div>`).join('');
-    return `<div class="schedule-overview__day-head">${timeGridDayHeadHtml({
-      dayName: t(`calendar.dayShort${OVERVIEW_DAY_KEYS[date.getDay()]}`),
-      dayNum: date.getDate(),
-      isToday: dateKey === today,
-      attrs,
-    })}${holidays ? `<div class="schedule-overview__holidays">${holidays}</div>` : ''}<div class="schedule-overview__lane-cells">${laneCells}</div></div>`;
-  }).join('');
-
-  const days = lanesByDay.map(({ dateKey, lanes }) => `<div class="schedule-overview__day" data-date="${dateKey}">${timeGridHourLinesHtml()}
-      <div class="schedule-overview__lanes">${lanes.map((lane) => `<div class="schedule-overview__lane" data-user="${lane.userId}">${lane.entries.filter(overviewIsTimed).map(overviewEntryBlock).join('')}</div>`).join('')}</div>
-      ${dateKey === today ? timeGridNowLineHtml(now.hour * 60 + now.minute) : ''}
-    </div>`).join('');
-
-  const status = overview.loading ? `<span class="sr-only" role="status" aria-live="polite">${esc(t('common.loading'))}</span>` : '';
-  // DIE BAUART DER KALENDER-WOCHE (R24 S7b, S7-F1): Tageskoepfe ueber einem
-  // eigenen Port (`#schedule-week-scroll`, wie `#week-scroll`), der durch die
-  // Stunden rollt - der Kopf des Moduls steht darueber und klappt per Klasse
-  // ein. Waagerecht rollt derselbe Port, die Kopfzeile folgt ihm
-  // (wireOverviewScroll()).
-  return `<section class="schedule-overview schedule-overview--grid" style="${cols}"${overview.loading ? ' aria-busy="true"' : ''}>${status}
-    <div class="schedule-overview__head"><div class="schedule-overview__head-row"><div class="schedule-overview__corner" aria-hidden="true"></div>${heads}</div></div>
-    <div class="schedule-overview__scroll page-scrollport" data-scroll-port="schedule-overview" id="schedule-week-scroll"><div class="schedule-overview__grid">
-      <div class="week-view__times schedule-overview__times" aria-hidden="true">${timeGridHoursHtml()}</div>
-      ${days}
-    </div></div>
-  </section>`;
-}
-
-/** Ohne Plan, Ausnahme und Zusatzschicht ist die Uebersicht ihr Startzustand (R17/E1). */
-function overviewIsStart() {
-  return !state.patterns.length && !state.overrides.length && !state.extras.length && !overview.loading && !overview.error && !overview.entries.length;
-}
-
-/** Der Center-Slot des Kopfs: auf der Uebersicht ihre Werkzeuge, sonst leer. */
-function renderOverviewNav() {
-  const slot = root?.querySelector('.schedule-nav');
-  if (!slot) return;
-  const shows = activeView === 'overview' && !planningNeedsShiftTypes() && !overviewIsStart();
-  slot.replaceChildren();
-  if (!shows) return;
-  slot.insertAdjacentHTML('beforeend', overviewToolbarHtml(overviewVisibleDays()));
-  window.lucide?.createIcons({ el: slot });
-  // Woche/Tag entsteht mit jedem Neuaufbau neu: der Schluessel laesst die
-  // neue Kapsel von der Stelle der alten gleiten.
-  const mode = slot.querySelector('.schedule-overview__mode');
-  if (mode) attachSegmentIndicator(mode, { key: 'schedule-overview-mode' });
-}
-
-/**
- * Kopfzeile und Raster rollen waagerecht gemeinsam, gleich wo der Finger liegt.
- * Die Tageskoepfe stehen ueber dem Port (wie im Kalender), der Port rollt in
- * beiden Achsen; die Kopfzeile folgt ihm ohne eigene Leiste.
- */
-function wireOverviewScroll(body) {
-  const grid = body.querySelector('.schedule-overview__scroll');
-  const head = body.querySelector('.schedule-overview__head');
-  if (!grid || !head) return;
-  let leader = null;
-  const follow = (from, to) => () => {
-    if (leader && leader !== from) return;
-    leader = from;
-    to.scrollLeft = from.scrollLeft;
-    requestAnimationFrame(() => { leader = null; });
-  };
-  grid.addEventListener('scroll', follow(grid, head), { passive: true });
-  head.addEventListener('scroll', follow(head, grid), { passive: true });
-}
-
-/**
- * Den Port auf die laufende Stunde stellen - DERSELBE Weg wie die Woche des
- * Kalenders (utils/time-grid.js, scrollGridToNow): morgens ab 07:00 oder ab
- * der ersten Schicht, sonst so, dass die laufende Stunde ganz im Bild steht;
- * die Tab-Leiste unten zaehlt nicht als sichtbar. Gemessen am Raster, nicht
- * aus einer zweiten Stundenzahl.
- *
- * Bis R24 S7b scrollte hier die SEITE (R22 D6): die Klebekante war die
- * Unterkante des angedockten Kopfs plus Werkzeugzeile, der Kopf musste beim
- * Ausrichten gehalten werden, damit er nicht sofort andockte, und der Titel
- * einer laufenden Schicht wurde per Rechnung unter die Kante gerueckt. Im
- * eigenen Port steht der Kopf darueber, und das alles entfaellt.
- */
-function alignOverviewToNow() {
-  const section = root?.querySelector('.schedule-overview');
-  const port = section?.querySelector('.schedule-overview__scroll');
-  const grid = port?.querySelector('.schedule-overview__grid');
-  const axis = grid?.querySelector('.schedule-overview__times');
-  if (!port || !grid || !axis) return;
-  // Ein Fortsetzungsblock (Nachtschicht von gestern) beginnt um 00:00 und
-  // zaehlt nicht als Morgen - dieselbe Regel wie im Kalender.
-  scrollGridToNow(port, grid, { hour: nowFields().hour, blocks: '.schedule-overview__lane > .schedule-overview__block' });
-  // Und waagerecht auf heute (R22-Sichtpruefung): mobil passen keine sieben
-  // Tage ins Bild, die Woche stand auf Montag und heute lag rechts ausserhalb.
-  // Heute steht gleich hinter der klebenden Stundenachse; die Kopfzeile wird
-  // hier gleich mitgesetzt (wireOverviewScroll).
-  const head = section.querySelector('.schedule-overview__head');
-  const todayColumn = grid.querySelector(`.schedule-overview__day[data-date="${todayKey()}"]`);
-  if (todayColumn && port.scrollWidth > port.clientWidth) {
-    const left = todayColumn.getBoundingClientRect().left - port.getBoundingClientRect().left
-      + port.scrollLeft - axis.getBoundingClientRect().width;
-    port.scrollLeft = Math.max(0, Math.round(left));
-    if (head) head.scrollLeft = port.scrollLeft;
-  }
-}
-
-function openOverviewPeople() {
-  const people = overview.people;
-  const items = people.map((u) => ({
-    value: String(u.id),
-    label: String(u.display_name ?? ''),
-    active: overview.selectedIds.some((id) => Number(id) === Number(u.id)),
-    swatchColor: u.avatar_color ?? null,
-    swatchLabel: initials(u.display_name),
-  }));
-  const panel = openFilterSheet({
-    title: t('schedule.overviewPeopleLabel'),
-    // Der Titel nennt die Frage schon; eine zweite Ueberschrift "Personen"
-    // darunter wiederholte sie (die Gruppe behaelt ihren Namen im Baum).
-    groups: [{ heading: '', html: filterChipsHtml('overview-person', t('schedule.overviewPeopleLabel'), items) }],
-    resetLabel: null,
-    anchor: () => root?.querySelector('[data-action="overview-people"]') ?? null,
-  });
-  panel?.addEventListener('click', (e) => {
-    const chip = e.target.closest?.('[data-filter="overview-person"]');
-    if (!chip) return;
-    const id = Number(chip.dataset.value);
-    const chosen = new Set(overview.selectedIds.map(Number));
-    if (chosen.has(id)) chosen.delete(id);
-    else chosen.add(id);
-    // Die Haushaltsreihenfolge, nicht die Klickreihenfolge (Kommentar an
-    // buildOverviewLanes()): die Spur einer Person steht jeden Tag an derselben Stelle.
-    overview = { ...overview, selectedIds: people.map((p) => Number(p.id)).filter((pid) => chosen.has(pid)) };
-    saveOverviewSelection(overview.selectedIds);
-    panel.querySelectorAll('[data-filter="overview-person"]').forEach((el) => {
-      const on = chosen.has(Number(el.dataset.value));
-      el.classList.toggle('filter-chip--active', on);
-      el.setAttribute('aria-pressed', String(on));
-    });
-    renderPage();
-  });
 }
 
 function renderScheduleWarnings() {
@@ -2272,7 +463,7 @@ function renderShell() {
   // Links/Rechts blaettern am Stepper im Kopf (utils/period-stepper.js,
   // Critique R21) - einmal am Slot, der den Neuaufbau des Steppers ueberlebt.
   wirePeriodArrowKeys(root.querySelector('.schedule-nav'));
-  root.addEventListener('submit', submitForm);
+  root.addEventListener('submit', submitStatisticsForm);
   // Die Mehr-Knoepfe der Listenzeilen (editDeleteMenu) - idempotent.
   installPopoverMenus(root);
   root.addEventListener('click', (event) => {
@@ -2350,43 +541,8 @@ function renderPage() {
   // solange sie selbst gewaehlt ist (eine Adresse /schedule/overview).
   const overviewTab = root.querySelector('#schedule-tab-overview');
   if (overviewTab) overviewTab.hidden = planningNeedsShiftTypes() && activeView !== 'overview';
-  const locked = readOnly();
   const panel = activeView === 'shifts'
-    // Der Quickstart bleibt erreichbar, auch nachdem der erste Typ existiert -
-    // ein Haushalt kann durchaus "Arbeit" fuer ein Mitglied und spaeter
-    // "Schule" fuer ein anderes brauchen, nicht nur beim allerersten Typ.
-    // DER TITEL WIEDERHOLTE DEN REITER (Critique R21, a3): unter "Schichtarten"
-    // stand "Schichtarten". Er bleibt die Ueberschrift des Abschnitts im Baum
-    // (neben "Eigene Felder"), sichtbar sagt es der aktive Reiter.
-    ? '<section class="schedule-library schedule-library--shifts"><div class="schedule-library__head"><h2 class="u-section-title sr-only">' + esc(t('schedule.shiftTypes')) + '</h2>'
-      // App-weite UX-Durchsicht 2026-09-12 (Batch 4): `.segmented` bildet eine
-      // Auswahl aus sich GEGENSEITIG AUSSCHLIESSENDEN Zustaenden ab (Statistik-
-      // Zeitraum, Woche/Tag im Uebersicht-Tab, Muster/Ersetzen/Extra im
-      // Anlege-Formular) - hier stand es fuer drei EINMALIGE AKTIONEN
-      // (Vorlage anlegen), die sich weder gegenseitig ausschliessen noch
-      // einen "aktiven" Zustand kennen (keins traegt je `is-active`/
-      // `aria-pressed`, es gab nie einen zu markierenden Ist-Zustand). Plain
-      // Buttons wie in emptyShiftTypesState() (derselbe Sparkles-Weg im
-      // Leerzustand) statt des Umschalter-Aussehens; die Haushalts-Vorlagen-
-      // Filterung (visibleQuickstartTemplates()) bleibt unveraendert.
-      //
-      // R20 (Re-Critique 2026-10-17 a3 P3): DER SCHNELLSTART STEHT UNTER DER
-      // LISTE, NICHT IM KOPF. Neben dem Titel waren die drei Knoepfe das
-      // Lauteste der Seite, auch wenn der Haushalt laengst seine Schichtarten
-      // hat. Im Leerzustand bleiben sie die Hauptaktion; danach stehen sie als
-      // leise Zeile "Schnellstart: Arbeit · Schule · Universitaet" am Ende -
-      // erreichbar fuer die zweite Vorlage, ohne den Blick zu ziehen.
-      + '</div>'
-      + (state.types.length ? shiftTypeListHtml() : emptyShiftTypesState())
-      // R24 (Critique G1-Schichtplan-P3-2): der Schnellstart SAGT, was er tut -
-      // „Typische Schichtarten anlegen:" vor den Vorlagen -, und die Vorlagen
-      // sind kleine Sekundaerknoepfe wie die Vorlagen der Entsorgung, nicht
-      // Funkel-Geisterlinks, die mobil mit 56px Luecke umbrachen.
-      + (locked ? '' : (state.types.length && visibleQuickstartTemplates().length ? '<div class="schedule-quickstart-actions schedule-quickstart-actions--more" role="group" aria-labelledby="schedule-quickstart-label">'
-        + '<span class="schedule-quickstart-actions__label u-meta" id="schedule-quickstart-label">' + esc(t('schedule.quickStartShiftTypes')) + '</span>'
-        + visibleQuickstartTemplates().map(([template, key]) => '<button type="button" class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="' + template + '"><i data-lucide="sparkles" aria-hidden="true"></i>' + esc(t(key)) + '</button>').join('')
-        + '</div>' : '')) + '</section>'
-      + customFieldsSection()
+    ? shiftTypesPanel()
     : activeView === 'patterns'
       ? planningPanel()
       : activeView === 'overview'
@@ -2457,6 +613,7 @@ function wireShiftTypeFieldSortables(body) {
     makeSortable(listEl, { handle: '.schedule-type-field-row__handle', onEnd: () => {} }).catch(() => {});
   });
 }
+
 /**
  * Was der FAB auf einem Tab anlegt. Auf der Planung OHNE Schichtart
  * (planningNeedsShiftTypes(), Re-Critique 2026-09-28 A2 P2-6) nennt er das
@@ -3272,67 +1429,6 @@ async function savePatternEdit(event) {
   }
 }
 
-function formData(form) {
-  return Object.fromEntries(new FormData(form));
-}
-
-function formValue(form, name, fallback = '') {
-  return form.elements?.namedItem(name)?.value || form.querySelector('[name="' + name + '"]')?.value || fallback;
-}
-
-async function submitForm(event) {
-  event.preventDefault();
-  const form = event.target;
-  // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
-  // traegt `novalidate`, die Regeln des Markups melden sich am Feld.
-  if (reportFieldErrors(constraintErrors(form))) return;
-  const data = formData(form);
-  // Reserviert die Generation dieses Statistik-Ladevorgangs (siehe
-  // refreshStatistics()/activateView()) - nur fuer den 'statistics'-Zweig
-  // gesetzt, aber ausserhalb von try/catch deklariert, damit der catch-Zweig
-  // unten denselben Wert lesen kann.
-  let statisticsRequest = null;
-  try {
-    if (form.dataset.form === 'statistics') {
-      statisticsRequest = ++statisticsRequestId;
-      statistics = {
-        ...statistics,
-        userId: Number(formValue(form, 'user_id', data.user_id)),
-        monthFrom: formValue(form, 'month_from', data.month_from || statistics.monthFrom).slice(0, 7),
-        monthTo: formValue(form, 'month_to', data.month_to || statistics.monthTo).slice(0, 7),
-        from: formValue(form, 'from', data.from || statistics.from),
-        to: formValue(form, 'to', data.to || statistics.to),
-        entries: [],
-        bounds: null,
-        loading: true,
-        error: false,
-      };
-      renderPage();
-      await refreshStatistics();
-      // Ueberholt? Eine juengere Anfrage (Tab-Wechsel, erneutes Absenden) hat
-      // den Zaehler inzwischen weitergedreht - ihr Ergebnis zaehlt, nicht
-      // dieses.
-      if (statisticsRequest === statisticsRequestId) renderPage();
-      return;
-    }
-    // Kein weiterer Zweig: Anlegen und Bearbeiten laufen in Dialogen (an
-    // document.body, nicht in `root`), die ihr Formular selbst verdrahten
-    // (saveCreatedSchedule(), saveShiftTypeEdit(), savePatternEdit()). Dieser
-    // Delegierte an `root` sieht nur noch den Filter der Auswertung.
-  } catch (error) {
-    if (form.dataset.form === 'statistics') {
-      // Die Flaeche zeigt den Fehler selbst - kein Toast daneben (Critique R19).
-      // Eine ueberholte Anfrage schweigt: die juengere entscheidet.
-      if (statisticsRequest === statisticsRequestId) {
-        statistics = { ...statistics, loading: false, error };
-        renderPage();
-      }
-      return;
-    }
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
-  }
-}
-
 // Jede `data-action` dieser Seite, die NICHT schreibt (reine Navigation/
 // Ansicht). Eine Positivliste, damit eine spaeter ergaenzte Schreib-Aktion
 // standardmaessig gesperrt ist statt standardmaessig offen - die
@@ -3447,7 +1543,7 @@ async function action(event) {
       // (Tagesschluessel vergleichen sich als Text).
       const today = todayKey();
       const towards = days ? Math.sign(days) : (today === overview.weekCursor ? 0 : (today < overview.weekCursor ? -1 : 1));
-      overview = { ...overview, weekCursor: days ? addLocalDays(overview.weekCursor, days) : today };
+      setOverview({ ...overview, weekCursor: days ? addLocalDays(overview.weekCursor, days) : today });
       if (!days) overviewAlignPending = true;
       // Der Stepper entsteht mit dem Neuaufbau neu: wer per Tastatur blaettert
       // (Pfeile oder Enter), behaelt den Fokus auf demselben Pfeil, statt auf
@@ -3467,7 +1563,7 @@ async function action(event) {
       return;
     }
     if (button.dataset.action === 'overview-open-day') {
-      overview = { ...overview, viewMode: 'day', weekCursor: button.dataset.date };
+      setOverview({ ...overview, viewMode: 'day', weekCursor: button.dataset.date });
       saveOverviewViewMode(overview.viewMode);
       renderPage();
       root?.querySelector('[data-action="overview-view-mode"][data-mode="day"]')?.focus();
@@ -3477,7 +1573,7 @@ async function action(event) {
       // Das Segment entsteht im Kopf neu: der Fokus geht auf den neuen Knopf,
       // statt auf <body> zu fallen (R24 S7b).
       const hadFocus = document.activeElement === button;
-      overview = { ...overview, viewMode: button.dataset.mode };
+      setOverview({ ...overview, viewMode: button.dataset.mode });
       saveOverviewViewMode(overview.viewMode);
       renderPage();
       if (hadFocus) root?.querySelector(`[data-action="overview-view-mode"][data-mode="${overview.viewMode}"]`)?.focus();
@@ -3631,17 +1727,17 @@ async function action(event) {
 async function reloadAfterWrite() {
   await load();
   if (activeView !== 'overview') return;
-  const requestId = ++overviewRequestId;
+  const requestId = bumpOverviewRequestId();
   try { await refreshOverview(); }
   catch (error) {
-    if (requestId === overviewRequestId) overview = { ...overview, loading: false, error };
+    if (requestId === overviewRequestId) setOverview({ ...overview, loading: false, error });
   }
 }
 
 export async function render(container, { user } = {}) {
-  root = container;
-  currentUserId = user?.id ?? null;
-  canManageOthers = user?.role === 'admin';
+  setRoot(container);
+  setCurrentUserId(user?.id ?? null);
+  setCanManageOthers(user?.role === 'admin');
   // EIN LADEFEHLER IST EIN ZUSTAND DER SEITE (R19, Critique 2026-10-16).
   // load() warf bis hierher durch render() in den Fehlerbildschirm des
   // Routers - unter 429 (Rate-Limit hinter einem Proxy) stand der Schichtplan
@@ -3690,7 +1786,7 @@ export async function render(container, { user } = {}) {
   // Kommentar).
   const requestedView = scheduleViewFromPath(window.location.pathname);
   if (requestedView) {
-    activeView = requestedView;
+    setActiveView(requestedView);
     initialViewDecided = true;
   } else if (!initialViewDecided) {
     // DER STARTREITER IST DER PLAN (Entscheidung R17, E1): "Vergleich" mit der
@@ -3707,7 +1803,7 @@ export async function render(container, { user } = {}) {
     // „Vergleich" - einer Leseansicht ohne FAB, mit vier gleichrangigen
     // Knoepfen im Leerzustand. Auf „Schichtarten" ist der FAB „+ Schichtart"
     // der eine Anlege-Weg, die Vorlagen stehen leiser darunter.
-    activeView = planningNeedsShiftTypes() ? 'shifts' : 'overview';
+    setActiveView(planningNeedsShiftTypes() ? 'shifts' : 'overview');
     initialViewDecided = true;
   }
   // `statistics`/`overview`/`activeView` sind Modul-globaler Zustand, der eine
@@ -3719,8 +1815,8 @@ export async function render(container, { user } = {}) {
   // stammte bisher aus `todayKey()` beim MODUL-LADEN (einmalig) statt bei
   // jedem Seitenbesuch - nach Mitternacht zeigte "Heute" so noch den Vortag,
   // bis irgendjemand aktiv auf "Heute" klickte.
-  statistics = { ...statistics, userId: currentUserId, monthFrom: monthKey(), monthTo: monthKey(), from: todayKey(), to: todayKey(), entries: [], bounds: null, error: false };
-  overview = { ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false };
+  setStatistics({ ...statistics, userId: currentUserId, monthFrom: monthKey(), monthTo: monthKey(), from: todayKey(), to: todayKey(), entries: [], bounds: null, error: false });
+  setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleShiftType') });
   root.querySelector('.schedule-page')?.appendChild(scheduleFab);
@@ -3769,4 +1865,4 @@ export async function update({ path } = {}) {
 // bereits pur bzw. nehmen ihre Eingabe jetzt als Parameter statt sie fest aus
 // `state` zu lesen - ein Test kann so echte Tage hineingeben und das Ergebnis
 // pruefen, statt nur zu belegen, dass der Funktionsname im Quelltext steht.
-export const __test = { reportMissingShiftTypes, shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, setStatisticsEntries: (entries) => { statistics = { ...statistics, entries }; }, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, editorAction, shiftTypeRow, patternRow, patternDaysEditorHtml, patternSaveOrder, initialOverviewSelection, renderOverview, overviewLaneHeader, planningPanel, scheduleFabIntent, renderStatistics, patternFields, formField, shiftFields, reminderOffsetField, emptyShiftTypesState, emptyPatternState, emptyOverrideState, emptyExtraShiftsState, emptyCustomFieldsState, customFieldsSection, scheduleState: () => state, userOptions, setOwnerContext, overrideGroups, extraGroups, patternsInMemberOrder, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit, setRootForTest: (element) => { root = element; scheduleTablist = null; }, setShiftIconButtonIcon, overtimeInfo, sameFieldValues, overlayMeta, buildOverviewLanes, normalizeOverviewSelection, setOverviewForTest: (next) => { overview = { ...overview, ...next }; }, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, renderOverviewNav, overviewFetchRange, patternDaysExceedingCycleLength, scheduleErrorMessage, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId, scheduleEntryMatchKey };
+export const __test = { reportMissingShiftTypes, shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, setStatisticsEntries: (entries) => { setStatistics({ ...statistics, entries }); }, availableTypeFields, shiftTypeFieldsEditor, syncTypeFieldPicker, editorAction, shiftTypeRow, patternRow, patternDaysEditorHtml, patternSaveOrder, initialOverviewSelection, renderOverview, overviewLaneHeader, planningPanel, scheduleFabIntent, renderStatistics, patternFields, formField, shiftFields, reminderOffsetField, emptyShiftTypesState, emptyPatternState, emptyOverrideState, emptyExtraShiftsState, emptyCustomFieldsState, customFieldsSection, scheduleState: () => state, userOptions, setOwnerContext, overrideGroups, extraGroups, patternsInMemberOrder, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, saveShiftTypeEdit, savePatternEdit, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, setShiftIconButtonIcon, overtimeInfo, sameFieldValues, overlayMeta, buildOverviewLanes, normalizeOverviewSelection, setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); }, isOvernightEntry, overviewEntryBlock, alignOverviewToNow, renderOverviewNav, overviewFetchRange, patternDaysExceedingCycleLength, scheduleErrorMessage, cycleDayNextDate, cycleDayHeaderLabel, windowsOverlap, findOverlappingActivePattern, resolveWinningPatternId, scheduleEntryMatchKey };

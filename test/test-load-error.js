@@ -13,6 +13,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMiniDom, MiniElement } from './mini-dom.js';
+import { scheduleSource } from './schedule-source.js';
 
 installMiniDom();
 const { mountLoadError, loadErrorHTML } = await import('../public/utils/empty-state.js');
@@ -78,9 +79,9 @@ test('loadErrorHTML verdrahtet ueber attrs und lehnt onRetry ab', () => {
 // taten. Am Quelltext, weil die Seiten im Node-Test nicht laufen - der Lauf im
 // Browser steht im Handoff der Runde.
 test('Schichtplan und Budget melden einen Ladefehler nicht zusaetzlich per Toast', () => {
-  const schedule = readFileSync(new URL('../public/pages/schedule.js', import.meta.url), 'utf8');
+  const schedule = scheduleSource();
   for (const field of ['overview', 'statistics']) {
-    const hits = [...schedule.matchAll(new RegExp(`${field} = \\{ \\.\\.\\.${field}, loading: false, error[^}]*\\};([^\\n]*\\n){0,3}`, 'g'))];
+    const hits = [...schedule.matchAll(new RegExp(`set${field[0].toUpperCase()}${field.slice(1)}\\(\\{ \\.\\.\\.${field}, loading: false, error[^}]*\\}\\);([^\\n]*\\n){0,3}`, 'g'))];
     assert.ok(hits.length > 0, `${field}: Fehlerzweig nicht gefunden`);
     for (const [block] of hits) {
       assert.doesNotMatch(block, /showToast/, `${field}: Toast neben dem Fehlerzustand`);
