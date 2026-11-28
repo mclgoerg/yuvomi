@@ -305,8 +305,8 @@ function scheduleHeadHtml(current = activeView) {
   ];
   // DER KOPF DER KALENDER-BAUART (R24 S7b, Entscheidung S7-F1): Zeitraum,
   // Ansicht und Personen stehen im Center-Slot des Kopfs
-  // (`renderNav` des Reiters), in jeder Breite - wie im Kalender und im Budget,
-  // nicht als klebende Inhaltszeile. Die Seite ist gedeckelt (schedule.css),
+  // (`renderNav` des Reiters) - ab 1440px auch die Personenchips, darunter stehen sie in der Inhaltszeile -, wie im Kalender
+  // und im Budget, nicht als klebende Inhaltszeile. Die Seite ist gedeckelt (schedule.css),
   // jeder Reiter scrollt in seinem eigenen Port, und der Kopf klappt beim
   // Scrollen per Klasse ein (`--period`, die Kopf-Mechanik der Shell in utils/ux.js).
   return `<header class="page-toolbar page-toolbar--wrap page-toolbar--period page-toolbar--period-inline schedule-toolbar">

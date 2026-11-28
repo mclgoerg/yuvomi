@@ -608,6 +608,9 @@ export const view = {
   reload,
   afterRender,
   fabIntent: planFabIntent,
+  // "+ Eintrag" nimmt die angesehene Woche (ihren Monat) und die Person, wenn genau eine gewaehlt ist, sonst mich.
+  fabUserId: () => (overview.selectedIds.length === 1 ? Number(overview.selectedIds[0]) : null),
+  fabMonth: () => overview.weekCursor.slice(0, 7),
   actions,
   readSafeActions,
   testApi: {

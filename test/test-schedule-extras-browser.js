@@ -240,6 +240,44 @@ for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
   }, { width }));
 }
 
+// Endpruefung M1: "Notiz" auf einem Rotationstag oeffnete das Formular auf "Freier Tag"; Speichern loeschte die Schicht.
+test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eintraegen bietet keine Notiz an', async () => {
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="note"]');
+    await page.waitForSelector('#schedule-create-form [name="shift_type_id"]');
+    assert.equal(await page.$eval('#schedule-create-form [name="shift_type_id"]', (el) => el.value), '1', 'die Schicht des Tages ist vorgewaehlt, nicht "Freier Tag"');
+    // R3-m10 / P1b: auch der Feldwert des Rotationstages steht im Formular UND im gespeicherten Body.
+    assert.equal(await page.$eval('#schedule-create-form [data-field-value="9"]', (el) => el.value), 'R3', 'der Feldwert steht im Formular');
+    await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.deepEqual(calls.find((c) => c[0] === 'PUT' && c[1] === '/overrides/2026-12-07')?.[2].field_values, { 9: 'R3' }, 'der Feldwert wird mitgespeichert');
+  });
+  await withSheet('2026-12-08', async (page) => {
+    assert.equal(await page.$('[data-day-action="note"]'), null, 'eine Ausnahme kann nicht beide Eintraege halten');
+    assert.ok(await page.$('[data-day-action="extra"]'), 'die uebrigen Aktionen bleiben');
+  });
+});
+
+// Endpruefung M3: Enter ruft den Absenden-Knopf per click() an der Modal-Sperre vorbei, ein Doppelklick ebenso - zwei Zusatzschichten
+// oder Schichtarten waren die Folge. Hier wird zweimal in Folge abgesendet, waehrend die erste Anfrage noch laeuft.
+test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', async () => {
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="extra"]');
+    await page.waitForSelector('#schedule-create-form');
+    await page.evaluate(() => { const form = document.getElementById('schedule-create-form'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/extras').length, 1, 'eine Zusatzschicht, nicht zwei');
+  });
+  await withSheet('2026-12-07', async (page) => {
+    await page.evaluate(() => window.__page.__test.openTypeDialogForTest?.() ?? import('/pages/schedule/type-dialog.js').then((m) => m.openTypeDialog()));
+    await page.waitForSelector('form[data-form="shift-create"]');
+    await page.$eval('form[data-form="shift-create"] [name="name"]', (el) => { el.value = 'Spaet'; });
+    await page.evaluate(() => { const form = document.querySelector('form[data-form="shift-create"]'); form.requestSubmit(); form.requestSubmit(); });
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/shift-types').length, 1, 'eine Schichtart, nicht zwei');
+  });
+});
+
 // Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend "Monat ausfuellen" auf demselben Bildschirm Sam nahm.
 test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (page) => {
   await page.keyboard.press('Escape');

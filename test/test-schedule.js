@@ -1382,6 +1382,17 @@ test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra"
   }
 });
 
+// P2: "+ Eintrag" im Haushalt nimmt die angesehene Woche und die Person, wenn genau eine gewaehlt ist.
+test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person und den Monat der angesehenen Woche', async () => {
+  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, ({ __test }) => {
+    const view = __test.VIEWS.household;
+    assert.equal(view.fabUserId(), 8, 'genau eine Person gewaehlt');
+    assert.equal(view.fabMonth(), '2031-02');
+    __test.setOverviewForTest({ selectedIds: [7, 8] });
+    assert.equal(view.fabUserId(), null, 'mehrere gewaehlt: ich');
+  });
+});
+
 // Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
 // kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
 test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
