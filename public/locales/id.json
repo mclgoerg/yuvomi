@@ -6911,7 +6911,9 @@
             "setUp": "Atur",
             "noRotation": "Tidak ada pola berulang. Shift dimasukkan hari demi hari.",
             "unlimited": "Tanpa tanggal akhir",
-            "cycleDays": "Siklus {{count}} hari",
+            "fromDate": "mulai {{date}}",
+            "untilDate": "hingga {{date}}",
+            "cycleDays": "Siklus {{days}} hari",
             "rotation": "Pola",
             "changesIn": "Perubahan di {{month}}",
             "noChanges": "Tidak ada perubahan bulan ini - pola berlaku.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "atau ketuk sebuah hari untuk mengubahnya",
             "backToRotation": "Kembali ke pola",
             "revertTitle": "Kembali ke pola?",
-            "revertDetail": "Perubahan untuk hari-hari ini dihapus dan pola berlaku lagi.",
-            "revertDetailNotes": "Perubahan untuk hari-hari ini dihapus dan pola berlaku lagi. Catatan dan kolom khusus di dalamnya hilang.",
+            "revertWeekDetail": "Perubahan pada {{count}} hari di minggu ini dihapus dan pola berlaku lagi.",
+            "revertWeekDetail_one": "Perubahan pada {{count}} hari di minggu ini dihapus dan pola berlaku lagi.",
             "reverted": "Kembali ke pola."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Ubah menjadi - satu ketukan, langsung tersimpan",
             "extraShift": "Shift ekstra",
             "clearDay": "Kosongkan hari",
-            "clearTitle": "Kosongkan hari ini?",
-            "clearDetail": "Entri untuk hari ini dihapus.",
-            "clearDetailNotes": "Entri untuk hari ini dihapus. Catatan dan kolom khusus hilang.",
             "cleared": "Hari dikosongkan.",
             "freeShort": "Libur",
             "changed": "{{date}} diubah menjadi {{type}}."

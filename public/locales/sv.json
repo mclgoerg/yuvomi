@@ -6911,7 +6911,9 @@
             "setUp": "Ställ in",
             "noRotation": "Ingen återkommande cykel. Skiften läggs in dag för dag.",
             "unlimited": "Utan slutdatum",
-            "cycleDays": "{{count}}-dagarscykel",
+            "fromDate": "från {{date}}",
+            "untilDate": "till {{date}}",
+            "cycleDays": "{{days}}-dagarscykel",
             "rotation": "Rotation",
             "changesIn": "Ändringar i {{month}}",
             "noChanges": "Inga ändringar den här månaden - rotationen gäller.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "eller tryck på en dag för att ändra den",
             "backToRotation": "Tillbaka till rotationen",
             "revertTitle": "Tillbaka till rotationen?",
-            "revertDetail": "Ändringarna för de här dagarna tas bort och rotationen gäller igen.",
-            "revertDetailNotes": "Ändringarna för de här dagarna tas bort och rotationen gäller igen. Anteckningar och egna fält på dem går förlorade.",
+            "revertWeekDetail": "Ändringarna för {{count}} dagar den här veckan tas bort och rotationen gäller igen.",
+            "revertWeekDetail_one": "Ändringen för {{count}} dag den här veckan tas bort och rotationen gäller igen.",
             "reverted": "Tillbaka till rotationen."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Ändra till - ett tryck, sparas direkt",
             "extraShift": "Extraskift",
             "clearDay": "Töm dagen",
-            "clearTitle": "Tömma dagen?",
-            "clearDetail": "Posten för den här dagen tas bort.",
-            "clearDetailNotes": "Posten för den här dagen tas bort. Anteckningen och egna fält går förlorade.",
             "cleared": "Dagen tömd.",
             "freeShort": "Ledig",
             "changed": "{{date}} ändrad till {{type}}."

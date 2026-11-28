@@ -6911,7 +6911,9 @@
             "setUp": "I-set up",
             "noRotation": "Walang umuulit na pattern. Isa-isang araw ang pagpasok ng mga shift.",
             "unlimited": "Walang katapusan",
-            "cycleDays": "{{count}}-araw na cycle",
+            "fromDate": "mula {{date}}",
+            "untilDate": "hanggang {{date}}",
+            "cycleDays": "{{days}}-araw na cycle",
             "rotation": "Pattern",
             "changesIn": "Mga pagbabago sa {{month}}",
             "noChanges": "Walang pagbabago ngayong buwan - umiiral ang pattern.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "o mag-tap ng araw para baguhin ito",
             "backToRotation": "Balik sa pattern",
             "revertTitle": "Balik sa pattern?",
-            "revertDetail": "Aalisin ang mga pagbabago para sa mga araw na ito at iiral muli ang pattern.",
-            "revertDetailNotes": "Aalisin ang mga pagbabago para sa mga araw na ito at iiral muli ang pattern. Mawawala ang mga tala at custom na field dito.",
+            "revertWeekDetail": "Aalisin ang pagbabago sa {{count}} araw ngayong linggo at iiral muli ang pattern.",
+            "revertWeekDetail_one": "Aalisin ang pagbabago sa {{count}} araw ngayong linggo at iiral muli ang pattern.",
             "reverted": "Bumalik sa pattern."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Baguhin sa - isang tap, agad na nase-save",
             "extraShift": "Extra na shift",
             "clearDay": "Alisin ang araw",
-            "clearTitle": "Alisin ang araw na ito?",
-            "clearDetail": "Aalisin ang entry para sa araw na ito.",
-            "clearDetailNotes": "Aalisin ang entry para sa araw na ito. Mawawala ang tala at mga custom na field.",
             "cleared": "Naalis ang araw.",
             "freeShort": "Walang pasok",
             "changed": "Ang {{date}} ay binago sa {{type}}."

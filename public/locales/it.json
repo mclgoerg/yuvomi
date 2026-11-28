@@ -6911,7 +6911,9 @@
             "setUp": "Configura",
             "noRotation": "Nessuna rotazione ripetuta. I turni vengono inseriti giorno per giorno.",
             "unlimited": "Senza scadenza",
-            "cycleDays": "Ciclo di {{count}} giorni",
+            "fromDate": "dal {{date}}",
+            "untilDate": "fino al {{date}}",
+            "cycleDays": "Ciclo di {{days}} giorni",
             "rotation": "Rotazione",
             "changesIn": "Modifiche a {{month}}",
             "noChanges": "Nessuna modifica questo mese: vale la rotazione.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "oppure tocca un giorno per modificarlo",
             "backToRotation": "Torna alla rotazione",
             "revertTitle": "Tornare alla rotazione?",
-            "revertDetail": "Le modifiche per questi giorni vengono rimosse e vale di nuovo la rotazione.",
-            "revertDetailNotes": "Le modifiche per questi giorni vengono rimosse e vale di nuovo la rotazione. Note e campi personalizzati associati andranno persi.",
+            "revertWeekDetail": "Le modifiche di {{count}} giorni di questa settimana vengono rimosse e vale di nuovo la rotazione.",
+            "revertWeekDetail_one": "La modifica di {{count}} giorno di questa settimana viene rimossa e vale di nuovo la rotazione.",
             "reverted": "Tornato alla rotazione."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Cambia in: un tocco, salvato subito",
             "extraShift": "Turno extra",
             "clearDay": "Svuota giorno",
-            "clearTitle": "Svuotare questo giorno?",
-            "clearDetail": "La voce di questo giorno viene rimossa.",
-            "clearDetailNotes": "La voce di questo giorno viene rimossa. Nota e campi personalizzati andranno persi.",
             "cleared": "Giorno svuotato.",
             "freeShort": "Libero",
             "changed": "{{date}} cambiato in {{type}}."

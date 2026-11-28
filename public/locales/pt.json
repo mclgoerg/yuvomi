@@ -6911,7 +6911,9 @@
             "setUp": "Configurar",
             "noRotation": "Sem escala repetitiva. Os turnos são registados dia a dia.",
             "unlimited": "Sem data final",
-            "cycleDays": "Ciclo de {{count}} dias",
+            "fromDate": "a partir de {{date}}",
+            "untilDate": "até {{date}}",
+            "cycleDays": "Ciclo de {{days}} dias",
             "rotation": "Escala",
             "changesIn": "Alterações em {{month}}",
             "noChanges": "Sem alterações este mês - vale a escala.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "ou toque num dia para o alterar",
             "backToRotation": "Voltar à escala",
             "revertTitle": "Voltar à escala?",
-            "revertDetail": "As alterações destes dias são removidas e a escala volta a valer.",
-            "revertDetailNotes": "As alterações destes dias são removidas e a escala volta a valer. As notas e os campos personalizados são perdidos.",
+            "revertWeekDetail": "As alterações de {{count}} dias desta semana são removidas e a escala volta a valer.",
+            "revertWeekDetail_one": "A alteração de {{count}} dia desta semana é removida e a escala volta a valer.",
             "reverted": "De volta à escala."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Alterar para - um toque, guardado logo",
             "extraShift": "Turno extra",
             "clearDay": "Limpar dia",
-            "clearTitle": "Limpar este dia?",
-            "clearDetail": "O registo deste dia é removido.",
-            "clearDetailNotes": "O registo deste dia é removido. A nota e os campos personalizados são perdidos.",
             "cleared": "Dia limpo.",
             "freeShort": "Folga",
             "changed": "{{date}} alterado para {{type}}."

@@ -7093,7 +7093,9 @@
             "setUp": "Nastavit",
             "noRotation": "Žádný opakující se cyklus. Směny se zadávají den po dni.",
             "unlimited": "Bez konce",
-            "cycleDays": "{{count}}denní cyklus",
+            "fromDate": "od {{date}}",
+            "untilDate": "do {{date}}",
+            "cycleDays": "{{days}}denní cyklus",
             "rotation": "Cyklus",
             "changesIn": "Změny v měsíci {{month}}",
             "noChanges": "Tento měsíc žádné změny - platí cyklus.",
@@ -7106,8 +7108,9 @@
             "orTapDay": "nebo klepněte na den a změňte ho",
             "backToRotation": "Zpět k cyklu",
             "revertTitle": "Zpět k cyklu?",
-            "revertDetail": "Změny pro tyto dny se odstraní a znovu platí cyklus.",
-            "revertDetailNotes": "Změny pro tyto dny se odstraní a znovu platí cyklus. Poznámky a vlastní pole u nich se ztratí.",
+            "revertWeekDetail": "Odstraní se změny u {{count}} dnů tohoto týdne a znovu platí cyklus.",
+            "revertWeekDetail_one": "Odstraní se změna u {{count}} dne tohoto týdne a znovu platí cyklus.",
+            "revertWeekDetail_few": "Odstraní se změny u {{count}} dnů tohoto týdne a znovu platí cyklus.",
             "reverted": "Zpět k cyklu."
         },
         "day": {
@@ -7120,9 +7123,6 @@
             "changeTo": "Změnit na - jedno klepnutí, uloží se hned",
             "extraShift": "Vedlejší směna",
             "clearDay": "Vymazat den",
-            "clearTitle": "Vymazat den?",
-            "clearDetail": "Záznam pro tento den se odstraní.",
-            "clearDetailNotes": "Záznam pro tento den se odstraní. Poznámka a vlastní pole se ztratí.",
             "cleared": "Den vymazán.",
             "freeShort": "Volno",
             "changed": "{{date}} změněno na {{type}}."

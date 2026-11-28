@@ -6911,7 +6911,9 @@
             "setUp": "Einrichten",
             "noRotation": "Kein wiederkehrender Rhythmus. Die Schichten werden Tag für Tag eingetragen.",
             "unlimited": "Unbefristet",
-            "cycleDays": "{{count}}-Tage-Zyklus",
+            "fromDate": "ab {{date}}",
+            "untilDate": "bis {{date}}",
+            "cycleDays": "{{days}}-Tage-Zyklus",
             "rotation": "Rotation",
             "changesIn": "Änderungen im {{month}}",
             "noChanges": "Keine Änderungen in diesem Monat - es gilt die Rotation.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "oder einen Tag antippen",
             "backToRotation": "Zurück zur Rotation",
             "revertTitle": "Zurück zur Rotation?",
-            "revertDetail": "Die Änderungen für diese Tage werden entfernt, es gilt wieder die Rotation.",
-            "revertDetailNotes": "Die Änderungen für diese Tage werden entfernt, es gilt wieder die Rotation. Notizen und eigene Felder dazu gehen verloren.",
+            "revertWeekDetail": "Die Änderungen an {{count}} Tagen in dieser Woche werden entfernt, es gilt wieder die Rotation.",
+            "revertWeekDetail_one": "Die Änderung an {{count}} Tag in dieser Woche wird entfernt, es gilt wieder die Rotation.",
             "reverted": "Zurück zur Rotation."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Ändern zu - ein Tipp, sofort gespeichert",
             "extraShift": "Extraschicht",
             "clearDay": "Tag leeren",
-            "clearTitle": "Tag leeren?",
-            "clearDetail": "Der Eintrag für diesen Tag wird entfernt.",
-            "clearDetailNotes": "Der Eintrag für diesen Tag wird entfernt. Notiz und eigene Felder gehen verloren.",
             "cleared": "Tag geleert.",
             "freeShort": "Frei",
             "changed": "{{date}} geändert zu {{type}}."

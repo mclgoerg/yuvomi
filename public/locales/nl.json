@@ -6911,7 +6911,9 @@
             "setUp": "Instellen",
             "noRotation": "Geen terugkerend patroon. De diensten worden dag voor dag ingevoerd.",
             "unlimited": "Onbeperkt",
-            "cycleDays": "Cyclus van {{count}} dagen",
+            "fromDate": "vanaf {{date}}",
+            "untilDate": "tot {{date}}",
+            "cycleDays": "Cyclus van {{days}} dagen",
             "rotation": "Rotatie",
             "changesIn": "Wijzigingen in {{month}}",
             "noChanges": "Geen wijzigingen deze maand - de rotatie geldt.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "of tik op een dag om hem te wijzigen",
             "backToRotation": "Terug naar rotatie",
             "revertTitle": "Terug naar de rotatie?",
-            "revertDetail": "De wijzigingen voor deze dagen worden verwijderd en de rotatie geldt weer.",
-            "revertDetailNotes": "De wijzigingen voor deze dagen worden verwijderd en de rotatie geldt weer. Notities en eigen velden daarbij gaan verloren.",
+            "revertWeekDetail": "De wijzigingen op {{count}} dagen in deze week worden verwijderd en de rotatie geldt weer.",
+            "revertWeekDetail_one": "De wijziging op {{count}} dag in deze week wordt verwijderd en de rotatie geldt weer.",
             "reverted": "Terug naar de rotatie."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Wijzigen in - één tik, direct opgeslagen",
             "extraShift": "Extra dienst",
             "clearDay": "Dag leegmaken",
-            "clearTitle": "Dag leegmaken?",
-            "clearDetail": "De invoer voor deze dag wordt verwijderd.",
-            "clearDetailNotes": "De invoer voor deze dag wordt verwijderd. De notitie en eigen velden gaan verloren.",
             "cleared": "Dag leeggemaakt.",
             "freeShort": "Vrij",
             "changed": "{{date}} gewijzigd naar {{type}}."

@@ -6911,7 +6911,9 @@
             "setUp": "設定する",
             "noRotation": "繰り返しのパターンはありません。シフトは1日ずつ入力します。",
             "unlimited": "期限なし",
-            "cycleDays": "{{count}}日サイクル",
+            "fromDate": "{{date}}から",
+            "untilDate": "{{date}}まで",
+            "cycleDays": "{{days}}日サイクル",
             "rotation": "ローテーション",
             "changesIn": "{{month}}の変更",
             "noChanges": "今月は変更なし - ローテーションが適用されます。",
@@ -6924,8 +6926,8 @@
             "orTapDay": "または日をタップして変更",
             "backToRotation": "ローテーションに戻す",
             "revertTitle": "ローテーションに戻しますか？",
-            "revertDetail": "これらの日の変更を削除し、ローテーションが再び適用されます。",
-            "revertDetailNotes": "これらの日の変更を削除し、ローテーションが再び適用されます。メモとカスタム項目は失われます。",
+            "revertWeekDetail": "今週の {{count}} 日分の変更を削除し、ローテーションが再び適用されます。",
+            "revertWeekDetail_one": "今週の {{count}} 日分の変更を削除し、ローテーションが再び適用されます。",
             "reverted": "ローテーションに戻しました。"
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "変更先 - 1回のタップですぐ保存",
             "extraShift": "追加シフト",
             "clearDay": "日をクリア",
-            "clearTitle": "この日をクリアしますか？",
-            "clearDetail": "この日の入力が削除されます。",
-            "clearDetailNotes": "この日の入力が削除されます。メモとカスタム項目は失われます。",
             "cleared": "日をクリアしました。",
             "freeShort": "休み",
             "changed": "{{date}}を{{type}}に変更しました。"

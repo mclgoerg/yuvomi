@@ -6911,7 +6911,9 @@
             "setUp": "Sett opp",
             "noRotation": "Ingen gjentakende rytme. Vaktene legges inn dag for dag.",
             "unlimited": "Uten sluttdato",
-            "cycleDays": "{{count}}-dagers syklus",
+            "fromDate": "fra {{date}}",
+            "untilDate": "til {{date}}",
+            "cycleDays": "{{days}}-dagers syklus",
             "rotation": "Rotasjon",
             "changesIn": "Endringer i {{month}}",
             "noChanges": "Ingen endringer denne måneden - rotasjonen gjelder.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "eller trykk på en dag for å endre den",
             "backToRotation": "Tilbake til rotasjonen",
             "revertTitle": "Tilbake til rotasjonen?",
-            "revertDetail": "Endringene for disse dagene fjernes, og rotasjonen gjelder igjen.",
-            "revertDetailNotes": "Endringene for disse dagene fjernes, og rotasjonen gjelder igjen. Notater og egne felt på dem går tapt.",
+            "revertWeekDetail": "Endringene på {{count}} dager denne uken fjernes, og rotasjonen gjelder igjen.",
+            "revertWeekDetail_one": "Endringen på {{count}} dag denne uken fjernes, og rotasjonen gjelder igjen.",
             "reverted": "Tilbake til rotasjonen."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Endre til - ett trykk, lagres med en gang",
             "extraShift": "Ekstravakt",
             "clearDay": "Tøm dagen",
-            "clearTitle": "Tømme dagen?",
-            "clearDetail": "Oppføringen for denne dagen fjernes.",
-            "clearDetailNotes": "Oppføringen for denne dagen fjernes. Notatet og egne felt går tapt.",
             "cleared": "Dagen er tømt.",
             "freeShort": "Fri",
             "changed": "{{date}} endret til {{type}}."

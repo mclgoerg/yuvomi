@@ -37,7 +37,7 @@ const CELL_MAX_ENTRIES = 3;
 const STRIP_MAX_DAYS = 14;
 const UPCOMING_DAYS = 120;
 
-export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], loading: false, error: false, focusDate: null, requestId: 0 };
+export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
 
 const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const hasClock = (type) => Boolean(type?.start_time && type?.end_time);
@@ -100,7 +100,9 @@ export function nextShift(upcoming, { today = todayKey(), now = nowFields() } = 
     if (entry.date_key !== today) return false;
     const type = entry.shift_type;
     if (!hasClock(type) || isNightShift(type) || isFullDayShift(type)) return false;
-    return Number(type.end_time.slice(0, 2)) * 60 + Number(type.end_time.slice(3, 5)) <= minutes;
+    // Ende 00:00 heisst Mitternacht: 1440 Minuten, nicht 0 (eine Spaetschicht 16-24 Uhr ist um 17 Uhr nicht vorbei).
+    const end = Number(type.end_time.slice(0, 2)) * 60 + Number(type.end_time.slice(3, 5)) || 24 * 60;
+    return end <= minutes;
   };
   return upcoming
     .filter((entry) => hasClock(entry.shift_type) && entry.date_key >= today && !over(entry))
@@ -190,6 +192,14 @@ function nextShiftCard(entry, today) {
   return '<section class="mine-card mine-card--next"><h2 class="mine-card__eyebrow">' + esc(t('schedule.mine.nextShift')) + '</h2>' + body + '</section>';
 }
 
+/** Gueltigkeit eines Rhythmus: Spanne, nur "ab ..." / nur "bis ...", sonst unbefristet. */
+export function validityText(pattern) {
+  if (pattern.valid_from && pattern.valid_until) return dateRangeText(pattern.valid_from, pattern.valid_until);
+  if (pattern.valid_from) return t('schedule.mine.fromDate', { date: dateText(pattern.valid_from) });
+  if (pattern.valid_until) return t('schedule.mine.untilDate', { date: dateText(pattern.valid_until) });
+  return t('schedule.mine.unlimited');
+}
+
 function rotationCard(userId) {
   const rotation = rotationFor(userId);
   const edit = canWrite(userId)
@@ -199,12 +209,10 @@ function rotationCard(userId) {
     body = '<p class="mine-card__muted">' + esc(t('schedule.mine.noRotation')) + '</p>';
   } else {
     const { pattern } = rotation;
-    const validity = pattern.valid_from || pattern.valid_until
-      ? dateRangeText(pattern.valid_from ?? pattern.valid_until, pattern.valid_until ?? pattern.valid_from)
-      : t('schedule.mine.unlimited');
+    const validity = validityText(pattern);
     const tiles = rotation.strip.map((type) => shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type })).join('');
     body = '<p class="mine-card__headline">' + esc(pattern.name) + '</p>'
-      + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { count: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
+      + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { days: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
       + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type) => (type ? shiftTypeLabel(type) : t('schedule.freeDay'))).join(', ')) + '">' + tiles
       + (rotation.truncated ? '<span class="mine-strip__more" aria-hidden="true">…</span>' : '') + '</div>';
   }
@@ -212,10 +220,10 @@ function rotationCard(userId) {
 }
 
 /** Die Wochen des Monats, in denen die Person Ausnahmen hat, mit sieben Kacheln je Woche. */
-export function changesByWeek(userId, month, days, model, overrides = state.overrides) {
-  const changed = new Set(overrides
-    .filter((row) => Number(row.user_id) === Number(userId) && row.date_key.slice(0, 7) === month)
-    .map((row) => row.date_key));
+export function changesByWeek(userId, _month, days, model, overrides = state.overrides) {
+  // Die sieben gezeigten Tage zaehlen, auch die des Nachbarmonats: Beschriftung, Kacheln und
+  // "Zurueck zur Rotation" meinen dieselben Tage.
+  const changed = new Set(overrides.filter((row) => Number(row.user_id) === Number(userId)).map((row) => row.date_key));
   const weeks = [];
   for (let i = 0; i < days.length; i += 7) {
     const week = days.slice(i, i + 7);
@@ -357,13 +365,17 @@ async function refresh() {
   const { from, to } = gridRange();
   const today = todayKey();
   const id = mine.requestId;
+  // Der Ausblick haengt weder am Monat noch am Blaettern: je Person und Tag einmal, ein
+  // Schreibvorgang (reload) wirft ihn weg.
+  const cached = mine.lookahead?.userId === Number(userId) && mine.lookahead.day === today;
   const [month, upcoming] = await Promise.all([
     api.get('/schedule/entries?from=' + from + '&to=' + to + '&user_id=' + Number(userId)),
-    api.get('/schedule/entries?from=' + today + '&to=' + addLocalDays(today, UPCOMING_DAYS) + '&user_id=' + Number(userId)),
+    cached ? null : api.get('/schedule/entries?from=' + today + '&to=' + addLocalDays(today, UPCOMING_DAYS) + '&user_id=' + Number(userId)),
   ]);
   if (id !== mine.requestId) return false;
   mine.entries = month.data?.entries ?? [];
-  mine.upcoming = upcoming.data?.entries ?? [];
+  if (!cached) mine.lookahead = { userId: Number(userId), day: today, entries: upcoming.data?.entries ?? [] };
+  mine.upcoming = mine.lookahead.entries;
   mine.loading = false;
   return true;
 }
@@ -391,12 +403,13 @@ export async function activate({ step = null, paint, bodyEl }) {
 /** Nach einem Schreibvorgang: der Monat der Person frisch (die Huelle hat die Seitendaten schon). */
 export async function reload() {
   ++mine.requestId;
+  mine.lookahead = null;
   try { await refresh(); }
   catch (error) { mine.loading = false; mine.error = error; }
 }
 
 export function reset() {
-  Object.assign(mine, { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], loading: false, error: false, focusDate: null });
+  Object.assign(mine, { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null });
 }
 
 // ---------------------------------------------------------------- Verdrahtung
@@ -417,6 +430,13 @@ function wireChips(host) {
 
 const GRID_STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
+/** Derselbe Tag im Nachbarmonat; ein 31. wird zum letzten Tag des kuerzeren Monats. */
+export function sameDayInMonth(dateKey, delta) {
+  const month = shiftMonth(dateKey.slice(0, 7), delta);
+  const last = Number(addLocalDays(shiftMonth(month, 1) + '-01', -1).slice(8, 10));
+  return month + '-' + String(Math.min(Number(dateKey.slice(8, 10)), last)).padStart(2, '0');
+}
+
 /** Tastatur des Rasters: Pfeile, Pos1/Ende (Woche), Bild auf/ab (Monat), Enter/Leertaste oeffnet den Tag. */
 export function onGridKey(event, { rtl = false, open, focus, step }) {
   const cell = event.target.closest?.('[role="gridcell"]');
@@ -431,7 +451,7 @@ export function onGridKey(event, { rtl = false, open, focus, step }) {
     target = key === 'Home' ? start : addLocalDays(start, 6);
   } else if (key === 'PageUp' || key === 'PageDown') {
     event.preventDefault();
-    step(key === 'PageUp' ? 'prev' : 'next');
+    step(key === 'PageUp' ? 'prev' : 'next', sameDayInMonth(date, key === 'PageUp' ? -1 : 1));
     return true;
   }
   if (!target) return false;
@@ -462,7 +482,10 @@ export function afterRender(body) {
           .then(() => root?.querySelector('.mine-grid [data-date="' + dateKey + '"]')?.focus());
       }
     },
-    step: (direction) => root?.querySelector('[data-action="mine-month"][data-direction="' + direction + '"]')?.click(),
+    step: (direction, target) => {
+      mine.pendingFocus = target;
+      root?.querySelector('[data-action="mine-month"][data-direction="' + direction + '"]')?.click();
+    },
   }));
   if (mine.focusDate && document.activeElement === document.body) body.querySelector('.mine-grid [data-date="' + mine.focusDate + '"]')?.focus();
 }
@@ -482,11 +505,15 @@ export const actions = {
     const next = direction === 'prev' ? shiftMonth(mine.month, -1) : direction === 'next' ? shiftMonth(mine.month, 1) : today;
     const towards = direction === 'today' ? Math.sign(next.localeCompare(mine.month)) : (direction === 'prev' ? -1 : 1);
     mine.month = next;
-    mine.focusDate = null;
+    // Bild auf/ab nennt den Tag, auf dem der Fokus im neuen Monat landet.
+    const landing = mine.pendingFocus;
+    mine.pendingFocus = null;
+    mine.focusDate = landing;
     const focused = document.activeElement?.closest?.('[data-action="mine-month"]');
     const keep = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
     await requestActivate('mine', { step: towards });
     if (keep) root?.querySelector('[data-action="mine-month"][data-direction="' + keep + '"]')?.focus();
+    if (landing) root?.querySelector('.mine-grid [data-date="' + landing + '"]')?.focus();
   },
   'mine-retry': async () => { await requestActivate('mine'); },
   'mine-go-setup': async () => { window.yuvomi?.navigate(scheduleRouteForView('setup')); },
@@ -494,12 +521,13 @@ export const actions = {
   'mine-revert-week': async (button) => {
     const userId = ensureUser();
     const { from, to } = button.dataset;
-    const rows = state.overrides.filter((row) => Number(row.user_id) === Number(userId) && row.date_key >= from && row.date_key <= to && row.date_key.slice(0, 7) === mine.month);
+    // Alle Ausnahmen der sieben gezeigten Tage, auch die des Nachbarmonats.
+    const rows = state.overrides.filter((row) => Number(row.user_id) === Number(userId) && row.date_key >= from && row.date_key <= to);
     if (!rows.length) return;
-    await revertDays({ userId, rows, confirm: true });
+    await revertDays({ userId, rows, confirm: true, detail: t('schedule.mine.revertWeekDetail', { count: rows.length }) });
   },
 };
 
 export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-retry', 'mine-go-setup'];
 
-export const __test = { mine, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
+export const __test = { mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };

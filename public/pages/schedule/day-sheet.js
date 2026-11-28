@@ -51,7 +51,8 @@ export function quickTypes(userId, { types = state.types, patterns = state.patte
     for (const day of [...(pattern.days ?? [])].sort((a, b) => a.position - b.position)) remember(day.shift_type_id);
   }
   // Dazu die zuletzt benutzten Arten (unregelmaessige Plaene tragen im Rhythmus oft nur eine).
-  const recent = overrides.filter((row) => Number(row.user_id) === Number(userId)).sort((a, b) => b.date_key.localeCompare(a.date_key));
+  const entered = (row) => row.updated_at ?? row.created_at ?? '';
+  const recent = overrides.filter((row) => Number(row.user_id) === Number(userId)).sort((a, b) => entered(b).localeCompare(entered(a)) || b.date_key.localeCompare(a.date_key));
   for (const row of recent) if (own.length < QUICK_OWN_LIMIT) remember(row.shift_type_id);
   if (!own.length) types.filter(hasClock).slice(0, QUICK_FALLBACK_LIMIT).forEach((type) => remember(type.id));
   for (const type of types) if (!hasClock(type)) remember(type.id);
@@ -85,7 +86,7 @@ function fieldTags(entry) {
 function shiftCard(entry, dateKey, { extra = false } = {}) {
   const type = entry.shift_type;
   const free = !type;
-  const name = free ? t('schedule.freeDay') : shiftTypeLabel(type);
+  const name = free ? t('schedule.freeDay') : (type.name ?? '');
   let time = '';
   if (type) {
     time = hasClock(type) ? shiftTimeText(type) + (isFullDayShift(type) ? '' : ' · ' + formatHours(shiftMinutes(type))) : t('schedule.allDay');
@@ -156,68 +157,93 @@ async function refreshPage() {
   renderSchedulePage();
 }
 
+/**
+ * Stellt Ausnahmen EXAKT wieder her: je Tag der Einzelschreibweg (`PUT /overrides/:dateKey`) mit
+ * Schichtart, Notiz UND Feldwerten - der Bulk-Aufruf laesst Notiz und Feldwerte nicht mitschreiben.
+ */
+export async function restoreOverrides(userId, rows) {
+  for (const row of rows) {
+    await api.put('/schedule/overrides/' + row.date_key, {
+      user_id: Number(userId),
+      shift_type_id: row.shift_type_id ?? null,
+      note: row.note ?? null,
+      field_values: row.field_values ?? {},
+    });
+  }
+}
+
+// Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
+// trotzdem da (der Schreibvorgang gilt), und der Fehler kommt als eigener Toast.
+async function reloadAfterWrite(refresh) {
+  try { await refresh(); } catch (error) { toastError(error); }
+}
+
+function undoOffer({ message, previous, userId, clear = [], refresh }) {
+  offerUndo({
+    message,
+    undo: async () => {
+      if (clear.length) await writeOverrides({ userId, clear });
+      await restoreOverrides(userId, previous);
+      await refresh();
+    },
+    onError: async (error) => { toastError(error); await reloadAfterWrite(refresh); },
+  });
+}
+
 /** Ein Tipp: der Tag bekommt diese Schichtart (null = frei) - sofort, mit Rueckgaengig. */
 export async function changeDay({ userId, dateKey, typeId, refresh = refreshPage }) {
   const previous = overrideOn(userId, dateKey);
   await writeOverrides({ userId, days: [{ date_key: dateKey, shift_type_id: typeId }] });
-  await refresh();
   const type = typeId == null ? null : state.types.find((item) => Number(item.id) === Number(typeId));
-  offerUndo({
+  undoOffer({
     message: t('schedule.day.changed', { date: dateText(dateKey), type: type ? shiftTypeLabel(type) : t('schedule.freeDay') }),
-    undo: async () => {
-      await writeOverrides(previous
-        ? { userId, days: [{ date_key: dateKey, shift_type_id: previous.shift_type_id ?? null }] }
-        : { userId, clear: [dateKey] });
-      await refresh();
-    },
-    onError: async (error) => { toastError(error); try { await refresh(); } catch { /* der Toast nennt den Fehler */ } },
+    previous: previous ? [previous] : [],
+    clear: previous ? [] : [dateKey],
+    userId,
+    refresh,
   });
+  await reloadAfterWrite(refresh);
 }
 
 /**
- * Ausnahmen loeschen (Tag oder Woche). Ohne Notiz und Feldwerte kann "Rueckgaengig" alles
- * zurueckschreiben; sonst fragt es vorher (confirm), weil beides mit der Ausnahme geht.
+ * Ausnahmen loeschen (Tag oder Woche): "Rueckgaengig" schreibt jede Ausnahme samt Notiz und
+ * Feldwerten zurueck, ein Tag braucht daher keine Rueckfrage. `confirm` (die Woche) fragt vorher,
+ * `detail` nennt, wie viele Tage es trifft.
  */
-export async function revertDays({ userId, rows, confirm = false, refresh = refreshPage, ask = confirmModal }) {
+export async function revertDays({ userId, rows, confirm = false, detail = '', refresh = refreshPage, ask = confirmModal }) {
   if (!rows.length) return false;
-  const loses = rows.some((row) => row.note || Object.keys(row.field_values ?? {}).length);
   const rotation = hasRotation(userId);
-  if (confirm || loses) {
-    const ok = await ask(rotation ? t('schedule.mine.revertTitle') : t('schedule.day.clearTitle'), {
-      danger: true,
-      confirmLabel: rotation ? t('schedule.mine.backToRotation') : t('schedule.day.clearDay'),
-      detail: t(rotation
-        ? (loses ? 'schedule.mine.revertDetailNotes' : 'schedule.mine.revertDetail')
-        : (loses ? 'schedule.day.clearDetailNotes' : 'schedule.day.clearDetail')),
-    });
+  if (confirm) {
+    const ok = await ask(t('schedule.mine.revertTitle'), { danger: true, confirmLabel: t('schedule.mine.backToRotation'), detail });
     if (!ok) return false;
   }
   await writeOverrides({ userId, clear: rows.map((row) => row.date_key) });
-  await refresh();
-  if (!loses) {
-    offerUndo({
-      message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'),
-      undo: async () => {
-        await writeOverrides({ userId, days: rows.map((row) => ({ date_key: row.date_key, shift_type_id: row.shift_type_id ?? null })) });
-        await refresh();
-      },
-      onError: async (error) => { toastError(error); try { await refresh(); } catch { /* der Toast nennt den Fehler */ } },
-    });
-  }
+  undoOffer({ message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'), previous: rows, userId, refresh });
+  await reloadAfterWrite(refresh);
   return true;
 }
 
-// Der Anlege-Dialog der Huelle kennt Person und Tag nicht; hier werden sie nachgetragen.
+// Seit WP-G2 nimmt der Anlege-Dialog `userId`/`dateKey` selbst. Bis dahin (und falls er sie
+// nicht uebernommen hat) traegt das Blatt Person und Tag in die geoeffnete Form nach.
+// WP-H entfernt diesen Rueckgriff.
 function prefillCreateDialog(userId, dateKey, { focusNote = false } = {}) {
   const form = document.getElementById('schedule-create-form');
   if (!form) return;
   const owner = form.elements?.namedItem('user_id');
-  if (owner) owner.value = String(userId);
+  if (owner && owner.value !== String(userId)) owner.value = String(userId);
   for (const name of ['range_from', 'range_to']) {
     const field = form.querySelector('[name="' + name + '"]');
-    if (field) field.value = dateKey;
+    if (field && field.value !== dateKey) field.value = dateKey;
   }
   if (focusNote) form.querySelector('[name="note"]')?.focus?.();
+}
+
+// Die Ansicht, mit der die Huelle ihren Anlege-Dialog fuer Schichten oeffnet.
+const CREATE_VIEW = 'mine';
+
+function openCreate(mode, userId, dateKey, options = {}) {
+  openDialog('create', CREATE_VIEW, { mode, userId, dateKey });
+  prefillCreateDialog(userId, dateKey, options);
 }
 
 function openNote(userId, dateKey) {
@@ -226,39 +252,41 @@ function openNote(userId, dateKey) {
     openDialog('override-edit', { user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, field_values: row.field_values ?? {}, from: dateKey, to: dateKey, ids: [row.id] });
     return;
   }
-  openDialog('create', 'mine', { mode: 'replace' });
-  prefillCreateDialog(userId, dateKey, { focusNote: true });
+  openCreate('replace', userId, dateKey, { focusNote: true });
 }
+
+// Ein Schreibvorgang zur Zeit: ein zweiter Tipp, waehrend der erste laeuft, schreibt nichts.
+let writing = false;
 
 async function onAction(button, { userId, dateKey }) {
   const action = button.dataset.dayAction;
-  if (action === 'change') {
-    const raw = button.dataset.typeId;
-    const typeId = raw === '' ? null : Number(raw);
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    const buttons = [...button.closest('.day-sheet').querySelectorAll('[data-day-action]')];
+  if (action === 'change' || action === 'revert') {
+    if (writing || button.getAttribute('aria-pressed') === 'true') return;
+    writing = true;
+    const buttons = [...(button.closest('.modal-panel') ?? button.closest('.day-sheet')).querySelectorAll('[data-day-action]')];
     buttons.forEach((item) => { item.disabled = true; });
     // Nur DIESES Blatt schliesst, wenn die Antwort kommt (#1997): in der Zwischenzeit kann ein anderer Dialog offen sein.
     const context = captureModalContext();
     try {
-      await changeDay({ userId, dateKey, typeId });
-      closeModal({ force: true, context });
+      if (action === 'change') {
+        const raw = button.dataset.typeId;
+        await changeDay({ userId, dateKey, typeId: raw === '' ? null : Number(raw) });
+        closeModal({ force: true, context });
+      } else {
+        const row = overrideOn(userId, dateKey);
+        if (row && await revertDays({ userId, rows: [row] })) closeModal({ force: true, context });
+      }
     } catch (error) {
-      buttons.forEach((item) => { item.disabled = false; });
       toastError(error);
+    } finally {
+      writing = false;
+      buttons.forEach((item) => { item.disabled = false; });
     }
     return;
   }
-  if (action === 'extra') { openDialog('create', 'mine', { mode: 'add' }); prefillCreateDialog(userId, dateKey); return; }
+  if (action === 'extra') { openCreate('add', userId, dateKey); return; }
   if (action === 'note') { openNote(userId, dateKey); return; }
-  if (action === 'fill') { openMonthEditor({ userId, month: dateKey.slice(0, 7) }); return; }
-  if (action === 'revert') {
-    const row = overrideOn(userId, dateKey);
-    const context = captureModalContext();
-    try {
-      if (row && await revertDays({ userId, rows: [row] })) closeModal({ force: true, context });
-    } catch (error) { toastError(error); }
-  }
+  if (action === 'fill') openMonthEditor({ userId, month: dateKey.slice(0, 7) });
 }
 
 /** Oeffnet das Tag-Blatt; loest nach dem Schliessen auf. */
@@ -288,4 +316,4 @@ export async function openDaySheet({ userId, dateKey }) {
   });
 }
 
-export const __test = { daySheetHtml, quickTypes, changeDay, revertDays, overrideOn, hasRotation, dayOrigin };
+export const __test = { daySheetHtml, quickTypes, changeDay, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };

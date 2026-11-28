@@ -82,7 +82,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block: var(--space-3) var(--space-6);
+  align-content: start;
+  padding-block: 0 var(--space-6);
 }
 
 /* Die Leiste ist im schmalen Fall keine eigene Spalte: ihre Karten reihen sich
@@ -105,6 +106,12 @@
 
 .mine-card:not(.mine-card--next) {
   order: 3;
+}
+
+/* Die Chipzeile steht direkt unter dem Kopf: Polster des Ports und des Kopfs genuegen. */
+.mine-people--row {
+  margin-block-start: calc(-1 * var(--space-3));
+  padding-block: 0;
 }
 
 /* Personen: ab 768px im Kopf (renderMineNav), darunter als Chipzeile im Inhalt. */
@@ -606,7 +613,7 @@
 
 .day-sheet__types {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
   gap: var(--space-2);
   margin-block-start: var(--space-2);
 }
@@ -644,9 +651,13 @@
 
 .day-sheet__type-name {
   max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .day-sheet__actions {

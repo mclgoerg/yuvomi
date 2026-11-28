@@ -6911,7 +6911,9 @@
             "setUp": "Thiết lập",
             "noRotation": "Không có chu kỳ lặp lại. Các ca được nhập theo từng ngày.",
             "unlimited": "Không có ngày kết thúc",
-            "cycleDays": "Chu kỳ {{count}} ngày",
+            "fromDate": "từ {{date}}",
+            "untilDate": "đến {{date}}",
+            "cycleDays": "Chu kỳ {{days}} ngày",
             "rotation": "Chu kỳ",
             "changesIn": "Thay đổi trong {{month}}",
             "noChanges": "Tháng này không có thay đổi - áp dụng chu kỳ.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "hoặc chạm vào một ngày để đổi",
             "backToRotation": "Quay lại chu kỳ",
             "revertTitle": "Quay lại chu kỳ?",
-            "revertDetail": "Các thay đổi cho những ngày này sẽ bị xóa và chu kỳ được áp dụng lại.",
-            "revertDetailNotes": "Các thay đổi cho những ngày này sẽ bị xóa và chu kỳ được áp dụng lại. Ghi chú và trường tùy chỉnh trên đó sẽ mất.",
+            "revertWeekDetail": "Các thay đổi của {{count}} ngày trong tuần này sẽ bị xóa và chu kỳ được áp dụng lại.",
+            "revertWeekDetail_one": "Các thay đổi của {{count}} ngày trong tuần này sẽ bị xóa và chu kỳ được áp dụng lại.",
             "reverted": "Đã quay lại chu kỳ."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Đổi thành - một lần chạm, lưu ngay",
             "extraShift": "Ca phụ",
             "clearDay": "Xóa ngày",
-            "clearTitle": "Xóa ngày này?",
-            "clearDetail": "Mục nhập của ngày này sẽ bị xóa.",
-            "clearDetailNotes": "Mục nhập của ngày này sẽ bị xóa. Ghi chú và trường tùy chỉnh sẽ mất.",
             "cleared": "Đã xóa ngày.",
             "freeShort": "Nghỉ",
             "changed": "{{date}} đã đổi thành {{type}}."

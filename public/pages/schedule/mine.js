@@ -242,9 +242,9 @@ export function planningPanel() {
 }
 
 /** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
-// Die Listen-Aktionen unten stammen aus der Planungsliste vor dem Umbau (WP-C);
-// der Reiter zeichnet sie nicht mehr. Die Zeilen der Rotationen ziehen mit
-// Einrichten um (WP-G), dann gehen diese Handler dorthin.
+// TOTER CODE: die Handler und Helfer dieser Datei stammen aus der Planungsliste vor dem
+// Umbau (WP-C); der Reiter zeichnet sie nicht mehr. Wer sie braucht (WP-G: Rotationszeilen in
+// Einrichten), uebernimmt sie dort; WP-H loescht den Rest.
 const legacyActions = {
   'edit-pattern': async (button) => {
     const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));

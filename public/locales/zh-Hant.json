@@ -6911,7 +6911,9 @@
             "setUp": "設定",
             "noRotation": "沒有重複的週期。班次逐日輸入。",
             "unlimited": "無結束日期",
-            "cycleDays": "{{count}} 天週期",
+            "fromDate": "自 {{date}}",
+            "untilDate": "至 {{date}}",
+            "cycleDays": "{{days}} 天週期",
             "rotation": "排班",
             "changesIn": "{{month}}的變更",
             "noChanges": "本月沒有變更，依排班進行。",
@@ -6924,8 +6926,8 @@
             "orTapDay": "或點選某一天來更改",
             "backToRotation": "回到排班",
             "revertTitle": "回到排班？",
-            "revertDetail": "這些天的變更將被移除，重新依排班進行。",
-            "revertDetailNotes": "這些天的變更將被移除，重新依排班進行。其上的備註和自訂欄位會遺失。",
+            "revertWeekDetail": "本週 {{count}} 天的變更將被移除，重新依排班進行。",
+            "revertWeekDetail_one": "本週 {{count}} 天的變更將被移除，重新依排班進行。",
             "reverted": "已回到排班。"
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "更改為 - 點一下，立即儲存",
             "extraShift": "額外班次",
             "clearDay": "清空此日",
-            "clearTitle": "清空這一天？",
-            "clearDetail": "這一天的記錄將被移除。",
-            "clearDetailNotes": "這一天的記錄將被移除。備註和自訂欄位會遺失。",
             "cleared": "已清空此日。",
             "freeShort": "休息",
             "changed": "{{date}}已更改為{{type}}。"

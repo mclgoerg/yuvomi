@@ -6911,7 +6911,9 @@
             "setUp": "Beállítás",
             "noRotation": "Nincs ismétlődő ciklus. A műszakokat naponta kell megadni.",
             "unlimited": "Határozatlan ideig",
-            "cycleDays": "{{count}} napos ciklus",
+            "fromDate": "innentől: {{date}}",
+            "untilDate": "eddig: {{date}}",
+            "cycleDays": "{{days}} napos ciklus",
             "rotation": "Ciklus",
             "changesIn": "Változások: {{month}}",
             "noChanges": "Ebben a hónapban nincs változás - a ciklus érvényes.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "vagy koppints egy napra a módosításhoz",
             "backToRotation": "Vissza a ciklushoz",
             "revertTitle": "Vissza a ciklushoz?",
-            "revertDetail": "Az ezekre a napokra vonatkozó módosítások törlődnek, és újra a ciklus érvényes.",
-            "revertDetailNotes": "Az ezekre a napokra vonatkozó módosítások törlődnek, és újra a ciklus érvényes. A hozzájuk tartozó jegyzetek és egyéni mezők elvesznek.",
+            "revertWeekDetail": "A hét {{count}} napjára vonatkozó módosítások törlődnek, és újra a ciklus érvényes.",
+            "revertWeekDetail_one": "A hét {{count}} napjára vonatkozó módosítások törlődnek, és újra a ciklus érvényes.",
             "reverted": "Vissza a ciklushoz."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Módosítás erre - egy koppintás, azonnal mentve",
             "extraShift": "Extra műszak",
             "clearDay": "Nap törlése",
-            "clearTitle": "Törlöd a napot?",
-            "clearDetail": "A nap bejegyzése törlődik.",
-            "clearDetailNotes": "A nap bejegyzése törlődik. A jegyzet és az egyéni mezők elvesznek.",
             "cleared": "Nap törölve.",
             "freeShort": "Szabad",
             "changed": "{{date}} módosítva erre: {{type}}."

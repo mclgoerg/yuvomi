@@ -6911,7 +6911,9 @@
             "setUp": "Kur",
             "noRotation": "Tekrarlayan düzen yok. Vardiyalar gün gün girilir.",
             "unlimited": "Süresiz",
-            "cycleDays": "{{count}} günlük döngü",
+            "fromDate": "{{date}} tarihinden itibaren",
+            "untilDate": "{{date}} tarihine kadar",
+            "cycleDays": "{{days}} günlük döngü",
             "rotation": "Düzen",
             "changesIn": "{{month}} ayındaki değişiklikler",
             "noChanges": "Bu ay değişiklik yok - düzen geçerli.",
@@ -6924,8 +6926,8 @@
             "orTapDay": "veya değiştirmek için bir güne dokunun",
             "backToRotation": "Düzene dön",
             "revertTitle": "Düzene dönülsün mü?",
-            "revertDetail": "Bu günlerdeki değişiklikler kaldırılır ve düzen yeniden geçerli olur.",
-            "revertDetailNotes": "Bu günlerdeki değişiklikler kaldırılır ve düzen yeniden geçerli olur. Üzerlerindeki notlar ve özel alanlar kaybolur.",
+            "revertWeekDetail": "Bu haftaki {{count}} günün değişiklikleri kaldırılır ve düzen yeniden geçerli olur.",
+            "revertWeekDetail_one": "Bu haftaki {{count}} günün değişiklikleri kaldırılır ve düzen yeniden geçerli olur.",
             "reverted": "Düzene dönüldü."
         },
         "day": {
@@ -6938,9 +6940,6 @@
             "changeTo": "Şuna değiştir - tek dokunuş, anında kaydedilir",
             "extraShift": "Ek vardiya",
             "clearDay": "Günü temizle",
-            "clearTitle": "Gün temizlensin mi?",
-            "clearDetail": "Bu günün kaydı kaldırılır.",
-            "clearDetailNotes": "Bu günün kaydı kaldırılır. Not ve özel alanlar kaybolur.",
             "cleared": "Gün temizlendi.",
             "freeShort": "İzin",
             "changed": "{{date}} günü {{type}} olarak değiştirildi."
