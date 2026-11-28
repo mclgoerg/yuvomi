@@ -305,8 +305,8 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
 // Die Ansicht, mit der die Huelle ihren Anlege-Dialog fuer Schichten oeffnet.
 const CREATE_VIEW = 'mine';
 
-function openCreate(mode, userId, dateKey, { focusNote = false, typeId = null } = {}) {
-  openDialog('create', CREATE_VIEW, { mode, userId, dateKey, typeId });
+function openCreate(mode, userId, dateKey, { focusNote = false, typeId = null, fieldValues = {} } = {}) {
+  openDialog('create', CREATE_VIEW, { mode, userId, dateKey, typeId, fieldValues });
   if (focusNote) document.getElementById('schedule-create-form')?.querySelector('[name="note"]')?.focus?.();
 }
 
@@ -319,7 +319,9 @@ function openNote(userId, dateKey, entries = []) {
     return;
   }
   const primary = entries.filter((entry) => entry.source !== 'extra');
-  openCreate('replace', userId, dateKey, { focusNote: true, typeId: primary.length === 1 ? (primary[0].shift_type?.id ?? null) : null });
+  const only = primary.length === 1 ? primary[0] : null;
+  // Auch die Feldwerte des Rotationstages (Station, Raum): sonst machte die Notiz daraus einen Override ohne sie.
+  openCreate('replace', userId, dateKey, { focusNote: true, typeId: only?.shift_type?.id ?? null, fieldValues: only?.shift_type ? attachedFieldValues(only.shift_type.id, only.field_values) : {} });
 }
 
 // Ein Schreibvorgang zur Zeit: ein zweiter Tipp, waehrend der erste laeuft, schreibt nichts.

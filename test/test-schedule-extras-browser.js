@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const TYPES = [
-  { id: 1, name: 'Early', short_code: 'E', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [] },
+  { id: 1, name: 'Early', short_code: 'E', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [{ id: 9, name: 'Ward' }] },
   { id: 2, name: 'On call', short_code: 'B', start_time: '18:00', end_time: '22:00', color: '#D97706', fields: [] },
 ];
 // Drei aufeinanderfolgende Tage Bereitschaft = EINE Gruppe (ids 11-13); der 20. ist eine eigene.
@@ -35,7 +35,7 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
-    const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: {} }));
+    const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: type.id === 1 ? { 9: 'R3' } : {} }));
     if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
     res.json({ data: { entries: EXTRAS.filter((e) => e.date_key >= req.query.from && e.date_key <= day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
@@ -298,3 +298,25 @@ test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansi
   assert.match(message, /view could not be refreshed/);
   assert.equal(tone, 'warning');
 }));
+
+// R3-m9: "+ Eintrag" oeffnete den laufenden Monat und heute, auch wenn ein anderer Monat offen steht.
+test('R3-m9: "+ Eintrag" nimmt den angesehenen Monat', () => withSheet('2026-12-03', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.waitForSelector('.mine-grid');
+  const month = await page.evaluate(async () => {
+    document.querySelector('[data-action="mine-month"][data-direction="next"]').click();
+    await new Promise((r) => setTimeout(r, 600));
+    document.querySelector('[data-action="mine-month"][data-direction="next"]').click();
+    await new Promise((r) => setTimeout(r, 600));
+    return window.__shared.mine?.month ?? null;
+  });
+  void month;
+  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.waitForSelector('[data-add-choice="extra"]');
+  await page.evaluate(() => document.querySelector('[data-add-choice="extra"]').click());
+  await page.waitForSelector('#schedule-create-form [name="range_from"]');
+  const from = await page.$eval('#schedule-create-form [name="range_from"]', (el) => el.value);
+  const expected = await page.evaluate(async () => { const { todayKey, shiftMonth } = await import('/utils/date.js'); return shiftMonth(todayKey().slice(0, 7), 2) + '-01'; });
+  assert.equal(from, expected, 'der erste Tag des angesehenen Monats, nicht heute');
+}, { width: 1440 }));

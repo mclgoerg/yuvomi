@@ -582,7 +582,7 @@ function openCreateEntry(view, options = {}) {
   return openScheduleCreateModal(view, options);
 }
 
-function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId = null, dateKey = null } = {}) {
+function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId = null, dateKey = null, fieldValues = {} } = {}) {
   // Die Schichtart hat einen eigenen Dialog (pages/schedule/type-dialog.js).
   if (view === 'setup') {
     openTypeDialog();
@@ -636,7 +636,7 @@ function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId
     // schedule_overrides.shift_type_id ist nullable), ein Extra nicht
     // (schedule_extra_shifts.shift_type_id ist NOT NULL) - deshalb traegt
     // nur die Ersetzen-Variante die Option "Freier Tag".
-    + '<fieldset data-field="mode-replace"' + (mode === 'replace' ? '' : ' hidden disabled') + '>' + formField(t('schedule.shiftType'), '<select class="form-input" name="shift_type_id">' + typeOptions(typeId) + '</select>') + dayRowFieldsHtml(typeId) + '</fieldset>'
+    + '<fieldset data-field="mode-replace"' + (mode === 'replace' ? '' : ' hidden disabled') + '>' + formField(t('schedule.shiftType'), '<select class="form-input" name="shift_type_id">' + typeOptions(typeId) + '</select>') + dayRowFieldsHtml(typeId, fieldValues) + '</fieldset>'
     // Anders als "Ersetzen" (dessen freier Tag defaultet, also nie eigene
     // Felder traegt) waehlt ein natives <select> ohne `includeFree` und ohne
     // explizit markierte Auswahl (typeOptions(null, false)) schon selbst den
