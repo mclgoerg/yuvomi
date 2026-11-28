@@ -6,25 +6,26 @@ import { wirePeriodArrowKeys } from '/utils/period-stepper.js';
 import { swapContent } from '/utils/content-swap.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays } from '/utils/date.js';
-import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
+import { openModal, closeModal, captureModalContext, confirmOverModal, refocusAfterRender, reportFieldError, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import { createPageFab, setPageFabAction } from '/utils/fab.js';
 import { mountLoadError } from '/utils/empty-state.js';
 import { installPopoverMenus } from '/utils/popover-menu.js';
 import { wireTablist } from '/utils/tablist.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { formSwitchRowHtml } from '/settings/components.js';
-import { wireColorPicker } from '/utils/color-picker.js';
 import { reminderOffsetOptions } from '/utils/schedule-reminder-offset.js';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { isGone } from '/utils/friendly-error.js';
-import { registerScheduleHost, activeView, canWrite, emptyPatternState, formData, formField, formValue, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
+import { registerScheduleHost, activeView, emptyPatternState, formData, formField, overview, planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, selectedOwner, setActiveView, setCanManageOthers, setCurrentUserId, setOverview, setRoot, setState, state, typeOptions, userName, userOptions, emptyPlanningNeedsTypesState } from '/pages/schedule/shared.js';
 import { view as householdView } from '/pages/schedule/household.js';
 import { view as statisticsView } from '/pages/schedule/statistics.js';
 import { view as setupView } from '/pages/schedule/setup.js';
 import { openTypeDialog, testApi as typeDialogTestApi } from '/pages/schedule/type-dialog.js';
 import { view as mineView } from '/pages/schedule/mine.js';
-import { cycleDayHeaderLabel, dayGroupHtml, dayRowFieldsHtml, dayRowHtml, findOverlappingActivePattern, patternDaysEditorHtml, patternDaysExceedingCycleLength } from '/pages/schedule/rotation.js';
+import { dayRowFieldsHtml } from '/pages/schedule/rotation.js';
+import { openRotationEditor, saveRotation } from '/pages/schedule/rotation-editor.js';
+import { openAddDialog } from '/pages/schedule/add-dialog.js';
 
 // Die Reiter (je ein Deskriptor `view` in pages/schedule/<tab>.js): die Huelle schlaegt nur nach.
 const VIEWS = { mine: mineView, household: householdView, statistics: statisticsView, setup: setupView };
@@ -37,8 +38,9 @@ registerScheduleHost({
   activateView,
   reloadAfterWrite,
   dialogs: {
-    create: openScheduleCreateModal,
-    'pattern-edit': openPatternEditModal,
+    create: openCreateEntry,
+    // Rotations-Editor: `pattern` gesetzt = bearbeiten, null = anlegen (`{ userId, template }`).
+    'pattern-edit': (pattern, options = {}) => openRotationEditor({ pattern, ...options }),
     'override-edit': openOverrideEditModal,
     'extra-edit': openExtraGroupEditModal,
     'shift-type-edit': openTypeDialog,
@@ -235,28 +237,6 @@ function setOwnerContext({ users = [], people = [], patterns = [], overrides = [
   setCanManageOthers(mayManageOthers);
 }
 
-// "Zyklus beginnt am" und "Gueltig ab" standen als zwei Datumsfelder direkt
-// untereinander (Re-Critique 2026-09-27, W2/A2): wer woertlich liest, sieht
-// zweimal dasselbe. Das Gueltigkeitsfenster ist die seltene Einstellung (ein
-// Muster gilt meist unbegrenzt) und steht hinter "Weitere Einstellungen" -
-// aufgeklappt, sobald eine Grenze gesetzt ist, damit nichts Gesetztes
-// verschwindet. Die Felder bleiben im DOM (advancedSection), die Vorschau der
-// Zyklustage liest sie weiter ueber das Formular.
-function patternFields(pattern = {}) {
-  const active = pattern.is_active === false || pattern.is_active === 0 ? '' : ' checked';
-  const hasWindow = Boolean(pattern.valid_from || pattern.valid_until);
-  return [
-    formField(t('schedule.name'), '<input class="form-input" required name="name" maxlength="200" value="' + esc(pattern.name ?? '') + '">'),
-    formField(t('schedule.anchorDate'), '<yuvomi-datepicker required name="anchor_date" type="date" label="' + esc(t('schedule.anchorDate')) + '" value="' + esc(pattern.anchor_date ?? todayKey()) + '"></yuvomi-datepicker>'),
-    formField(t('schedule.cycleLength'), '<input class="form-input" required name="cycle_length" type="number" min="1" max="366" value="' + esc(String(pattern.cycle_length ?? 7)) + '">'),
-    formSwitchRowHtml({ label: t('schedule.active'), checked: Boolean(active), attrs: { name: 'is_active' } }),
-    advancedSection([
-      formField(t('schedule.validFrom'), '<yuvomi-datepicker name="valid_from" type="date" label="' + esc(t('schedule.validFrom')) + '" value="' + esc(pattern.valid_from ?? '') + '"></yuvomi-datepicker>'),
-      formField(t('schedule.validUntil'), '<yuvomi-datepicker name="valid_until" type="date" label="' + esc(t('schedule.validUntil')) + '" value="' + esc(pattern.valid_until ?? '') + '"></yuvomi-datepicker>'),
-    ].join(''), { open: hasWindow, hint: `${t('schedule.validFrom')}, ${t('schedule.validUntil')}` }),
-  ].join('');
-}
-
 /**
  * Was von der ALTEN Spanne ausserhalb der NEUEN liegt - 0 bis 2 Reststuecke
  * (verkuerzt sie an einem Ende, an beiden, oder erweitert sie nur, dann keins).
@@ -389,29 +369,6 @@ function renderShell() {
   });
 }
 
-/**
- * S-04: Start-/Zykluslaengen-Feld einer Musterkarte hat sich geaendert - die
- * Kopfzeilen ihrer bereits gerenderten Zyklustage neu beschriften, rein aus
- * den LIVE-Formularwerten (noch ungespeichert), ohne die Zeilen selbst
- * anzufassen. Kein Server-Roundtrip, reine Datumsrechnung (cycleDayHeaderLabel()).
- */
-function updateCycleDayHeadersFor(target) {
-  const name = target?.name || target?.getAttribute?.('name');
-  if (name !== 'anchor_date' && name !== 'cycle_length' && name !== 'valid_from' && name !== 'valid_until') return;
-  const form = target.closest('[data-form="pattern-update"]');
-  if (!form) return;
-  const anchor = formValue(form, 'anchor_date');
-  const cycleLength = Number(formValue(form, 'cycle_length'));
-  const validFrom = formValue(form, 'valid_from') || null;
-  const validUntil = formValue(form, 'valid_until') || null;
-  if (!anchor || !cycleLength) return;
-  form.querySelectorAll('[data-day-group]').forEach((group) => {
-    const position = Number(group.dataset.dayGroup) + 1;
-    const label = group.querySelector('[data-day-group-label]');
-    if (label) label.textContent = cycleDayHeaderLabel(anchor, cycleLength, validFrom, validUntil, position);
-  });
-}
-
 function renderPage() {
   // JEDER REITER SCROLLT IN SEINEM EIGENEN PORT (R24 S7b, Bauart der
   // Kalender-Woche): die Seite ist gedeckelt, `.schedule-content` bzw. das
@@ -520,7 +477,7 @@ function updateScheduleFab() {
     // Uebersicht legt seit R23 einen Plan an (scheduleFabIntent). Ausgeblendet ist nicht dasselbe wie unerreichbar (siehe readOnly()/
     // action()) - der Handler bleibt trotzdem gesperrt.
     hidden: readOnly() || intent.view === null,
-    onClick: () => openScheduleCreateModal(scheduleFabIntent(activeView).view ?? 'mine'),
+    onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'mine'),
   });
 }
 
@@ -621,7 +578,21 @@ function openExtraGroupEditModal(group) {
   });
 }
 
-function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
+/**
+ * Der Weg hinter "+ Eintrag" und `openDialog('create', view, options)`. Ohne ausdruecklichen `mode` fragt auf
+ * Mein Plan und Haushalt zuerst der Eintragen-Dialog, was eingetragen werden soll; mit `mode` ('replace' = Ausnahme /
+ * Urlaub, 'add' = Zusatzschicht, optional `userId` und `typeId` vorbelegt) geht es direkt in dieses Formular, und
+ * `mode: 'pattern'` ist der Rotations-Editor. `dateKey` belegt Von und Bis vor
+ * (Tagesblatt: eine Zusatzschicht oder Abweichung fuer genau diesen Tag).
+ */
+function openCreateEntry(view, options = {}) {
+  if (view === 'setup') return openScheduleCreateModal(view);
+  if (options.mode === 'pattern') return openRotationEditor({ userId: options.userId ?? null });
+  if (!options.mode && (view === 'mine' || view === 'household')) return openAddDialog({ userId: options.userId ?? null });
+  return openScheduleCreateModal(view, options);
+}
+
+function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId = null, dateKey = null } = {}) {
   // Die Schichtart hat einen eigenen Dialog (pages/schedule/type-dialog.js).
   if (view === 'setup') {
     openTypeDialog();
@@ -629,79 +600,77 @@ function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
   }
   let title;
   let content;
-  if (view === 'mine') {
-    // EIN Formular fuer drei Faelle statt drei getrennter Modale: eine
-    // wiederkehrende Rotation (Muster), eine einmalige ERSETZUNG eines Tages
-    // (frueher "Override", ersetzt was das Muster sagt - NULL ist ein
-    // ausdruecklich freier Tag) und eine einmalige ZUSAETZLICHE Schicht
-    // (Extra, stapelt sich immer, egal was sonst an dem Tag steht). EIN
-    // dreiteiliger Umschalter (.segmented, wie schedule-stat-range__choices)
-    // statt zweier verschachtelter Kippschalter - jeder Modus lebt in einem
-    // eigenen <fieldset>, das ausser dem aktiven immer disabled ist. Das ist
-    // absichtlich mehr als Kosmetik: ein disabled fieldset nimmt FormData UND
-    // die native Validierung automatisch aus - ein verstecktes, aber weiterhin
-    // required und aktives Feld (wie zuvor "name") blockiert sonst den Submit
-    // lautlos, weil Chromium ein unsichtbares Pflichtfeld nicht fokussieren
-    // kann, um den Fehler zu zeigen.
-    title = t('schedule.addEntry');
-    const modes = [['pattern', 'schedule.pattern'], ['replace', 'schedule.override'], ['add', 'schedule.extraBadgeLabel']];
-    content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="pattern-create">'
-      + formField(t('schedule.owner'), '<select class="form-input" required name="user_id">' + userOptions(selectedOwner()) + '</select>')
-      // data-dirty-ignore (S-14): merely switching the segmented Pattern/
-      // Override/Extra control rewrites this hidden value - without the
-      // opt-out, modal.js's dirty guard read that as a real change and
-      // prompted "Discard changes?" on Escape even though nothing was typed.
-      + '<input type="hidden" name="mode" value="' + esc(mode) + '" data-dirty-ignore>'
-      // Kein zweites sichtbares Label hier - der Modaltitel sagt bereits
-      // "Add entry", ein identisches Label direkt darunter war reine
-      // Wiederholung. `aria-label` traegt den Kontext weiterhin fuer
-      // Screenreader, ohne ihn ein zweites Mal sichtbar zu zeigen.
-      + '<div class="segmented schedule-create-mode" role="group" aria-label="' + esc(t('schedule.addEntry')) + '">'
-      + modes.map(([value, key]) => '<button type="button" class="segmented__item' + (mode === value ? ' is-active' : '') + '" data-mode="' + value + '" aria-pressed="' + (mode === value ? 'true' : 'false') + '">' + esc(t(key)) + '</button>').join('')
-      + '</div>'
-      + '<fieldset data-field="mode-pattern"' + (mode === 'pattern' ? '' : ' hidden disabled') + '>' + patternFields() + '</fieldset>'
-      // Kein Einzeltag-/Zeitraum-Umschalter mehr: ein einzelner Tag ist einfach
-      // ein Zeitraum, dessen Von und Bis gleich sind (beide defaulten auf
-      // heute) - dieselbe Sache doppelt abzufragen war die eigentliche
-      // Redundanz. saveCreatedSchedule() entscheidet an einer Stelle
-      // (range_from === range_to), ob der Einzeltag-Endpunkt oder /fill mit
-      // Rueckfrage genommen wird - fuer den haeufigen Einzeltag-Fall aendert
-      // sich am Verhalten nichts.
-      + '<fieldset data-field="one-time-shared"' + (mode === 'pattern' ? ' hidden disabled' : '') + '>'
-      + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker name="range_from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(todayKey()) + '"></yuvomi-datepicker>')
-      + formField(t('schedule.rangeTo'), '<yuvomi-datepicker name="range_to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(todayKey()) + '"></yuvomi-datepicker>')
-      + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000">')
-      + '</fieldset>'
-      // Zwei Auswahlfelder, nicht eins: ein Override darf frei sein (NULL,
-      // schedule_overrides.shift_type_id ist nullable), ein Extra nicht
-      // (schedule_extra_shifts.shift_type_id ist NOT NULL) - deshalb traegt
-      // nur die Ersetzen-Variante die Option "Freier Tag".
-      + '<fieldset data-field="mode-replace"' + (mode === 'replace' ? '' : ' hidden disabled') + '>' + formField(t('schedule.shiftType'), '<select class="form-input" name="shift_type_id">' + typeOptions(null) + '</select>') + '</fieldset>'
-      // Anders als "Ersetzen" (dessen freier Tag defaultet, also nie eigene
-      // Felder traegt) waehlt ein natives <select> ohne `includeFree` und ohne
-      // explizit markierte Auswahl (typeOptions(null, false)) schon selbst den
-      // ERSTEN echten Schichttyp - der Feld-Unterblock muss also von Anfang an
-      // zu GENAU diesem (impliziten) Typ passen, nicht erst nach dem ersten
-      // manuellen Wechsel (der einzige Moment, in dem
-      // wireOccurrenceFieldReactivity() ihn bisher nachzog). Dieselbe
-      // Reihenfolge wie openExtraGroupEditModal(): Reminder-Feld, dann der
-      // Feld-Unterblock.
-      // S-02/S-07: ohne einen einzigen Schichttyp ist typeOptions(null, false)
-      // ein <select> mit NULL Optionen - ein Klick auf Speichern landete bisher
-      // beim Server, der den rohen Text "shift_type_id must be a positive
-      // number." zurueckgab. `required` laesst den Browser das jetzt selbst
-      // verhindern, der Hinweis ersetzt das leere <select> ganz (ein leerer
-      // Waehler ist kein Formularfeld, das ausfuellbar waere), und der
-      // Speichern-Knopf bleibt bedienbar (Dialogregel D4, R24): wer ohne Typ
-      // absendet, bekommt den Hinweis als Meldung (saveCreatedSchedule,
-      // reportMissingShiftTypes) - kein Absenden ohne Typ, kein grauer Knopf,
-      // der nicht sagt, was fehlt.
-      + '<fieldset data-field="mode-add"' + (mode === 'add' ? '' : ' hidden disabled') + '>' + (state.types.length
-        ? formField(t('schedule.shiftType'), '<select class="form-input" required name="shift_type_id">' + typeOptions(null, false) + '</select>')
-        : '<p class="form-hint schedule-no-types-hint">' + esc(t('schedule.noShiftTypesHint')) + '</p>')
-      + reminderOffsetField(null) + dayRowFieldsHtml(state.types[0]?.id ?? null) + '</fieldset>'
-      + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary" data-role="save-entry">' + esc(t('common.add')) + '</button></div></form>';
-  }
+  // EIN Formular fuer zwei Faelle statt zweier getrennter Modale (die
+  // wiederkehrende Rotation hat seit dem Umbau ihren eigenen Editor,
+  // rotation-editor.js): eine einmalige ERSETZUNG eines Tages
+  // (frueher "Override", ersetzt was das Muster sagt - NULL ist ein
+  // ausdruecklich freier Tag) und eine einmalige ZUSAETZLICHE Schicht
+  // (Extra, stapelt sich immer, egal was sonst an dem Tag steht). EIN
+  // zweiteiliger Umschalter (.segmented, wie schedule-stat-range__choices)
+  // statt zweier verschachtelter Kippschalter - jeder Modus lebt in einem
+  // eigenen <fieldset>, das ausser dem aktiven immer disabled ist. Das ist
+  // absichtlich mehr als Kosmetik: ein disabled fieldset nimmt FormData UND
+  // die native Validierung automatisch aus - ein verstecktes, aber weiterhin
+  // required und aktives Feld (wie zuvor "name") blockiert sonst den Submit
+  // lautlos, weil Chromium ein unsichtbares Pflichtfeld nicht fokussieren
+  // kann, um den Fehler zu zeigen.
+  title = t('schedule.addEntry');
+  const modes = [['replace', 'schedule.override'], ['add', 'schedule.extraBadgeLabel']];
+  content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="pattern-create">'
+    + formField(t('schedule.owner'), '<select class="form-input" required name="user_id">' + userOptions(userId ?? selectedOwner()) + '</select>')
+    // data-dirty-ignore (S-14): merely switching the segmented Pattern/
+    // Override/Extra control rewrites this hidden value - without the
+    // opt-out, modal.js's dirty guard read that as a real change and
+    // prompted "Discard changes?" on Escape even though nothing was typed.
+    + '<input type="hidden" name="mode" value="' + esc(mode) + '" data-dirty-ignore>'
+    // Kein zweites sichtbares Label hier - der Modaltitel sagt bereits
+    // "Add entry", ein identisches Label direkt darunter war reine
+    // Wiederholung. `aria-label` traegt den Kontext weiterhin fuer
+    // Screenreader, ohne ihn ein zweites Mal sichtbar zu zeigen.
+    + '<div class="segmented schedule-create-mode" role="group" aria-label="' + esc(t('schedule.addEntry')) + '">'
+    + modes.map(([value, key]) => '<button type="button" class="segmented__item' + (mode === value ? ' is-active' : '') + '" data-mode="' + value + '" aria-pressed="' + (mode === value ? 'true' : 'false') + '">' + esc(t(key)) + '</button>').join('')
+    + '</div>'
+    // Kein Einzeltag-/Zeitraum-Umschalter mehr: ein einzelner Tag ist einfach
+    // ein Zeitraum, dessen Von und Bis gleich sind (beide defaulten auf
+    // heute) - dieselbe Sache doppelt abzufragen war die eigentliche
+    // Redundanz. saveCreatedSchedule() entscheidet an einer Stelle
+    // (range_from === range_to), ob der Einzeltag-Endpunkt oder /fill mit
+    // Rueckfrage genommen wird - fuer den haeufigen Einzeltag-Fall aendert
+    // sich am Verhalten nichts.
+    + '<fieldset data-field="one-time-shared">'
+    + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker name="range_from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(dateKey ?? todayKey()) + '"></yuvomi-datepicker>')
+    + formField(t('schedule.rangeTo'), '<yuvomi-datepicker name="range_to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(dateKey ?? todayKey()) + '"></yuvomi-datepicker>')
+    + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000">')
+    + '</fieldset>'
+    // Zwei Auswahlfelder, nicht eins: ein Override darf frei sein (NULL,
+    // schedule_overrides.shift_type_id ist nullable), ein Extra nicht
+    // (schedule_extra_shifts.shift_type_id ist NOT NULL) - deshalb traegt
+    // nur die Ersetzen-Variante die Option "Freier Tag".
+    + '<fieldset data-field="mode-replace"' + (mode === 'replace' ? '' : ' hidden disabled') + '>' + formField(t('schedule.shiftType'), '<select class="form-input" name="shift_type_id">' + typeOptions(typeId) + '</select>') + dayRowFieldsHtml(typeId) + '</fieldset>'
+    // Anders als "Ersetzen" (dessen freier Tag defaultet, also nie eigene
+    // Felder traegt) waehlt ein natives <select> ohne `includeFree` und ohne
+    // explizit markierte Auswahl (typeOptions(null, false)) schon selbst den
+    // ERSTEN echten Schichttyp - der Feld-Unterblock muss also von Anfang an
+    // zu GENAU diesem (impliziten) Typ passen, nicht erst nach dem ersten
+    // manuellen Wechsel (der einzige Moment, in dem
+    // wireOccurrenceFieldReactivity() ihn bisher nachzog). Dieselbe
+    // Reihenfolge wie openExtraGroupEditModal(): Reminder-Feld, dann der
+    // Feld-Unterblock.
+    // S-02/S-07: ohne einen einzigen Schichttyp ist typeOptions(null, false)
+    // ein <select> mit NULL Optionen - ein Klick auf Speichern landete bisher
+    // beim Server, der den rohen Text "shift_type_id must be a positive
+    // number." zurueckgab. `required` laesst den Browser das jetzt selbst
+    // verhindern, der Hinweis ersetzt das leere <select> ganz (ein leerer
+    // Waehler ist kein Formularfeld, das ausfuellbar waere), und der
+    // Speichern-Knopf bleibt bedienbar (Dialogregel D4, R24): wer ohne Typ
+    // absendet, bekommt den Hinweis als Meldung (saveCreatedSchedule,
+    // reportMissingShiftTypes) - kein Absenden ohne Typ, kein grauer Knopf,
+    // der nicht sagt, was fehlt.
+    + '<fieldset data-field="mode-add"' + (mode === 'add' ? '' : ' hidden disabled') + '>' + (state.types.length
+      ? formField(t('schedule.shiftType'), '<select class="form-input" required name="shift_type_id">' + typeOptions(null, false) + '</select>')
+      : '<p class="form-hint schedule-no-types-hint">' + esc(t('schedule.noShiftTypesHint')) + '</p>')
+    + reminderOffsetField(null) + dayRowFieldsHtml(state.types[0]?.id ?? null) + '</fieldset>'
+    + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary" data-role="save-entry">' + esc(t('common.add')) + '</button></div></form>';
   openModal({
     staged: true, // Buehne zuerst, Felder nach dem ersten Bild (modal.js, R21 a6)
     title,
@@ -731,8 +700,6 @@ function openScheduleCreateModal(view, { mode = 'pattern' } = {}) {
             fieldset.hidden = !enabled;
             fieldset.disabled = !enabled;
           };
-          setGroup('mode-pattern', mode === 'pattern');
-          setGroup('one-time-shared', mode !== 'pattern');
           setGroup('mode-replace', mode === 'replace');
           setGroup('mode-add', mode === 'add');
         });
@@ -795,39 +762,7 @@ async function saveCreatedSchedule(event) {
   const modalContext = captureModalContext();
   try {
     if (form.dataset.form === 'pattern-create') {
-      if (data.mode === 'pattern') {
-        data.user_id = Number(data.user_id);
-        data.cycle_length = Number(data.cycle_length);
-        data.is_active = form.elements.is_active.checked;
-        // S-05: eine neue AKTIVE Karte, die eine bestehende aktive Karte
-        // derselben Person ueberschneidet, flippt jede Ansicht sofort auf sich
-        // selbst (server-seitig gewinnt "valid_from DESC, id DESC" - siehe
-        // resolveWinningPatternId()) - bisher war der Ueberlappungs-Banner das
-        // einzige (nachtraegliche) Signal dafuer. Eine inaktive Karte kann
-        // nichts ueberschreiben, deshalb kein Check in diesem Zweig.
-        if (data.is_active) {
-          const overlap = findOverlappingActivePattern(state.patterns, data.user_id, data.valid_from || null, data.valid_until || null);
-          if (overlap) {
-            // confirmOverModal statt confirmModal: dieses Anlege-Formular ist
-            // noch offen (siehe der gleiche Grund am "replace"-Zweig unten) -
-            // "Abbrechen" soll die getippten Felder nicht loeschen.
-            //
-            // closeOnConfirm: false (Review zu #1099) - der Schreibversuch
-            // (api.post weiter unten) laeuft ERST NACH der Bestaetigung.
-            // Schloesse confirmOverModal hier schon selbst, waere das
-            // Formular bei einem fehlgeschlagenen POST bereits weg, und der
-            // Fehler-Toast erschiene ueber einer leeren Seite statt ueber dem
-            // noch getippten Formular. Der gemeinsame Erfolgspfad am Ende von
-            // saveCreatedSchedule() schliesst stattdessen.
-            const confirmed = await confirmOverModal(
-              t('schedule.patternOverlapConfirmTitle', { user: userName(data.user_id) }),
-              { confirmLabel: t('schedule.patternOverlapConfirmAction'), detail: t('schedule.patternOverlapConfirmDetail', { name: overlap.name }), closeOnConfirm: false },
-            );
-            if (!confirmed) return;
-          }
-        }
-        await api.post('/schedule/patterns', data);
-      } else if (data.mode === 'replace') {
+      if (data.mode === 'replace') {
         const userId = Number(data.user_id);
         const shiftTypeId = data.shift_type_id ? Number(data.shift_type_id) : null;
         const fieldValues = collectFieldValues(form.querySelector('[data-field="mode-replace"]'));
@@ -974,198 +909,6 @@ async function saveCustomField(event, fieldId) {
   }
 }
 
-/**
- * Die rein lokalen Handgriffe des Plan-Dialogs: Zeilen eines Zyklustags
- * hinzufuegen und entfernen (die Handgriffe der Schichtart stehen in
- * type-dialog.js). Kein API-Aufruf - erst das EINE "Speichern" des Dialogs
- * schreibt. Der Dialog haengt an document.body, ausserhalb von `root`; der
- * Klick-Delegierte der Seite erreicht ihn nicht, deshalb verdrahtet er diese
- * Funktion selbst (wireEditorActions()).
- */
-function editorAction(button) {
-  const kind = button.dataset.action;
-  if (kind === 'add-pattern-day-row') {
-    const rows = button.closest('[data-day-group]')?.querySelector('.schedule-day-rows');
-    rows?.insertAdjacentHTML('beforeend', dayRowHtml(Number(button.dataset.position), null, true));
-    if (rows) window.lucide?.createIcons({ el: rows });
-    return;
-  }
-  if (kind === 'remove-pattern-day-row') {
-    button.closest('[data-day-row]')?.remove();
-    return;
-  }
-}
-
-function wireEditorActions(form) {
-  wireColorPicker(form);
-  form?.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-action]');
-    if (button && button.dataset.action !== 'close-modal') editorAction(button);
-  });
-}
-
-/** Die Zyklustage, wie sie im Dialog gerade stehen - eine Zeile je Schicht. */
-function collectPatternDays(form) {
-  // Ohne die verborgenen Gruppen: das sind Tage jenseits der getippten
-  // Zykluslaenge, die syncPatternDayGroups() nur zurueckhaelt.
-  return [...form.querySelectorAll('[data-day-group]:not([hidden]) [data-day-row]')].map((row) => {
-    const select = row.querySelector('[data-day]');
-    return { position: Number(select.dataset.day), shift_type_id: select.value ? Number(select.value) : null, field_values: collectFieldValues(row) };
-  });
-}
-
-/**
- * Stellt den Zyklustage-Editor auf die getippte Zykluslaenge ein: fehlende
- * Tage kommen leer dazu, ueberzaehlige werden VERBORGEN, nicht entfernt. Das
- * laeuft bei jedem Tastendruck im Laengenfeld: wer 7 durch 14 ersetzt, tippt
- * zuerst "1" - entfernte Gruppen kamen danach leer zurueck, und "Speichern"
- * schrieb die leeren Tage ueber die belegten (ebenso 7 -> 5 -> 7). Verborgene
- * Gruppen zaehlt collectPatternDays() nicht mit; waechst die Laenge wieder,
- * stehen sie mit ihren Schichten und Feldwerten wieder da.
- * So speichert EIN Knopf Angaben
- * und Tage zusammen - bis R17 musste man erst die Laenge speichern, um die
- * neuen Tage zu sehen, und die alte Laenge mit belegten Tagen wies der Server
- * ab. Die Zahl bleibt in den Grenzen des Felds (1-366); alles andere laesst
- * den Editor stehen und ueberlaesst die Meldung dem Feld.
- */
-function syncPatternDayGroups(form) {
-  const host = form.querySelector('[data-pattern-days]');
-  const cycleLength = Number(formValue(form, 'cycle_length'));
-  if (!host || !Number.isInteger(cycleLength) || cycleLength < 1 || cycleLength > 366) return;
-  const groups = [...host.querySelectorAll('[data-day-group]')];
-  for (const group of groups) group.hidden = Number(group.dataset.dayGroup) >= cycleLength;
-  const window_ = { anchor: formValue(form, 'anchor_date'), cycleLength, validFrom: formValue(form, 'valid_from') || null, validUntil: formValue(form, 'valid_until') || null };
-  for (let position = groups.length; position < cycleLength; position += 1) {
-    host.insertAdjacentHTML('beforeend', dayGroupHtml(position, null, true, window_));
-  }
-  const hint = form.querySelector('[data-cycle-hint]');
-  if (hint) hint.textContent = t('schedule.cycleDaysHint', { count: cycleLength });
-  window.lucide?.createIcons({ el: host });
-}
-
-/**
- * Bearbeiten eines Schichtplans: DERSELBE Dialog wie das Anlegen (Entscheidung
- * R17, E1), dazu die Zyklustage - und EIN "Speichern" fuer beides. Ohne
- * Schreibrecht ist er eine Leseansicht: alle Felder gesperrt, im Fuss nur
- * "Schliessen".
- */
-function openPatternEditModal(pattern) {
-  const writable = canWrite(pattern.user_id);
-  const content = '<form id="schedule-edit-form" novalidate class="form-stack schedule-modal-form" data-form="pattern-update" data-id="' + pattern.id + '">'
-    + formField(t('schedule.owner'), '<input class="form-input" readonly value="' + esc(userName(pattern.user_id)) + '">')
-    + '<fieldset class="schedule-pattern-fields" data-field="pattern-fields"' + (writable ? '' : ' disabled') + '>' + patternFields(pattern) + '</fieldset>'
-    + patternDaysEditorHtml(pattern, writable)
-    + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t(writable ? 'common.cancel' : 'common.close')) + '</button>'
-    + (writable ? '<button type="submit" class="btn btn--primary">' + esc(t('schedule.save')) + '</button>' : '')
-    + '</div></form>';
-  openModal({
-    title: writable ? t('schedule.editPattern') : pattern.name,
-    size: 'md',
-    content,
-    dirtyGuard: writable,
-    onSave: (modal) => {
-      const form = modal.querySelector('#schedule-edit-form');
-      if (!writable) return;
-      wireEditorActions(form);
-      const onFieldEdit = (event) => {
-        const name = event.target?.getAttribute?.('name');
-        if (name === 'cycle_length') syncPatternDayGroups(form);
-        updateCycleDayHeadersFor(event.target);
-      };
-      form?.addEventListener('input', onFieldEdit);
-      form?.addEventListener('change', (event) => {
-        onFieldEdit(event);
-        // Der gewaehlte Schichttyp entscheidet, welche Felder die Zeile zeigt -
-        // ein Wechsel baut den Unterblock neu aus dem NEUEN Typ, ohne die
-        // bereits getippten Werte anderer Zeilen anzufassen.
-        if (!event.target.matches?.('[data-day]')) return;
-        const row = event.target.closest('[data-day-row]');
-        const existing = row?.querySelector('[data-day-row-fields]');
-        const html = dayRowFieldsHtml(event.target.value);
-        if (existing) {
-          existing.insertAdjacentHTML('afterend', html);
-          existing.remove();
-        } else if (html) row.insertAdjacentHTML('beforeend', html);
-        window.lucide?.createIcons({ el: row });
-      });
-      form?.addEventListener('submit', savePatternEdit);
-    },
-  });
-}
-
-/**
- * In welcher Reihenfolge Angaben und Tage geschrieben werden. Der Server
- * weist eine Zykluslaenge ab, die belegte Tage ausschliesst, und Tage jenseits
- * der gespeicherten Laenge: wird der Zyklus KUERZER, gehen deshalb zuerst die
- * Tage (alle innerhalb der neuen UND der alten Laenge), sonst zuerst die Angaben.
- */
-function patternSaveOrder(oldCycleLength, newCycleLength) {
-  return Number(newCycleLength) < Number(oldCycleLength) ? ['days', 'pattern'] : ['pattern', 'days'];
-}
-
-async function savePatternEdit(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  // KEINE BROWSER-BLASEN (Critique R21, Muster der Gesundheit): das Formular
-  // traegt `novalidate`, die Regeln des Markups melden sich am Feld.
-  if (reportFieldErrors(constraintErrors(form))) return;
-  const id = form.dataset.id;
-  const pattern = state.patterns.find((item) => Number(item.id) === Number(id));
-  if (!pattern || !canWrite(pattern.user_id)) return;
-  const data = formData(form);
-  data.cycle_length = Number(data.cycle_length);
-  data.is_active = form.elements.is_active.checked;
-  const days = collectPatternDays(form);
-  // S-02/S-37: vorab pruefen statt den Rohtext des Servers abzuwarten -
-  // dieselbe Bedingung, die der Server durchsetzt (siehe
-  // patternDaysExceedingCycleLength()), jetzt gegen die Tage IM DIALOG:
-  // syncPatternDayGroups() haelt sie zur Laenge passend, die Pruefung faengt
-  // den Rest (eine Laenge ausserhalb der Feldgrenzen laesst den Editor stehen).
-  const conflict = patternDaysExceedingCycleLength(days.filter((day) => day.shift_type_id != null), data.cycle_length);
-  if (conflict) {
-    reportFieldError(form.querySelector('[name="cycle_length"]'), t('schedule.cycleLengthTooShort', conflict));
-    return;
-  }
-  // VOR der Rueckfrage: confirmOverModal parkt diesen Dialog, und geschlossen
-  // wird am Ende nur er (#1997).
-  const modalContext = captureModalContext();
-  try {
-    // S-05: ein Umschalten von aus -> an kann denselben stillen
-    // Ueberlappungs-Sieg ausloesen wie ein neu angelegter aktiver Plan.
-    // confirmOverModal: dieser Dialog ist noch offen, "Abbrechen" soll die
-    // getippten Felder nicht loeschen; closeOnConfirm: false, weil erst der
-    // Erfolgspfad unten schliesst (siehe saveCreatedSchedule()).
-    if (data.is_active && !pattern.is_active) {
-      const overlap = findOverlappingActivePattern(state.patterns, pattern.user_id, data.valid_from || null, data.valid_until || null, pattern.id);
-      if (overlap) {
-        const confirmed = await confirmOverModal(
-          t('schedule.patternOverlapConfirmTitle', { user: userName(pattern.user_id) }),
-          { confirmLabel: t('schedule.patternOverlapConfirmAction'), detail: t('schedule.patternOverlapConfirmDetail', { name: overlap.name }), closeOnConfirm: false },
-        );
-        if (!confirmed) return;
-      }
-    }
-    for (const step of patternSaveOrder(pattern.cycle_length, data.cycle_length)) {
-      if (step === 'pattern') await api.put(`/schedule/patterns/${id}`, data);
-      else await api.put(`/schedule/patterns/${id}/days`, { days });
-    }
-    // Geschrieben ist: erst schliessen, dann neu bauen. Die Zeile mit dem
-    // ausloesenden "Bearbeiten" entsteht dabei neu - refocusAfterRender()
-    // zieht den Fokus dorthin nach statt ihn auf <body> fallen zu lassen.
-    await closeModal({ force: true, context: modalContext });
-    await reloadAfterSave(() => reloadAfterWrite());
-    renderPage();
-    refocusAfterRender();
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
-  } catch (error) {
-    // Zwei Schreibvorgaenge, kein gemeinsamer Abschluss: scheitert der zweite,
-    // steht der erste schon. Der Dialog bleibt offen (die Eingabe ist nicht
-    // verloren), die Seite dahinter zeigt den Stand des Servers.
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
-    try { await reloadAfterWrite(); renderPage(); } catch { /* der Toast oben nennt den Fehler */ }
-  }
-}
-
 // Jede `data-action` dieser Seite, die NICHT schreibt (reine Navigation/
 // Ansicht). Eine Positivliste, damit eine spaeter ergaenzte Schreib-Aktion
 // standardmaessig gesperrt ist statt standardmaessig offen - die
@@ -1206,7 +949,8 @@ async function action(event) {
       return;
     }
     if (button.dataset.action === 'open-create') {
-      openScheduleCreateModal(button.dataset.view || scheduleFabIntent(activeView).view);
+      // Der Knopf im Leerzustand der Rotationen legt eine Rotation an - direkt der Editor, nicht die Auswahl.
+      openCreateEntry(button.dataset.view || scheduleFabIntent(activeView).view, { mode: button.dataset.mode || 'pattern' });
       return;
     }
     if (button.dataset.action === 'go-to-shift-types') {
@@ -1370,7 +1114,7 @@ export async function update({ path } = {}) {
 export const __test = {
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
   ...typeDialogTestApi,
-  reportMissingShiftTypes, editorAction, patternSaveOrder, scheduleFabIntent, patternFields, formField, reminderOffsetField, emptyPatternState,
-  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit,
+  reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
+  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,
 };

@@ -1022,7 +1022,7 @@ test('the Overrides section groups consecutive same-type days and edits/deletes 
   // mit denselben data-Attributen, die action() liest.
   assert.match(schedulePage, /remove: \{ action: 'delete-override-range', attrs: \{ 'data-from': group\.from, 'data-to': group\.to, 'data-user-id': group\.user_id \} \}/);
   assert.match(schedulePage, /overrideGroups\(\)\.find\(/);
-  const editBranch = schedulePage.slice(schedulePage.indexOf("form.dataset.form === 'override-edit'"), schedulePage.indexOf('await reloadAfterWrite();', schedulePage.indexOf("form.dataset.form === 'override-edit'")));
+  const editBranch = schedulePage.slice(schedulePage.indexOf("form.dataset.form === 'override-edit'"), schedulePage.indexOf('await reloadAfterSave(() => reloadAfterWrite());', schedulePage.indexOf("form.dataset.form === 'override-edit'")));
   // confirmOverModal(), not confirmModal(): the create/edit form is still open
   // behind this confirm, and confirmModal() force-closes whatever modal is
   // already open (no stacking) before opening its own - it would have silently
@@ -1050,8 +1050,8 @@ test('the Overrides section groups consecutive same-type days and edits/deletes 
 test('saving a multi-day "replace" range parks the form through the confirmation, closing only on success', () => {
   const schedulePage = scheduleSource();
   const replaceBranch = schedulePage.slice(
-    schedulePage.indexOf("} else if (data.mode === 'replace') {"),
-    schedulePage.indexOf('\n      } else {', schedulePage.indexOf("} else if (data.mode === 'replace') {")),
+    schedulePage.indexOf("if (data.mode === 'replace') {"),
+    schedulePage.indexOf('\n      } else {', schedulePage.indexOf("if (data.mode === 'replace') {")),
   );
   assert.match(replaceBranch, /confirmOverModal\(/, 'a multi-day replace confirms before writing, via the non-destructive confirmOverModal');
   assert.match(replaceBranch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/, 'a failed /schedule/overrides/fill must find the form still parked, not already closed by the confirmation itself');
@@ -1693,7 +1693,7 @@ test('the shift-type icon picker is wired by the type dialog itself, for create 
 // validation both skip the inactive fields automatically (a hidden-but-still-
 // required field previously blocked Save silently - see the git history for
 // the repro).
-test('the Patterns tab folds patterns, overrides, and extras into one tab and one 3-way create modal', () => {
+test('the Patterns tab folds patterns, overrides, and extras into one tab; the create form is a 2-way modal, rotations have their own editor', () => {
   const schedulePage = scheduleSource();
   const tabsBlock = schedulePage.slice(schedulePage.indexOf('const tabs = ['), schedulePage.indexOf('];', schedulePage.indexOf('const tabs = [')));
   assert.doesNotMatch(tabsBlock, /'overrides'/, 'overrides must not be its own tab anymore');
@@ -1722,23 +1722,23 @@ test('the Patterns tab folds patterns, overrides, and extras into one tab and on
 
   const modalFn = schedulePage.slice(schedulePage.indexOf("function openScheduleCreateModal"), schedulePage.indexOf('async function saveCreatedSchedule'));
   assert.match(modalFn, /name="mode"/, 'a hidden field must carry the active mode');
-  assert.match(modalFn, /\[\['pattern', 'schedule\.pattern'\], \['replace', 'schedule\.override'\], \['add', 'schedule\.extraBadgeLabel'\]\]/, 'the 3-way mode picker must offer pattern/replace/add');
+  assert.match(modalFn, /\[\['replace', 'schedule\.override'\], \['add', 'schedule\.extraBadgeLabel'\]\]/, 'the mode picker offers replace/add - the recurring rotation moved into its own editor (rotation-editor.js)');
+  assert.doesNotMatch(modalFn, /mode-pattern|patternFields/, 'no rotation fieldset in the one-time form');
   assert.match(modalFn, /data-mode="'\s*\+\s*value\s*\+\s*'"/, 'each segmented button must carry its own mode via data-mode');
-  assert.match(modalFn, /data-field="mode-pattern"/);
   assert.match(modalFn, /data-field="one-time-shared"/);
   assert.match(modalFn, /data-field="mode-replace"/);
   assert.match(modalFn, /data-field="mode-add"/);
   // Every non-active fieldset must ship `disabled` in its initial markup too,
   // not just `hidden` - `hidden` alone is exactly the bug that shipped.
-  assert.match(modalFn, /data-field="mode-pattern"'\s*\+\s*\(mode === 'pattern' \? '' : ' hidden disabled'\)/);
-  assert.match(modalFn, /setGroup\('mode-pattern', mode === 'pattern'\)/, 'the mode-switch handler must toggle disabled, not just hidden');
-  assert.match(modalFn, /typeOptions\(null\)/, 'the replace-mode type select must include the free-day option (default includeFree=true)');
+  assert.match(modalFn, /data-field="mode-replace"'\s*\+\s*\(mode === 'replace' \? '' : ' hidden disabled'\)/);
+  assert.match(modalFn, /setGroup\('mode-replace', mode === 'replace'\)/, 'the mode-switch handler must toggle disabled, not just hidden');
+  assert.match(modalFn, /typeOptions\(typeId\)/, 'the replace-mode type select must include the free-day option (default includeFree=true)');
   assert.match(modalFn, /typeOptions\(null, false\)/, 'the add-mode type select must exclude the free-day option - an extra always names a real shift');
 
   const saveFn = schedulePage.slice(schedulePage.indexOf('async function saveCreatedSchedule'), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function saveCreatedSchedule')));
-  assert.match(saveFn, /data\.mode === 'pattern'/, 'must branch on the pattern mode');
+  assert.doesNotMatch(saveFn, /data\.mode === 'pattern'|\/schedule\/patterns/, 'the one-time form no longer writes rotations');
   assert.match(saveFn, /data\.mode === 'replace'/, 'must branch on the replace mode');
-  assert.match(saveFn, /api\.post\('\/schedule\/patterns', data\)/, 'pattern branch still posts a pattern');
+  assert.match(scheduleSource('rotation-editor'), /api\.post\('\/schedule\/patterns', \{ \.\.\.data, user_id: userId \}\)/, 'the rotation editor still posts a pattern');
   assert.match(saveFn, /api\.put\('\/schedule\/overrides\/'/, 'replace branch still posts an override');
   assert.match(saveFn, /api\.post\('\/schedule\/extras', /, 'add branch still posts an extra');
   assert.doesNotMatch(schedulePage, /function openExtraCreateModal/, 'the standalone extras-only create modal must be fully replaced by the unified one');
@@ -1978,16 +1978,13 @@ test('patternDaysExceedingCycleLength() flags exactly the positions a shorter cy
   assert.equal(__test.patternDaysExceedingCycleLength(undefined, 3), null);
 });
 
-test('saving a pattern from its edit dialog prechecks cycle_length against the days IN THE DIALOG before PUTting, field-level not toast', () => {
-  const schedulePage = scheduleSource();
-  const start = schedulePage.indexOf('async function savePatternEdit(event) {');
-  assert.ok(start !== -1, 'savePatternEdit() must exist');
-  const branch = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
-  assert.match(branch, /const days = collectPatternDays\(form\);/);
-  assert.match(branch, /patternDaysExceedingCycleLength\(days\.filter\(\(day\) => day\.shift_type_id != null\), data\.cycle_length\)/);
-  assert.match(branch, /reportFieldError\(form\.querySelector\('\[name="cycle_length"\]'\), t\('schedule\.cycleLengthTooShort', conflict\)\)/);
-  assert.match(branch, /if \(conflict\) \{[\s\S]*return;\s*\}/, 'a detected conflict must bail out before the PUT');
-  assert.doesNotMatch(branch.slice(0, branch.indexOf('return;', branch.indexOf('if (conflict)'))), /api\.put\(/, 'no PUT may fire before the precheck has passed');
+test('saving a rotation writes only the days inside the typed cycle length, in the order the server accepts', () => {
+  const editor = scheduleSource('rotation-editor');
+  const start = editor.indexOf('export async function saveRotation(event) {');
+  assert.ok(start !== -1, 'saveRotation() must exist');
+  const branch = editor.slice(start, editor.indexOf('\n}\n', start));
+  assert.match(branch, /const days = cellsToDays\(ctx\.cells, data\.cycle_length\);/, 'days beyond the length are not collected');
+  assert.match(branch, /patternSaveOrder\(existing\.cycle_length, data\.cycle_length\)/);
 });
 
 test('scheduleErrorMessage() says the sentence of the case the server names, never the server text (#1909)', async () => {
@@ -2104,10 +2101,6 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     assert.match(patternRow, /data-action="delete-pattern" data-id="9"/);
     assert.match(__test.planningPanel(), /<div class="row-carrier"><div class="list-row schedule-pattern-row"/, 'the plans stand in a row carrier');
 
-    // The day editor that used to live in the card, now a block of the dialog.
-    const editor = __test.patternDaysEditorHtml(st.patterns[0], true);
-    assert.equal((editor.match(/data-day-group="/g) || []).length, 7, 'one group per cycle day');
-    assert.doesNotMatch(editor, /data-action="save-days"|<button[^>]*type="submit"/, 'the day editor has no save button of its own');
   } finally {
     Object.assign(st, before);
     __test.setOwnerContext({});
@@ -2119,9 +2112,10 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   const dialogs = {
     // Der Schichtart-Dialog (Anlegen UND Bearbeiten) steht seit dem Umbau in type-dialog.js: Fuss und Formular, dann openModal.
     openTypeDialog: typeDialog.slice(typeDialog.indexOf('function typeDialogFooter('), typeDialog.indexOf('/**\n * "Speichern" des Dialogs.')),
-    openPatternEditModal: (() => {
-      const start = schedulePage.indexOf('function openPatternEditModal(');
-      return schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
+    openRotationEditor: (() => {
+      const rotationSource = scheduleSource('rotation-editor');
+      const start = rotationSource.indexOf('function openRotationEditor(');
+      return rotationSource.slice(start, rotationSource.indexOf('\n}\n', start));
     })(),
   };
   for (const [fn, body] of Object.entries(dialogs)) {
@@ -2133,30 +2127,22 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   // One save writes both halves.
   const saveType = typeDialog.slice(typeDialog.indexOf('export async function saveShiftType('), typeDialog.indexOf('export async function deleteTypeInDialog('));
   assert.match(saveType, /api\.put\(`\/schedule\/shift-types\/\$\{id\}`, formData\(form\)\);[\s\S]*api\.put\(`\/schedule\/shift-types\/\$\{id\}\/fields`, \{ fields \}\)/);
-  // Typing the cycle length runs on every keystroke (7 -> "1" -> "14"). Days
-  // beyond the typed length are hidden, never removed: removed groups came
-  // back empty and Save wrote them over the assigned ones (review of #1767).
-  const sync = schedulePage.slice(schedulePage.indexOf('function syncPatternDayGroups(form) {'), schedulePage.indexOf('function openPatternEditModal('));
-  assert.ok(sync.length > 0, 'syncPatternDayGroups() must exist');
-  assert.doesNotMatch(sync.replace(/\/\*[\s\S]*?\*\//g, ''), /\.remove\(\)/, 'no day group is removed while typing');
-  assert.match(sync, /group\.hidden = Number\(group\.dataset\.dayGroup\) >= cycleLength/);
-  assert.match(schedulePage, /form\.querySelectorAll\('\[data-day-group\]:not\(\[hidden\]\) \[data-day-row\]'\)/, 'hidden days are not collected');
-  // Seit R21 S9a die EINE globale [hidden]-Regel (reset.css, D13).
-  assert.ok((await import('./css-rules.js')).globalHiddenRule(), 'ein ausgeblendeter Tag verschwindet');
   // Half written (review of #1767): when the fields request fails after the
   // type was saved, the page reloads the server state instead of staying stale.
   assert.match(saveType, /typeSaved = true;/);
   assert.match(saveType, /catch \(error\) \{[\s\S]*if \(typeSaved\) \{[\s\S]*await requestReload\(\); renderSchedulePage\(\);/);
-  const savePattern = schedulePage.slice(schedulePage.indexOf('async function savePatternEdit('), schedulePage.indexOf('\n}\n', schedulePage.indexOf('async function savePatternEdit(')));
-  assert.match(savePattern, /for \(const step of patternSaveOrder\(pattern\.cycle_length, data\.cycle_length\)\)/);
+  const rotationSource = scheduleSource('rotation-editor');
+  const savePattern = rotationSource.slice(rotationSource.indexOf('export async function saveRotation('), rotationSource.indexOf('\n}\n', rotationSource.indexOf('export async function saveRotation(')));
+  assert.match(savePattern, /for \(const step of patternSaveOrder\(existing\.cycle_length, data\.cycle_length\)\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}`, data\)/);
   assert.match(savePattern, /api\.put\(`\/schedule\/patterns\/\$\{id\}\/days`, \{ days \}\)/);
 
   // The server refuses a cycle length that excludes stored days, and days
   // beyond the stored length: shrinking writes the days first, growing the plan first.
-  assert.deepEqual(__test.patternSaveOrder(7, 5), ['days', 'pattern']);
-  assert.deepEqual(__test.patternSaveOrder(7, 8), ['pattern', 'days']);
-  assert.deepEqual(__test.patternSaveOrder(7, 7), ['pattern', 'days']);
+  const { patternSaveOrder } = await import('../public/pages/schedule/rotation.js');
+  assert.deepEqual(patternSaveOrder(7, 5), ['days', 'pattern']);
+  assert.deepEqual(patternSaveOrder(7, 8), ['pattern', 'days']);
+  assert.deepEqual(patternSaveOrder(7, 7), ['pattern', 'days']);
 
   const css = readScheduleCss();
   assert.doesNotMatch(css, /\.schedule-details/, 'the accordion card has no rules left');
@@ -2265,25 +2251,17 @@ test('resolveWinningPatternId() mirrors the server\'s "valid_from DESC, id DESC"
 });
 
 test('a new ACTIVE pattern creation and re-activating one via the Active toggle both guard against silently outranking an existing active pattern (S-05)', () => {
-  const schedulePage = scheduleSource();
-  const createBranch = schedulePage.slice(
-    schedulePage.indexOf("if (data.mode === 'pattern') {"),
-    schedulePage.indexOf("} else if (data.mode === 'replace') {"),
-  );
-  assert.match(createBranch, /findOverlappingActivePattern\(state\.patterns, data\.user_id, data\.valid_from \|\| null, data\.valid_until \|\| null\)/);
-  assert.match(createBranch, /confirmOverModal\(/, 'the Add-entry modal is still open, so the guard must park it (confirmOverModal), not destroy it');
-  assert.match(createBranch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/, 'a failed POST /schedule/patterns must find the Add-entry modal still parked, not already closed by the confirmation itself');
-  assert.ok(createBranch.indexOf('if (!confirmed) return;') < createBranch.indexOf("await api.post('/schedule/patterns', data);"));
-
-  const start = schedulePage.indexOf('async function savePatternEdit(event) {');
-  const updateBranch = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
-  assert.match(updateBranch, /data\.is_active && !pattern\.is_active/, 'the guard must only fire on an off -> on transition, not on every save');
-  assert.match(updateBranch, /findOverlappingActivePattern\(state\.patterns, pattern\.user_id, data\.valid_from \|\| null, data\.valid_until \|\| null, pattern\.id\)/);
-  // Since R17 the plan is edited in a dialog: the question must park it, and a
-  // failed PUT must find the typed fields still there.
-  assert.match(updateBranch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/);
-  assert.doesNotMatch(updateBranch, /\bconfirmModal\(/, 'confirmModal would close the edit dialog and drop what was typed');
-  assert.ok(updateBranch.indexOf('if (!confirmed) return;') < updateBranch.indexOf('api.put('));
+  const editor = scheduleSource('rotation-editor');
+  const start = editor.indexOf('export async function saveRotation(event) {');
+  const branch = editor.slice(start, editor.indexOf('\n}\n', start));
+  // One handler for create AND edit: a new plan always asks, an existing one only on an off -> on transition.
+  assert.match(branch, /data\.is_active && \(!existing \|\| !existing\.is_active\)/, 'the guard fires for a new active plan and an off -> on switch, not on every save');
+  assert.match(branch, /findOverlappingActivePattern\(state\.patterns, userId, data\.valid_from, data\.valid_until, existing\?\.id \?\? null\)/);
+  // The editor is still open: the question must park it, and a failed write must find the typed fields still there.
+  assert.match(branch, /confirmOverModal\([\s\S]*closeOnConfirm:\s*false/);
+  assert.doesNotMatch(branch, /\bconfirmModal\(/, 'confirmModal would close the editor and drop what was typed');
+  assert.ok(branch.indexOf('if (!confirmed) return;') < branch.indexOf("api.post('/schedule/patterns'"));
+  assert.ok(branch.indexOf('if (!confirmed) return;') < branch.indexOf('api.put('));
 });
 
 // R17/E1: a write reloads through ONE helper. The comparison view is the start
@@ -2301,7 +2279,7 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
   assert.match(reload, /const requestId = bumpOverviewRequestId\(\);\s*\n\s*try \{ await refreshOverview\(\); \}/, 'the Household tab refreshes its week behind a write');
   // Behind a write it runs through reloadAfterSave() (#2069): a failed reload
   // there is not a failed save.
-  assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?reloadAfterWrite\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
+  assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?(?:reloadAfterWrite|requestReload)\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
 });
 
 test('R17/E1 + D3: the first visit lands on the comparison view - an empty household on "Shift types" (Critique 2026-10-16)', () => {
@@ -3249,11 +3227,17 @@ test('das Gueltigkeitsfenster eines Musters steht hinter "Weitere Einstellungen"
   // seltene Einstellung; gesetzt darf es trotzdem nicht verschwinden.
   // Der Loader stubt advancedSection - eigener Stub, der Inhalt UND Optionen
   // sichtbar macht (und hinterher wieder weg ist).
+  const { openRotationEditor } = await import('../public/pages/schedule/rotation-editor.js');
   const { __test } = await import('../public/pages/schedule.js');
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
   const vorher = globalThis.__advancedSection;
+  const openModalBefore = globalThis.__openModal;
+  let content = '';
+  globalThis.__openModal = (options) => { content = options.content; };
   globalThis.__advancedSection = (inner, options) => `<ADV open=${Boolean(options.open)}>${inner}</ADV>`;
   try {
-    const leer = __test.patternFields({});
+    openRotationEditor({ userId: 7 });
+    const leer = content;
     const advanced = leer.indexOf('<ADV ');
     assert.ok(advanced > 0, 'ohne Aufklapper stehen beide Datumsfelder offen im Formular');
     assert.ok(leer.indexOf('name="anchor_date"') < advanced, 'der Zyklusbeginn bleibt vorn');
@@ -3261,10 +3245,12 @@ test('das Gueltigkeitsfenster eines Musters steht hinter "Weitere Einstellungen"
       assert.ok(leer.indexOf(`name="${name}"`) > advanced, `${name} steht hinter dem Aufklapper`);
     }
     assert.match(leer, /<ADV open=false>/, 'ohne gesetzte Grenze zugeklappt');
-    const gesetzt = __test.patternFields({ valid_until: '2027-06-30' });
+    openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'Woche', anchor_date: '2026-10-05', cycle_length: 7, valid_until: '2027-06-30', is_active: 1, days: [] } });
+    const gesetzt = content;
     assert.match(gesetzt, /<ADV open=true>/, 'eine gesetzte Grenze bleibt sichtbar');
     assert.match(gesetzt, /name="valid_until"[^>]*value="2027-06-30"/);
   } finally {
+    globalThis.__openModal = openModalBefore;
     if (vorher === undefined) delete globalThis.__advancedSection; else globalThis.__advancedSection = vorher;
   }
 });
@@ -3277,13 +3263,21 @@ test('jedes Feld der Schichtplan-Dialoge hat einen zugaenglichen Namen (A2 P1-1)
   // jedes beschriftbare Feld braucht ein <label for>, aria-label oder
   // aria-labelledby auf eine vorhandene id; die Datumsauswahl ihr label-Attribut.
   const { __test } = await import('../public/pages/schedule.js');
+  const { openRotationEditor } = await import('../public/pages/schedule/rotation-editor.js');
   const vorher = globalThis.__advancedSection;
+  const openModalBefore = globalThis.__openModal;
   globalThis.__advancedSection = (inner) => inner;
+  let editor = '';
+  globalThis.__openModal = (options) => { editor = options.content; };
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
+  const typesBefore = __test.scheduleState().types;
+  __test.scheduleState().types = [{ id: 1, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
   try {
+    openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'Woche', anchor_date: '2026-10-05', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 1, field_values: {} }] } });
     const html = [
       __test.formField('Vorlage', '<select class="form-input" name="shift_preset"><option>x</option></select>'),
       __test.shiftFields({}),
-      __test.patternFields({}),
+      editor,
       __test.reminderOffsetField(null),
       __test.formField('Raum', '<input class="form-input" data-field-value="3" data-id="9" maxlength="500" value="">'),
       __test.formField('Notiz', '<textarea class="form-input" name="note"></textarea>'),
@@ -3311,6 +3305,8 @@ test('jedes Feld der Schichtplan-Dialoge hat einen zugaenglichen Namen (A2 P1-1)
     }
     assert.equal(ids.size, [...html.matchAll(/\sid="([^"]+)"/g)].length, 'keine id doppelt');
   } finally {
+    globalThis.__openModal = openModalBefore;
+    __test.scheduleState().types = typesBefore;
     if (vorher === undefined) delete globalThis.__advancedSection; else globalThis.__advancedSection = vorher;
   }
 });
@@ -3665,12 +3661,6 @@ test('#1777: Von nach Bis meldet der Dialog am Feld "Bis" und sendet nichts', as
     assert.deepEqual(ok.reported, []);
     assert.equal(ok.sent[0]?.[1], '/schedule/extras/fill');
     assert.deepEqual([ok.sent[0][2].from, ok.sent[0][2].to], ['2026-10-07', '2026-10-08']);
-    // Im Modus "Muster" ist das Feldpaar `disabled`: was dort steht, zaehlt nicht.
-    const pattern = await submit('pattern-create', [
-      field('mode', 'pattern'), field('user_id', '1'), field('name', 'Woche'), field('cycle_length', '7'), field('anchor_date', '2026-10-05'),
-      field('range_from', '2026-10-08', true), field('range_to', '2026-10-07', true),
-    ]);
-    assert.deepEqual(pattern.reported, []);
   } finally {
     globalThis.FormData = saved.FormData;
     globalThis.__apiStub = saved.api;

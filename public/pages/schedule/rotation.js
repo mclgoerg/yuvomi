@@ -1,10 +1,9 @@
 // Die Rhythmus-Hilfen: Zyklustage-Editor, Zyklus-Datumsrechnung und Plan-Prioritaet.
-// Ohne eigene Oberflaeche - der Plan-Dialog (pages/schedule.js) und Mein Plan nutzen sie.
+// Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.js) und Mein Plan nutzen sie.
 import { t, formatDayMonth } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/utils/date.js';
-import { rowActionHtml } from '/utils/row-action.js';
-import { formField, state, typeOptions } from '/pages/schedule/shared.js';
+import { canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state } from '/pages/schedule/shared.js';
 
 // Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
 // ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
@@ -140,22 +139,10 @@ export function resolveWinningPatternId(patterns, userId, dateKey) {
   return [...candidates].sort(comparePatternPriority)[0].id;
 }
 
-// EIN <select> je Zyklustag reichte, solange ein Tag hoechstens eine Klasse
-// trug. Fuer einen Stundenplan (mehrere Klassen zu verschiedenen Zeiten am
-// selben Tag) traegt jede Position jetzt eine variable Anzahl Zeilen (0..N),
-// mit "+"/"x" zum lokalen Hinzufuegen/Entfernen - erst der Save-Klick schreibt
-// etwas. save-days' Handler bleibt unveraendert: er sammelt ohnehin JEDES
-// [data-day]-Element, unabhaengig davon, wie viele dieselbe Position tragen.
 // Der Feld-Unterblock einer Zeile, sourced aus dem Schichttyp des GERADE
-// gewaehlten Werts - dieselbe Funktion baut ihn beim ersten Rendern UND beim
-// Nachziehen nach einem Schichttyp-Wechsel (siehe der 'change'-Zweig in
-// renderShell() weiter unten), damit beide Wege garantiert dasselbe Markup
-// erzeugen.
-// `writable=false` disabled JEDES Eingabefeld eines Zyklustags mit, nicht nur
-// den Entfernen-Knopf: ein fremdes Muster (patternCard()'s `writable`) rendert
-// diese Zeile rein lesend, und ein aktives <select>/<input> ohne Speicherpfad
-// (save-days schreibt ohnehin nur nach einem Klick auf den - hier fehlenden -
-// Speichern-Knopf) waere eine Eingabe, die niemals ankommt.
+// gewaehlten Werts. `writable=false` disabled JEDES Eingabefeld mit: ein
+// fremdes Muster rendert rein lesend, und ein aktives <input> ohne Speicherpfad
+// waere eine Eingabe, die niemals ankommt.
 export function dayRowFieldsHtml(shiftTypeId, fieldValues = {}, writable = true) {
   const type = state.types.find((t) => Number(t.id) === Number(shiftTypeId));
   if (!type?.fields.length) return '';
@@ -163,15 +150,6 @@ export function dayRowFieldsHtml(shiftTypeId, fieldValues = {}, writable = true)
   return '<div class="schedule-day-row-fields" data-day-row-fields>' + type.fields.map((field) =>
     formField(field.name, '<input class="form-input" data-field-value="' + field.id + '" maxlength="500" value="' + esc(fieldValues[field.id] ?? '') + '"' + disabledAttr + '>')
   ).join('') + '</div>';
-}
-
-export function dayRowHtml(position, shiftTypeId, writable, fieldValues = {}) {
-  const remove = writable ? rowActionHtml({ icon: 'x', action: 'remove-pattern-day-row', label: t('schedule.removeCycleDayShift', { day: position + 1 }) }) : '';
-  const disabledAttr = writable ? '' : ' disabled';
-  return '<div class="schedule-day-row" data-day-row>'
-    + '<div class="schedule-day-row__main"><select class="form-input" data-day="' + position + '"' + disabledAttr + '>' + typeOptions(shiftTypeId) + '</select>' + remove + '</div>'
-    + dayRowFieldsHtml(shiftTypeId, fieldValues, writable)
-    + '</div>';
 }
 
 /** Die Zeilen eines Zyklustags aus den gespeicherten Tagen, je Position. */
@@ -185,21 +163,184 @@ export function patternDaysByPosition(pattern) {
   return assigned;
 }
 
-/* EIN Zyklustag im Editor: Kopfzeile, seine Zeilen, "Hinzufuegen".
- * S-04: die Kopfzeile nennt das naechste tatsaechliche Datum dieser Position
- * ("1 · Do 10.09."), nicht nur eine nackte Nummer - `data-day-group-label` ist
- * der Anker, an dem updateCycleDayHeadersFor() den Text austauscht, sobald
- * Start oder Zykluslaenge sich aendern, ohne die Zeilen neu zu bauen. */
-export function dayGroupHtml(position, classes, writable, { anchor, cycleLength, validFrom, validUntil }) {
-  const rows = (classes ?? [{ shiftTypeId: null, fieldValues: {} }]).map((day) => dayRowHtml(position, day.shiftTypeId, writable, day.fieldValues)).join('');
-  const add = writable ? '<button type="button" class="btn btn--secondary" data-action="add-pattern-day-row" data-position="' + position + '">' + esc(t('common.add')) + '</button>' : '';
-  const label = cycleDayHeaderLabel(anchor, cycleLength, validFrom, validUntil, position + 1);
-  return '<div class="form-field schedule-day-group" data-day-group="' + position + '"><span class="form-label" data-day-group-label>' + esc(label) + '</span><div class="schedule-day-rows">' + rows + '</div>' + add + '</div>';
+/**
+ * In welcher Reihenfolge Angaben und Tage geschrieben werden. Der Server
+ * weist eine Zykluslaenge ab, die belegte Tage ausschliesst, und Tage jenseits
+ * der gespeicherten Laenge: wird der Zyklus KUERZER, gehen deshalb zuerst die
+ * Tage (alle innerhalb der neuen UND der alten Laenge), sonst zuerst die Angaben.
+ */
+export function patternSaveOrder(oldCycleLength, newCycleLength) {
+  return Number(newCycleLength) < Number(oldCycleLength) ? ['days', 'pattern'] : ['pattern', 'days'];
 }
 
-export function patternDaysEditorHtml(pattern, writable) {
-  const assigned = patternDaysByPosition(pattern);
-  const window_ = { anchor: pattern.anchor_date, cycleLength: pattern.cycle_length, validFrom: pattern.valid_from, validUntil: pattern.valid_until };
-  const days = Array.from({ length: pattern.cycle_length }, (_, position) => dayGroupHtml(position, assigned.get(position), writable, window_)).join('');
-  return `<h3 class="u-card-title">${esc(t('schedule.cycleDays'))}</h3><p class="u-meta schedule-cycle-hint" data-cycle-hint>${esc(t('schedule.cycleDaysHint', { count: pattern.cycle_length }))}</p><div class="schedule-days" data-pattern-days>${days}</div>`;
+// ---------------------------------------------------------------------------
+// Das Zyklusmodell des Rotations-Editors. `cells` ist eine Map
+// Position (0-basiert) -> Liste von Eintraegen `{ shiftTypeId, fieldValues }`:
+// ein leerer/fehlender Eintrag ist ein freier Tag (der Server loest eine Position
+// ohne Zeile genau so auf), mehrere Eintraege sind ein Stundenplan. Die Map
+// schrumpft NIE mit der Zykluslaenge - wer 3 Wochen auf 2 kuerzt und wieder auf
+// 3 verlaengert, findet die dritte Woche unveraendert vor; geschrieben wird nur,
+// was innerhalb der Laenge liegt (cellsToDays).
+// ---------------------------------------------------------------------------
+
+export function cellsFromPattern(pattern) {
+  const cells = new Map();
+  for (const [position, entries] of patternDaysByPosition(pattern ?? {})) cells.set(position, entries.filter((entry) => entry.shiftTypeId != null));
+  return cells;
 }
+
+/** Die Zeilen fuer `PUT /patterns/:id/days`: nur belegte Eintraege innerhalb der Laenge. */
+export function cellsToDays(cells, cycleLength) {
+  const days = [];
+  for (let position = 0; position < cycleLength; position += 1) {
+    for (const entry of cells.get(position) ?? []) {
+      if (entry.shiftTypeId == null) continue;
+      days.push({ position, shift_type_id: Number(entry.shiftTypeId), field_values: { ...(entry.fieldValues ?? {}) } });
+    }
+  }
+  return days;
+}
+
+/**
+ * Malt eine Zelle. `brush` ist eine Schichtart-Id oder null (Frei). Ersetzen ist
+ * der Normalfall; mit `add` kommt der Eintrag ZUSAETZLICH dazu (zweite Klasse am
+ * selben Tag) - dieselbe Schichtart zweimal an einem Tag waere ein Doppelklick,
+ * kein Stundenplan, und wird nicht doppelt angelegt.
+ */
+export function paintCell(cells, position, brush, { add = false } = {}) {
+  const current = cells.get(position) ?? [];
+  if (brush == null) { cells.set(position, []); return; }
+  if (add) {
+    if (!current.some((entry) => Number(entry.shiftTypeId) === Number(brush))) cells.set(position, [...current, { shiftTypeId: Number(brush), fieldValues: {} }]);
+    return;
+  }
+  // Dieselbe Schichtart auf eine Zelle, die genau sie traegt: Feldwerte bleiben.
+  if (current.length === 1 && Number(current[0].shiftTypeId) === Number(brush)) return;
+  cells.set(position, [{ shiftTypeId: Number(brush), fieldValues: {} }]);
+}
+
+/** Minuten einer Zellgruppe (eine Woche oder alle Tage), ueber die Dauer der Schichtarten. */
+export function cellsMinutes(cells, from, to, types = state.types) {
+  let minutes = 0;
+  for (let position = from; position < to; position += 1) {
+    for (const entry of cells.get(position) ?? []) {
+      const type = types.find((item) => Number(item.id) === Number(entry.shiftTypeId));
+      minutes += shiftMinutes(type) ?? 0;
+    }
+  }
+  return minutes;
+}
+
+/** Die Zyklusposition (0-basiert) eines Datums - dieselbe Rechnung wie der Server (cyclePosition). */
+export function cyclePositionOf(anchor, cycleLength, dateKey) {
+  const length = Number(cycleLength);
+  return (((daysBetweenKeys(anchor, dateKey) % length) + length) % length);
+}
+
+// ---------------------------------------------------------------------------
+// Vorlagen. Jede Vorlage nennt ROLLEN je Zyklustag (frueh, spaet, nacht, buero,
+// schule, frei); ein Haushalt hat seine eigenen Schichtarten, deshalb wird eine
+// Rolle ueber Name und Tageszeit auf eine VORHANDENE Schichtart abgebildet.
+// Findet sich fuer eine Rolle keine, entfaellt die Vorlage - es entsteht nie
+// still eine neue Schichtart.
+// ---------------------------------------------------------------------------
+
+const R = { e: 'early', l: 'late', n: 'night', o: 'office', s: 'school', f: null };
+const roles = (text) => text.split(' ').map((code) => R[code]);
+
+// `weekBound`: die Rollen sind an Wochentage gebunden (Position 0 = Montag) - beim Anwenden wird der Zyklus auf den
+// Wochentag des Zyklusbeginns gedreht (rotateTemplateCells). Die 10-Tage-Folge kennt keine Wochentage.
+export const ROTATION_TEMPLATES = [
+  { id: 'three-weeks', cycleLength: 21, weekBound: true, roles: roles('e e e e e f f l l l l l f f n n n n f f f') },
+  { id: 'two-two-two', cycleLength: 10, weekBound: false, roles: roles('e e l l n n f f f f') },
+  { id: 'office-week', cycleLength: 7, weekBound: true, roles: roles('o o o o o f f') },
+  { id: 'school-week', cycleLength: 7, weekBound: true, roles: roles('s s s s s f f') },
+];
+
+/**
+ * Dreht eine Wochentags-Vorlage (Position 0 = Montag) auf einen Zyklusbeginn an `anchorWeekday` (getDay: 0 = Sonntag):
+ * Position p liegt dann auf dem Wochentag `anchorWeekday + p`, und eine Bueroschicht Mo-Fr bleibt Mo-Fr, auch wenn
+ * die Woche am Sonntag oder Samstag beginnt.
+ */
+export function rotateTemplateCells(cells, cycleLength, anchorWeekday) {
+  // Position k ist der erste Montag des Zyklus; dort beginnt die Vorlage (modulo der ZYKLUSLAENGE - bei 21 Tagen
+  // bleibt die Frueh-Woche die erste, nicht die zweite). Davor stehen die letzten Tage der Vorlage.
+  const firstMonday = (((1 - anchorWeekday) % 7) + 7) % 7;
+  const rotated = new Map();
+  for (let position = 0; position < cycleLength; position += 1) {
+    const source = cells.get((((position - firstMonday) % cycleLength) + cycleLength) % cycleLength);
+    if (source) rotated.set(position, source.map((entry) => ({ ...entry, fieldValues: { ...(entry.fieldValues ?? {}) } })));
+  }
+  return rotated;
+}
+
+const NAME_HINTS = {
+  early: /fr(ü|ue)h|early|morning|matin|ma(ñ|n)ana|manh(ã|a)|mattin|ochtend|rann|r(ã|a)no|morgon|tidlig|aamu|sabah|πρωί|утр|ранн|早/i,
+  late: /sp(ä|ae)t|late|afternoon|apr(è|e)s-midi|tarde|pomeriggio|middag|popołud|eftermiddag|iltap|akşam|απόγευμα|поздн|вечер|晚|午後/i,
+  night: /nacht|night|nuit|noche|noite|notte|nocn|natt|nacht|yö|gece|νύχτα|ночн|夜/i,
+  office: /b(ü|ue)ro|office|bureau|oficina|escrit(ó|o)rio|ufficio|kantoor|biuro|kontor|toimisto|ofis|γραφείο|офис|办公|辦公|オフィス/i,
+  school: /schul|school|(é|e)cole|escuela|escola|scuola|szko(ł|l)|skola|skole|koulu|okul|σχολ|школ|学校|學校/i,
+};
+// Wunschbeginn je Rolle (Minuten) und erlaubtes Beginn-Fenster, wenn der Name nichts sagt.
+const TIME_WINDOWS = {
+  early: { ideal: 6 * 60, from: 4 * 60, to: 10 * 60, maxMinutes: 10 * 60 },
+  late: { ideal: 14 * 60, from: 11 * 60, to: 20 * 60, maxMinutes: 10 * 60 },
+  night: { ideal: 22 * 60, from: 19 * 60, to: 24 * 60, maxMinutes: 14 * 60 },
+  office: { ideal: 8 * 60, from: 6 * 60, to: 11 * 60, minMinutes: 7 * 60, maxMinutes: 10 * 60 },
+  school: { ideal: 8 * 60, from: 7 * 60, to: 10 * 60, minMinutes: 3 * 60, maxMinutes: 7 * 60 },
+};
+
+const toMinutes = (value) => { const [h, m] = String(value).split(':').map(Number); return h * 60 + m; };
+
+/** Welche vorhandene Schichtart steht fuer diese Rolle? null, wenn keine passt. */
+export function typeForRole(role, types = state.types) {
+  const timed = types.filter((type) => type.start_time && type.end_time && type.start_time !== type.end_time);
+  const named = (list) => list.find((type) => NAME_HINTS[role].test(`${type.name ?? ''}`));
+  // Der Name gewinnt - unter Schichtarten mit Uhrzeit, 24-h-Dienste nie.
+  const byName = named(timed);
+  if (byName) return byName;
+  // Buero und Schule gibt es nur ueber den Namen: in einem Schichthaushalt passt eine Fruehschicht in das Zeitfenster
+  // einer Bueroschicht, und "Buerowoche" waere dann fuenf Fruehdienste.
+  if (role === 'office' || role === 'school') return null;
+  const window_ = TIME_WINDOWS[role];
+  const candidates = timed.filter((type) => {
+    const start = toMinutes(type.start_time);
+    const minutes = shiftMinutes(type);
+    // Eine Nacht geht ueber Mitternacht hinaus; jede andere Rolle ist eine Tagesschicht.
+    if (isNightShift(type) !== (role === 'night')) return false;
+    return start >= window_.from && start < window_.to && minutes <= window_.maxMinutes && minutes >= (window_.minMinutes ?? 0);
+  });
+  candidates.sort((a, b) => Math.abs(toMinutes(a.start_time) - window_.ideal) - Math.abs(toMinutes(b.start_time) - window_.ideal));
+  return candidates[0] ?? null;
+}
+
+/** Die Vorlage auf die Schichtarten des Haushalts abgebildet - null, wenn eine Rolle nicht abbildbar ist. */
+export function resolveTemplate(template, types = state.types) {
+  const mapped = new Map();
+  const cells = new Map();
+  for (const role of new Set(template.roles.filter(Boolean))) {
+    const type = typeForRole(role, types);
+    if (!type) return null;
+    mapped.set(role, type);
+  }
+  template.roles.forEach((role, position) => {
+    if (role) cells.set(position, [{ shiftTypeId: Number(mapped.get(role).id), fieldValues: {} }]);
+  });
+  return { id: template.id, cycleLength: template.cycleLength, weekBound: template.weekBound, cells, types: [...mapped.values()] };
+}
+
+/** Alle abbildbaren Vorlagen; was sich nicht abbilden laesst, fehlt. */
+export function availableTemplates(types = state.types) {
+  return ROTATION_TEMPLATES.map((template) => resolveTemplate(template, types)).filter(Boolean);
+}
+
+/** Wer als Person waehlbar ist - dieselbe Regel wie userOptions() (shared.js), als Liste. */
+export function ownerChoices() {
+  const eligible = new Set((overview.people ?? []).map((person) => Number(person.id)));
+  for (const row of [...state.patterns, ...state.overrides, ...state.extras]) eligible.add(Number(row.user_id));
+  return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId)));
+}
+
+// Der alte Zyklustage-Editor des Plan-Dialogs ist im Rotations-Editor (rotation-editor.js) aufgegangen.
+// mine.js (WP-C) fuehrt den Namen noch in Import und testApi; die Huelle bleibt, bis es ihn loest.
+export const patternDaysEditorHtml = () => '';

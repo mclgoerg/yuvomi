@@ -1,0 +1,526 @@
+/**
+ * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau, WP-G2)
+ * Zweck: Verhalten statt Quelltext. Die reinen Teile (Vorlagen auf Schichtarten abbilden, Zyklusmodell,
+ *        Malen, Zeilen fuer PUT /patterns/:id/days) laufen mit echten Eingaben; der Speichern-Weg laeuft
+ *        gegen einen Api-Stub (Reihenfolge der Schreibvorgaenge, Rueckfrage bei Ueberlappung, kein
+ *        Schreiben vor "Ja"); der Eintragen-Dialog beweist, wohin jede Wahl fuehrt.
+ * Ausfuehren: npm run test:schedule-rotation
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register('./test-browser-loader.mjs', import.meta.url);
+
+const rotation = await import('../public/pages/schedule/rotation.js');
+const { __test } = await import('../public/pages/schedule.js');
+const editor = await import('../public/pages/schedule/rotation-editor.js');
+const add = await import('../public/pages/schedule/add-dialog.js');
+
+import { scheduleSource } from './schedule-source.js';
+const scheduleSourceText = () => scheduleSource('shell');
+
+const TYPES = [
+  { id: 1, name: 'Frühschicht', short_code: 'F', color: '#0891B2', start_time: '06:00', end_time: '14:00', fields: [] },
+  { id: 2, name: 'Spätschicht', short_code: 'S', color: '#D946EF', start_time: '14:00', end_time: '22:00', fields: [] },
+  { id: 3, name: 'Nachtschicht', short_code: 'N', color: '#3B82F6', start_time: '22:00', end_time: '06:00', fields: [] },
+  { id: 4, name: 'Büro', short_code: 'B', color: '#16A34A', start_time: '08:00', end_time: '17:00', fields: [{ id: 9, name: 'Raum' }] },
+  { id: 5, name: 'Urlaub', short_code: 'U', color: '#78808C', start_time: null, end_time: null, fields: [] },
+];
+
+const templateIds = (types) => rotation.availableTemplates(types).map((template) => template.id);
+
+test('Vorlagen werden ueber Name und Tageszeit auf vorhandene Schichtarten abgebildet', () => {
+  const three = rotation.resolveTemplate(rotation.ROTATION_TEMPLATES.find((item) => item.id === 'three-weeks'), TYPES);
+  assert.equal(three.cycleLength, 21);
+  // Woche 1 frueh (Mo-Fr), Woche 2 spaet, Woche 3 vier Tage Nacht, sonst frei.
+  assert.deepEqual([0, 4, 7, 11, 14, 17].map((position) => three.cells.get(position)?.[0].shiftTypeId), [1, 1, 2, 2, 3, 3]);
+  for (const position of [5, 6, 12, 13, 18, 19, 20]) assert.equal(three.cells.has(position), false, `Position ${position} ist frei`);
+  const office = rotation.resolveTemplate(rotation.ROTATION_TEMPLATES.find((item) => item.id === 'office-week'), TYPES);
+  assert.deepEqual([0, 4].map((position) => office.cells.get(position)[0].shiftTypeId), [4, 4], 'die Bueroschicht, ueber den Namen');
+});
+
+test('ohne Namenstreffer entscheidet die Tageszeit - und 24-h-Dienste dienen nie als Rolle', () => {
+  const bare = [
+    { id: 11, name: 'A', start_time: '05:30', end_time: '13:30' },
+    { id: 12, name: 'B', start_time: '13:00', end_time: '21:00' },
+    { id: 13, name: 'C', start_time: '21:30', end_time: '05:30' },
+    { id: 14, name: 'D', start_time: '08:00', end_time: '08:00' },
+  ];
+  assert.equal(rotation.typeForRole('early', bare).id, 11);
+  assert.equal(rotation.typeForRole('late', bare).id, 12);
+  assert.equal(rotation.typeForRole('night', bare).id, 13);
+  assert.equal(rotation.typeForRole('office', bare), null, 'ein 24-h-Dienst ist keine Buerowoche');
+  assert.equal(rotation.typeForRole('early', [bare[3]]), null);
+  assert.equal(rotation.typeForRole('night', [{ id: 15, name: 'Nachtdienst', start_time: '08:00', end_time: '08:00' }]), null, 'auch ein Namenstreffer: 24 h am Stueck ist keine Nachtschicht');
+});
+
+test('eine Vorlage, die sich nicht abbilden laesst, entfaellt - es entsteht nie eine Schichtart', () => {
+  // Nur Frueh und Spaet: die Nachtrollen fehlen -> beide Rotationsvorlagen entfallen.
+  const noNight = TYPES.filter((type) => type.id !== 3);
+  assert.deepEqual(templateIds(noNight), ['office-week'], 'Rotationen entfallen, die Bueroschicht bleibt');
+  assert.deepEqual(templateIds([]), []);
+  const before = JSON.stringify(noNight);
+  rotation.availableTemplates(noNight);
+  assert.equal(JSON.stringify(noNight), before, 'die Schichtarten des Haushalts bleiben unberuehrt');
+  assert.deepEqual(templateIds(TYPES), ['three-weeks', 'two-two-two', 'office-week'], 'ohne Schulschicht keine Schulwoche');
+  assert.ok(templateIds([...TYPES, { id: 6, name: 'Schule', start_time: '08:00', end_time: '13:00' }]).includes('school-week'));
+});
+
+test('Malen: ersetzen, dazumalen (Stundenplan), frei machen', () => {
+  const cells = new Map();
+  rotation.paintCell(cells, 0, 1);
+  assert.deepEqual(cells.get(0), [{ shiftTypeId: 1, fieldValues: {} }]);
+  rotation.paintCell(cells, 0, 4, { add: true });
+  assert.deepEqual(cells.get(0).map((entry) => entry.shiftTypeId), [1, 4], 'zwei Eintraege an einem Tag');
+  rotation.paintCell(cells, 0, 4, { add: true });
+  assert.equal(cells.get(0).length, 2, 'dieselbe Schichtart wird nicht doppelt angelegt');
+  rotation.paintCell(cells, 0, 2);
+  assert.deepEqual(cells.get(0).map((entry) => entry.shiftTypeId), [2], 'ohne Dazumalen ersetzt der Pinsel');
+  cells.get(0)[0].fieldValues = { 9: 'A1' };
+  rotation.paintCell(cells, 0, 2);
+  assert.deepEqual(cells.get(0)[0].fieldValues, { 9: 'A1' }, 'dieselbe Schichtart nochmal malen behaelt die Feldwerte');
+  rotation.paintCell(cells, 0, null);
+  assert.deepEqual(cells.get(0), [], 'Frei leert den Tag');
+});
+
+test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte laufen hin und zurueck', () => {
+  const pattern = {
+    cycle_length: 14,
+    days: [
+      { position: 0, shift_type_id: 1, field_values: {} },
+      { position: 0, shift_type_id: 4, field_values: { 9: 'Raum 12' } },
+      { position: 9, shift_type_id: 3, field_values: {} },
+      { position: 3, shift_type_id: null, field_values: {} },
+    ],
+  };
+  const cells = rotation.cellsFromPattern(pattern);
+  assert.deepEqual(cells.get(0).map((entry) => entry.shiftTypeId), [1, 4]);
+  assert.equal(cells.has(3) && cells.get(3).length, 0, 'eine gespeicherte Freizeile ist ein freier Tag');
+  assert.deepEqual(rotation.cellsToDays(cells, 14), [
+    { position: 0, shift_type_id: 1, field_values: {} },
+    { position: 0, shift_type_id: 4, field_values: { 9: 'Raum 12' } },
+    { position: 9, shift_type_id: 3, field_values: {} },
+  ]);
+  // Schrumpfen schreibt nur, was in der Laenge liegt - die Zelle bleibt im Modell, wenn der Zyklus wieder waechst.
+  assert.deepEqual(rotation.cellsToDays(cells, 7).map((row) => row.position), [0, 0]);
+  assert.equal(rotation.cellsToDays(cells, 14).length, 3);
+});
+
+test('Wochenstunden je Zeile und Zyklusposition eines Datums', () => {
+  const cells = new Map([[0, [{ shiftTypeId: 1 }]], [1, [{ shiftTypeId: 3 }]], [8, [{ shiftTypeId: 2 }, { shiftTypeId: 5 }]]]);
+  assert.equal(rotation.cellsMinutes(cells, 0, 7, TYPES), 8 * 60 + 8 * 60, 'Frueh 8 h + Nacht 8 h');
+  assert.equal(rotation.cellsMinutes(cells, 7, 14, TYPES), 8 * 60, 'Urlaub ohne Uhrzeit zaehlt keine Stunden');
+  assert.equal(rotation.cyclePositionOf('2026-11-30', 21, '2026-11-30'), 0);
+  assert.equal(rotation.cyclePositionOf('2026-11-30', 21, '2026-12-21'), 0, 'nach 21 Tagen wieder Position 0');
+  assert.equal(rotation.cyclePositionOf('2026-11-30', 21, '2026-11-29'), 20, 'rueckwaerts vor dem Beginn');
+});
+
+// ---- Raster -------------------------------------------------------------------------------------
+
+test('Raster: Wochen x Wochentage bei Vielfachen von 7, sonst ein Tagesstreifen', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const ctx = editor.createContext({ userId: 7 });
+    rotation.paintCell(ctx.cells, 0, 1);
+    rotation.paintCell(ctx.cells, 0, 4, { add: true });
+    // 2026-11-30 ist ein Montag.
+    const weeks = editor.cycleHtml(ctx, '2026-11-30', 21);
+    assert.match(weeks, /class="rotation-grid"/);
+    assert.equal((weeks.match(/data-pos="/g) || []).length, 21, 'drei Wochen = 21 Zellen');
+    assert.equal((weeks.match(/class="rotation-grid__row"/g) || []).length, 3);
+    assert.equal((weeks.match(/data-week-hours="/g) || []).length, 3, 'Stunden je Zeile');
+    assert.deepEqual([...weeks.matchAll(/<span>(calendar\.dayShort[A-Za-z]+)<\/span>/g)].map((m) => m[1]).slice(0, 2), ['calendar.dayShortMonday', 'calendar.dayShortTuesday'], 'die Spalten folgen dem Wochentag des Beginns');
+    const strip = editor.cycleHtml(ctx, '2026-11-30', 10);
+    assert.match(strip, /class="rotation-strip"/);
+    assert.doesNotMatch(strip, /rotation-grid__row/);
+    assert.equal((strip.match(/data-pos="/g) || []).length, 10, 'zehn Tage = zehn Zellen');
+    // Ein Beginn am Mittwoch beginnt die Spalten am Mittwoch.
+    assert.match(editor.cycleHtml(ctx, '2026-12-02', 14), /<span>calendar\.dayShortWednesday<\/span><span>calendar\.dayShortThursday<\/span>/);
+    // Zwei Eintraege an einem Tag: gestapelte Kacheln, beide Namen am Knopf (Screenreader).
+    const cell = editor.cycleHtml(ctx, '2026-11-30', 7).match(/<button type="button" class="rotation-cell[^"]*" data-pos="0"[^>]*>[\s\S]*?<\/button>/)[0];
+    assert.match(cell, /rotation-cell__stack/);
+    assert.match(cell, /aria-label="[^"]*Frühschicht, Büro"/);
+    // Ein freier Tag ist ein benannter Knopf, kein leeres Feld.
+    assert.match(editor.cycleHtml(ctx, '2026-11-30', 7), /data-pos="3"[^>]*aria-label="[^"]*schedule\.freeDay"/);
+    // Stepper in Wochen, sonst Zahlenfeld in Tagen.
+    assert.match(editor.lengthFieldHtml(14), /data-length-days hidden/);
+    assert.doesNotMatch(editor.lengthFieldHtml(14), /data-length-weeks hidden/);
+    assert.match(editor.lengthFieldHtml(10), /data-length-weeks hidden/);
+    assert.match(editor.lengthFieldHtml(10), /name="cycle_length"[^>]*value="10"/);
+  } finally { state.types = typesBefore; }
+});
+
+// ---- Auswaehlen statt Ueberschreiben (B1), Wochentage (M1), Ziehen (M2), Leseansicht (M3) ---------------
+
+const stacked = () => {
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
+  const ctx = editor.createContext({ pattern: { id: 5, user_id: 7, cycle_length: 7, days: [
+    { position: 1, shift_type_id: 5, field_values: { 9: 'R12' } },
+    { position: 1, shift_type_id: 4, field_values: { 9: 'R3' } },
+  ] } });
+  return ctx;
+};
+
+test('B1: ein Tipp auf einen Tag waehlt ihn nur aus - nichts wird ueberschrieben, solange kein Pinsel scharf ist', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const ctx = stacked();
+    const before = JSON.stringify(rotation.cellsToDays(ctx.cells, 7));
+    assert.equal(ctx.painting, false, 'ein frisch geoeffneter Editor malt nicht');
+    assert.equal(editor.activateCell(ctx, 1), false, 'kein Malen ohne scharfen Pinsel');
+    assert.equal(ctx.selected, 1, 'der Tag ist gewaehlt (Tagesblatt)');
+    assert.equal(ctx.focus, 1);
+    assert.equal(JSON.stringify(rotation.cellsToDays(ctx.cells, 7)), before, 'beide Eintraege und ihre Feldwerte bleiben');
+    // Auch ein Tipp auf einen anderen Tag und zurueck veraendert nichts.
+    editor.activateCell(ctx, 3); editor.activateCell(ctx, 1);
+    assert.equal(JSON.stringify(rotation.cellsToDays(ctx.cells, 7)), before);
+    // Scharfer Pinsel: jetzt malt der Tipp.
+    ctx.painting = true; ctx.brush = 1;
+    assert.equal(editor.activateCell(ctx, 1), true);
+    assert.deepEqual(ctx.cells.get(1).map((entry) => entry.shiftTypeId), [1], 'der Pinsel ersetzt');
+    // Ohne Schreibrecht malt auch ein scharfer Pinsel nie.
+    const readOnly = stacked(); readOnly.writable = false; readOnly.painting = true; readOnly.brush = 1;
+    assert.equal(editor.activateCell(readOnly, 1), false);
+    assert.equal(readOnly.cells.get(1).length, 2);
+    // Ausserhalb der Laenge: nichts.
+    assert.equal(editor.activateCell(ctx, 9, 7), false);
+  } finally { state.types = typesBefore; }
+});
+
+test('M1: Wochentags-Vorlagen landen auf Mo-Fr, auch wenn der Zyklus am Sonntag oder Samstag beginnt', () => {
+  const weekdayOf = (anchor, position) => new Date(`${anchor}T12:00:00`).getDay() + position;
+  const office = rotation.resolveTemplate(rotation.ROTATION_TEMPLATES.find((item) => item.id === 'office-week'), TYPES);
+  for (const [anchor, name] of [['2026-11-29', 'Sonntag'], ['2026-11-28', 'Samstag'], ['2026-12-02', 'Mittwoch'], ['2026-11-30', 'Montag']]) {
+    const cells = rotation.rotateTemplateCells(office.cells, 7, new Date(`${anchor}T12:00:00`).getDay());
+    const days = [...cells.keys()].map((position) => weekdayOf(anchor, position) % 7).sort();
+    assert.deepEqual(days, [1, 2, 3, 4, 5], `${name}: Bueroschicht auf Mo-Fr`);
+  }
+  const three = rotation.resolveTemplate(rotation.ROTATION_TEMPLATES.find((item) => item.id === 'three-weeks'), TYPES);
+  const sunday = rotation.rotateTemplateCells(three.cells, 21, 0);
+  const earlyWeekdays = [...sunday].filter(([, entries]) => entries[0].shiftTypeId === 1).map(([position]) => (0 + position) % 7).sort();
+  assert.deepEqual(earlyWeekdays, [1, 2, 3, 4, 5], 'die Fruehwoche liegt auf Mo-Fr');
+  assert.equal(sunday.size, three.cells.size, 'beim Drehen geht keine Zelle verloren');
+  // Welche Woche zuerst kommt: bei Sonntag- und Samstag-Beginn bleibt die Frueh-Woche die erste volle Woche.
+  for (const weekday of [0, 6, 3]) {
+    const rotated = rotation.rotateTemplateCells(three.cells, 21, weekday);
+    const firstMonday = (((1 - weekday) % 7) + 7) % 7;
+    assert.deepEqual([0, 1, 2, 3, 4].map((i) => rotated.get(firstMonday + i)?.[0].shiftTypeId), [1, 1, 1, 1, 1], `Beginn am Wochentag ${weekday}: Frueh zuerst`);
+    assert.deepEqual([7, 8, 9, 10, 11].map((i) => rotated.get(firstMonday + i)?.[0].shiftTypeId), [2, 2, 2, 2, 2], 'dann Spaet');
+  }
+  // Montag: unveraendert; die 10-Tage-Folge ist nicht wochengebunden.
+  assert.deepEqual([...rotation.rotateTemplateCells(office.cells, 7, 1).keys()], [0, 1, 2, 3, 4]);
+  assert.equal(rotation.ROTATION_TEMPLATES.find((item) => item.id === 'two-two-two').weekBound, false);
+});
+
+test('M2: das Ziehen endet beim Loslassen irgendwo und bei einer Bewegung ohne gedrueckte Taste', () => {
+  const listeners = new Map();
+  const target = { addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) };
+  const painted = [];
+  let armed = true;
+  const drag = editor.createDragPainter({ paint: (position) => painted.push(position), armed: () => armed, target });
+  assert.equal(drag.down(0), true);
+  drag.move(1, 1); drag.move(2, 1);
+  assert.deepEqual(painted, [0, 1, 2]);
+  // Loslassen ausserhalb des Formulars: das Fenster hoert es.
+  assert.ok(listeners.has('pointerup'), 'das Ende der Geste haengt am Fenster');
+  listeners.get('pointerup')();
+  drag.move(5, 1);
+  assert.deepEqual(painted, [0, 1, 2], 'nach dem Loslassen malt keine Bewegung mehr');
+  assert.equal(listeners.size, 0, 'der Zuhoerer raeumt sich ab');
+  // Eine Bewegung ohne Taste beendet es auch.
+  drag.down(3);
+  drag.move(4, 0);
+  drag.move(5, 1);
+  assert.deepEqual(painted, [0, 1, 2, 3], 'buttons=0 beendet das Ziehen');
+  // Ohne scharfen Pinsel faengt nichts an.
+  armed = false;
+  assert.equal(drag.down(6), false);
+  drag.move(7, 1);
+  assert.deepEqual(painted, [0, 1, 2, 3]);
+});
+
+test('M3: die Leseansicht laesst jeden Tag anwaehlen und lesen - Eintraege und Feldwerte, nichts editierbar', () => {
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const ctx = stacked();
+    ctx.writable = false;
+    const cells = editor.cycleHtml(ctx, '2026-11-30', 7);
+    assert.doesNotMatch(cells, /<button[^>]*rotation-cell[^>]*disabled/, 'die Zellen bleiben anwaehlbar');
+    const entry = ctx.cells.get(1).find((item) => item.shiftTypeId === 4);
+    const row = editor.entryRowHtml(entry, 0, 2, false);
+    assert.match(row, /<select[^>]*data-entry-type[^>]*disabled/, 'die Schichtart ist gesperrt');
+    assert.doesNotMatch(row, /rotation-remove-entry/, 'kein Entfernen');
+    assert.match(row, /value="R3"/, 'der Feldwert ist zu lesen');
+    assert.match(row, /data-field-value="9"[^>]*disabled/);
+    assert.match(editor.entryRowHtml(entry, 0, 2, true), /rotation-remove-entry/);
+  } finally { state.types = typesBefore; }
+});
+
+test('Vorlagen im Schichthaushalt: Buero und Schule nur ueber den Namen, nie als Fruehdienst', () => {
+  const nurses = [
+    { id: 1, name: 'Frühdienst', start_time: '06:00', end_time: '14:00' },
+    { id: 2, name: 'Spätdienst', start_time: '13:30', end_time: '21:30' },
+    { id: 3, name: 'Nachtdienst', start_time: '21:15', end_time: '06:30' },
+    { id: 4, name: 'Urlaub', start_time: null, end_time: null },
+  ];
+  assert.deepEqual(templateIds(nurses), ['three-weeks', 'two-two-two']);
+  assert.equal(rotation.typeForRole('office', nurses), null);
+  assert.equal(rotation.typeForRole('school', [{ id: 9, name: 'Stunde', start_time: '08:00', end_time: '08:45' }]), null);
+});
+
+test('Bedienung: "-" bei einer Woche ist gesperrt, die Personenwahl hat einen Tabstopp, Vorlagenkarten lesen nur ihren Namen', () => {
+  assert.match(editor.lengthFieldHtml(7), /data-length-step="-1" disabled/);
+  assert.doesNotMatch(editor.lengthFieldHtml(14), /data-length-step="-1" disabled/);
+  assert.match(editor.lengthFieldHtml(52 * 7), /data-length-step="1" disabled/);
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }, { id: 8, display_name: 'Bo' }, { id: 9, display_name: 'Cy' }], me: 7, mayManageOthers: true, people: [{ id: 7 }, { id: 8 }, { id: 9 }] });
+  try {
+    const chips = editor.chipsHtml({ userId: 8 }, null);
+    assert.equal((chips.match(/tabindex="0"/g) || []).length, 1, 'nur der gewaehlte Chip steht in der Tabfolge');
+    assert.match(chips, /aria-checked="true" tabindex="0"[^>]*data-user="8"/);
+    assert.equal((chips.match(/tabindex="-1"/g) || []).length, 2);
+    // Eine nicht waehlbare Person faellt auf eine waehlbare zurueck.
+    assert.notEqual(editor.createContext({ userId: 99 }).userId, 99);
+    assert.equal(editor.createContext({ userId: 8 }).userId, 8);
+  } finally { __test.setOwnerContext({}); }
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  const saved = globalThis.__openModal;
+  let options;
+  globalThis.__openModal = (value) => { options = value; };
+  try {
+    editor.openRotationEditor({ userId: 7 });
+    assert.match(options.content, /class="rotation-template__strip" aria-hidden="true"/, 'die 21 Kacheln gehoeren nicht in den Namen der Karte');
+    assert.equal(options.initialFocus, 'first-field');
+    editor.openRotationEditor({ pattern: { id: 5, user_id: 7, name: 'X', anchor_date: '2026-10-05', cycle_length: 7, days: [] } });
+    assert.equal(options.initialFocus, 'edit', 'beim Bearbeiten kein Tastatur-Fokus auf das Namensfeld');
+  } finally { globalThis.__openModal = saved; state.types = typesBefore; }
+  // Der Leerzustand legt eine Rotation an, nicht die Auswahl.
+  assert.match(scheduleSourceText(), /openCreateEntry\(button\.dataset\.view \|\| scheduleFabIntent\(activeView\)\.view, \{ mode: button\.dataset\.mode \|\| 'pattern' \}\)/);
+});
+
+// ---- Speichern ----------------------------------------------------------------------------------
+
+function saveHarness({ patterns = [], types = TYPES } = {}) {
+  const sent = [];
+  const saved = { api: globalThis.__apiStub, confirm: globalThis.__confirmOverModal, close: globalThis.__closeModal, FormData: globalThis.FormData, window: globalThis.window, openModal: globalThis.__openModal };
+  const asked = [];
+  let answer = true;
+  globalThis.__apiStub = {
+    post: async (path, body) => { sent.push(['POST', path, body]); return { data: { id: 99 } }; },
+    put: async (path, body) => { sent.push(['PUT', path, body]); return { data: {} }; },
+    get: async () => ({ data: [] }),
+  };
+  globalThis.__confirmOverModal = async (title, options) => { asked.push([title, options]); return answer; };
+  globalThis.__closeModal = async () => true;
+  globalThis.window = { ...(saved.window ?? {}), yuvomi: { showToast() {} } };
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true, patterns });
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = types;
+  const form = (values, { id = null, active = true } = {}) => {
+    const entries = Object.entries(values);
+    globalThis.FormData = class { constructor() { return entries; } };
+    return { dataset: id ? { id: String(id) } : {}, elements: { is_active: { checked: active } }, querySelector: () => null };
+  };
+  return {
+    sent, asked, form, setAnswer: (value) => { answer = value; },
+    submit: (target) => editor.saveRotation({ preventDefault() {}, currentTarget: target }),
+    restore() {
+      globalThis.__apiStub = saved.api; globalThis.__confirmOverModal = saved.confirm; globalThis.__closeModal = saved.close;
+      globalThis.FormData = saved.FormData; globalThis.window = saved.window; globalThis.__openModal = saved.openModal;
+      state.types = typesBefore;
+      __test.setOwnerContext({});
+    },
+  };
+}
+
+const BASE_FIELDS = { name: 'Woche', anchor_date: '2026-10-05', cycle_length: '7', valid_from: '', valid_until: '', user_id: '7' };
+
+test('Speichern (neu): erst die Rotation, dann ihre Tage - mit Mehrfacheintrag und Feldwerten', async () => {
+  const harness = saveHarness();
+  try {
+    const target = harness.form(BASE_FIELDS);
+    const ctx = editor.createContext({ userId: 7 });
+    editor.bindContext(target, ctx);
+    rotation.paintCell(ctx.cells, 0, 1);
+    rotation.paintCell(ctx.cells, 0, 4, { add: true });
+    ctx.cells.get(0)[1].fieldValues = { 9: 'Raum 12' };
+    rotation.paintCell(ctx.cells, 5, 3);
+    await harness.submit(target);
+    assert.deepEqual(harness.sent.map(([method, path]) => `${method} ${path}`), ['POST /schedule/patterns', 'PUT /schedule/patterns/99/days']);
+    assert.deepEqual(harness.sent[0][2], { name: 'Woche', anchor_date: '2026-10-05', cycle_length: 7, valid_from: null, valid_until: null, is_active: true, user_id: 7 });
+    assert.deepEqual(harness.sent[1][2].days, [
+      { position: 0, shift_type_id: 1, field_values: {} },
+      { position: 0, shift_type_id: 4, field_values: { 9: 'Raum 12' } },
+      { position: 5, shift_type_id: 3, field_values: {} },
+    ]);
+    assert.equal(target.dataset.id, '99', 'scheitert das Schreiben der Tage, speichert der Dialog danach als Bearbeiten');
+  } finally { harness.restore(); }
+});
+
+test('Speichern (Bearbeiten): Verkuerzen schreibt zuerst die Tage, Verlaengern zuerst die Angaben', async () => {
+  const pattern = { id: 5, user_id: 7, name: 'Woche', anchor_date: '2026-10-05', cycle_length: 14, is_active: 1, valid_from: null, valid_until: null, days: [{ position: 10, shift_type_id: 1, field_values: {} }, { position: 2, shift_type_id: 2, field_values: {} }] };
+  const harness = saveHarness({ patterns: [pattern] });
+  try {
+    const ctx = editor.createContext({ pattern });
+    const shrink = harness.form({ ...BASE_FIELDS, cycle_length: '7' }, { id: 5 });
+    editor.bindContext(shrink, ctx);
+    await harness.submit(shrink);
+    assert.deepEqual(harness.sent.map(([method, path]) => `${method} ${path}`), ['PUT /schedule/patterns/5/days', 'PUT /schedule/patterns/5']);
+    assert.deepEqual(harness.sent[0][2].days, [{ position: 2, shift_type_id: 2, field_values: {} }], 'Tage jenseits der neuen Laenge gehen nicht mit');
+    harness.sent.length = 0;
+    const grow = harness.form({ ...BASE_FIELDS, cycle_length: '21' }, { id: 5 });
+    editor.bindContext(grow, ctx);
+    // Das Speichern hat die Seite neu geladen (der Api-Stub kennt keine Muster): der Stand des Servers wieder her.
+    __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true, patterns: [pattern] });
+    await harness.submit(grow);
+    assert.deepEqual(harness.sent.map(([method, path]) => `${method} ${path}`), ['PUT /schedule/patterns/5', 'PUT /schedule/patterns/5/days']);
+    assert.equal(harness.sent[1][2].days.length, 2, 'beim Verlaengern sind beide Tage wieder da');
+  } finally { harness.restore(); }
+});
+
+test('Ueberlappung: eine neue aktive Rotation fragt zuerst - ohne "Ja" wird nichts geschrieben', async () => {
+  const other = { id: 6, user_id: 7, name: 'Alt', is_active: 1, cycle_length: 7, valid_from: null, valid_until: null };
+  const harness = saveHarness({ patterns: [other] });
+  try {
+    harness.setAnswer(false);
+    const refused = harness.form(BASE_FIELDS);
+    await harness.submit(refused);
+    assert.equal(harness.asked.length, 1, 'die Rueckfrage kommt');
+    assert.equal(harness.asked[0][1].closeOnConfirm, false, 'der Dialog bleibt stehen, falls das Schreiben scheitert');
+    assert.deepEqual(harness.sent, [], 'ohne Bestaetigung kein POST');
+    harness.setAnswer(true);
+    await harness.submit(harness.form(BASE_FIELDS));
+    assert.equal(harness.sent[0][1], '/schedule/patterns');
+    // Inaktiv: keine Rueckfrage - eine inaktive Rotation ueberschreibt nichts.
+    harness.sent.length = 0; harness.asked.length = 0;
+    await harness.submit(harness.form(BASE_FIELDS, { active: false }));
+    assert.equal(harness.asked.length, 0);
+    assert.equal(harness.sent[0][1], '/schedule/patterns');
+    // Bearbeiten: nur beim Umschalten aus -> an.
+    harness.sent.length = 0; harness.asked.length = 0;
+    const inactive = { id: 8, user_id: 7, name: 'Pause', is_active: 0, cycle_length: 7, valid_from: null, valid_until: null };
+    __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true, patterns: [other, inactive] });
+    harness.setAnswer(false);
+    await harness.submit(harness.form(BASE_FIELDS, { id: 8 }));
+    assert.equal(harness.asked.length, 1, 'aus -> an fragt');
+    assert.deepEqual(harness.sent, []);
+    const running = { ...inactive, is_active: 1 };
+    __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true, patterns: [other, running] });
+    harness.asked.length = 0;
+    await harness.submit(harness.form(BASE_FIELDS, { id: 8 }));
+    assert.equal(harness.asked.length, 0, 'ein schon aktiver Plan fragt beim Speichern nicht');
+    assert.equal(harness.sent.length, 2);
+  } finally { harness.restore(); }
+});
+
+test('Speichern: scheitert nach dem POST nur das Neuladen, speichert der zweite Versuch als Bearbeiten statt still nichts zu tun', async () => {
+  const harness = saveHarness();
+  try {
+    const target = harness.form(BASE_FIELDS);
+    const ctx = editor.createContext({ userId: 7 });
+    ctx.created = { id: 99, user_id: 7, cycle_length: 7, is_active: 1 };
+    target.dataset.id = '99';
+    editor.bindContext(target, ctx);
+    await harness.submit(target);
+    assert.deepEqual(harness.sent.map(([method, path]) => `${method} ${path}`), ['PUT /schedule/patterns/99', 'PUT /schedule/patterns/99/days']);
+  } finally { harness.restore(); }
+});
+
+// ---- Eintragen-Dialog ---------------------------------------------------------------------------
+
+test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', () => {
+  const trace = [];
+  const openers = {
+    monthEditor: (options) => trace.push(['monthEditor', options]),
+    rotationEditor: (options) => trace.push(['rotationEditor', options]),
+    dialog: (...args) => trace.push(['dialog', ...args]),
+  };
+  const context = { userId: '7', month: '2026-12', types: TYPES };
+  for (const choice of ['single-days', 'rhythm', 'extra', 'off']) add.chooseAddIntent(choice, context, openers);
+  assert.deepEqual(trace, [
+    ['monthEditor', { userId: 7, month: '2026-12', mode: 'paint' }],
+    ['rotationEditor', { userId: 7 }],
+    ['dialog', 'create', 'mine', { mode: 'add', userId: 7 }],
+    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, typeId: 5 }],
+  ]);
+  assert.equal(add.chooseAddIntent('unbekannt', context, openers), undefined, 'eine unbekannte Wahl tut nichts');
+  assert.equal(trace.length, 4);
+  assert.deepEqual(Object.keys(add.ADD_CHOICES), ['single-days', 'rhythm', 'extra', 'off']);
+});
+
+test('Eintragen: Urlaub waehlt eine ganztaegige Abwesenheit vor, ohne sie bleibt der freie Tag', () => {
+  assert.equal(add.absenceType(TYPES).id, 5);
+  assert.equal(add.absenceType(TYPES.filter((type) => type.id !== 5)), null, 'keine erfundene Abwesenheit');
+  assert.equal(add.absenceType([{ id: 8, name: 'Krank', start_time: null, end_time: null }, { id: 9, name: 'Urlaub', start_time: '', end_time: '' }]).id, 9, 'Urlaub bevorzugt');
+});
+
+test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und Urlaubsart vorbelegt', async () => {
+  const { openDialog } = await import('../public/pages/schedule/shared.js');
+  const saved = globalThis.__openModal;
+  let content = '';
+  globalThis.__openModal = (options) => { content = options.content; };
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }, { id: 8, display_name: 'Bo' }], me: 7, mayManageOthers: true, people: [{ id: 7 }, { id: 8 }] });
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    add.chooseAddIntent('off', { userId: 8 });
+    assert.match(content, /name="mode" value="replace"/);
+    assert.match(content, /<option value="8" selected>/, 'die gewaehlte Person');
+    assert.match(content, /name="shift_type_id">[^]*<option value="5" selected>/, 'die Urlaubsart ist vorgewaehlt');
+    add.chooseAddIntent('extra', { userId: 8 });
+    assert.match(content, /name="mode" value="add"/);
+    assert.match(content, /<option value="8" selected>/);
+    // Tagesblatt (WP-C): Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
+    for (const [mode, view] of [['add', 'patterns'], ['replace', 'mine']]) {
+      content = '';
+      openDialog('create', view, { mode, userId: 8, dateKey: '2026-12-24' });
+      assert.doesNotMatch(content, /add-choice/, `${mode}: keine Auswahl davor`);
+      assert.match(content, new RegExp(`name="mode" value="${mode}"`));
+      assert.match(content, /<option value="8" selected>/, `${mode}: die Person`);
+      assert.match(content, /name="range_from"[^>]*value="2026-12-24"/, `${mode}: Von ist der Tag`);
+      assert.match(content, /name="range_to"[^>]*value="2026-12-24"/, `${mode}: Bis ist der Tag`);
+    }
+    // Ohne Modus fragt der Eintragen-Dialog zuerst; mit Modus 'pattern' (alter Aufruf) geht es in den Editor.
+    openDialog('create', 'mine');
+    assert.match(content, /class="add-choice"/);
+    openDialog('create', 'mine', { mode: 'pattern', userId: 8 });
+    assert.match(content, /class="form-stack schedule-modal-form rotation-form"/);
+    assert.match(content, /name="user_id" value="8"/);
+  } finally {
+    globalThis.__openModal = saved;
+    state.types = typesBefore;
+    __test.setOwnerContext({});
+  }
+});
+
+test('Eintragen-Dialog: die Wahlen sind Knoepfe mit vollem Text, die Person eine Radiogruppe', () => {
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }, { id: 8, display_name: 'Bo' }], me: 7, mayManageOthers: true, people: [{ id: 7 }, { id: 8 }] });
+  const state = __test.scheduleState();
+  const typesBefore = state.types;
+  state.types = TYPES;
+  try {
+    const html = add.addDialogHtml(7);
+    const choices = [...html.matchAll(/<button type="button" class="add-choice" data-add-choice="([a-z-]+)">([\s\S]*?)<\/button>/g)];
+    assert.deepEqual(choices.map((match) => match[1]), ['single-days', 'rhythm', 'extra', 'off']);
+    for (const [, id, body] of choices) {
+      assert.match(body, /<b>schedule\.add\./, `${id}: der Titel steht als Text im Knopf`);
+      assert.match(body, /add-choice__examples" aria-hidden="true"/, `${id}: die Beispielkacheln sind Zierde fuer Screenreader`);
+    }
+    assert.match(html, /role="radiogroup"/);
+    assert.equal((html.match(/role="radio"/g) || []).length, 2);
+    assert.match(html, /data-add-user="7"[^>]*>|aria-checked="true"[^>]*data-add-user="7"/);
+  } finally {
+    state.types = typesBefore;
+    __test.setOwnerContext({});
+  }
+});
