@@ -149,7 +149,7 @@ export function dayCellHtml(dateKey, cell, { month, today = todayKey(), focusKey
   return '<div class="' + classes.join(' ') + '" role="gridcell" data-action="mine-open-day" data-date="' + dateKey + '"'
     + ' tabindex="' + (dateKey === focusKey ? '0' : '-1') + '"' + (isToday ? ' aria-current="date"' : '') + '>'
     + '<span class="sr-only">' + esc(dayLabel(dateKey, cell)) + '</span>'
-    + '<div class="mine-day__visual" aria-hidden="true"><span class="mine-day__num">' + date.getDate() + '</span>'
+    + '<div class="mine-day__visual" aria-hidden="true"><span class="mine-day__num">' + esc(dayNumberText(date.getDate())) + '</span>'
     + '<div class="mine-day__entries">' + units + extras + cont + '</div></div></div>';
 }
 

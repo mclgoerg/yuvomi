@@ -216,14 +216,14 @@ test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12
 // nie trifft, Zeilen-Chips ausgeblendet). Mindestens ein Satz Chips muss in jeder Breite sichtbar sein.
 for (const width of [390, 768, 1024, 1440]) {
   test(`Personenchips sind bei ${width}px auf Mein Plan und Statistik sichtbar`, () => withSheet('2026-12-03', async (page) => {
-    const visible = (tab) => page.evaluate(() => [...document.querySelectorAll('[data-person-chips] button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0 && el.parentElement.getClientRects().length > 0).length);
+    const visible = () => page.evaluate(() => [...document.querySelectorAll('[data-person-chips] button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0 && el.parentElement.getClientRects().length > 0).length);
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
     await page.waitForSelector('[data-person-chips]');
-    assert.ok(await visible('mine') >= 2, `Mein Plan: Chips sichtbar bei ${width}px`);
+    assert.ok(await visible() >= 2, `Mein Plan: Chips sichtbar bei ${width}px`);
     await page.evaluate(() => window.__page.update({ path: '/schedule/statistics' }));
     await page.waitForFunction(() => document.querySelector('.schedule-statistics, .schedule-stat-people'));
-    assert.ok(await visible('statistics') >= 2, `Statistik: Chips sichtbar bei ${width}px`);
+    assert.ok(await visible() >= 2, `Statistik: Chips sichtbar bei ${width}px`);
   }, { width }));
 }
 

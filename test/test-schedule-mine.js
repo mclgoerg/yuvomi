@@ -6,6 +6,7 @@ process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret';
 process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
+import { scheduleSource } from './schedule-source.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
@@ -281,6 +282,11 @@ test('extraGroups(): consecutive identical days merge; a different note, type, o
   assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { field_values: { 1: 'R202' } })]).length, 2, 'different field values split');
   assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-03')]).length, 2, 'a gap day splits');
   assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { user_id: 8 })]).length, 2, 'another person never merges');
+});
+
+// m2: die Tageszahl der Zelle steht in den Ziffern der Sprache, wie die Uhrzeit daneben.
+test('the day number of a cell comes from the language numbering helper', () => {
+  assert.match(scheduleSource('mine-plan'), /mine-day__num">' \+ esc\(dayNumberText\(date\.getDate\(\)\)\)/);
 });
 
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
