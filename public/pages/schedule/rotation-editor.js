@@ -8,7 +8,7 @@ import { api } from '/api.js';
 import { t, formatMonthYear, getWeekStart } from '/i18n.js';
 import { esc } from '/utils/html.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { todayKey, parseLocalDateKey, startOfLocalWeekKey, weekStartIndex, weekdayOrder } from '/utils/date.js';
+import { todayKey, monthPeriodKeys, shiftMonth, parseLocalDateKey, startOfLocalWeekKey, weekStartIndex, weekdayOrder } from '/utils/date.js';
 import { rowActionHtml } from '/utils/row-action.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { formSwitchRowHtml } from '/settings/components.js';
@@ -226,14 +226,11 @@ function renderPreview(form, ctx) {
   if (!host) return;
   const { anchor, length, validFrom, validUntil } = readWindow(form, ctx);
   const today = todayKey();
-  let first;
-  if (anchor > today) first = anchor.slice(0, 7) + '-01';
-  else {
-    const [year, month] = today.split('-').map(Number);
-    first = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 7) + '-01';
-  }
+  // Der Monat des Beginns, wenn der in der Zukunft liegt, sonst der naechste Monat (shared helper, utils/date.js).
+  const target = anchor > today ? anchor.slice(0, 7) : shiftMonth(today.slice(0, 7), 1);
+  const { from: first, to: last } = monthPeriodKeys(target);
   const [year, month] = first.split('-').map(Number);
-  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const days = Number(last.slice(8, 10));
   const order = weekdayOrder(weekStartIndex(getWeekStart()));
   const lead = order.indexOf(parseLocalDateKey(first).getDay());
   let html = order.map((day) => '<span class="rotation-preview__weekday" aria-hidden="true">' + esc(weekdayShort(day)) + '</span>').join('') + '<span class="rotation-preview__blank"></span>'.repeat(lead);

@@ -289,6 +289,16 @@ test('the day number of a cell comes from the language numbering helper', () => 
   assert.match(scheduleSource('mine-plan'), /mine-day__num">' \+ esc\(dayNumberText\(date\.getDate\(\)\)\)/);
 });
 
+// P1a: Mein Plans Rotationsstreifen folgt der EINEN Regel (rotationOn): bei zwei gueltigen Plaenen gewinnt der juengere Beginn.
+test('the rotation card follows the shared lookup: of two valid plans the newer start wins', () => {
+  const plan1 = { id: 1, user_id: 1, name: 'Old', cycle_length: 7, is_active: 1, valid_from: '2026-01-01', valid_until: null, anchor_date: '2026-11-02', days: [{ position: 0, shift_type_id: 1 }] };
+  const plan2 = { ...plan1, id: 2, name: 'New', valid_from: '2026-11-01', days: [{ position: 0, shift_type_id: 2 }] };
+  setUp({ patterns: [plan1, plan2] });
+  const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
+  assert.equal(rotation.pattern.id, 2);
+  assert.equal(rotation.strip[0].id, 2);
+});
+
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
   setUp({ overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 }], me: 1 });
   const html = sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-04', entries: [entry('2026-11-04', LATE, 'override', { user_id: 2 })] });
