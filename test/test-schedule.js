@@ -3439,7 +3439,7 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
-  assert.match(body(all.filter((r) => r.at.some((a) => /^@media.*min-width:\s*1280px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1280px Fensterbreite stehen die Chips im Kopf');
+  assert.match(body(all.filter((r) => r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1440px Fensterbreite stehen die Chips im Kopf');
 });
 
 // Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
@@ -3464,13 +3464,13 @@ test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Li
 });
 
 // Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der FAB sprengten den Kopf.
-// Die Chips stehen deshalb erst ab 1280px Fensterbreite im Kopf. Eine Container-Abfrage trifft den Kopf nie (er liegt
+// Die Chips stehen deshalb erst ab 1440px Fensterbreite im Kopf. Eine Container-Abfrage trifft den Kopf nie (er liegt
 // ausserhalb von `.schedule-content`): auf dem Desktop fehlten die Chips ganz (Endpruefung B1; das Browserbild steht in
 // test:schedule-extras-browser).
-test('Personenchips von Mein Plan und Statistik stehen ab 1280px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
+test('Personenchips von Mein Plan und Statistik stehen ab 1440px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(readScheduleCss())];
-  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1280px/.test(a)));
+  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a)));
   assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf');
   assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
   assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');

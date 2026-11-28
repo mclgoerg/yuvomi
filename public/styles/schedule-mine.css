@@ -42,7 +42,7 @@
   padding-block: 0;
 }
 
-/* Personen: ab 1280px Fensterbreite im Kopf (renderMineNav), darunter als Chipzeile im Inhalt.
+/* Personen: ab 1440px Fensterbreite im Kopf (renderMineNav), darunter als Chipzeile im Inhalt.
  * Der Kopf steht AUSSERHALB des Inhalts-Containers (`.schedule-content`), eine Container-Abfrage trifft ihn nie:
  * die Fensterbreite stellt die Schwelle, neben der Seitenleiste bleiben bei 1024px knapp 780px, und Titel, Monat, drei Chips und der FAB sprengten den Kopf
  * (der Titel kuerzte auf „Sche...", der FAB brach in eine eigene Zeile um). */
@@ -50,7 +50,7 @@
   display: none;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .mine-people--row {
     display: none;
   }
@@ -510,7 +510,7 @@
 
 .day-sheet__shift--cont {
   background-color: transparent;
-  border: var(--border-width-hairline, 1px) dashed var(--color-border-strong);
+  border: 1px dashed var(--color-border-strong);
 }
 
 .day-sheet__shift .schedule-shift--tile {

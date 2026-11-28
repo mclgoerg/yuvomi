@@ -395,9 +395,10 @@ export async function deleteExtraGroup(group) {
   try {
     for (const id of group.ids) await deleteUnlessGone('/schedule/extras/' + id, 'schedule_extra_shift_not_found');
   } catch (error) { failure = error; }
+  // Erst das Blatt schliessen, dann neu laden und zeichnen, dann den Fokus nachziehen (sonst wuerde das Neuzeichnen ihn wegnehmen).
+  await closeModal({ force: true, context });
   let reloadError = null;
   try { await refreshPage(); } catch (error) { reloadError = error; }
-  await closeModal({ force: true, context });
   refocusAfterRender();
   const parts = [];
   if (failure) parts.push(scheduleErrorMessage(failure));

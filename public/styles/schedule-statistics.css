@@ -108,13 +108,13 @@
   min-width: 0;
 }
 
-/* Ab 1280px Fensterbreite (der Kopf liegt ausserhalb des Inhalts-Containers; neben der Seitenleiste
+/* Ab 1440px Fensterbreite (der Kopf liegt ausserhalb des Inhalts-Containers; neben der Seitenleiste
  * sind es bei 1024px knapp 780px Seite) stehen die Chips im Kopf, darunter in der Flaeche. */
 .schedule-stat-people--nav {
   display: none;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .schedule-stat-people--nav {
     display: flex;
   }
