@@ -1032,7 +1032,7 @@ export async function render(container, { user } = {}) {
   // S-10: ein ausdruecklicher Tab-Deep-Link (Dashboard-Kachel, Erinnerung,
   // ein gemerkter Browser-Verlaufseintrag) gewinnt IMMER - er ist eine
   // explizite Anfrage, keine geerbte Sitzungsvorgabe. Nur die nackte Wurzel
-  // '/schedule' faellt auf die S-07-Datenlage-Vorgabe zurueck (oder, nach dem
+  // '/schedule' faellt auf "Mein Plan" zurueck (oder, nach dem
   // allerersten Laden, auf die eigene Tab-Wahl der Person - siehe naechster
   // Kommentar).
   const requestedView = scheduleViewFromPath(window.location.pathname);
@@ -1040,20 +1040,11 @@ export async function render(container, { user } = {}) {
     setActiveView(requestedView);
     initialViewDecided = true;
   } else if (!initialViewDecided) {
-    // DER STARTREITER IST DER PLAN (Entscheidung R17, E1): "Vergleich" mit der
-    // eigenen Person vorgewaehlt (load()). Bis R17 entschied hier die Datenlage
-    // zwischen "Planung" und "Schichtarten" (S-07), weil die Planung ohne
-    // Schichtart eine Sackgasse war - der Vergleich ist keine: ohne Schichtart
-    // zeigt er den Leerzustand, der sie anlegt (renderOverview()). Nur beim
-    // allerersten Laden entschieden (initialViewDecided), niemals danach - ein
-    // spaeterer Besuch soll die eigene Tab-Wahl der Person nicht
-    // ueberschreiben (siehe Kommentar an `activeView` oben).
-    //
-    // LEER STARTET ER AUF „SCHICHTARTEN" (Critique 2026-10-16, D3/D5): ohne
-    // eine einzige Schichtart und ohne Geplantes landete ein Erstnutzer auf
-    // „Vergleich" - einer Leseansicht ohne FAB, mit vier gleichrangigen
-    // Knoepfen im Leerzustand. Auf „Schichtarten" ist der FAB „+ Schichtart"
-    // der eine Anlege-Weg, die Vorlagen stehen leiser darunter.
+    // DER STARTREITER IST "MEIN PLAN": die nackte Wurzel '/schedule' oeffnet ihn, auch fuer einen
+    // Haushalt ohne Schichtart (er zeigt dann den Leerzustand, der sie anlegt - wie jeder Reiter
+    // ausser Einrichten). Nur beim allerersten Laden entschieden (initialViewDecided), niemals
+    // danach - ein spaeterer Besuch soll die eigene Tab-Wahl der Person nicht ueberschreiben
+    // (siehe Kommentar an `activeView` oben).
     setActiveView('mine');
     initialViewDecided = true;
   }

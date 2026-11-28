@@ -1,5 +1,5 @@
-/* Schedule - Editoren (Monats-Editor, Rhythmus-Editor); gefuellt von den Arbeitspaketen D und G.
- * Von schedule.css eingebunden (@import). */
+/* Schedule - Monats-Editor (month-editor.js). Von schedule.css eingebunden (@import);
+ * der Rotations-Editor steht in schedule-dialogs.css. */
 
 /* ===== Monats-Editor (pages/schedule/month-editor.js) ===================
  * Raster + Palette. Breit steht die Palette als Schiene rechts, schmal als

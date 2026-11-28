@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The Schedule is rebuilt around four tabs: My plan, Household, Statistics and Setup.** The tabs
+  Compare, Shift types and Planning are gone; `/schedule` opens My plan, and the old addresses
+  keep working (`/schedule/overview` opens Household, `/schedule/shifts` Setup,
+  `/schedule/patterns` My plan). **My plan** shows one person's month as a calendar, with
+  the shifts that come from the rotation drawn lighter than the ones changed for a single day, the
+  next shift, the rotation, the month's changes by week and the extra shifts beside it. A tap on a day
+  opens a sheet with the origin of the entry and a row of shift types: one tap changes the day at
+  once and **Undo** brings it back exactly, with its note and custom fields. Whoever may only
+  read sees the same sheet without the buttons. **Month editor:** for a schedule that changes
+  month by month, "Fill in a month" lets you pick a shift and tap or drag over days, or step
+  through the month day by day (digits pick the shift, arrows move, Ctrl+Z undoes); it counts
+  shifts and hours as you go, warns before notes or custom fields would be lost, and saves a
+  month in one request. **Household** shows everyone side by side as a grid of one or two weeks
+  or as a timeline per day, with a row for who is free, and on a phone with the days running down.
+  **Statistics** has Month, Trend and Range, a chip **All** for the whole household (with the days
+  on which everyone is free) and a counter for 24-hour duties. **Setup** puts the shift types on a
+  day map with their use this month, lists the rotations with a week strip, and the shift type
+  dialog shows a live preview of how a type looks in the roster, the calendar and as today's chip.
+  The **rotation editor** paints a cycle on a grid, starts from templates built from your own shift
+  types, keeps days with several entries (a timetable), and the new **"+ Entry"** button asks what
+  you want to enter: single days, a recurring rhythm, an extra shift, or free days and vacation.
+  **24-hour duties** (start equals end) count 24 hours, are no longer counted as night shifts, and
+  continue on the next day ("until 08:00"); a shift that ends at midnight reads "16-24" in dense
+  cells, and the time labels follow the 12- or 24-hour setting. For your own API clients:
+  `PUT /api/v1/schedule/overrides/bulk` writes or clears up to 366 days of one person in one
+  transaction (`{ user_id, days: [{ date_key, shift_type_id }], clear: [date_key] }`), answering
+  `{ data: { written, cleared } }`; a body naming a day twice, more than 366 days or another
+  person's days (for a non-admin) is refused and nothing is written.
+
 ## [2.96.0] - 2026-11-26
 
 ### Foundation
