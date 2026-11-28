@@ -453,8 +453,6 @@ const ONE_WITHOUT_COUNT = {
   // health-cycle.js: source 'history' erst ab MIN_HISTORY_GAPS Luecken, count = Perioden >= 2.
   'health.cycle.stats.source.history': { min: 2, where: 'public/utils/health-cycle.js source/count' },
   'health.cycle.stats.source.historyOther': { min: 2, where: 'public/utils/health-cycle.js source/count' },
-  // server/db.js: cycle_length INTEGER NOT NULL CHECK (cycle_length BETWEEN 1 AND 366).
-  'schedule.cycleDaysHint': { min: 1, max: 366, where: 'server/db.js shift_patterns.cycle_length CHECK' },
 };
 
 /** Zahlen ausser der 1, fuer die `locale` im Bereich der Ausnahme `one` waehlt. */

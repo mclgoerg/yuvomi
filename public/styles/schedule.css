@@ -13,8 +13,7 @@
   /* DIE BAUART DER KALENDER-WOCHE (R24 S7b, Entscheidung S7-F1). Die Seite
    * ist gedeckelt wie Kalender und Budget: Kopf, Warnung und Reiterinhalt
    * stehen untereinander, und gescrollt wird nur im Port des Reiters
-   * (`.schedule-content.page-scrollport`, in der Uebersicht ihr Raster
-   * `#schedule-week-scroll`). Der Kopf liegt damit ausserhalb jedes Ports und
+   * (`.schedule-content.page-scrollport`). Der Kopf liegt damit ausserhalb jedes Ports und
    * klappt per Klasse ein (utils/ux.js, Architektur 2) - bis R24
    * scrollte die Seite selbst (R22 D6), und der Kopf dockte mit negativem
    * `top` an. */
@@ -66,15 +65,6 @@
   --scrollport-pad: var(--space-8);
 }
 
-/* Das Raster der Uebersicht bringt seinen Port mit; der Inhalt ist hier nur
- * die Flaeche, in der Tageskoepfe und Port untereinander stehen. */
-.schedule-content--grid {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-block-size: 0;
-}
-
 /* Ohne Warnung ist der Slot leer und nimmt keine Zeile (sonst stuende eine
  * zweite Luecke zwischen Kopf und Reiterinhalt). */
 .schedule-today-slot:empty {
@@ -85,10 +75,10 @@
   margin: var(--space-2) var(--page-inline-pad) 0;
 }
 
-/* EINE TITELZEILE, EINE HOEHE (wie die Haushaltshilfe). "Uebersicht" und
- * "Auswertung" tragen keinen Kopf-Knopf; ohne diese Regel war der Kopf dort
+/* EINE TITELZEILE, EINE HOEHE (wie die Haushaltshilfe). "Haushalt" und
+ * "Statistik" tragen keinen Kopf-Knopf; ohne diese Regel war der Kopf dort
  * 13px niedriger (104 statt 117px bei 1280) und die Reiterleiste sprang beim
- * Wechsel - seit R17 beim ersten Wechsel WEG vom Startreiter. Nur mit
+ * Wechsel - beim ersten Wechsel WEG vom Startreiter. Nur mit
  * angedocktem Knopf (ab 1024px, dockFabIntoToolbar in router.js): darunter
  * steht der Slot leer und darf keine Zeile oeffnen. */
 @media (min-width: 1024px) {

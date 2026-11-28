@@ -3354,7 +3354,7 @@ test('P12: statistics show each total once, and the hours tile is named for the 
   assert.doesNotMatch(html, /schedule-stat-total/, 'keine zweite Summenzeile unter den Karten');
   const labels = [...html.matchAll(/class="metric-card__label">([^<]+)</g)].map((m) => m[1]);
   assert.ok(labels.includes('schedule.stats.hours'), `die Stunden-Kachel heisst "Stunden" (${labels.join(', ')})`);
-  assert.ok(!labels.includes('schedule.workedHours'), 'nicht "je Schichtart" ueber einer Summe');
+  assert.ok(!labels.includes('schedule.stats.byType'), 'nicht "je Schichtart" ueber einer Summe');
 });
 
 // R19 (Critique 2026-10-16, Schichtplan-Auswertung): kein Anwenden-Knopf

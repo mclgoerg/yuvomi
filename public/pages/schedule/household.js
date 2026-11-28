@@ -383,15 +383,13 @@ function toolbarHtml(days) {
     ${overviewPeopleButtonHtml()}`;
 }
 
-/** Ohne Plan, Ausnahme und Zusatzschicht ist der Haushalt sein Startzustand (R17/E1). */
+/** Ohne Plan, Ausnahme und Zusatzschicht zeigt der Haushalt den Leerzustand, der den ersten Plan anlegt. */
 function overviewIsStart() {
   return !state.patterns.length && !state.overrides.length && !state.extras.length && !overview.loading && !overview.error && !overview.entries.length;
 }
 
 export function renderOverview() {
-  // DER STARTREITER FUEHRT ZUR ERSTEN HANDLUNG (Entscheidung R17, E1): ohne
-  // Schichtart und ohne Plan gibt es nichts zu vergleichen, der Reiter zeigt den
-  // Leerzustand, der das Fehlende anlegt.
+  // OHNE Schichtart und ohne Plan gibt es nichts zu vergleichen: der Reiter zeigt den Leerzustand, der das Fehlende anlegt.
   if (planningNeedsShiftTypes()) return `<section class="schedule-household schedule-household--start">${emptyPlanningNeedsTypesState()}</section>`;
   if (overviewIsStart()) return `<section class="schedule-household schedule-household--start">${emptyPatternState()}</section>`;
   if (overview.error) {

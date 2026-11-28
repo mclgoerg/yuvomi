@@ -39,15 +39,15 @@ export const setStatistics = (value) => { statistics = value; };
 // Ergebnis uebernehmen.
 export let statisticsRequestId = 0;
 export const bumpStatisticsRequestId = () => ++statisticsRequestId;
-// Die naechste fertige Uebersicht stellt die Seite auf die laufende Stunde
-// (alignOverviewToNow()) - beim Oeffnen des Reiters und bei "Heute".
+// Der naechste fertige Haushalt-Zeichenvorgang rollt auf den heutigen Tag (afterRender() in household.js) -
+// beim Oeffnen des Reiters und bei "Heute".
 export let overviewAlignPending = false;
 export const setOverviewAlignPending = (value) => { overviewAlignPending = value; };
 export let overviewRequestId = 0;
 export const bumpOverviewRequestId = () => ++overviewRequestId;
 
-// "Uebersicht"-Tab: mehrere Haushaltsmitglieder nebeneinander vergleichen
-// (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
+// Zustand des Haushalt-Tabs (intern weiter `overview`, wie die Route `/schedule/overview`, die dorthin umleitet): mehrere
+// Haushaltsmitglieder nebeneinander (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
 // Server (GET /schedule/household-members, householdMemberSql()); selectedIds
 // ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
 // tut das (siehe refreshOverview()).
@@ -272,14 +272,11 @@ export function editDeleteMenu({ key, name, edit, remove }) {
 }
 
 /**
- * Der Planung-Tab. OHNE eine einzige Schichtart und ohne irgendetwas Geplantes
- * (Re-Critique 2026-09-28, A2 P2-6) stand hier ein Stapel aus drei
- * Leerzustaenden - Schichtplaene, Ausnahmen, Zusatzschichten - mit je einem
- * Anlege-Knopf, der FAB "Eintrag" daneben: vier Wege in dieselbe Sackgasse,
- * nur der erste nannte die Vorbedingung. Jetzt EIN Leerzustand mit EINEM Weg
- * ("Zu den Schichtarten"), und der FAB legt dort die fehlende Schichtart an
- * (scheduleFabIntent()). Sobald es eine Schichtart gibt - oder schon etwas
- * geplant ist, etwa ein freier Tag -, kommen die drei Abschnitte zurueck.
+ * OHNE eine einzige Schichtart und ohne irgendetwas Geplantes (Re-Critique 2026-09-28, A2 P2-6) zeigt jeder Reiter ausser
+ * Einrichten EINEN Leerzustand mit EINEM Weg (zu Einrichten), und der FAB legt dort die fehlende Schichtart an
+ * (scheduleFabIntent()): mehrere Leerzustaende mit je einem Anlege-Knopf waeren vier Wege in dieselbe Sackgasse, nur der erste
+ * nennte die Vorbedingung. Sobald es eine Schichtart gibt - oder schon etwas geplant ist, etwa ein freier Tag -, kommen die
+ * Reiter mit ihrem Inhalt zurueck.
  */
 export function planningNeedsShiftTypes() {
   return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
