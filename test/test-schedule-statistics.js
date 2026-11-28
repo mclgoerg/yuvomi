@@ -295,9 +295,9 @@ test('Alle: eine Karte je Person mit Stunden und Mix, und die Tage, an denen nie
   assert.match(cards[1], new RegExp(`schedule-stat-person__hours">${H(8).replace(/[{}]/g, '\\$&')}<`));
   assert.match(cards[2], new RegExp(`schedule-stat-person__hours">${H(0).replace(/[{}]/g, '\\$&')}<`));
   assert.equal((cards[0].match(/schedule-stat-mix__seg/g) ?? []).length, 3, 'Mix: drei Arten');
-  // Frei fuer alle: 30 Tage - 02., 03., 04. (Schichten); Urlaub am 05. hat keine Uhrzeit und zaehlt als frei
-  assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:27\}/);
-  assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-03,2026-11-04');
+  // Frei fuer alle: 30 Tage - 02., 03., 04. (Schichten) - 05. (Urlaub steht mit eigenem Kuerzel im Plan, und der 24-h-Dienst vom 04. reicht hinein)
+  assert.match(html, /schedule\.stats\.commonFreeCount\{&quot;n&quot;:26\}/);
+  assert.equal(__test.commonFreeDays([entry('2026-11-02', EARLY, 2), entry('2026-11-03', VACATION, 1)], { from: '2026-11-01', to: '2026-11-04' }, PEOPLE).join(), '2026-11-01,2026-11-04', 'Urlaub am 03. ist nicht frei');
   assert.doesNotMatch(html, /schedule-stat-heat/, 'keine Monatsansicht eines Einzelnen');
 });
 

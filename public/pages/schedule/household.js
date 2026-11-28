@@ -17,7 +17,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, isOffDay,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -196,12 +196,12 @@ export function laneBars(index, dateKey, userId) {
     rowEnds[row] = bar.end;
     bar.row = row;
   }
-  return { bars, rows: Math.max(1, rowEnds.length), free: !bars.length };
+  return { bars, rows: Math.max(1, rowEnds.length), free: isOffDay(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId)) };
 }
 
-/** Wer an diesem Tag keine Schicht mit Uhrzeit hat. */
+/** Wer an diesem Tag frei hat (`isOffDay`, shared.js): auch Urlaub und krank sind nicht frei, eine laufende Nacht oder ein 24-h-Dienst ebenso. */
 export function freePeopleOn(index, dateKey, userIds) {
-  return userIds.filter((id) => !dayEntries(index, dateKey, id).some((entry) => isTimedType(entry.shift_type)));
+  return userIds.filter((id) => isOffDay(dayEntries(index, dateKey, id), dayEntries(index, addLocalDays(dateKey, -1), id)));
 }
 
 // ---------------------------------------------------------------------------

@@ -7021,6 +7021,7 @@
             "originEntered": "Naipasok",
             "originNone": "Wala pang naipasok",
             "endsOn": "magtatapos sa {{day}}",
+            "continuesFrom": "Tuloy mula {{day}}",
             "nothing": "Walang nakaplano para sa araw na ito.",
             "changeTo": "Baguhin sa - isang tap, agad na nase-save",
             "extraShift": "Extra na shift",

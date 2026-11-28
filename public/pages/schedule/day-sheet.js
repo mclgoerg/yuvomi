@@ -13,7 +13,7 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
 import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
-import { attachedFieldValues, canWrite, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
+import { attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
 const QUICK_FALLBACK_LIMIT = 6;
@@ -155,8 +155,16 @@ function quickButton(type, selected) {
     + '<span class="day-sheet__type-name" aria-hidden="true">' + esc(free ? t('schedule.day.freeShort') : (type.name ?? '')) + '</span></button>';
 }
 
+// Die Fortsetzung von gestern (Nacht, 24-h-Dienst), leise unter den Eintraegen des Tages: dieselbe Regel wie die Zelle in Mein Plan
+// (`continuesInto`), sonst sagte die Zelle "bis 08:00" und das Blatt "Freier Tag".
+function continuationHtml(previous, dateKey) {
+  return continuesInto(previous).map((entry) => '<div class="day-sheet__shift day-sheet__shift--cont">' + shiftUnitHtml(entry.shift_type, { variant: 'tile', plan: true })
+    + '<div class="day-sheet__shift-text"><span class="day-sheet__shift-name">' + esc(entry.shift_type.name ?? '') + '</span>'
+    + '<span class="day-sheet__shift-time">' + esc(t('schedule.day.continuesFrom', { day: dateText(addLocalDays(dateKey, -1), { weekday: true }) }) + ' \u00b7 ' + untilText(entry)) + '</span></div></div>').join('');
+}
+
 /** Der Inhalt des Blatts; rein, damit ein Test ihn ohne Modal prueft. */
-export function daySheetHtml({ userId, dateKey, entries }) {
+export function daySheetHtml({ userId, dateKey, entries, previous = [] }) {
   const writable = canWrite(userId);
   const primary = entries.filter((entry) => entry.source !== 'extra');
   const extras = entries.filter((entry) => entry.source === 'extra');
@@ -191,7 +199,7 @@ export function daySheetHtml({ userId, dateKey, entries }) {
   return '<div class="day-sheet" data-user-id="' + esc(String(userId)) + '" data-date="' + esc(dateKey) + '">'
     + '<div class="day-sheet__who">' + discHtml + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
     + '<span class="day-sheet__origin">' + esc(originText(origin, writable)) + '</span></div></div>'
-    + cards + extraCards + quick
+    + cards + continuationHtml(previous, dateKey) + extraCards + quick
     + '<div class="modal-panel__footer modal-panel__footer--plain">' + revert
     + '<button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.close')) + '</button></div></div>';
 }
@@ -388,9 +396,14 @@ export async function deleteExtraGroup(group) {
 /** Oeffnet das Tag-Blatt; loest nach dem Schliessen auf. */
 export async function openDaySheet({ userId, dateKey }) {
   let entries = [];
+  let previous = [];
   try {
-    const result = await api.get('/schedule/entries?from=' + dateKey + '&to=' + dateKey + '&user_id=' + Number(userId));
-    entries = result.data?.entries ?? [];
+    // Auch der Vortag: eine Nacht oder ein 24-h-Dienst von gestern reicht in diesen Tag.
+    const yesterday = addLocalDays(dateKey, -1);
+    const result = await api.get('/schedule/entries?from=' + yesterday + '&to=' + dateKey + '&user_id=' + Number(userId));
+    const all = result.data?.entries ?? [];
+    entries = all.filter((entry) => entry.date_key === dateKey);
+    previous = all.filter((entry) => entry.date_key === yesterday);
   } catch (error) {
     toastError(error);
     return;
@@ -400,7 +413,7 @@ export async function openDaySheet({ userId, dateKey }) {
       title: dateText(dateKey, { weekday: true }),
       size: 'sm',
       dirtyGuard: false,
-      content: daySheetHtml({ userId, dateKey, entries }),
+      content: daySheetHtml({ userId, dateKey, entries, previous }),
       onClose: () => resolve(),
       onSave: (panel) => {
         panel.addEventListener('click', (event) => {

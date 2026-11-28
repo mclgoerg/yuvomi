@@ -7545,6 +7545,7 @@
             "originEntered": "مُدخل",
             "originNone": "لم يُدخل شيء بعد",
             "endsOn": "ينتهي {{day}}",
+            "continuesFrom": "تستمر من {{day}}",
             "nothing": "لا شيء مخطط لهذا اليوم.",
             "changeTo": "التغيير إلى - ضغطة واحدة وتُحفظ فورًا",
             "extraShift": "مناوبة إضافية",

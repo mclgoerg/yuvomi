@@ -7021,6 +7021,7 @@
             "originEntered": "Girildi",
             "originNone": "Henüz bir şey girilmedi",
             "endsOn": "{{day}} günü biter",
+            "continuesFrom": "{{day}} gününden devam ediyor",
             "nothing": "Bu gün için hiçbir şey planlanmadı.",
             "changeTo": "Şuna değiştir - tek dokunuş, anında kaydedilir",
             "extraShift": "Ek vardiya",

@@ -7021,6 +7021,7 @@
             "originEntered": "已輸入",
             "originNone": "尚未輸入任何內容",
             "endsOn": "{{day}}結束",
+            "continuesFrom": "延續自 {{day}}",
             "nothing": "這一天沒有排定任何事項。",
             "changeTo": "更改為 - 點一下，立即儲存",
             "extraShift": "額外班次",

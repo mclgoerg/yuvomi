@@ -7021,6 +7021,7 @@
             "originEntered": "입력됨",
             "originNone": "아직 입력된 내용이 없습니다",
             "endsOn": "{{day}} 종료",
+            "continuesFrom": "{{day}}에서 이어짐",
             "nothing": "이 날은 예정된 것이 없습니다.",
             "changeTo": "다음으로 변경 - 한 번 누르면 바로 저장",
             "extraShift": "추가 근무",

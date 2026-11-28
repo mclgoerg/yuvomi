@@ -7369,6 +7369,7 @@
             "originEntered": "Wpisano",
             "originNone": "Nic jeszcze nie wpisano",
             "endsOn": "kończy się {{day}}",
+            "continuesFrom": "Trwa od {{day}}",
             "nothing": "Na ten dzień nic nie zaplanowano.",
             "changeTo": "Zmień na - jedno stuknięcie, zapis od razu",
             "extraShift": "Dodatkowa zmiana",

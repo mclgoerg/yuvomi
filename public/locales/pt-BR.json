@@ -6811,6 +6811,7 @@
             "originEntered": "Lançado",
             "originNone": "Nada lançado ainda",
             "endsOn": "termina {{day}}",
+            "continuesFrom": "Continua de {{day}}",
             "nothing": "Nada planejado para este dia.",
             "changeTo": "Alterar para - um toque, salvo na hora",
             "extraShift": "Turno extra",

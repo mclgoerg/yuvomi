@@ -7021,6 +7021,7 @@
             "originEntered": "Dimasukkan",
             "originNone": "Belum ada yang dimasukkan",
             "endsOn": "berakhir {{day}}",
+            "continuesFrom": "Berlanjut dari {{day}}",
             "nothing": "Tidak ada yang dijadwalkan untuk hari ini.",
             "changeTo": "Ubah menjadi - satu ketukan, langsung tersimpan",
             "extraShift": "Shift ekstra",

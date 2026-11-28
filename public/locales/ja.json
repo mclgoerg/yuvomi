@@ -7021,6 +7021,7 @@
             "originEntered": "入力済み",
             "originNone": "まだ何も入力されていません",
             "endsOn": "{{day}}に終了",
+            "continuesFrom": "{{day}}からの続き",
             "nothing": "この日の予定はありません。",
             "changeTo": "変更先 - 1回のタップですぐ保存",
             "extraShift": "追加シフト",

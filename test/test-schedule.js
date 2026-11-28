@@ -1340,12 +1340,43 @@ test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappe
   assert.equal(__test.laneBars(index, '2026-03-11', 10).free, true, 'ein freier Tag ohne Schicht');
 });
 
-test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chronologisch; freePeopleOn() fragt nach der Uhrzeit', async () => {
+test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chronologisch; freePeopleOn() nutzt die eine Frei-Regel', async () => {
   const { __test } = await import('../public/pages/schedule.js');
   const e = (user_id, type, date_key = '2026-03-11') => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
   const index = __test.indexEntries([e(7, 5), e(7, null), e(7, 1), e(8, null), e(9, 6)]);
   assert.deepEqual(index.get('2026-03-11:7').map((x) => x.shift_type.id), [1, 5], 'frei weicht, Frueh 6-14 vor Schwimmen 15-16');
-  assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 9, 10], 'frei: Frei-Marker, ganztaegig und niemand eingetragen');
+  assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 10], 'frei: Frei-Marker und niemand eingetragen; ganztaegig (Urlaub, krank) ist NICHT frei');
+});
+
+// Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
+test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readScheduleCss())].filter((r) => r.at.some((x) => /@container schedule-page \(max-width: 599px\)/.test(x)));
+  const cont = rules.find((r) => r.selector.trim() === '.mine-day__cont');
+  assert.doesNotMatch(cont?.body ?? '', /font-size:\s*0|block-size:\s*0/, 'kein Strich ohne Schrift');
+  assert.match(rules.find((r) => r.selector.trim() === '.mine-day__cont-text')?.body ?? '', /display:\s*none/, 'nur der Text weicht, das Kuerzel bleibt');
+  const base = [...eachRule(readScheduleCss())].find((r) => r.selector.trim() === '.mine-day__cont' && r.at.length === 0);
+  assert.match(base?.body ?? '', /--shift-color/, 'im Ton der Schicht');
+});
+
+// Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
+// kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
+test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
+  const { isOffDay } = await import('../public/pages/schedule/shared.js');
+  const type = (patch) => ({ shift_type: { id: 1, start_time: '06:00', end_time: '14:00', ...patch } });
+  const night = type({ start_time: '22:00', end_time: '06:00' });
+  const duty = type({ start_time: '08:00', end_time: '08:00' });
+  const lateToMidnight = type({ start_time: '16:00', end_time: '00:00' });
+  const sick = type({ start_time: null, end_time: null });
+  assert.equal(isOffDay([], []), true, 'kein Eintrag');
+  assert.equal(isOffDay([{ shift_type: null }], []), true, 'ein freier Tag');
+  assert.equal(isOffDay([], [night]), false, 'die Nacht vom Vortag reicht herein');
+  assert.equal(isOffDay([], [duty]), false, 'der 24-h-Dienst vom Vortag reicht herein');
+  assert.equal(isOffDay([], [lateToMidnight]), true, 'bis 00:00 ist keine Fortsetzung');
+  assert.equal(isOffDay([sick], []), false, 'krank steht mit eigenem Kuerzel im Plan');
+  assert.equal(isOffDay([type({ start_time: null, end_time: null, id: 5 })], []), false, 'Urlaub ebenso');
+  assert.equal(isOffDay([{ shift_type: null }], [night]), false, 'ein freier Tag nach einer Nacht ist am Morgen noch nicht frei');
+  assert.equal(isOffDay([type({})], []), false, 'eine Schicht');
 });
 
 test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
@@ -1373,14 +1404,14 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
     assert.match(hhCell(html, 'schedule-household__cell', 7, days[5]), /schedule-household__empty/, 'nichts eingetragen: leere Zelle');
     // Jede Zelle ist ein benannter Knopf, der das Tagesblatt der Person oeffnet.
     assert.match(html, new RegExp(`data-user="9" data-date="${days[2]}"[^>]*aria-label="schedule\\.household\\.cellLabel`), 'Zelle mit Namen im Etikett');
-    // "Frei": wer an dem Tag keine Schicht mit Uhrzeit hat.
+    // "Frei" (isOffDay): kein Eintrag mit Schichtart und keine hineinreichende Nacht oder 24-h-Schicht; Urlaub ist nicht frei.
     const freeCells = [...html.matchAll(/schedule-household__cell schedule-household__cell--free[^"]*"(?: role="img" aria-label="([^"]*)")?>/g)].map((m) => m[1] ?? '');
     assert.equal(freeCells.length, 7);
     const freeNames = (label) => ['Ada', 'Bo', 'Cy'].filter((n) => label.includes(`${n} Lovelace`));
     assert.match(freeCells[0], /^schedule\.household\.freeNames/, 'die Namen stehen in einem uebersetzbaren Satz, ohne eingebauten Doppelpunkt');
     assert.deepEqual(freeNames(freeCells[0]), ['Cy'], 'Tag 1: Ada und Bo arbeiten, nur Cy ist frei');
-    assert.deepEqual(freeNames(freeCells[1]), ['Bo', 'Cy'], 'Tag 2: Bo hat nur Urlaub (ohne Uhrzeit), Ada arbeitet');
-    assert.deepEqual(freeNames(freeCells[3]), ['Ada', 'Bo', 'Cy'], 'Tag 4: Ada hat frei');
+    assert.deepEqual(freeNames(freeCells[1]), ['Cy'], 'Tag 2: Bo hat Urlaub (steht im Plan, nicht frei), Ada arbeitet');
+    assert.deepEqual(freeNames(freeCells[3]), ['Bo', 'Cy'], 'Tag 4: Ada hat frei im Plan, aber ihr 24-h-Dienst von Tag 3 reicht herein');
     // Legende: nur benutzte Arten, plus "aus der Rotation".
     assert.match(html, /schedule-household__legend/);
     assert.match(html, /schedule\.household\.fromRotation/);

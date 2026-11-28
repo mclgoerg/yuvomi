@@ -10,7 +10,7 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.js';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.js';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.js';
 import { attachSegmentIndicator } from '/utils/segment-indicator.js';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from '/pages/schedule/shared.js';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from '/pages/schedule/shared.js';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
 const MODES = [['month', 'schedule.stats.modeMonth'], ['trend', 'schedule.stats.modeTrend'], ['custom', 'schedule.stats.modeRange']];
@@ -392,12 +392,20 @@ function trendHtml(entries, bounds, userId) {
 // Alle: eine Karte je Person + gemeinsame freie Tage
 // ---------------------------------------------------------------------------
 
-/** Tage im Zeitraum, an denen niemand eine Schicht mit Uhrzeit hat. */
+/** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.js). */
 export function commonFreeDays(entries, bounds, people) {
-  const ids = new Set(people.map((person) => Number(person.id)));
-  const busy = new Set(entries.filter((entry) => ids.has(Number(entry.user_id)) && entry.shift_type?.start_time && entry.shift_type?.end_time).map((entry) => entry.date_key));
+  const ids = people.map((person) => Number(person.id));
+  const byDay = new Map();
+  for (const entry of entries) {
+    const key = entry.date_key + ':' + Number(entry.user_id);
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(entry);
+  }
+  const of = (dateKey, id) => byDay.get(dateKey + ':' + id) ?? [];
   const free = [];
-  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) if (!busy.has(key)) free.push(key);
+  for (let key = bounds.from; key <= bounds.to; key = addLocalDays(key, 1)) {
+    if (ids.every((id) => isOffDay(of(key, id), of(addLocalDays(key, -1), id)))) free.push(key);
+  }
   return free;
 }
 

@@ -7021,6 +7021,7 @@
             "originEntered": "Ingevoerd",
             "originNone": "Nog niets ingevoerd",
             "endsOn": "eindigt {{day}}",
+            "continuesFrom": "Loopt door vanaf {{day}}",
             "nothing": "Voor deze dag is niets gepland.",
             "changeTo": "Wijzigen in - één tik, direct opgeslagen",
             "extraShift": "Extra dienst",

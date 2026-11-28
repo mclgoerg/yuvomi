@@ -7021,6 +7021,7 @@
             "originEntered": "Introducido",
             "originNone": "Aún no hay nada introducido",
             "endsOn": "termina {{day}}",
+            "continuesFrom": "Continúa desde {{day}}",
             "nothing": "No hay nada previsto para este día.",
             "changeTo": "Cambiar a: un toque, se guarda al instante",
             "extraShift": "Turno extra",

@@ -7021,6 +7021,7 @@
             "originEntered": "Registado",
             "originNone": "Ainda nada registado",
             "endsOn": "termina {{day}}",
+            "continuesFrom": "Continua de {{day}}",
             "nothing": "Nada planeado para este dia.",
             "changeTo": "Alterar para - um toque, guardado logo",
             "extraShift": "Turno extra",

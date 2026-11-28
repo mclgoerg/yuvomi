@@ -7021,6 +7021,7 @@
             "originEntered": "Saisi",
             "originNone": "Rien de saisi pour l'instant",
             "endsOn": "se termine {{day}}",
+            "continuesFrom": "Se poursuit depuis {{day}}",
             "nothing": "Rien n'est prévu pour ce jour.",
             "changeTo": "Changer en - un geste, enregistré aussitôt",
             "extraShift": "Poste supplémentaire",

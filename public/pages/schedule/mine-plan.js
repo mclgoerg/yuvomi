@@ -8,6 +8,7 @@ import { t, formatMonthYear } from '/i18n.js';
 import { clockText, dateRangeText, dateText, relativeDayText, shiftTimeText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
+import { safeHexColor } from '/utils/color.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, startOfLocalWeekKey } from '/utils/date.js';
 import { loadErrorHTML } from '/utils/empty-state.js';
@@ -15,7 +16,7 @@ import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { resolveWinningPatternId } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
@@ -67,7 +68,7 @@ export function buildMonthModel(entries, days) {
   for (const entry of entries) {
     const cell = byDay.get(entry.date_key);
     if (cell) (entry.source === 'extra' ? cell.extras : cell.primary).push(entry);
-    if (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)) {
+    if (continuesInto([entry]).length) {
       const next = addLocalDays(entry.date_key, 1);
       if (!previous.has(next)) previous.set(next, []);
       previous.get(next).push(entry);
@@ -125,10 +126,6 @@ function entryUnit(entry, variant = 'block') {
   return shiftUnitHtml(type, { variant, plan, free: !type });
 }
 
-function untilText(entry) {
-  return t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });
-}
-
 function entryName(entry) {
   return entry.shift_type ? shiftTypeLabel(entry.shift_type) : t('schedule.freeDay');
 }
@@ -154,7 +151,9 @@ export function dayCellHtml(dateKey, cell, { month, today = todayKey(), focusKey
   const units = shown.map((entry) => entryUnit(entry)).join('')
     + (hidden > 0 ? '<span class="mine-day__more">+' + hidden + '</span>' : '');
   const extras = cell.extras.map((entry) => '<span class="mine-day__extra" title="' + esc(entryName(entry)) + '">+ ' + esc(entry.shift_type ? shiftCode(entry.shift_type) : '?') + '</span>').join('');
-  const cont = cell.cont.map((entry) => '<span class="mine-day__cont" title="' + esc(entryName(entry)) + '">' + esc(untilText(entry)) + '</span>').join('');
+  // Die Fortsetzung traegt Kuerzel und Ton ihrer Schicht ("24 bis 08:00"); schmal bleibt das Kuerzel mit gestrichelter Kante.
+  const cont = cell.cont.map((entry) => '<span class="mine-day__cont" style="--shift-color:' + esc(safeHexColor(entry.shift_type.color, 'currentColor')) + '" title="' + esc(entryName(entry)) + '">'
+    + '<span class="mine-day__cont-code">' + esc(shiftCode(entry.shift_type)) + '</span><span class="mine-day__cont-text">' + esc(untilText(entry)) + '</span></span>').join('');
   return '<div class="' + classes.join(' ') + '" role="gridcell" data-action="mine-open-day" data-date="' + dateKey + '"'
     + ' tabindex="' + (dateKey === focusKey ? '0' : '-1') + '"' + (isToday ? ' aria-current="date"' : '') + '>'
     + '<span class="sr-only">' + esc(dayLabel(dateKey, cell)) + '</span>'

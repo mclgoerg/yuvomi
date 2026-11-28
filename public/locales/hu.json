@@ -7021,6 +7021,7 @@
             "originEntered": "Megadva",
             "originNone": "Még nincs megadva semmi",
             "endsOn": "vége: {{day}}",
+            "continuesFrom": "{{day}} napról folytatódik",
             "nothing": "Erre a napra nincs semmi betervezve.",
             "changeTo": "Módosítás erre - egy koppintás, azonnal mentve",
             "extraShift": "Extra műszak",

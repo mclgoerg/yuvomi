@@ -73,7 +73,8 @@ test('a 24-h duty and a night shift continue quietly on the next day, a late shi
   setUp();
   const entries = [entry('2026-11-14', DUTY), entry('2026-11-20', NIGHT), entry('2026-11-22', LATE)];
   const duty = cellOf('2026-11-15', entries);
-  assert.match(duty, /class="mine-day__cont"[^>]*>schedule\.mine\.until\{"time":"08:00"\}</, '"bis 08:00"');
+  assert.match(duty, /mine-day__cont-code">24<\/span><span class="mine-day__cont-text">schedule\.mine\.until\{"time":"08:00"\}</, '"24 bis 08:00": Kuerzel und Ende (m10)');
+  assert.match(duty, /class="mine-day__cont" style="--shift-color:#b45309"/, 'im Ton der Schicht');
   assert.match(duty, /mine-day--cont/);
   const night = cellOf('2026-11-21', entries);
   assert.match(night, /schedule\.mine\.until\{"time":"06:00"\}/);
@@ -236,6 +237,20 @@ test('the shift card names the shift without repeating the code its tile already
   const html = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-03', entries: [entry('2026-11-03', EARLY)] });
   assert.match(html, /day-sheet__shift-name">Early</);
   assert.doesNotMatch(html, /day-sheet__shift-name">E \u00b7/);
+});
+
+// Endpruefung M5: die Zelle sagte "bis 08:00", das Blatt "Freier Tag". Das Blatt zeigt die Fortsetzung von gestern nach derselben Regel.
+test('the day sheet shows what continues from yesterday: night and 24-h duty yes, a shift ending at midnight no', () => {
+  setUp();
+  const fromYesterday = (type) => [entry('2026-11-13', type)];
+  const html = (previous) => sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-14', entries: [], previous });
+  assert.match(html(fromYesterday(DUTY)), /day-sheet__shift--cont/, '24-h duty continues');
+  assert.match(html(fromYesterday(DUTY)), /schedule\.day\.continuesFrom/);
+  assert.match(html(fromYesterday(DUTY)), /schedule\.mine\.until\{[^}]*08:00/, 'with its end');
+  assert.match(html(fromYesterday(NIGHT)), /day-sheet__shift--cont/, 'a night continues');
+  assert.doesNotMatch(html(fromYesterday(LATE)), /day-sheet__shift--cont/, 'ending at 00:00 is no continuation');
+  assert.doesNotMatch(html(fromYesterday(EARLY)), /day-sheet__shift--cont/);
+  assert.doesNotMatch(html([]), /day-sheet__shift--cont/);
 });
 
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {

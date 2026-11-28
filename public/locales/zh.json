@@ -7021,6 +7021,7 @@
             "originEntered": "已录入",
             "originNone": "尚未录入任何内容",
             "endsOn": "{{day}}结束",
+            "continuesFrom": "延续自 {{day}}",
             "nothing": "这一天没有排定任何事项。",
             "changeTo": "更改为 - 点按一下，立即保存",
             "extraShift": "额外班次",

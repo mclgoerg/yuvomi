@@ -7021,6 +7021,7 @@
             "originEntered": "Inlagt",
             "originNone": "Inget inlagt ännu",
             "endsOn": "slutar {{day}}",
+            "continuesFrom": "Fortsätter från {{day}}",
             "nothing": "Inget är planerat för den här dagen.",
             "changeTo": "Ändra till - ett tryck, sparas direkt",
             "extraShift": "Extraskift",

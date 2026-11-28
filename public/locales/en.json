@@ -7021,6 +7021,7 @@
             "originEntered": "Entered",
             "originNone": "Nothing entered yet",
             "endsOn": "ends {{day}}",
+            "continuesFrom": "Continues from {{day}}",
             "nothing": "Nothing is planned for this day.",
             "changeTo": "Change to - one tap, saved right away",
             "extraShift": "Extra shift",

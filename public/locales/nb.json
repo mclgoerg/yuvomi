@@ -7021,6 +7021,7 @@
             "originEntered": "Lagt inn",
             "originNone": "Ingenting lagt inn ennå",
             "endsOn": "slutter {{day}}",
+            "continuesFrom": "Fortsetter fra {{day}}",
             "nothing": "Ingenting er planlagt for denne dagen.",
             "changeTo": "Endre til - ett trykk, lagres med en gang",
             "extraShift": "Ekstravakt",

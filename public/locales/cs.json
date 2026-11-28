@@ -7206,6 +7206,7 @@
             "originEntered": "Zadáno",
             "originNone": "Zatím nic zadáno",
             "endsOn": "končí {{day}}",
+            "continuesFrom": "Pokračuje z {{day}}",
             "nothing": "Pro tento den není nic naplánováno.",
             "changeTo": "Změnit na - jedno klepnutí, uloží se hned",
             "extraShift": "Vedlejší směna",

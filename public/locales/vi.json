@@ -7021,6 +7021,7 @@
             "originEntered": "Đã nhập",
             "originNone": "Chưa nhập gì",
             "endsOn": "kết thúc {{day}}",
+            "continuesFrom": "Tiếp tục từ {{day}}",
             "nothing": "Chưa có gì được lên lịch cho ngày này.",
             "changeTo": "Đổi thành - một lần chạm, lưu ngay",
             "extraShift": "Ca phụ",

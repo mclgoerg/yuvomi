@@ -7021,6 +7021,7 @@
             "originEntered": "Eingetragen",
             "originNone": "Noch nichts eingetragen",
             "endsOn": "endet {{day}}",
+            "continuesFrom": "Läuft weiter von {{day}}",
             "nothing": "Für diesen Tag ist nichts geplant.",
             "changeTo": "Ändern zu - ein Tipp, sofort gespeichert",
             "extraShift": "Extraschicht",

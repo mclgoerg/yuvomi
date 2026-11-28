@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getNumberFormat } from '/i18n.js';
-import { shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
+import { clockText, shiftTimeText, shiftTimeShortText } from '/utils/date-format.js';
 import { esc, REQUIRED_MARK } from '/utils/html.js';
 import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.js';
 import { todayKey, parseLocalDateKey } from '/utils/date.js';
@@ -499,3 +499,21 @@ export function attachedFieldValues(typeId, values = {}, types = state.types) {
   const allowed = new Set((type?.fields ?? []).map((field) => String(field.id)));
   return Object.fromEntries(Object.entries(values ?? {}).filter(([fieldId]) => allowed.has(String(fieldId))));
 }
+
+/**
+ * EINE Regel fuer "hat frei" (Haushalt: Zeile "Frei" im Raster, freie Leiste; Statistik: gemeinsam freie Tage): eine Person hat am
+ * Tag D frei, wenn D keinen Eintrag mit Schichtart hat (gar keinen oder nur "freier Tag") UND keine Nacht- oder 24-h-Schicht von
+ * D-1 in D hineinreicht. Ganztaegiges ohne Uhrzeit (Urlaub, krank) ist NICHT frei: es steht mit eigenem Kuerzel im Plan. Das ist
+ * der Begriff von `tally().freeDays` plus die Fortsetzung.
+ * `dayEntries` und `previousEntries` sind die Eintraege DIESER Person an D und an D-1.
+ */
+export function isOffDay(dayEntries = [], previousEntries = []) {
+  if (dayEntries.some((entry) => entry.shift_type)) return false;
+  return continuesInto(previousEntries).length === 0;
+}
+
+/** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Die Regel von Mein Plan, Tagesblatt und Haushalt. */
+export const continuesInto = (previousEntries = []) => previousEntries.filter((entry) => entry.shift_type && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
+
+/** "bis 08:00": das Ende einer fortgesetzten Schicht, in der Zeiteinstellung des Nutzers. */
+export const untilText = (entry) => t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });
