@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Tukuyin ang isang field nang isang beses - tulad ng Silid o Tagapagturo - at ikabit ito sa mga uri ng shift na nangangailangan nito.",
         "deleteOverrideRangeTitle": "Burahin ang saklaw na ito?",
         "deleteOverrideRangeDetail": "Buburahin nito ang bawat entry para kay {{user}} mula {{from}} hanggang {{to}}. Hindi ito maibabalik.",
+        "deleteExtraTitle": "Burahin ang dagdag na shift na ito?",
+        "deleteExtraDetail": "Aalisin nito ang dagdag na shift ni {{user}} sa {{date}}. Hindi ito mababawi.",
         "deleteCustomFieldTitle": "Burahin ang field na \"{{name}}\"?",
         "deleteCustomFieldDetail": "Nakakabit ito ngayon sa {{count}} uri ng shift. Mabubura kasama nito ang anumang halagang naitala na para dito. Hindi ito maibabalik.",
         "deleteCustomFieldDetail_one": "Nakakabit ito ngayon sa {{count}} uri ng shift. Mabubura kasama nito ang anumang halagang naitala na para dito. Hindi ito maibabalik.",

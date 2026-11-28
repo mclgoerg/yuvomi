@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Definiáljon egy mezőt egyszer - például Terem vagy Oktató -, és rendelje hozzá azokhoz a műszaktípusokhoz, amelyeknek szükségük van rá.",
         "deleteOverrideRangeTitle": "Törli ezt az időszakot?",
         "deleteOverrideRangeDetail": "Ez {{user}} minden bejegyzését eltávolítja {{from}} és {{to}} között. Nem vonható vissza.",
+        "deleteExtraTitle": "Törli ezt a többletműszakot?",
+        "deleteExtraDetail": "Ez eltávolítja {{user}} többletműszakját ezen a napon: {{date}}. Ez nem vonható vissza.",
         "deleteCustomFieldTitle": "Törli a(z) „{{name}}” mezőt?",
         "deleteCustomFieldDetail": "Jelenleg {{count}} műszaktípushoz van rendelve. A hozzá már rögzített értékek is törlődnek vele. Nem vonható vissza.",
         "deleteCustomFieldDetail_one": "Jelenleg egy műszaktípushoz van rendelve. A hozzá már rögzített értékek is törlődnek vele. Nem vonható vissza.",

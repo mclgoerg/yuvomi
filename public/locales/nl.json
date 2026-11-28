@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Definieer een veld één keer - zoals Ruimte of Instructeur - en koppel het aan de diensttypes die het nodig hebben.",
         "deleteOverrideRangeTitle": "Deze periode verwijderen?",
         "deleteOverrideRangeDetail": "Dit verwijdert elk item van {{user}} van {{from}} tot {{to}}. Dit kan niet ongedaan worden gemaakt.",
+        "deleteExtraTitle": "Deze extra dienst verwijderen?",
+        "deleteExtraDetail": "Dit verwijdert de extra dienst van {{user}} op {{date}}. Dit kan niet ongedaan worden gemaakt.",
         "deleteCustomFieldTitle": "Veld \"{{name}}\" verwijderen?",
         "deleteCustomFieldDetail": "Het is momenteel gekoppeld aan {{count}} diensttypes. Alle waarden die er al voor zijn vastgelegd, verdwijnen mee. Dit kan niet ongedaan worden gemaakt.",
         "deleteCustomFieldDetail_one": "Het is momenteel gekoppeld aan één diensttype. Alle waarden die er al voor zijn vastgelegd, verdwijnen mee. Dit kan niet ongedaan worden gemaakt.",

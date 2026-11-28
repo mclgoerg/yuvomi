@@ -12,7 +12,7 @@ import { addLocalDays } from '/utils/date.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
 import { memberRanks, memberRankOf } from '/utils/member-order.js';
 import { offerUndo } from '/utils/ux.js';
-import { openModal, closeModal, confirmModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
+import { openModal, closeModal, confirmModal, confirmOverModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
 import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, overview, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftUnitHtml, state, userName } from '/pages/schedule/shared.js';
 import { openMonthEditor } from '/pages/schedule/month-editor.js';
 
@@ -361,7 +361,8 @@ async function onAction(button, { userId, dateKey, entries = [] }) {
   if (action === 'extra') { openCreate('add', userId, dateKey); return; }
   if (action === 'extra-edit') {
     const group = extraGroupOf(button.dataset.extraId);
-    if (group) openDialog('extra-edit', group);
+    // Das Blatt kommt zurueck, wenn der Dialog zugeht (Abbrechen oder gespeichert): man bleibt auf dem Tag.
+    if (group) openDialog('extra-edit', group, { onClose: () => { openDaySheet({ userId, dateKey }); } });
     return;
   }
   if (action === 'extra-delete') { await deleteExtraGroup(extraGroupOf(button.dataset.extraId)); return; }
@@ -371,24 +372,36 @@ async function onAction(button, { userId, dateKey, entries = [] }) {
 
 /**
  * Loescht eine Gruppe Zusatzschichten nach Rueckfrage (wie die alte Planungsliste: Extras haben keinen Bereichs-Delete, die
- * Schleife loescht Zeile fuer Zeile). Es steht EIN Toast: zuerst neu laden, zuletzt melden - auch nach einem Fehler in der Mitte,
- * der schon Zeilen entfernt hat.
+ * Schleife loescht Zeile fuer Zeile). Die Rueckfrage parkt das Blatt (confirmOverModal): "Abbrechen" laesst es stehen, erst nach dem
+ * Loeschen schliesst es. Es steht EIN Toast, zuletzt: erst neu laden, dann melden - der Fehler, der schon Zeilen entfernt hat, und ein
+ * gescheitertes Neuladen stehen im selben Satz, auch ein gelungenes Loeschen sagt, wenn die Seite danach nicht neu geladen werden konnte.
  */
 export async function deleteExtraGroup(group) {
   if (!group) return false;
-  const ok = await confirmModal(t('schedule.deleteOverrideRangeTitle'), {
+  const context = captureModalContext();
+  const single = group.from === group.to;
+  const ok = await confirmOverModal(t(single ? 'schedule.deleteExtraTitle' : 'schedule.deleteOverrideRangeTitle'), {
     danger: true,
     confirmLabel: t('schedule.delete'),
-    detail: t('schedule.deleteOverrideRangeDetail', { from: dateText(group.from), to: dateText(group.to), user: userName(group.user_id) }),
+    detail: single
+      ? t('schedule.deleteExtraDetail', { date: dateText(group.from), user: userName(group.user_id) })
+      : t('schedule.deleteOverrideRangeDetail', { from: dateText(group.from), to: dateText(group.to), user: userName(group.user_id) }),
+    closeOnConfirm: false,
   });
   if (!ok) return false;
   let failure = null;
   try {
     for (const id of group.ids) await deleteUnlessGone('/schedule/extras/' + id, 'schedule_extra_shift_not_found');
   } catch (error) { failure = error; }
-  try { await refreshPage(); } catch { /* der Toast unten nennt, was geschah */ }
+  let reloadError = null;
+  try { await refreshPage(); } catch (error) { reloadError = error; }
+  await closeModal({ force: true, context });
   refocusAfterRender();
-  if (failure) toastError(failure);
+  const parts = [];
+  if (failure) parts.push(scheduleErrorMessage(failure));
+  if (reloadError) parts.push(t('common.savedReloadFailed'));
+  if (failure) window.yuvomi?.showToast(parts.join(' '), 'danger');
+  else if (reloadError) window.yuvomi?.showToast(parts.join(' '), 'warning');
   else window.yuvomi?.showToast(t('schedule.deleted'), 'success');
   return !failure;
 }

@@ -152,6 +152,27 @@ test('Loeschen fragt zuerst; Abbrechen loescht nichts', () => withSheet('2026-12
   await answer(page, 'Cancel');
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.deepEqual(calls, []);
+  assert.ok(await page.$('.day-sheet'), 'x3: Abbrechen laesst das Tagesblatt stehen');
+}));
+
+test('x5: eine einzelne Zusatzschicht fragt "Diese Zusatzschicht loeschen?", ein Bereich "Diesen Zeitraum?"', async () => {
+  await withSheet('2026-12-20', async (page) => {
+    await page.click('[data-day-action="extra-delete"]');
+    await page.waitForFunction(() => document.querySelectorAll('.modal-panel').length > 1 || [...document.querySelectorAll('.modal-panel')].some((p) => /extra shift/i.test(p.textContent)));
+    assert.match(await page.evaluate(() => [...document.querySelectorAll('.modal-panel')].at(-1).textContent), /Delete this extra shift\?/);
+  });
+  await withSheet('2026-12-03', async (page) => {
+    await page.click('[data-day-action="extra-delete"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Delete this range\?/.test(p.textContent)));
+  });
+});
+
+test('x3: Abbrechen im Bearbeiten-Dialog bringt das Tagesblatt zurueck', () => withSheet('2026-12-03', async (page) => {
+  await page.click('[data-day-action="extra-edit"]');
+  await page.waitForSelector('form[data-form="extra-edit-range"]');
+  await page.evaluate(() => document.querySelector('.modal-panel [data-action="close-modal"]').click());
+  await page.waitForSelector('.day-sheet');
+  assert.deepEqual(calls, [], 'nichts geschrieben');
 }));
 
 test('Loeschen nimmt jede Zeile der Gruppe, laedt neu und zeigt EINEN Erfolgs-Toast', () => withSheet('2026-12-03', async (page) => {
@@ -178,7 +199,11 @@ test('Scheitert eine Zeile mitten im Loeschen und das Neuladen auch, bleibt EIN 
   await page.waitForFunction(() => window.__toasts.length === 1);
   await page.waitForFunction(() => window.__toasts[0][1] === 'danger');
   assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/11', 'DELETE /extras/12'], 'nach dem Fehler wird nicht weiter geloescht');
-  assert.equal((await page.evaluate(() => window.__toasts))[0][1], 'danger', 'zuletzt steht der Fehler, nicht ein Erfolg');
+  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  assert.equal(tone, 'danger', 'zuletzt steht der Fehler, nicht ein Erfolg');
+  // x1: die Meldung nennt den Fehler des Loeschens (der Satz zum 500 "boom") UND das gescheiterte Neuladen - nicht nur das eine.
+  assert.match(message, /^An error occurred\./, 'zuerst der Fehler des Loeschens');
+  assert.match(message, /view could not be refreshed/, 'dann das gescheiterte Neuladen');
   assert.equal(loads.extras, 1, 'trotzdem wurde neu geladen');
 }));
 
@@ -279,4 +304,17 @@ test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft
     await Promise.all([first, second]);
   });
   assert.equal(await page.evaluate(() => window.__shared.state.extras.length), 4, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
+}));
+
+// x4: gelang das Loeschen und scheiterte danach nur das Neuladen, stand "Geloescht." da, waehrend die Zusatzschicht noch in der Liste stand.
+test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansicht nicht aktuell ist', () => withSheet('2026-12-20', async (page) => {
+  failLoad = true;
+  await page.click('[data-day-action="extra-delete"]');
+  await answer(page, 'Delete');
+  await page.waitForFunction(() => window.__toasts.length === 1);
+  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/20']);
+  assert.notEqual(message, 'Deleted.', 'nicht das nackte "Geloescht."');
+  assert.match(message, /view could not be refreshed/);
+  assert.equal(tone, 'warning');
 }));

@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Bir alanı bir kez tanımlayın - örneğin Oda veya Eğitmen - ve ihtiyacı olan vardiya türlerine ekleyin.",
         "deleteOverrideRangeTitle": "Bu aralık silinsin mi?",
         "deleteOverrideRangeDetail": "{{user}} için {{from}} ile {{to}} arasındaki her kayıt silinir. Bu işlem geri alınamaz.",
+        "deleteExtraTitle": "Bu ek vardiya silinsin mi?",
+        "deleteExtraDetail": "Bu işlem {{user}} kişisinin {{date}} tarihli ek vardiyasını kaldırır. Geri alınamaz.",
         "deleteCustomFieldTitle": "\"{{name}}\" alanı silinsin mi?",
         "deleteCustomFieldDetail": "Şu anda {{count}} vardiya türüne bağlı. Onun için kaydedilmiş tüm değerler de onunla birlikte silinir. Bu işlem geri alınamaz.",
         "deleteCustomFieldDetail_one": "Şu anda bir vardiya türüne bağlı. Onun için kaydedilmiş tüm değerler de onunla birlikte silinir. Bu işlem geri alınamaz.",

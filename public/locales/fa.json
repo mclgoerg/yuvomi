@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "یک فیلد را یک‌بار تعریف کنید - مثل اتاق یا مربی - و آن را به هر نوع شیفتی که نیاز دارد پیوند دهید.",
         "deleteOverrideRangeTitle": "این بازه حذف شود؟",
         "deleteOverrideRangeDetail": "این کار همه ورودی‌های {{user}} را از {{from}} تا {{to}} حذف می‌کند. قابل بازگشت نیست.",
+        "deleteExtraTitle": "این شیفت اضافه حذف شود؟",
+        "deleteExtraDetail": "شیفت اضافه {{user}} در {{date}} حذف می‌شود. این کار قابل بازگشت نیست.",
         "deleteCustomFieldTitle": "فیلد «{{name}}» حذف شود؟",
         "deleteCustomFieldDetail": "این فیلد اکنون به {{count}} نوع شیفت پیوند دارد. مقادیر ثبت‌شده برای آن نیز همراه با آن حذف می‌شود. قابل بازگشت نیست.",
         "deleteCustomFieldDetail_one": "این فیلد اکنون به {{count}} نوع شیفت پیوند دارد. مقادیر ثبت‌شده برای آن نیز همراه با آن حذف می‌شود. قابل بازگشت نیست.",

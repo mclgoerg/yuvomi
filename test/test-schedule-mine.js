@@ -269,6 +269,20 @@ test('the rotation strip keeps every entry of a timetable day; rotation shifts a
   assert.match(shell.rotationStripHtml(pattern), /schedule-shift--plan/, 'Setup draws the rotation strip dashed');
 });
 
+// x2: die Gruppierung entscheidet, wie viele Zeilen Bearbeiten und Loeschen treffen - ein falscher Verbund loescht fremde Tage.
+test('extraGroups(): consecutive identical days merge; a different note, type, offset, field value or a gap splits; same-day extras never merge', () => {
+  const row = (id, dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'On call', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
+  const groups = (rows) => sheet.__test.extraGroups(rows, []);
+  assert.deepEqual(groups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]).map((g) => [g.from, g.to, g.ids]), [['2027-03-01', '2027-03-03', [1, 2, 3]]]);
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-01')]).length, 2, 'two extras on one day are a split shift');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { note: 'Other' })]).length, 2, 'a different note splits (it would delete the other note\'s days)');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { shift_type_id: 4 })]).length, 2, 'a different type splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { reminder_offset_minutes: 15 })]).length, 2, 'a different reminder offset splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { field_values: { 1: 'R202' } })]).length, 2, 'different field values split');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-03')]).length, 2, 'a gap day splits');
+  assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { user_id: 8 })]).length, 2, 'another person never merges');
+});
+
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
   setUp({ overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 }], me: 1 });
   const html = sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-04', entries: [entry('2026-11-04', LATE, 'override', { user_id: 2 })] });

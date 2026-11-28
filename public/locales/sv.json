@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Definiera ett fält en gång - till exempel Rum eller Instruktör - och koppla det till de skifttyper som behöver det.",
         "deleteOverrideRangeTitle": "Ta bort den här perioden?",
         "deleteOverrideRangeDetail": "Det tar bort varje post för {{user}} från {{from}} till {{to}}. Det går inte att ångra.",
+        "deleteExtraTitle": "Ta bort det här extrapasset?",
+        "deleteExtraDetail": "Det här tar bort extrapasset för {{user}} den {{date}}. Det går inte att ångra.",
         "deleteCustomFieldTitle": "Ta bort fältet \"{{name}}\"?",
         "deleteCustomFieldDetail": "Det är just nu kopplat till {{count}} skifttyper. Alla värden som redan registrerats för det försvinner med det. Det går inte att ångra.",
         "deleteCustomFieldDetail_one": "Det är just nu kopplat till en skifttyp. Alla värden som redan registrerats för det försvinner med det. Det går inte att ångra.",

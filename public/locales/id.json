@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "Tentukan sebuah bidang sekali saja - misalnya Ruangan atau Instruktur - lalu kaitkan dengan jenis shift mana pun yang membutuhkannya.",
         "deleteOverrideRangeTitle": "Hapus rentang ini?",
         "deleteOverrideRangeDetail": "Ini menghapus setiap entri untuk {{user}} dari {{from}} sampai {{to}}. Tidak dapat dibatalkan.",
+        "deleteExtraTitle": "Hapus shift tambahan ini?",
+        "deleteExtraDetail": "Ini menghapus shift tambahan {{user}} pada {{date}}. Tindakan ini tidak dapat dibatalkan.",
         "deleteCustomFieldTitle": "Hapus bidang \"{{name}}\"?",
         "deleteCustomFieldDetail": "Saat ini terkait dengan {{count}} jenis shift. Nilai apa pun yang sudah tercatat untuknya ikut terhapus. Tidak dapat dibatalkan.",
         "deleteCustomFieldDetail_one": "Saat ini terkait dengan satu jenis shift. Nilai apa pun yang sudah tercatat untuknya ikut terhapus. Tidak dapat dibatalkan.",

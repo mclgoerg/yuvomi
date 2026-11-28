@@ -6843,6 +6843,8 @@
         "emptyCustomFieldsDescription": "只需定義一次欄位（例如房間或指導老師），然後將其關聯到需要的班次類型。",
         "deleteOverrideRangeTitle": "刪除此時間段？",
         "deleteOverrideRangeDetail": "這會刪除 {{user}} 從 {{from}} 到 {{to}} 的所有記錄。此操作無法撤銷。",
+        "deleteExtraTitle": "要刪除這個額外班次嗎？",
+        "deleteExtraDetail": "這會移除 {{user}} 在 {{date}} 的額外班次。此操作無法復原。",
         "deleteCustomFieldTitle": "刪除欄位\"{{name}}\"？",
         "deleteCustomFieldDetail": "它目前已關聯 {{count}} 種班次類型。已為其記錄的所有值也會一併刪除。此操作無法撤銷。",
         "deleteCustomFieldDetail_one": "它目前已關聯一種班次類型。已為其記錄的所有值也會一併刪除。此操作無法撤銷。",

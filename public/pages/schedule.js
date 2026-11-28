@@ -539,7 +539,7 @@ function wireOccurrenceFieldReactivity(scope) {
  * zuerst frische Zeilen an und loescht die alten IDs erst danach - schlaegt
  * das Anlegen fehl, bleiben hoechstens Duplikate statt eines Datenverlusts.
  */
-function openExtraGroupEditModal(group) {
+function openExtraGroupEditModal(group, { onClose } = {}) {
   const content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="extra-edit-range">'
     + '<input type="hidden" name="ids" value="' + esc(group.ids.join(',')) + '">'
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
@@ -555,6 +555,7 @@ function openExtraGroupEditModal(group) {
     title: t('schedule.editExtraShift'),
     size: 'md',
     content,
+    onClose,
     onSave: (modal) => {
       const form = modal.querySelector('#schedule-create-form');
       form?.querySelector('[name="reminder_enabled"]')?.addEventListener('change', (event) => {
