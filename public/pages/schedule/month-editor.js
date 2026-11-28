@@ -1,9 +1,512 @@
-// PLATZHALTER fuer den Monats-Editor (WP-D ersetzt diese Datei).
-// Der Vertrag steht fest (Brief, Entscheidung 5): openMonthEditor({ userId, month, mode }) ->
-// Promise, aufgeloest nach Speichern/Schliessen; mode 'paint' | 'sequence'. Bis dahin oeffnet er den
-// vorhandenen Anlegen-Dialog im Ersetzen-Modus (Ausnahme) - noch ohne Person und Monat vorzubelegen.
-import { openDialog } from '/pages/schedule/shared.js';
+// Der Monats-Editor (Diskussion #2962): unregelmaessige Dienstplaene eintragen, ohne
+// je Tag einen Dialog. Eine Schicht aus der Palette waehlen und Tage antippen (Maus:
+// ueber mehrere ziehen) - oder "Tag fuer Tag": der Reihe nach antippen, der Cursor
+// rueckt mit jeder Schicht weiter. Gespeichert wird einmal je Person ueber
+// PUT /schedule/overrides/bulk; bis dahin steht alles als "ungespeichert" im Raster.
+// Zustand und Speicherlogik: month-editor-state.js (DOM-frei, getestet).
+import { api } from '/api.js';
+import { t, formatMonthYear } from '/i18n.js';
+import { esc } from '/utils/html.js';
+import { openModal, closeModal, captureModalContext, refocusAfterRender } from '/components/modal.js';
+import { periodStepperHtml, syncPeriodReset } from '/utils/period-stepper.js';
+import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/utils/date.js';
+import { dateText } from '/utils/date-format.js';
+import { attachSegmentIndicator } from '/utils/segment-indicator.js';
+import { state as pageState, canWrite, readOnly, shiftCode, shiftUnitHtml, tally, formatHours, clockLabel, scheduleErrorMessage, requestReload } from '/pages/schedule/shared.js';
+import {
+  FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
+  buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
+  pendingCount, pendingByUser, pendingSignature, valueCounts, monthEntries, savePending, valueForKey,
+} from '/pages/schedule/month-editor-state.js';
 
-export function openMonthEditor({ userId: _userId, month: _month, mode: _mode = "paint" }) {
-  return Promise.resolve(openDialog('create', 'mine', { mode: 'replace' }));
+const WEEKDAY_KEYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const EDITOR_NS = 'schedule.editor.';
+const te = (key, params) => t(EDITOR_NS + key, params);
+
+let ed = null;
+
+const panel = () => document.querySelector('.modal-panel.month-editor-panel');
+const cellEl = (dateKey) => panel()?.querySelector(`[data-date="${dateKey}"]`) ?? null;
+const icons = (el) => window.lucide?.createIcons({ el });
+const isRtl = () => document.documentElement?.dir === 'rtl';
+
+function replaceHtml(el, html) {
+  el.replaceChildren();
+  el.insertAdjacentHTML('beforeend', html);
+}
+
+// ---------------------------------------------------------------------------
+// Laden
+// ---------------------------------------------------------------------------
+
+async function ensureBaseline(userId, month) {
+  const key = `${userId}|${month}`;
+  if (ed.loaded.has(key)) return;
+  const session = ed;
+  const days = gridDays(month, ed.weekStart);
+  const response = await api.get(`/schedule/entries?from=${days[0]}&to=${days[days.length - 1]}&user_id=${userId}`);
+  if (ed !== session) return;
+  setBaseline(ed.st, userId, buildBaseline(response?.data?.entries ?? [], days));
+  ed.loaded.add(key);
+}
+
+async function loadPeople() {
+  let people = [];
+  try { people = (await api.get('/schedule/household-members'))?.data ?? []; } catch { people = []; }
+  if (!people.length) people = pageState.users;
+  return people.filter((person) => canWrite(person.id));
+}
+
+// ---------------------------------------------------------------------------
+// Markup
+// ---------------------------------------------------------------------------
+
+function whatText(view) {
+  if (view.source === 'cleared') return te('backToPlan');
+  if (view.value === FREE) return t('schedule.freeDay');
+  if (view.value) return ed.typeById.get(typeIdOf(view.value))?.name ?? '';
+  return te('cellEmpty');
+}
+
+function cellLabel(dateKey, view) {
+  let text = whatText(view);
+  if (view.source === 'pattern') text = te('cellFromPlan', { what: text });
+  if (view.pending) text = te('cellPending', { what: text });
+  return `${dateText(dateKey, { weekday: true, year: true })}: ${text}`;
+}
+
+function shiftHtml(view) {
+  if (view.source === 'cleared') {
+    return `<span class="month-editor__cleared" title="${esc(te('backToPlan'))}"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span class="month-editor__cleared-text">${esc(te('backToPlan'))}</span></span>`;
+  }
+  if (!view.value) return '';
+  const plan = view.source === 'pattern';
+  if (view.value === FREE) return shiftUnitHtml(null, { variant: 'block', free: true, plan });
+  const type = ed.typeById.get(typeIdOf(view.value));
+  return type ? shiftUnitHtml(type, { variant: 'block', plan }) : '';
+}
+
+function cellClasses(dateKey, view) {
+  const classes = ['month-editor__day'];
+  if (monthOf(dateKey) !== ed.month) classes.push('is-outside');
+  else if (isWeekendKey(dateKey)) classes.push('is-weekend');
+  if (dateKey === todayKey()) classes.push('is-today');
+  if (view.pending) classes.push('is-pending');
+  if (dateKey === ed.cursor) classes.push('is-cursor');
+  if (ed.mode === 'sequence' && dateKey === ed.cursor && !ed.sequenceDone) classes.push('is-next');
+  return classes.join(' ');
+}
+
+function cellHtml(dateKey) {
+  const view = viewOf(ed.st, ed.userId, dateKey);
+  const outside = monthOf(dateKey) !== ed.month;
+  return `<button type="button" role="gridcell" class="${cellClasses(dateKey, view)}" data-date="${dateKey}"`
+    + ` tabindex="${dateKey === ed.cursor ? '0' : '-1'}"${outside ? ' aria-disabled="true"' : ''}`
+    + ` aria-label="${esc(cellLabel(dateKey, view))}">`
+    + `<span class="month-editor__head"><span class="month-editor__num">${Number(dateKey.slice(8))}</span>`
+    + (view.extras ? `<span class="month-editor__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
+    + '</span>'
+    + `<span class="month-editor__body">${outside ? '' : shiftHtml(view)}</span></button>`;
+}
+
+function gridHtml() {
+  const days = gridDays(ed.month, ed.weekStart);
+  const head = weekdayOrder(ed.weekStart).map((index) => `<span role="columnheader" class="month-editor__weekday">${esc(t(`calendar.dayShort${WEEKDAY_KEYS[index]}`))}</span>`).join('');
+  let html = `<div class="month-editor__week month-editor__week--head" role="row">${head}</div>`;
+  for (let index = 0; index < days.length; index += 7) {
+    html += `<div class="month-editor__week" role="row">${days.slice(index, index + 7).map(cellHtml).join('')}</div>`;
+  }
+  return html;
+}
+
+function brushHtml(value, { code, name, meta = '', color = null, icon = null, kind = '' }) {
+  return `<button type="button" class="month-editor__brush${kind ? ` month-editor__brush--${kind}` : ''}" data-brush="${esc(value)}" aria-pressed="false"${color ? ` style="--shift-color:${esc(color)}"` : ''}>`
+    + (icon
+      ? `<span class="month-editor__code month-editor__code--icon"><i data-lucide="${icon}" aria-hidden="true"></i></span>`
+      : `<span class="month-editor__code">${esc(code)}</span>`)
+    + `<span class="month-editor__brush-text"><span class="month-editor__brush-name">${esc(name)}</span>${meta ? `<span class="month-editor__brush-span">${esc(meta)}</span>` : ''}</span>`
+    + '<span class="month-editor__count" data-count hidden></span></button>';
+}
+
+function paletteHtml() {
+  const brushes = ed.types.map((type) => brushHtml(typeValue(type.id), { code: shiftCode(type), name: type.name, meta: clockLabel(type), color: type.color }))
+    .join('')
+    + brushHtml(FREE, { code: '\u2013', name: t('schedule.freeDay'), kind: 'free' })
+    + brushHtml(CLEAR, { name: te('brushClear'), meta: te('brushClearMeta'), icon: 'eraser', kind: 'clear' });
+  const mode = (id, icon, label) => `<button type="button" class="segmented__item" data-mode="${id}" aria-pressed="false"><i data-lucide="${icon}" aria-hidden="true"></i>${esc(label)}</button>`;
+  return `<div class="month-editor__palette" data-palette>
+      <div class="segmented month-editor__mode" role="group" aria-label="${esc(te('modeLabel'))}">${mode('paint', 'paintbrush', te('modePaint'))}${mode('sequence', 'list-ordered', te('modeSequence'))}</div>
+      <p class="month-editor__guide" data-hint aria-live="polite"></p>
+      <div class="month-editor__brushes" role="group" aria-label="${esc(te('brushLabel'))}">${brushes}</div>
+      <p class="month-editor__total" data-total></p>
+      <p class="month-editor__keys">${esc(te('keysHint', { max: Math.min(9, ed.types.length) || 1 }))}</p>
+    </div>`;
+}
+
+function editorHtml() {
+  const options = ed.people.map((person) => `<option value="${esc(String(person.id))}"${Number(person.id) === ed.userId ? ' selected' : ''}>${esc(person.display_name || person.username || String(person.id))}</option>`).join('');
+  const [year, month] = ed.month.split('-').map(Number);
+  return `<form class="month-editor" id="month-editor-form" novalidate>
+    <input type="hidden" name="pending" value="" data-pending-field>
+    <div class="month-editor__bar">
+      <label class="month-editor__person"><span class="month-editor__person-label">${esc(t('schedule.owner'))}</span>
+        <select class="form-input" name="user" data-dirty-ignore${ed.people.length < 2 ? ' disabled' : ''}>${options}</select></label>
+      <div class="month-editor__stepper">${periodStepperHtml({
+        prev: { label: t('calendar.prevMonth'), attrs: { 'data-month-step': '-1' } },
+        value: { className: 'month-editor__month', text: formatMonthYear(year, month), live: true },
+        next: { label: t('calendar.nextMonth'), attrs: { 'data-month-step': '1' } },
+        reset: { className: 'month-editor__reset', label: t('calendar.today'), current: true, attrs: { 'data-month-step': '0' } },
+      })}</div>
+    </div>
+    <div class="month-editor__main">
+      <div class="month-editor__calendar">
+        <div class="month-editor__grid" role="grid" aria-label="${esc(formatMonthYear(year, month))}" data-grid></div>
+        <p class="month-editor__legend" data-legend></p>
+      </div>
+      ${paletteHtml()}
+    </div>
+    <div class="modal-panel__footer month-editor__footer">
+      <div class="month-editor__changes" aria-live="polite"><span class="month-editor__changes-text" data-changes-text></span><button type="button" class="btn btn--ghost btn--sm" data-undo><i data-lucide="undo-2" aria-hidden="true"></i>${esc(t('common.undo'))}</button></div>
+      <button type="button" class="btn btn--secondary" data-action="close-modal">${esc(t('common.cancel'))}</button>
+      <button type="submit" class="btn btn--primary" data-save></button>
+    </div>
+  </form>`;
+}
+
+// ---------------------------------------------------------------------------
+// Zeichnen
+// ---------------------------------------------------------------------------
+
+function legendHtml() {
+  const days = gridDays(ed.month, ed.weekStart);
+  const hasPlan = days.some((day) => viewOf(ed.st, ed.userId, day).source === 'pattern');
+  const sample = shiftUnitHtml(ed.types[0] ?? null, { variant: 'tile', free: !ed.types[0] });
+  const plan = shiftUnitHtml(ed.types[0] ?? null, { variant: 'tile', free: !ed.types[0], plan: true });
+  return (hasPlan ? `${sample} ${esc(te('legendEntered'))} ${plan} ${esc(te('legendPlan'))} ` : '')
+    + `<span class="month-editor__legend-dot"></span> ${esc(te('legendPending'))}`;
+}
+
+function renderGrid() {
+  const p = panel();
+  const body = p.querySelector('.modal-panel__body');
+  const scrollTop = body?.scrollTop ?? 0;
+  const [year, month] = ed.month.split('-').map(Number);
+  const grid = p.querySelector('[data-grid]');
+  replaceHtml(grid, gridHtml());
+  grid.setAttribute('aria-label', formatMonthYear(year, month));
+  p.querySelector('.month-editor__month').textContent = formatMonthYear(year, month);
+  replaceHtml(p.querySelector('[data-legend]'), legendHtml());
+  syncPeriodReset(p.querySelector('.month-editor__stepper'), { reset: '.month-editor__reset', isCurrent: ed.month === monthOf(todayKey()) });
+  icons(p);
+  if (body) body.scrollTop = scrollTop;
+  refreshChrome();
+}
+
+function updateCell(dateKey) {
+  const cell = cellEl(dateKey);
+  if (!cell) return;
+  const view = viewOf(ed.st, ed.userId, dateKey);
+  cell.className = cellClasses(dateKey, view);
+  cell.setAttribute('aria-label', cellLabel(dateKey, view));
+  cell.tabIndex = dateKey === ed.cursor ? 0 : -1;
+  const body = cell.querySelector('.month-editor__body');
+  replaceHtml(body, monthOf(dateKey) !== ed.month ? '' : shiftHtml(view));
+  icons(body);
+}
+
+function hintText() {
+  if (ed.mode === 'paint') return te('hintPaint');
+  return ed.sequenceDone ? te('hintSequenceDone') : te('hintSequence', { date: dateText(ed.cursor, { weekday: true }) });
+}
+
+function changesText() {
+  const count = pendingCount(ed.st);
+  if (!count) return te('changesNone');
+  const people = pendingByUser(ed.st);
+  const who = people.length > 1
+    ? ` · ${people.map(({ userId, count: n }) => `${ed.people.find((person) => Number(person.id) === Number(userId))?.display_name ?? ''} ${n}`).join(', ')}`
+    : '';
+  return te('changesCount', { count }) + who;
+}
+
+/** Alles ausser dem Raster: Palette, Hinweis, Summen, Fusszeile, Dirty-Feld. Ohne Neuaufbau, damit der Fokus bleibt. */
+function refreshChrome() {
+  const p = panel();
+  if (!p || !ed) return;
+  const counts = valueCounts(ed.st, ed.userId, ed.month);
+  for (const brush of p.querySelectorAll('[data-brush]')) {
+    brush.setAttribute('aria-pressed', String(ed.mode === 'paint' && ed.brush === brush.dataset.brush));
+    const badge = brush.querySelector('[data-count]');
+    const n = counts.get(brush.dataset.brush) ?? 0;
+    badge.hidden = !n;
+    badge.textContent = n ? String(n) : '';
+    if (n) badge.title = te('countLabel', { count: n });
+  }
+  for (const button of p.querySelectorAll('[data-mode]')) {
+    const active = button.dataset.mode === ed.mode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  p.querySelector('.month-editor').dataset.editorMode = ed.mode;
+  ed.segment?.place();
+  p.querySelector('[data-hint]').textContent = hintText();
+  const totals = tally(monthEntries(ed.st, ed.userId, ed.month, ed.typeById));
+  p.querySelector('[data-total]').textContent = te('total', { shifts: totals.shifts, hours: formatHours(totals.minutes) });
+  const count = pendingCount(ed.st);
+  p.querySelector('[data-changes-text]').textContent = changesText();
+  p.querySelector('[data-undo]').disabled = !ed.st.history.length;
+  const save = p.querySelector('[data-save]');
+  save.textContent = count ? te('saveCount', { count }) : t('common.save');
+  // Der Dirty-Waechter des Modals liest Formularfelder: das Ungespeicherte in
+  // ein verstecktes Feld zu spiegeln gibt "Aenderungen verwerfen?" beim Schliessen.
+  p.querySelector('[data-pending-field]').value = pendingSignature(ed.st);
+  icons(p.querySelector('.month-editor__footer'));
+}
+
+// ---------------------------------------------------------------------------
+// Eintragen
+// ---------------------------------------------------------------------------
+
+function commitStroke() {
+  endStroke(ed.st);
+  ed.dragging = false;
+  refreshChrome();
+}
+
+function paint(dateKey, value) {
+  if (monthOf(dateKey) !== ed.month) return false;
+  if (!applyValue(ed.st, ed.userId, dateKey, value)) return false;
+  updateCell(dateKey);
+  return true;
+}
+
+function paintOne(dateKey, value) {
+  beginStroke(ed.st);
+  paint(dateKey, value);
+  commitStroke();
+}
+
+function moveCursor(dateKey, { focus = true } = {}) {
+  if (monthOf(dateKey) !== ed.month) return;
+  const previous = ed.cursor;
+  ed.cursor = dateKey;
+  ed.sequenceDone = false;
+  updateCell(previous);
+  updateCell(dateKey);
+  if (focus) cellEl(dateKey)?.focus();
+  if (ed.mode === 'sequence') refreshChrome();
+}
+
+/** Tag fuer Tag: die Palette ist die Eingabe - den Cursor-Tag fuellen, weiter zum naechsten. */
+function fillCursor(value, { focus = false } = {}) {
+  if (ed.sequenceDone) return;
+  const filled = ed.cursor;
+  paintOne(filled, value);
+  const next = nextDayInMonth(filled, ed.month);
+  if (next) moveCursor(next, { focus });
+  else if (ed.mode === 'sequence') { ed.sequenceDone = true; updateCell(filled); refreshChrome(); }
+}
+
+function undo() {
+  const touched = undoStroke(ed.st);
+  if (!touched) return;
+  for (const { userId, dateKey } of touched) if (Number(userId) === ed.userId) updateCell(dateKey);
+  refreshChrome();
+}
+
+function setMode(mode) {
+  ed.mode = mode;
+  ed.sequenceDone = false;
+  updateCell(ed.cursor);
+  refreshChrome();
+}
+
+async function switchView({ userId = ed.userId, month = ed.month, cursor }) {
+  const session = ed;
+  const previous = { userId: ed.userId, month: ed.month };
+  try {
+    await ensureBaseline(userId, month);
+  } catch (error) {
+    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    const select = panel()?.querySelector('[name="user"]');
+    if (select) select.value = String(previous.userId);
+    return;
+  }
+  if (ed !== session) return;
+  ed.userId = userId;
+  ed.month = month;
+  ed.cursor = cursor ?? (monthOf(todayKey()) === month ? todayKey() : monthStart(month));
+  ed.sequenceDone = false;
+  renderGrid();
+}
+
+const switchMonth = (delta) => switchView({
+  month: delta === 0 ? monthOf(todayKey()) : shiftMonth(ed.month, delta),
+});
+
+// ---------------------------------------------------------------------------
+// Verdrahten
+// ---------------------------------------------------------------------------
+
+function wireClicks(p) {
+  p.addEventListener('click', (event) => {
+    const mode = event.target.closest('[data-mode]');
+    if (mode) { setMode(mode.dataset.mode); return; }
+    const brush = event.target.closest('[data-brush]');
+    if (brush) {
+      if (ed.mode === 'sequence') fillCursor(brush.dataset.brush);
+      else { ed.brush = brush.dataset.brush; refreshChrome(); }
+      return;
+    }
+    const step = event.target.closest('[data-month-step]');
+    if (step) { switchMonth(Number(step.dataset.monthStep)); return; }
+    if (event.target.closest('[data-undo]')) { undo(); return; }
+    const cell = event.target.closest('[data-date]');
+    if (!cell || cell.matches('.is-outside')) return;
+    if (ed.suppressClick) { ed.suppressClick = false; return; }
+    const dateKey = cell.dataset.date;
+    if (ed.mode === 'sequence') moveCursor(dateKey, { focus: false });
+    else { moveCursor(dateKey, { focus: false }); paintOne(dateKey, ed.brush); }
+  });
+}
+
+/** Maus/Stift: ueber Tage ziehen malt einen Lauf. Touch bleibt beim Tippen - Ziehen kaempfte mit dem Scrollen und dem Wegwischen des Blatts. */
+function wireDrag(p, signal) {
+  const grid = p.querySelector('[data-grid]');
+  grid.addEventListener('pointerdown', (event) => {
+    // Eine Geste, die auf einem anderen Tag endet, loest keinen Klick aus - das Flag darf sie nicht ueberleben.
+    ed.suppressClick = false;
+    if (ed.mode !== 'paint' || event.pointerType === 'touch' || event.button !== 0) return;
+    const cell = event.target.closest('[data-date]');
+    if (!cell || cell.matches('.is-outside')) return;
+    event.preventDefault();
+    ed.dragging = true;
+    ed.suppressClick = true;
+    beginStroke(ed.st);
+    paint(cell.dataset.date, ed.brush);
+    moveCursor(cell.dataset.date, { focus: false });
+  });
+  p.addEventListener('pointermove', (event) => {
+    if (!ed.dragging) return;
+    const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest?.('[data-grid] [data-date]');
+    if (cell && !cell.matches('.is-outside')) paint(cell.dataset.date, ed.brush);
+  });
+  const finish = () => { if (ed?.dragging) commitStroke(); };
+  window.addEventListener('pointerup', finish, { signal });
+  window.addEventListener('pointercancel', finish, { signal });
+}
+
+function wireKeys(p) {
+  p.querySelector('[data-grid]').addEventListener('keydown', (event) => {
+    const cell = event.target.closest('[data-date]');
+    if (!cell || event.ctrlKey || event.metaKey || event.altKey) return;
+    const flip = isRtl() ? -1 : 1;
+    const moves = { ArrowLeft: -flip, ArrowRight: flip, ArrowUp: -7, ArrowDown: 7 };
+    if (moves[event.key]) {
+      event.preventDefault();
+      moveCursor(addLocalDays(cell.dataset.date, moves[event.key]));
+      return;
+    }
+    const value = valueForKey(event.key, ed.types);
+    if (!value) return;
+    event.preventDefault();
+    if (ed.cursor !== cell.dataset.date) moveCursor(cell.dataset.date, { focus: false });
+    if (value === CLEAR) { paintOne(ed.cursor, value); return; }
+    fillCursor(value, { focus: true });
+  });
+  p.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      undo();
+    }
+  });
+}
+
+async function save(event) {
+  event.preventDefault();
+  if (ed.saving) return;
+  // Nichts zu speichern: der Primaerknopf bleibt aktiv (Kanon), Speichern schliesst dann nur.
+  if (!pendingCount(ed.st)) { await closeModal({ force: true, context: captureModalContext() }); return; }
+  const session = ed;
+  const context = captureModalContext();
+  ed.saving = true;
+  refreshChrome();
+  try {
+    const count = await savePending(ed.st, api.put);
+    window.yuvomi?.showToast?.(te('saved', { count }), 'success');
+    requestReload();
+    await closeModal({ force: true, context });
+  } catch (error) {
+    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    if (error.savedCount) requestReload();
+    if (ed !== session) return;
+    // Wer schon geschrieben ist, steht nicht mehr als ungespeichert da - sein Grundstand muss neu geladen werden.
+    for (const userId of error.savedUserIds ?? []) for (const key of [...ed.loaded]) if (key.startsWith(`${userId}|`)) ed.loaded.delete(key);
+    try { await ensureBaseline(ed.userId, ed.month); } catch { /* der Fehler oben ist schon gemeldet */ }
+    if (ed !== session) return;
+    ed.saving = false;
+    renderGrid();
+    refocusAfterRender();
+  }
+}
+
+/**
+ * Oeffnet den Monats-Editor. `month` ist 'YYYY-MM' (Vorgabe: der laufende),
+ * `mode` 'paint' | 'sequence'. Aufgeloest, wenn er geschlossen ist (nach dem
+ * Speichern oder dem Schliessen).
+ */
+export async function openMonthEditor({ userId = null, month = null, mode = 'paint' } = {}) {
+  if (readOnly()) return;
+  const people = await loadPeople();
+  if (!people.length) return;
+  const startMonth = month ?? monthOf(todayKey());
+  const types = pageState.types;
+  ed = {
+    st: createEditorState(),
+    people,
+    types,
+    typeById: new Map(types.map((type) => [Number(type.id), type])),
+    userId: Number(people.find((person) => Number(person.id) === Number(userId))?.id ?? people[0].id),
+    month: startMonth,
+    cursor: monthOf(todayKey()) === startMonth ? todayKey() : monthStart(startMonth),
+    mode: mode === 'sequence' ? 'sequence' : 'paint',
+    brush: types[0] ? typeValue(types[0].id) : FREE,
+    weekStart: weekStartIndex(pageState.weekStartPref),
+    loaded: new Set(),
+    sequenceDone: false,
+    dragging: false,
+    suppressClick: false,
+    saving: false,
+    segment: null,
+  };
+  const session = ed;
+  try {
+    await ensureBaseline(ed.userId, ed.month);
+  } catch (error) {
+    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    ed = null;
+    return;
+  }
+  if (ed !== session) return;
+  const abort = new AbortController();
+  await new Promise((resolve) => {
+    openModal({
+      title: te('title'),
+      size: 'xl',
+      content: editorHtml(),
+      initialFocus: 'none',
+      onClose: () => { abort.abort(); if (ed === session) ed = null; resolve(); },
+      onSave: (overlay) => {
+        const p = overlay.querySelector('.modal-panel') ?? overlay;
+        p.classList.add('month-editor-panel');
+        session.segment = attachSegmentIndicator(p.querySelector('.month-editor__mode'), { key: 'month-editor-mode' });
+        wireClicks(p);
+        wireDrag(p, abort.signal);
+        wireKeys(p);
+        p.querySelector('[name="user"]').addEventListener('change', (event) => switchView({ userId: Number(event.target.value) }));
+        p.querySelector('#month-editor-form').addEventListener('submit', save);
+        renderGrid();
+      },
+    });
+  });
 }
