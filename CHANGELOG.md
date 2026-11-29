@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   already filled in).
   This is also where single-day changes, ranges and vacation went when the Planning tab was
   removed (see "Changed").
+- **A school timetable reads as subjects, and a long day stays one block.** When a shift type has
+  a field that is shown on the calendar (such as "Subject") and an entry has a value for it, the
+  first such value names the entry in My plan, Household and the rotation editor, with the number
+  or code still next to it (the screen reader says "1. Stunde, Maths, 08:00-08:45"). In the
+  Household grid a day with three or more entries (a timetable) is one block with its span and
+  count ("8-13:20 · 6"); two entries stay separate. A quick change on such a day asks first and
+  names how many entries it replaces. In the rotation editor, "Copy to..." copies the selected
+  day, with its field values, onto other days of the cycle.
 - **The rotation editor paints a cycle on a grid.** It starts from templates built from your own
   shift types (a template whose shift cannot be matched is left out, never created), keeps
   days with several entries such as a timetable, and shows the shift time on each day. Changing
