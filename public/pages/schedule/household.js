@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
-import { dateRangeText, dateText, hourAxisText, shiftTimeText, shiftTimeShortText, clockText } from '/utils/date-format.js';
+import { dateRangeText, dateText, hourAxisText, shiftTimeText, shiftTimeShortText, NEXT_DAY_MARK, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
@@ -275,7 +275,9 @@ export function compactSpanText(list) {
   if (!timed.length) return '';
   const start = Math.min(...timed.map((entry) => clockMinutes(entry.shift_type.start_time)));
   const end = Math.max(...timed.map((entry) => clockMinutes(entry.shift_type.start_time) + shiftMinutes(entry.shift_type)));
-  return shiftTimeShortText({ start_time: hhmm(start), end_time: hhmm(end) });
+  const text = shiftTimeShortText({ start_time: hhmm(start), end_time: hhmm(end) });
+  // Endet die Spanne am Folgetag NICHT vor ihrem Beginn (06-14 plus Nacht 22-08), liest sich "6-8" wie zwei Morgenstunden: dann "+1".
+  return end > MINUTES_PER_DAY && end % MINUTES_PER_DAY > start ? text + NEXT_DAY_MARK : text;
 }
 
 function compactUnit(list) {

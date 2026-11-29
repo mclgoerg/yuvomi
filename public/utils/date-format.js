@@ -89,6 +89,9 @@ export function timeSpanText(start, end, { suffix = true } = {}) {
   return suffix ? withTimeSuffix(span) : span;
 }
 
+/** Das Ende liegt am Folgetag: die Marke der langen Form ("22:00 - 06:00 +1") und der Sammelblock im Raster ("6-8 +1"). */
+export const NEXT_DAY_MARK = ' +1';
+
 /**
  * Die Spanne einer Schichtart ({start_time, end_time} als 'HH:MM'):
  * "22:00 - 06:00 +1" ueber Mitternacht, "06:00 - 06:00 · 24 h" rund um die
@@ -102,7 +105,7 @@ export function shiftTimeText(type, { suffix = false } = {}) {
     t('calendar.dayRangeLabel', { from: formatTime(type.start_time), to: formatTime(type.end_time) }),
     suffix,
   );
-  return span + (crossesDay || fullDay ? ' +1' : '') + (fullDay ? ` · ${fullDayText()}` : '');
+  return span + (crossesDay || fullDay ? NEXT_DAY_MARK : '') + (fullDay ? ` · ${fullDayText()}` : '');
 }
 
 /** "24 h" in den Ziffern und der Einheit der Sprache (schedule.hoursValue). */
