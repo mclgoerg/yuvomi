@@ -7544,7 +7544,9 @@
             "cleared": "تم تفريغ اليوم.",
             "restoredPartial": "تمت الاستعادة: {{restored}} من {{total}}.",
             "freeShort": "إجازة",
-            "changed": "تم تغيير {{date}} إلى {{type}}."
+            "changed": "تم تغيير {{date}} إلى {{type}}.",
+            "replaceAll": "سيستبدل هذا جميع إدخالات هذا اليوم (العدد: {{total}}) بـ {{type}}.",
+            "replaceConfirm": "استبدال"
         },
         "rotation": {
             "titleNew": "دوران جديد",

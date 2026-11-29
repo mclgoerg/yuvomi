@@ -7023,7 +7023,9 @@
             "cleared": "روز خالی شد.",
             "restoredPartial": "بازیابی شد: {{restored}} از {{total}}.",
             "freeShort": "آزاد",
-            "changed": "{{date}} به {{type}} تغییر کرد."
+            "changed": "{{date}} به {{type}} تغییر کرد.",
+            "replaceAll": "همه ورودی‌های این روز (تعداد: {{total}}) با {{type}} جایگزین می‌شود.",
+            "replaceConfirm": "جایگزین کن"
         },
         "rotation": {
             "titleNew": "چرخش جدید",

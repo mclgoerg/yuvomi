@@ -7023,7 +7023,9 @@
             "cleared": "Η ημέρα καθαρίστηκε.",
             "restoredPartial": "Επαναφορά: {{restored}} από {{total}}.",
             "freeShort": "Ρεπό",
-            "changed": "Η {{date}} άλλαξε σε {{type}}."
+            "changed": "Η {{date}} άλλαξε σε {{type}}.",
+            "replaceAll": "Αντικαθιστά όλες τις καταχωρίσεις αυτής της ημέρας (πλήθος: {{total}}) με {{type}}.",
+            "replaceConfirm": "Αντικατάσταση"
         },
         "rotation": {
             "titleNew": "Νέα εναλλαγή",

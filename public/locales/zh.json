@@ -7023,7 +7023,9 @@
             "cleared": "已清空此日。",
             "restoredPartial": "已恢复：{{total}} 天中的 {{restored}} 天。",
             "freeShort": "休息",
-            "changed": "{{date}}已更改为{{type}}。"
+            "changed": "{{date}}已更改为{{type}}。",
+            "replaceAll": "将用 {{type}} 替换这一天的所有项目（共 {{total}} 项）。",
+            "replaceConfirm": "替换"
         },
         "rotation": {
             "titleNew": "新建轮班循环",

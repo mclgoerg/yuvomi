@@ -7023,7 +7023,9 @@
             "cleared": "날짜를 비웠습니다.",
             "restoredPartial": "복원됨: {{total}}일 중 {{restored}}일.",
             "freeShort": "휴무",
-            "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다."
+            "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다.",
+            "replaceAll": "이 날의 모든 항목(개수: {{total}})을 {{type}}(으)로 바꿉니다.",
+            "replaceConfirm": "바꾸기"
         },
         "rotation": {
             "titleNew": "새 로테이션",

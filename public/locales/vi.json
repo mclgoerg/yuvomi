@@ -7023,7 +7023,9 @@
             "cleared": "Đã xóa ngày.",
             "restoredPartial": "Đã khôi phục: {{restored}}/{{total}}.",
             "freeShort": "Nghỉ",
-            "changed": "{{date}} đã đổi thành {{type}}."
+            "changed": "{{date}} đã đổi thành {{type}}.",
+            "replaceAll": "Thay thế tất cả mục của ngày này (số lượng: {{total}}) bằng {{type}}.",
+            "replaceConfirm": "Thay thế"
         },
         "rotation": {
             "titleNew": "Vòng ca mới",

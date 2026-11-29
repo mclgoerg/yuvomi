@@ -7023,7 +7023,9 @@
             "cleared": "दिन खाली किया गया।",
             "restoredPartial": "वापस किया गया: {{total}} में से {{restored}}।",
             "freeShort": "छुट्टी",
-            "changed": "{{date}} को {{type}} में बदला गया।"
+            "changed": "{{date}} को {{type}} में बदला गया।",
+            "replaceAll": "इस दिन की सभी प्रविष्टियाँ (संख्या: {{total}}) {{type}} से बदल जाएँगी।",
+            "replaceConfirm": "बदलें"
         },
         "rotation": {
             "titleNew": "नया रोटेशन",

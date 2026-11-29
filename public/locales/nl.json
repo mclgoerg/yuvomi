@@ -7023,7 +7023,9 @@
             "cleared": "Dag leeggemaakt.",
             "restoredPartial": "Hersteld: {{restored}} van {{total}}.",
             "freeShort": "Vrij",
-            "changed": "{{date}} gewijzigd naar {{type}}."
+            "changed": "{{date}} gewijzigd naar {{type}}.",
+            "replaceAll": "Vervangt alle items van deze dag (aantal: {{total}}) door {{type}}.",
+            "replaceConfirm": "Vervangen"
         },
         "rotation": {
             "titleNew": "Nieuwe rotatie",

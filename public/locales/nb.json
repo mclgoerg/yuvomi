@@ -7023,7 +7023,9 @@
             "cleared": "Dagen er tømt.",
             "restoredPartial": "Gjenopprettet: {{restored}} av {{total}}.",
             "freeShort": "Fri",
-            "changed": "{{date}} endret til {{type}}."
+            "changed": "{{date}} endret til {{type}}.",
+            "replaceAll": "Erstatter alle oppføringer denne dagen (antall: {{total}}) med {{type}}.",
+            "replaceConfirm": "Erstatt"
         },
         "rotation": {
             "titleNew": "Ny rotasjon",

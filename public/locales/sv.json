@@ -7023,7 +7023,9 @@
             "cleared": "Dagen tömd.",
             "restoredPartial": "Återställt: {{restored}} av {{total}}.",
             "freeShort": "Ledig",
-            "changed": "{{date}} ändrad till {{type}}."
+            "changed": "{{date}} ändrad till {{type}}.",
+            "replaceAll": "Ersätter alla poster den här dagen (antal: {{total}}) med {{type}}.",
+            "replaceConfirm": "Ersätt"
         },
         "rotation": {
             "titleNew": "Ny rotation",

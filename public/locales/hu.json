@@ -7023,7 +7023,9 @@
             "cleared": "Nap törölve.",
             "restoredPartial": "Visszaállítva: {{restored}} / {{total}}.",
             "freeShort": "Szabad",
-            "changed": "{{date}} módosítva erre: {{type}}."
+            "changed": "{{date}} módosítva erre: {{type}}.",
+            "replaceAll": "A nap összes bejegyzését (darab: {{total}}) lecseréli erre: {{type}}.",
+            "replaceConfirm": "Csere"
         },
         "rotation": {
             "titleNew": "Új turnus",

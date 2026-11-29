@@ -7023,7 +7023,9 @@
             "cleared": "Hari dikosongkan.",
             "restoredPartial": "Dipulihkan: {{restored}} dari {{total}}.",
             "freeShort": "Libur",
-            "changed": "{{date}} diubah menjadi {{type}}."
+            "changed": "{{date}} diubah menjadi {{type}}.",
+            "replaceAll": "Mengganti semua entri hari ini (jumlah: {{total}}) dengan {{type}}.",
+            "replaceConfirm": "Ganti"
         },
         "rotation": {
             "titleNew": "Rotasi baru",

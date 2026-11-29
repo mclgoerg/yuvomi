@@ -7023,7 +7023,9 @@
             "cleared": "Naalis ang araw.",
             "restoredPartial": "Naibalik: {{restored}} sa {{total}}.",
             "freeShort": "Walang pasok",
-            "changed": "Ang {{date}} ay binago sa {{type}}."
+            "changed": "Ang {{date}} ay binago sa {{type}}.",
+            "replaceAll": "Papalitan nito ang lahat ng entry ng araw na ito (bilang: {{total}}) ng {{type}}.",
+            "replaceConfirm": "Palitan"
         },
         "rotation": {
             "titleNew": "Bagong rotasyon",

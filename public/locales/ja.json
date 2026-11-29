@@ -7023,7 +7023,9 @@
             "cleared": "日をクリアしました。",
             "restoredPartial": "元に戻した日数: {{total}}日中{{restored}}日。",
             "freeShort": "休み",
-            "changed": "{{date}}を{{type}}に変更しました。"
+            "changed": "{{date}}を{{type}}に変更しました。",
+            "replaceAll": "この日のすべての項目（{{total}}件）を{{type}}に置き換えます。",
+            "replaceConfirm": "置き換える"
         },
         "rotation": {
             "titleNew": "新しいローテーション",

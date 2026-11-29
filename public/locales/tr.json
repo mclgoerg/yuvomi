@@ -7023,7 +7023,9 @@
             "cleared": "Gün temizlendi.",
             "restoredPartial": "Geri alındı: {{total}} günden {{restored}}.",
             "freeShort": "İzin",
-            "changed": "{{date}} günü {{type}} olarak değiştirildi."
+            "changed": "{{date}} günü {{type}} olarak değiştirildi.",
+            "replaceAll": "Bu günün tüm kayıtlarını (adet: {{total}}) {{type}} ile değiştirir.",
+            "replaceConfirm": "Değiştir"
         },
         "rotation": {
             "titleNew": "Yeni rotasyon",

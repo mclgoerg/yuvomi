@@ -7369,7 +7369,9 @@
             "cleared": "Dzień wyczyszczono.",
             "restoredPartial": "Przywrócono: {{restored}} z {{total}}.",
             "freeShort": "Wolne",
-            "changed": "Zmieniono {{date}} na {{type}}."
+            "changed": "Zmieniono {{date}} na {{type}}.",
+            "replaceAll": "Zastąpi wszystkie wpisy tego dnia (liczba: {{total}}) wpisem {{type}}.",
+            "replaceConfirm": "Zastąp"
         },
         "rotation": {
             "titleNew": "Nowa rotacja",

@@ -7207,7 +7207,9 @@
             "cleared": "Den vymazán.",
             "restoredPartial": "Obnoveno: {{restored}} z {{total}}.",
             "freeShort": "Volno",
-            "changed": "{{date}} změněno na {{type}}."
+            "changed": "{{date}} změněno na {{type}}.",
+            "replaceAll": "Nahradí všechny záznamy tohoto dne (počet: {{total}}) záznamem {{type}}.",
+            "replaceConfirm": "Nahradit"
         },
         "rotation": {
             "titleNew": "Nová rotace",

@@ -7369,7 +7369,9 @@
             "cleared": "День очищен.",
             "restoredPartial": "Восстановлено: {{restored}} из {{total}}.",
             "freeShort": "Выходной",
-            "changed": "{{date}}: изменено на {{type}}."
+            "changed": "{{date}}: изменено на {{type}}.",
+            "replaceAll": "Заменит все записи этого дня (количество: {{total}}) на {{type}}.",
+            "replaceConfirm": "Заменить"
         },
         "rotation": {
             "titleNew": "Новая ротация",

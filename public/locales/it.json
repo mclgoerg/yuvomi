@@ -7023,7 +7023,9 @@
             "cleared": "Giorno svuotato.",
             "restoredPartial": "Ripristinato: {{restored}} su {{total}}.",
             "freeShort": "Libero",
-            "changed": "{{date}} cambiato in {{type}}."
+            "changed": "{{date}} cambiato in {{type}}.",
+            "replaceAll": "Sostituisce tutte le voci di questo giorno (numero: {{total}}) con {{type}}.",
+            "replaceConfirm": "Sostituisci"
         },
         "rotation": {
             "titleNew": "Nuova rotazione",

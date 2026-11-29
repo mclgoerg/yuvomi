@@ -6813,7 +6813,9 @@
             "cleared": "Dia limpo.",
             "restoredPartial": "Restaurado: {{restored}} de {{total}}.",
             "freeShort": "Folga",
-            "changed": "{{date}} alterado para {{type}}."
+            "changed": "{{date}} alterado para {{type}}.",
+            "replaceAll": "Substitui todos os registros deste dia (quantidade: {{total}}) por {{type}}.",
+            "replaceConfirm": "Substituir"
         },
         "rotation": {
             "titleNew": "Nova rotação",

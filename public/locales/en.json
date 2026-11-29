@@ -7023,7 +7023,9 @@
             "cleared": "Day cleared.",
             "restoredPartial": "Restored: {{restored}} of {{total}}.",
             "freeShort": "Off",
-            "changed": "{{date}} changed to {{type}}."
+            "changed": "{{date}} changed to {{type}}.",
+            "replaceAll": "Replaces all entries of this day (count: {{total}}) with {{type}}.",
+            "replaceConfirm": "Replace"
         },
         "rotation": {
             "titleNew": "New rotation",
