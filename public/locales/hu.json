@@ -7023,7 +7023,10 @@
             "cleared": "Nap törölve.",
             "restoredPartial": "Visszaállítva: {{restored}} / {{total}}.",
             "freeShort": "Szabad",
-            "changed": "{{date}} módosítva erre: {{type}}."
+            "changed": "{{date}} módosítva erre: {{type}}.",
+            "replaceAll": "A nap mind a {{count}} bejegyzését lecseréli erre: {{type}}.",
+            "replaceAll_one": "A nap {{count}} bejegyzését lecseréli erre: {{type}}.",
+            "replaceConfirm": "Csere"
         },
         "rotation": {
             "titleNew": "Új turnus",
@@ -7049,6 +7052,11 @@
             "selectHint": "Koppints egy napra, hogy alul szerkeszd. Válassz műszakot a festéshez.",
             "stackMode": "További bejegyzések festése",
             "addEntry": "Újabb bejegyzés",
+            "copyTo": "Másolás ide…",
+            "copyApply": "Másolás",
+            "copyReplace": "Lecseréli {{count}} már kitöltött nap bejegyzéseit.",
+            "copyReplace_one": "Lecseréli {{count}} már kitöltött nap bejegyzéseit.",
+            "copyConfirm": "Csere",
             "dayFree": "Szabad. Fess egy műszakot erre a napra, vagy adj hozzá bejegyzést.",
             "previewTitle": "Így néz ki: {{month}}"
         },

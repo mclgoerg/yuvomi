@@ -7023,7 +7023,11 @@
             "cleared": "Giorno svuotato.",
             "restoredPartial": "Ripristinato: {{restored}} su {{total}}.",
             "freeShort": "Libero",
-            "changed": "{{date}} cambiato in {{type}}."
+            "changed": "{{date}} cambiato in {{type}}.",
+            "replaceAll": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
+            "replaceAll_one": "Sostituisce la {{count}} voce di questo giorno con {{type}}.",
+            "replaceAll_many": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
+            "replaceConfirm": "Sostituisci"
         },
         "rotation": {
             "titleNew": "Nuova rotazione",
@@ -7049,6 +7053,12 @@
             "selectHint": "Tocca un giorno per modificarlo sotto. Scegli un turno per dipingere.",
             "stackMode": "Dipingi voci aggiuntive",
             "addEntry": "Un’altra voce",
+            "copyTo": "Copia in…",
+            "copyApply": "Copia",
+            "copyReplace": "Sostituisce le voci di {{count}} giorni già compilati.",
+            "copyReplace_one": "Sostituisce le voci di {{count}} giorno già compilato.",
+            "copyReplace_many": "Sostituisce le voci di {{count}} giorni già compilati.",
+            "copyConfirm": "Sostituisci",
             "dayFree": "Libero. Dipingi un turno su questo giorno o aggiungi una voce.",
             "previewTitle": "Come appare {{month}}"
         },

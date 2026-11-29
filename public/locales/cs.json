@@ -7207,7 +7207,12 @@
             "cleared": "Den vymazán.",
             "restoredPartial": "Obnoveno: {{restored}} z {{total}}.",
             "freeShort": "Volno",
-            "changed": "{{date}} změněno na {{type}}."
+            "changed": "{{date}} změněno na {{type}}.",
+            "replaceAll": "Nahradí všech {{count}} záznamů tohoto dne záznamem {{type}}.",
+            "replaceAll_one": "Nahradí {{count}} záznam tohoto dne záznamem {{type}}.",
+            "replaceAll_few": "Nahradí všechny {{count}} záznamy tohoto dne záznamem {{type}}.",
+            "replaceAll_many": "Nahradí všech {{count}} záznamu tohoto dne záznamem {{type}}.",
+            "replaceConfirm": "Nahradit"
         },
         "rotation": {
             "titleNew": "Nová rotace",
@@ -7233,6 +7238,13 @@
             "selectHint": "Klepnutím na den ho upravíte níže. Vyberte směnu a můžete malovat.",
             "stackMode": "Malovat další záznamy",
             "addEntry": "Další záznam",
+            "copyTo": "Kopírovat do…",
+            "copyApply": "Kopírovat",
+            "copyReplace": "Nahradí záznamy v {{count}} dnech, které už něco obsahují.",
+            "copyReplace_one": "Nahradí záznamy v {{count}} dni, který už něco obsahuje.",
+            "copyReplace_few": "Nahradí záznamy ve {{count}} dnech, které už něco obsahují.",
+            "copyReplace_many": "Nahradí záznamy v {{count}} dne, které už něco obsahují.",
+            "copyConfirm": "Nahradit",
             "dayFree": "Volno. Namalujte na tento den směnu nebo přidejte záznam.",
             "previewTitle": "Takto vypadá {{month}}"
         },

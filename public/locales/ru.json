@@ -7369,7 +7369,12 @@
             "cleared": "День очищен.",
             "restoredPartial": "Восстановлено: {{restored}} из {{total}}.",
             "freeShort": "Выходной",
-            "changed": "{{date}}: изменено на {{type}}."
+            "changed": "{{date}}: изменено на {{type}}.",
+            "replaceAll": "Заменит все {{count}} записи этого дня на {{type}}.",
+            "replaceAll_one": "Заменит {{count}} запись этого дня на {{type}}.",
+            "replaceAll_few": "Заменит все {{count}} записи этого дня на {{type}}.",
+            "replaceAll_many": "Заменит все {{count}} записей этого дня на {{type}}.",
+            "replaceConfirm": "Заменить"
         },
         "rotation": {
             "titleNew": "Новая ротация",
@@ -7395,6 +7400,13 @@
             "selectHint": "Коснитесь дня, чтобы изменить его ниже. Выберите смену, чтобы закрашивать.",
             "stackMode": "Добавлять дополнительные записи",
             "addEntry": "Ещё одна запись",
+            "copyTo": "Копировать в…",
+            "copyApply": "Копировать",
+            "copyReplace": "Заменит записи в {{count}} уже заполненного дня.",
+            "copyReplace_one": "Заменит записи в {{count}} уже заполненном дне.",
+            "copyReplace_few": "Заменит записи в {{count}} уже заполненных днях.",
+            "copyReplace_many": "Заменит записи в {{count}} уже заполненных днях.",
+            "copyConfirm": "Заменить",
             "dayFree": "Выходной. Закрасьте день сменой или добавьте запись.",
             "previewTitle": "Так выглядит {{month}}"
         },

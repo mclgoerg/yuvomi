@@ -6362,6 +6362,22 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   request per person**; leaving with unsaved days asks first, saving over notes or custom field
   values warns first, and a partial failure names who was saved and who is still open in the one
   toast (a failed refresh afterwards is folded into the same sentence).
+- **Timetables.** An entry's visible name is its **overlay label**: the first value, in field
+  order, of a field that is attached to its shift type with `show_in_overlay` and filled for that
+  entry (`overlayLabel()`, `shared.js`, the one place; `shiftUnitHtml` takes the entry's
+  `values`). It replaces the name in blocks, pills and bars and sits in the title and the
+  screen-reader text of tiles; the code and the colour edge stay, and an entry without such a
+  value is drawn as before. Text is shortened only by CSS ellipsis. In the Household **Raster** a
+  person-day with **three or more entries** (extras included, marked with "+") is **one block**:
+  the span from the earliest start to the latest end (a night ends on the next morning's clock) in
+  the compact form and the count ("8-13:20 · 6"); the edge has the shared colour, or a neutral one
+  when the types differ (one hour's colour would say something false about the others). Two
+  entries stay separate; Leisten and Mein Plan are unchanged. A **quick change on a day with two
+  or more entries** asks once ("Replaces all entries of this day (count: n) with ..."); a day with
+  one entry changes at once, and Undo restores the rotation. The rotation editor's day panel has
+  **Copy to...**: weekday chips (grouped by week for a multi-week cycle) select target days; all
+  entries of the day are copied with their field values, targets are replaced, and a filled
+  target asks first. It is hidden for read-only members.
 - **Haushalt:** the household side by side. *Grid* (people × days, one or two weeks) or *Lines*
   (one timeline per day, shifts as bars on a shared day axis); a people button (avatar stack)
   chooses who is shown, a "Free" row names who is off (rule above), hours per week stand at each

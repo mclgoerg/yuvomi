@@ -7023,7 +7023,10 @@
             "cleared": "Hari dikosongkan.",
             "restoredPartial": "Dipulihkan: {{restored}} dari {{total}}.",
             "freeShort": "Libur",
-            "changed": "{{date}} diubah menjadi {{type}}."
+            "changed": "{{date}} diubah menjadi {{type}}.",
+            "replaceAll": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
+            "replaceAll_one": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
+            "replaceConfirm": "Ganti"
         },
         "rotation": {
             "titleNew": "Rotasi baru",
@@ -7049,6 +7052,11 @@
             "selectHint": "Ketuk sebuah hari untuk mengubahnya di bawah. Pilih shift untuk mengecat.",
             "stackMode": "Cat entri tambahan",
             "addEntry": "Entri lain",
+            "copyTo": "Salin ke…",
+            "copyApply": "Salin",
+            "copyReplace": "Mengganti entri pada {{count}} hari yang sudah terisi.",
+            "copyReplace_one": "Mengganti entri pada {{count}} hari yang sudah terisi.",
+            "copyConfirm": "Ganti",
             "dayFree": "Libur. Cat shift pada hari ini atau tambahkan entri.",
             "previewTitle": "Tampilan {{month}}"
         },

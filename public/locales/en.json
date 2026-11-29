@@ -7023,7 +7023,10 @@
             "cleared": "Day cleared.",
             "restoredPartial": "Restored: {{restored}} of {{total}}.",
             "freeShort": "Off",
-            "changed": "{{date}} changed to {{type}}."
+            "changed": "{{date}} changed to {{type}}.",
+            "replaceAll": "Replaces all {{count}} entries of this day with {{type}}.",
+            "replaceAll_one": "Replaces the {{count}} entry of this day with {{type}}.",
+            "replaceConfirm": "Replace"
         },
         "rotation": {
             "titleNew": "New rotation",
@@ -7049,6 +7052,11 @@
             "selectHint": "Tap a day to edit it below. Pick a shift to paint.",
             "stackMode": "Paint additional entries",
             "addEntry": "Another entry",
+            "copyTo": "Copy to…",
+            "copyApply": "Copy",
+            "copyReplace": "Replaces the entries of {{count}} days that are already filled.",
+            "copyReplace_one": "Replaces the entries of {{count}} day that is already filled.",
+            "copyConfirm": "Replace",
             "dayFree": "Off. Paint a shift onto this day or add an entry.",
             "previewTitle": "How {{month}} looks"
         },

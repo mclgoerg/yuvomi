@@ -372,7 +372,21 @@ export function shiftCode(type) {
  * genommen (gestrichelte Kante, Waschung), nie per opacity. `free`: ein freier
  * Tag ohne Schichtart ("-"). Der Name der Schichtart wird maskiert.
  */
-export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = false } = {}) {
+/**
+ * Der sichtbare Name eines Eintrags aus seinen Feldern: der ERSTE Wert (in der Reihenfolge der Felder) eines Feldes, das an der
+ * Schichtart haengt, "im Kalender zeigen" traegt und fuer diesen Eintrag ausgefuellt ist - bei einem Stundenplan das Fach statt der
+ * Stundennummer. '' ohne einen. Der EINE Ort dieser Regel (shiftUnitHtml und alle Beschriftungen fragen ihn).
+ */
+export function overlayLabel(type, values = {}) {
+  const fields = (type?.fields ?? []).filter((field) => field.show_in_overlay).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  for (const field of fields) {
+    const value = String(values?.[field.id] ?? '').trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = false, values = null } = {}) {
   const kind = SHIFT_VARIANTS.includes(variant) ? variant : 'bar';
   const planClass = plan ? ' schedule-shift--plan' : '';
   if (free || !type) {
@@ -388,14 +402,17 @@ export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = fals
   const name = '<span class="schedule-shift__name">' + esc(type.name ?? '') + '</span>';
   // Das Kuerzel steht nur, wo es etwas sagt, was der Name nicht schon sagt ("24" vor
   // "24-Stunden-Schicht" doppelt ihn, shift-label.js) - Kachel und Block tragen es immer.
-  const lead = shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
+  // Ein Wert aus einem "im Kalender zeigen"-Feld (das Fach) ersetzt den Namen; das Kuerzel bleibt dann immer stehen.
+  const label = overlayLabel(type, values);
+  const lead = label || shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
+  const shown = label ? '<span class="schedule-shift__name schedule-shift__name--subject">' + esc(label) + '</span>' : name;
   let inner;
-  if (kind === 'tile') inner = code + '<span class="sr-only">' + esc(type.name ?? '') + '</span>';
-  else if (kind === 'block') inner = code + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
-  else if (kind === 'pill') inner = lead + name;
-  else inner = lead + '<span class="schedule-shift__text">' + name + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
+  if (kind === 'tile') inner = code + '<span class="sr-only">' + esc((type.name ?? '') + (label ? ', ' + label : '')) + '</span>';
+  else if (kind === 'block') inner = code + (label ? '<span class="schedule-shift__label">' + esc(label) + '</span>' : '') + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
+  else if (kind === 'pill') inner = lead + shown;
+  else inner = lead + '<span class="schedule-shift__text">' + shown + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
   return '<span class="schedule-shift schedule-shift--' + kind + planClass + (timed ? '' : ' schedule-shift--allday') + '"'
-    + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + ' \u00b7 ' + span) + '">' + inner + '</span>';
+    + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + (label ? ' \u00b7 ' + label : '') + ' \u00b7 ' + span) + '">' + inner + '</span>';
 }
 
 /**

@@ -7023,7 +7023,10 @@
             "cleared": "Đã xóa ngày.",
             "restoredPartial": "Đã khôi phục: {{restored}}/{{total}}.",
             "freeShort": "Nghỉ",
-            "changed": "{{date}} đã đổi thành {{type}}."
+            "changed": "{{date}} đã đổi thành {{type}}.",
+            "replaceAll": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
+            "replaceAll_one": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
+            "replaceConfirm": "Thay thế"
         },
         "rotation": {
             "titleNew": "Vòng ca mới",
@@ -7049,6 +7052,11 @@
             "selectHint": "Chạm vào một ngày để sửa bên dưới. Chọn một ca để tô.",
             "stackMode": "Tô thêm các mục",
             "addEntry": "Thêm một mục",
+            "copyTo": "Sao chép tới…",
+            "copyApply": "Sao chép",
+            "copyReplace": "Thay thế các mục của {{count}} ngày đã có nội dung.",
+            "copyReplace_one": "Thay thế các mục của {{count}} ngày đã có nội dung.",
+            "copyConfirm": "Thay thế",
             "dayFree": "Nghỉ. Tô một ca vào ngày này hoặc thêm mục.",
             "previewTitle": "{{month}} trông thế này"
         },

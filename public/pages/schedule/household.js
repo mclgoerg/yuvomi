@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
-import { dateRangeText, dateText, hourAxisText, shiftTimeText, clockText } from '/utils/date-format.js';
+import { dateRangeText, dateText, hourAxisText, shiftTimeText, shiftTimeShortText, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
@@ -16,7 +16,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -228,10 +228,13 @@ export function personHeadHtml(userId, { surname = sharedSurname(overview.people
 
 const entryTimeText = (type) => (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay'));
 
+// Der Name eines Eintrags: Schichtart, bei einem Stundenplan auch das Fach ("1. Stunde, Mathe").
+const entryTitle = (entry) => shiftTypeLabel(entry.shift_type) + (overlayLabel(entry.shift_type, entry.field_values) ? ', ' + overlayLabel(entry.shift_type, entry.field_values) : '');
+
 function describeEntries(list) {
   if (!list.length) return t('schedule.household.nothingPlanned');
   return list.map((entry) => (entry.shift_type
-    ? `${shiftTypeLabel(entry.shift_type)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`
+    ? `${entryTitle(entry)} ${entryTimeText(entry.shift_type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`
     : t('schedule.freeDay'))).join(', ');
 }
 
@@ -259,10 +262,38 @@ const dayClass = (dateKey, today) => `${dateKey === today ? ' is-today' : ''}${i
 // in derselben Kante steht wie die Schicht selbst.
 const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
 
+// Ab drei Eintraegen an einem Tag (ein Stundenplan) wird die Zelle EIN Block: die Spanne vom fruehesten Beginn bis zum spaetesten Ende
+// und die Zahl ("8-13:20 · 6"). Zwei Eintraege (Schule + Schwimmen) bleiben einzeln. Die Kante traegt die Farbe, wenn alle Eintraege
+// sie teilen, sonst eine neutrale: eine Farbe der ersten Stunde sagte etwas ueber die anderen aus, was nicht stimmt. Zusatzschichten
+// zaehlen mit und tragen ihr "+". Nachtschichten enden am Folgetag (Beginn + Dauer, nicht auf 24:00 gekappt), das Ende steht in der Uhrzeit des Folgetags.
+export const COMPACT_ENTRIES = 3;
+
+const hhmm = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+export function compactSpanText(list) {
+  const timed = list.filter((entry) => hasClockTimes(entry.shift_type));
+  if (!timed.length) return '';
+  const start = Math.min(...timed.map((entry) => clockMinutes(entry.shift_type.start_time)));
+  const end = Math.max(...timed.map((entry) => clockMinutes(entry.shift_type.start_time) + shiftMinutes(entry.shift_type)));
+  return shiftTimeShortText({ start_time: hhmm(start), end_time: hhmm(end) });
+}
+
+function compactUnit(list) {
+  const colors = new Set(list.map((entry) => safeHexColor(entry.shift_type?.color, '')));
+  const color = colors.size === 1 && [...colors][0] ? [...colors][0] : 'var(--color-border-strong)';
+  const span = compactSpanText(list);
+  const title = describeEntries(list);
+  const extra = list.some((entry) => entry.source === 'extra') ? '<span class="schedule-household__extra" aria-hidden="true">+</span>' : '';
+  // Auch im Stapel des Telefons (Kachelhoehe 28 px) traegt der Block die Spanne: ihre Zeit ist sein Zweck, die Zelle dort ist breit genug.
+  const inner = `<span class="schedule-shift__code schedule-shift__span">${esc(span || String(list.length)).replace(/([\u2013-])/, '$1<wbr>')}</span><span class="schedule-shift__time">\u00b7 ${list.length}${extra}</span>`;
+  return `<span class="schedule-shift schedule-shift--block schedule-shift--stack" style="--shift-color:${esc(color)}" title="${esc(title)}">${inner}</span>`;
+}
+
 function cellUnits(list, variant) {
   if (!list.length) return '<span class="schedule-household__empty" aria-hidden="true"></span>';
+  if (list.length >= COMPACT_ENTRIES) return compactUnit(list);
   return list.map((entry) => {
-    const unit = shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type });
+    const unit = shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type, values: entry.field_values });
     // Eine Zusatzschicht traegt ein "+": sie kommt zu dem dazu, was geplant ist, und sieht sonst aus wie ein zweiter Eintrag.
     return entry.source === 'extra' ? withTail(unit, '<span class="schedule-household__extra" aria-hidden="true">+</span>') : unit;
   }).join('');
@@ -331,10 +362,10 @@ const pct = (minutes) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(3)}%`;
 function barHtml(bar, rows, userId) {
   const { type, entry, cont, band } = bar;
   const unit = entry.source === 'extra'
-    ? withTail(shiftUnitHtml(type, { variant: 'pill' }), '<span class="schedule-household__extra" aria-hidden="true">+</span>')
-    : shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern' });
+    ? withTail(shiftUnitHtml(type, { variant: 'pill', values: entry.field_values }), '<span class="schedule-household__extra" aria-hidden="true">+</span>')
+    : shiftUnitHtml(type, { variant: 'pill', plan: entry.source === 'pattern', values: entry.field_values });
   const until = cont ? `<span class="schedule-household__until">${esc(t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }))}</span>` : '';
-  const what = `${shiftTypeLabel(type)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`;
+  const what = `${entryTitle(entry)} ${cont ? t('schedule.household.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}${entry.source === 'pattern' ? ` · ${t('schedule.household.fromRotation')}` : ''}${entry.source === 'extra' ? ` · ${t('schedule.extraBadgeLabel')}` : ''}`;
   const place = `inset-inline-start:min(${pct(bar.start)}, calc(100% - var(--bar-min)));inline-size:${pct(bar.end - bar.start)};inset-block-start:${(bar.row * 100) / rows}%;block-size:${100 / rows}%`;
   return `<button type="button" class="schedule-household__bar${cont ? ' is-cont' : ''}${band ? ' is-band' : ''}" style="${place}" ${openDayAttrs(userId, entry.date_key)} aria-label="${esc(cellLabel(userId, entry.date_key, what))}">${until ? withTail(unit, until) : unit}</button>`;
 }
@@ -556,6 +587,20 @@ async function reload() {
 let widthObserver = null;
 let observedBody = null;
 
+// Die Mindestbreite eines Balkens (28 px) macht aus einer 45-Minuten-Stunde auf schmaler Spur eine, die den Nachbarn ueberdeckt.
+// Messen statt raten: stoesst in einer Spur ein Balken an den naechsten derselben Zeile, gilt dort die wahre Breite (`is-dense`).
+function spaceBars(body) {
+  const found = body.querySelectorAll?.('.schedule-household__track');
+  if (!found?.[Symbol.iterator]) return;
+  const tracks = [...found];
+  for (const track of tracks) track.classList.remove('is-dense');
+  const dense = tracks.filter((track) => {
+    const bars = [...track.querySelectorAll('.schedule-household__bar')].map((bar) => ({ row: bar.style.insetBlockStart, rect: bar.getBoundingClientRect() }));
+    return bars.some((a, i) => bars.some((b, j) => j > i && a.row === b.row && Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 0.5));
+  });
+  for (const track of dense) track.classList.add('is-dense');
+}
+
 // Die Wochenzahl des Rasters folgt der Breite des Inhalts: ueber die Schwelle
 // zeichnet der Reiter neu (ohne neuen Abruf, es sind immer 14 Tage geladen).
 function watchWidth(body) {
@@ -563,6 +608,7 @@ function watchWidth(body) {
   widthObserver?.disconnect();
   observedBody = body;
   widthObserver = new ResizeObserver(() => {
+    if (activeView === 'household' && layout === 'lines') spaceBars(body);
     if (activeView === 'household' && layout === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) redraw();
   });
   widthObserver.observe(body);
@@ -571,6 +617,7 @@ function watchWidth(body) {
 /** Nach dem Zeichnen: Breite beobachten; beim Oeffnen und bei "Heute" steht die Leiste von heute im Bild. */
 function afterRender(body) {
   watchWidth(body);
+  if (layout === 'lines') spaceBars(body);
   if (!overviewAlignPending) return;
   if (!overview.loading) setOverviewAlignPending(false);
   const port = body.querySelector('.page-scrollport');
@@ -598,6 +645,12 @@ function reset() {
 }
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+// Das Datum fuer "+ Eintrag" (siehe `fabDate` im Deskriptor).
+function viewedDefaultDate() {
+  const shown = householdDays();
+  return defaultDateInPeriod(shown[0], shown.at(-1));
+}
+
 export const view = {
   id: 'household',
   render: renderOverview,
@@ -610,12 +663,10 @@ export const view = {
   fabIntent: planFabIntent,
   // "+ Eintrag" nimmt die angesehene Woche (ihren Monat) und die Person, wenn genau eine gewaehlt ist, sonst mich.
   fabUserId: () => (overview.selectedIds.length === 1 ? Number(overview.selectedIds[0]) : null),
-  fabMonth: () => overview.weekCursor.slice(0, 7),
-  // Das Datum liegt in der angesehenen Woche: heute, wenn sie heute enthaelt, sonst ihr erster Tag (Wochenstart des Haushalts).
-  fabDate: () => {
-    const from = startOfLocalWeekKey(overview.weekCursor, weekStartIndex(state.weekStartPref));
-    return defaultDateInPeriod(from, addLocalDays(from, 6));
-  },
+  // Das Datum liegt in den sichtbaren Tagen: heute, wenn die (bei zwei Wochen: eine der) Woche(n) heute enthaelt, sonst der erste Tag der ersten
+  // Woche (Wochenstart des Haushalts). Der Monat folgt DEM DATUM: eine Woche ueber zwei Monate oeffnet den Monats-Editor im Monat des Datums.
+  fabDate: viewedDefaultDate,
+  fabMonth: () => viewedDefaultDate().slice(0, 7),
   actions,
   readSafeActions,
   testApi: {

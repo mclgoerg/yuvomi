@@ -7023,7 +7023,10 @@
             "cleared": "Tag geleert.",
             "restoredPartial": "Wiederhergestellt: {{restored}} von {{total}}.",
             "freeShort": "Frei",
-            "changed": "{{date}} geändert zu {{type}}."
+            "changed": "{{date}} geändert zu {{type}}.",
+            "replaceAll": "Ersetzt alle {{count}} Einträge dieses Tages durch {{type}}.",
+            "replaceAll_one": "Ersetzt den {{count}} Eintrag dieses Tages durch {{type}}.",
+            "replaceConfirm": "Ersetzen"
         },
         "rotation": {
             "titleNew": "Neue Rotation",
@@ -7049,6 +7052,11 @@
             "selectHint": "Tippe einen Tag an, um ihn unten zu bearbeiten. Wähle eine Schicht, um zu malen.",
             "stackMode": "Weitere Einträge dazumalen",
             "addEntry": "Weiterer Eintrag",
+            "copyTo": "Kopieren nach …",
+            "copyApply": "Kopieren",
+            "copyReplace": "Ersetzt die Einträge von {{count}} bereits belegten Tagen.",
+            "copyReplace_one": "Ersetzt die Einträge von {{count}} bereits belegtem Tag.",
+            "copyConfirm": "Ersetzen",
             "dayFree": "Frei. Male eine Schicht in diesen Tag oder füge einen Eintrag hinzu.",
             "previewTitle": "So sieht {{month}} aus"
         },

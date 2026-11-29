@@ -333,6 +333,14 @@ async function onAction(button, { userId, dateKey, entries = [] }) {
   if (!canWrite(userId)) return;
   if (action === 'change' || action === 'revert') {
     if (writing || button.getAttribute('aria-pressed') === 'true') return;
+    // Ein Stundenplan-Tag traegt mehrere Eintraege, eine Ausnahme ersetzt sie ALLE: ein Tipp fragt einmal und nennt die Zahl. Ein
+    // Tag mit einem Eintrag aendert sich ohne Rueckfrage (das Rueckgaengig stellt ihn genau wieder her). Die Rueckfrage parkt das Blatt.
+    const replaced = action === 'change' ? entries.filter((entry) => entry.source !== 'extra' && entry.shift_type).length : 0;
+    if (replaced >= 2) {
+      const chosen = state.types.find((type) => String(type.id) === button.dataset.typeId);
+      const sure = await confirmOverModal(t('schedule.day.replaceAll', { count: replaced, type: chosen ? shiftTypeLabel(chosen) : t('schedule.freeDay') }), { confirmLabel: t('schedule.day.replaceConfirm'), closeOnConfirm: false });
+      if (!sure) return;
+    }
     writing = true;
     const buttons = [...(button.closest('.modal-panel') ?? button.closest('.day-sheet')).querySelectorAll('[data-day-action]')];
     buttons.forEach((item) => { item.disabled = true; });

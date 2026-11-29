@@ -7023,7 +7023,10 @@
             "cleared": "날짜를 비웠습니다.",
             "restoredPartial": "복원됨: {{total}}일 중 {{restored}}일.",
             "freeShort": "휴무",
-            "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다."
+            "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다.",
+            "replaceAll": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
+            "replaceAll_one": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
+            "replaceConfirm": "바꾸기"
         },
         "rotation": {
             "titleNew": "새 로테이션",
@@ -7049,6 +7052,11 @@
             "selectHint": "날짜를 탭하면 아래에서 편집할 수 있습니다. 근무를 고르면 칠할 수 있습니다.",
             "stackMode": "추가 항목도 칠하기",
             "addEntry": "항목 추가",
+            "copyTo": "복사 대상…",
+            "copyApply": "복사",
+            "copyReplace": "이미 채워진 {{count}}일의 항목을 바꿉니다.",
+            "copyReplace_one": "이미 채워진 {{count}}일의 항목을 바꿉니다.",
+            "copyConfirm": "바꾸기",
             "dayFree": "휴무. 이 날에 근무를 칠하거나 항목을 추가하세요.",
             "previewTitle": "{{month}} 미리 보기"
         },

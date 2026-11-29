@@ -26,6 +26,7 @@ const loads = { extras: 0 };
 let failDelete = null;
 let failLoad = false;
 let raceLoads = false;
+let timetable = false;
 let server;
 let baseUrl;
 let browser;
@@ -35,6 +36,16 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
+    // Ein Stundenplan: Sam hat an jedem Tag der Spanne sechs Stunden (8-13:20), Alex einen Tag mit zwei Eintraegen.
+    if (timetable && req.query.from !== req.query.to) {
+      const hours = [['08:00', '08:45'], ['08:50', '09:35'], ['09:55', '10:40'], ['10:45', '11:30'], ['11:50', '12:35'], ['12:35', '13:20']];
+      const out = [];
+      for (let t = new Date(`${req.query.from}T12:00:00Z`); t <= new Date(`${req.query.to}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1)) {
+        const date_key = [t.getUTCFullYear(), String(t.getUTCMonth() + 1).padStart(2, '0'), String(t.getUTCDate()).padStart(2, '0')].join('-');
+        hours.forEach(([start_time, end_time], i) => out.push({ user_id: 2, date_key, source: 'pattern', pattern_id: 3, shift_type_id: 50 + i, shift_type: { id: 50 + i, name: `${i + 1}. Stunde`, short_code: String(i + 1), start_time, end_time, color: '#0E7490', fields: [{ id: 70, position: 0, show_in_overlay: 1 }] }, note: null, field_values: { 70: 'Mathe' } }));
+      }
+      return res.json({ data: { entries: out, warnings: [] } });
+    }
     const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: type.id === 1 ? { 9: 'R3' } : {} }));
     if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
@@ -44,6 +55,7 @@ before(async () => {
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.put('/api/v1/schedule/overrides/bulk', (req, res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
   app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
   app.post('/api/v1/schedule/patterns', async (req, res) => { calls.push(['POST', '/patterns', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 77, ...req.body } }); });
@@ -77,7 +89,7 @@ before(async () => {
   window.__shared = shared;
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
-  window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
+  window.yuvomi = { showToast: (message, tone, _duration, action) => { window.__toasts = [[message, tone]]; window.__undo = typeof action === 'function' ? action : action?.onClick; return true; } };
   window.__open = async (dateKey) => {
     const { openDaySheet } = await import('/pages/schedule/day-sheet.js');
     window.__promise = openDaySheet({ userId: 1, dateKey });
@@ -102,6 +114,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}
   failDelete = null;
   failLoad = false;
   raceLoads = false;
+  timetable = false;
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
@@ -303,6 +316,32 @@ test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async (
   });
 });
 
+// Stundenplan, Entscheidung 3: ein Tipp auf einen Typ ersetzt ALLE Eintraege des Tages - bei zwei oder mehr fragt er vorher, nennt die
+// Zahl und schreibt erst nach der Bestaetigung; ein Tag mit einem Eintrag aendert sich sofort.
+test('quick change on a multi-entry day asks first (cancel writes nothing, confirm writes once, Undo clears the override)', async () => {
+  await withSheet('2026-12-08', async (page) => {
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all 2 entries of this day with/.test(p.textContent)));
+    await answer(page, 'Cancel');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk'), [], 'Abbrechen schreibt nichts');
+    assert.ok(await page.$('.day-sheet'), 'das Blatt kommt zurueck');
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await answer(page, 'Replace');
+    await page.waitForFunction(() => window.__toasts.length === 1 && typeof window.__undo === 'function');
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').map((c) => c[2].days), [[{ date_key: '2026-12-08', shift_type_id: 2 }]], 'nach der Bestaetigung ein Schreibvorgang');
+    await page.evaluate(() => window.__undo());
+    await page.waitForFunction(() => true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').at(-1)[2].clear, ['2026-12-08'], 'Rueckgaengig nimmt die Ausnahme weg: alle Eintraege der Rotation sind wieder da');
+  });
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/overrides/bulk').length, 1, 'ein Tag mit einem Eintrag: sofort, ohne Rueckfrage');
+  });
+});
+
 // Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend "Monat ausfuellen" auf demselben Bildschirm Sam nahm.
 test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (page) => {
   await page.keyboard.press('Escape');
@@ -383,3 +422,64 @@ test('R3-m9: "+ Eintrag" nimmt den angesehenen Monat', () => withSheet('2026-12-
   const expected = await page.evaluate(async () => { const { todayKey, shiftMonth } = await import('/utils/date.js'); return shiftMonth(todayKey().slice(0, 7), 2) + '-01'; });
   assert.equal(from, expected, 'der erste Tag des angesehenen Monats, nicht heute');
 }, { width: 1440 }));
+
+// Stundenplan-Runde: "+ Eintrag -> Zusatzschicht" im Haushalt belegt ein Datum innerhalb der angesehenen Woche vor (nicht heute).
+test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angesehenen Woche', () => withSheet('2026-12-03', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.waitForSelector('[data-action="household-step"][data-direction="next"]');
+  for (let i = 0; i < 3; i += 1) {
+    await page.evaluate(() => document.querySelector('[data-action="household-step"][data-direction="next"]').click());
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.waitForSelector('[data-add-choice="extra"]');
+  await page.evaluate(() => document.querySelector('[data-add-choice="extra"]').click());
+  await page.waitForSelector('#schedule-create-form [name="range_from"]');
+  const [from, expected] = await Promise.all([
+    page.$eval('#schedule-create-form [name="range_from"]', (el) => el.value),
+    page.evaluate(async () => { const { todayKey, addLocalDays, startOfLocalWeekKey, weekStartIndex } = await import('/utils/date.js'); return startOfLocalWeekKey(addLocalDays(todayKey(), 21), weekStartIndex(window.__shared.state.weekStartPref)); }),
+  ]);
+  assert.equal(from, expected, 'der erste Tag der Woche, die drei Schritte weiter steht');
+}, { width: 1440 }));
+
+// Review: die Spanne des Sammelblocks wird nie gekuerzt - die Zeit ist der Zweck des Blocks. Sie darf umbrechen, nicht ueberlaufen.
+for (const [width, weeks] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2]]) {
+  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)`, () => withSheet('2026-12-03', async (page) => {
+    timetable = true;
+    await page.keyboard.press('Escape');
+    // Die Seitenleiste der App nimmt dem Inhalt 240 px: nur so ist die Zelle so schmal wie in der echten Seite.
+    if (width >= 1024) await page.evaluate(() => { document.getElementById('c').style.marginInlineStart = '240px'; });
+    await page.evaluate((n) => { window.__page.__test.setWeeksForTest(n); return window.__page.update({ path: '/schedule/household' }); }, weeks);
+    await page.waitForSelector('.schedule-shift--stack .schedule-shift__span');
+    // Nur die sichtbaren (am Telefon steht der Stapel, das Raster ist ausgeblendet).
+    const result = await page.evaluate(() => [...document.querySelectorAll('.schedule-shift--stack .schedule-shift__span')].filter((span) => span.getClientRects().length).map((span) => {
+      const cell = span.closest('button').getBoundingClientRect();
+      const rect = span.getBoundingClientRect();
+      return { text: span.textContent, clipped: span.scrollWidth > span.clientWidth + 0.5 || rect.right > cell.right + 0.5 || rect.left < cell.left - 0.5 || rect.bottom > cell.bottom + 0.5 };
+    }));
+    assert.ok(result.length >= 5, 'the timetable days render as compact blocks');
+    assert.deepEqual(result.filter((r) => r.clipped), [], `no span is clipped (${result[0].text})`);
+    assert.match(result[0].text, /^8[\u2013-]13:20$/, 'the whole span stands there');
+  }, { width }));
+}
+
+// Review T3: schmale 45-Minuten-Balken stossen nicht aneinander; das Fach weicht, der Screenreader-Name behaelt es.
+test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subject and keep it in the screen-reader name', () => withSheet('2026-12-03', async (page) => {
+  timetable = true;
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.waitForSelector('[data-action="household-layout"][data-layout="lines"]');
+  await page.evaluate(() => document.querySelector('[data-action="household-layout"][data-layout="lines"]').click());
+  await page.waitForSelector('.schedule-household__track.is-dense');
+  const bars = await page.evaluate(() => [...document.querySelector('.schedule-household__track.is-dense').querySelectorAll('.schedule-household__bar')].map((bar) => {
+    const rect = bar.getBoundingClientRect();
+    const inner = bar.firstElementChild.getBoundingClientRect();
+    const subject = bar.querySelector('.schedule-shift__name--subject');
+    return { left: rect.left, right: rect.right, innerLeft: inner.left, innerRight: inner.right, subjectShown: Boolean(subject && getComputedStyle(subject).display !== 'none'), label: bar.getAttribute('aria-label') };
+  }));
+  assert.ok(bars.length >= 6, 'six lessons');
+  for (let i = 1; i < bars.length; i += 1) assert.ok(bars[i].innerLeft - bars[i - 1].innerRight >= 2, `bar ${i} keeps a visible gap to the one before (${bars[i - 1].innerRight} / ${bars[i].innerLeft})`);
+  assert.ok(bars.every((bar) => !bar.subjectShown), 'the subject yields where it does not fit');
+  assert.ok(bars.every((bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
+}, { width: 390 }));

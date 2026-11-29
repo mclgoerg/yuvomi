@@ -7023,7 +7023,10 @@
             "cleared": "Dagen er tømt.",
             "restoredPartial": "Gjenopprettet: {{restored}} av {{total}}.",
             "freeShort": "Fri",
-            "changed": "{{date}} endret til {{type}}."
+            "changed": "{{date}} endret til {{type}}.",
+            "replaceAll": "Erstatter alle {{count}} oppføringene denne dagen med {{type}}.",
+            "replaceAll_one": "Erstatter {{count}} oppføring denne dagen med {{type}}.",
+            "replaceConfirm": "Erstatt"
         },
         "rotation": {
             "titleNew": "Ny rotasjon",
@@ -7049,6 +7052,11 @@
             "selectHint": "Trykk på en dag for å redigere den nedenfor. Velg en vakt for å male.",
             "stackMode": "Mal flere oppføringer",
             "addEntry": "Ytterligere oppføring",
+            "copyTo": "Kopier til …",
+            "copyApply": "Kopier",
+            "copyReplace": "Erstatter oppføringene på {{count}} dager som allerede er fylt ut.",
+            "copyReplace_one": "Erstatter oppføringene på {{count}} dag som allerede er fylt ut.",
+            "copyConfirm": "Erstatt",
             "dayFree": "Fri. Mal en vakt på denne dagen eller legg til en oppføring.",
             "previewTitle": "Slik ser {{month}} ut"
         },

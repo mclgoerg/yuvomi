@@ -7023,7 +7023,10 @@
             "cleared": "已清空此日。",
             "restoredPartial": "已恢复：{{total}} 天中的 {{restored}} 天。",
             "freeShort": "休息",
-            "changed": "{{date}}已更改为{{type}}。"
+            "changed": "{{date}}已更改为{{type}}。",
+            "replaceAll": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
+            "replaceAll_one": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
+            "replaceConfirm": "替换"
         },
         "rotation": {
             "titleNew": "新建轮班循环",
@@ -7049,6 +7052,11 @@
             "selectHint": "点按某一天即可在下方编辑。选择班次后即可涂色。",
             "stackMode": "继续添加条目",
             "addEntry": "再加一项",
+            "copyTo": "复制到…",
+            "copyApply": "复制",
+            "copyReplace": "将替换已有内容的 {{count}} 天的项目。",
+            "copyReplace_one": "将替换已有内容的 {{count}} 天的项目。",
+            "copyConfirm": "替换",
             "dayFree": "休息。给这一天涂上班次，或添加条目。",
             "previewTitle": "{{month}}的效果"
         },

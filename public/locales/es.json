@@ -7023,7 +7023,11 @@
             "cleared": "Día vaciado.",
             "restoredPartial": "Restaurado: {{restored}} de {{total}}.",
             "freeShort": "Libre",
-            "changed": "{{date}} cambiado a {{type}}."
+            "changed": "{{date}} cambiado a {{type}}.",
+            "replaceAll": "Sustituye las {{count}} entradas de este día por {{type}}.",
+            "replaceAll_one": "Sustituye la {{count}} entrada de este día por {{type}}.",
+            "replaceAll_many": "Sustituye las {{count}} entradas de este día por {{type}}.",
+            "replaceConfirm": "Sustituir"
         },
         "rotation": {
             "titleNew": "Nueva rotación",
@@ -7049,6 +7053,12 @@
             "selectHint": "Toca un día para editarlo abajo. Elige un turno para pintar.",
             "stackMode": "Pintar entradas adicionales",
             "addEntry": "Otra entrada",
+            "copyTo": "Copiar a…",
+            "copyApply": "Copiar",
+            "copyReplace": "Sustituye las entradas de {{count}} días que ya tienen contenido.",
+            "copyReplace_one": "Sustituye las entradas de {{count}} día que ya tiene contenido.",
+            "copyReplace_many": "Sustituye las entradas de {{count}} días que ya tienen contenido.",
+            "copyConfirm": "Sustituir",
             "dayFree": "Libre. Pinta un turno en este día o añade una entrada.",
             "previewTitle": "Así se ve {{month}}"
         },

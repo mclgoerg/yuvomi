@@ -15,7 +15,7 @@ import { formSwitchRowHtml } from '/settings/components.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import {
   canWrite, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
-  selectedOwner, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
+  selectedOwner, overlayLabel, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
 } from '/pages/schedule/shared.js';
 import {
   availableTemplates, cellsFromPattern, cellsMinutes, cellsToDays, cycleDayHeaderLabel, cyclePositionOf, dayRowFieldsHtml,
@@ -143,15 +143,46 @@ function detailHtml(ctx, form) {
   const rows = entries.map((entry, index) => entryRowHtml(entry, index, position + 1, ctx.writable)).join('');
   return '<h4 class="rotation-detail__title" id="rotation-detail-title">' + esc(label) + '</h4>'
     + (rows ? '<div class="schedule-day-rows">' + rows + '</div>' : '<p class="u-meta">' + esc(t('schedule.rotation.dayFree')) + '</p>')
-    + (ctx.writable ? '<button type="button" class="btn btn--secondary btn--sm" data-action="rotation-add-entry"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.rotation.addEntry')) + '</button>' : '');
+    + (ctx.writable ? '<button type="button" class="btn btn--secondary btn--sm" data-action="rotation-add-entry"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.rotation.addEntry')) + '</button>' : '')
+    + (ctx.writable && entries.length ? ' <button type="button" class="btn btn--secondary btn--sm" data-action="rotation-copy-open" aria-expanded="' + Boolean(ctx.copyOpen) + '"><i data-lucide="copy" aria-hidden="true"></i>' + esc(t('schedule.rotation.copyTo')) + '</button>' : '')
+    + (ctx.writable && ctx.copyOpen && entries.length ? copyPanelHtml(anchor, length, position) : '');
+}
+
+// "Kopieren nach ...": die Zieltage des Zyklus als Wochentags-Chips (Checkboxen, per Tastatur bedienbar), bei mehreren Wochen nach Woche gruppiert.
+export function copyPanelHtml(anchor, length, position) {
+  const weeks = isWeeks(length) && length > 7;
+  const chip = (target) => '<label class="rotation-copy__day"><input type="checkbox" data-copy-target="' + target + '"><span>' + esc(isWeeks(length) ? weekdayShort(startWeekday(anchor) + target) : String(target + 1)) + '</span></label>';
+  const groups = [];
+  for (let start = 0; start < length; start += weeks ? 7 : length) {
+    const chips = Array.from({ length: Math.min(weeks ? 7 : length, length - start) }, (_, i) => start + i).filter((target) => target !== position).map(chip).join('');
+    if (chips) groups.push('<div class="rotation-copy__week">' + (weeks ? '<span class="rotation-copy__weekname">' + esc(t('schedule.rotation.weekN', { n: start / 7 + 1 })) + '</span>' : '') + chips + '</div>');
+  }
+  return '<fieldset class="rotation-copy" data-copy-panel><legend class="form-label">' + esc(t('schedule.rotation.copyTo')) + '</legend>' + groups.join('')
+    + '<div class="rotation-copy__actions"><button type="button" class="btn btn--primary btn--sm" data-action="rotation-copy-apply">' + esc(t('schedule.rotation.copyApply')) + '</button>'
+    + '<button type="button" class="btn btn--secondary btn--sm" data-action="rotation-copy-cancel">' + esc(t('common.cancel')) + '</button></div></fieldset>';
+}
+
+/** Kopiert alle Eintraege (samt Feldwerten) des gewaehlten Tages auf die angehakten Tage; Ziele werden ersetzt, ein belegtes Ziel fragt vorher. */
+async function copyDay(form, ctx) {
+  const targets = [...form.querySelectorAll('[data-copy-target]:checked')].map((box) => Number(box.dataset.copyTarget));
+  if (!targets.length) return;
+  const source = ctx.cells.get(ctx.selected) ?? [];
+  const filled = targets.filter((target) => (ctx.cells.get(target) ?? []).length);
+  if (filled.length && !(await confirmOverModal(t('schedule.rotation.copyReplace', { count: filled.length }), { confirmLabel: t('schedule.rotation.copyConfirm'), closeOnConfirm: false }))) return;
+  for (const target of targets) ctx.cells.set(target, source.map((entry) => ({ shiftTypeId: entry.shiftTypeId, fieldValues: { ...(entry.fieldValues ?? {}) } })));
+  ctx.copyOpen = false;
+  for (const target of targets) renderCell(form, ctx, target);
+  renderDetail(form, ctx);
+  touch(form, ctx);
+  form.querySelector('[data-action="rotation-copy-open"]')?.focus();
 }
 
 function cellInnerHtml(ctx, position, weeks) {
   const entries = (ctx.cells.get(position) ?? []).filter((entry) => typeById(entry.shiftTypeId));
   let body;
   if (!entries.length) body = shiftUnitHtml(null, { variant: 'block', free: true });
-  else if (entries.length === 1) body = shiftUnitHtml(typeById(entries[0].shiftTypeId), { variant: 'block' });
-  else body = '<span class="rotation-cell__stack">' + entries.map((entry) => shiftUnitHtml(typeById(entry.shiftTypeId), { variant: 'tile' })).join('') + '</span>';
+  else if (entries.length === 1) body = shiftUnitHtml(typeById(entries[0].shiftTypeId), { variant: 'block', values: entries[0].fieldValues });
+  else body = '<span class="rotation-cell__stack">' + entries.map((entry) => shiftUnitHtml(typeById(entry.shiftTypeId), { variant: 'tile', values: entry.fieldValues })).join('') + '</span>';
   return (weeks ? '' : '<span class="rotation-cell__day">' + esc(String(position + 1)) + '</span>') + body;
 }
 
@@ -160,7 +191,8 @@ function cellLabel(ctx, position, anchor, weeks) {
   const weekday = weekdayShort(startWeekday(anchor) + position);
   const where = weeks ? t('schedule.rotation.weekN', { n: Math.floor(position / 7) + 1 }) + ', ' + weekday : t('schedule.rotation.dayN', { n: position + 1 }) + ', ' + weekday;
   const entries = ctx.cells.get(position) ?? [];
-  const what = entries.length ? entries.map((entry) => typeById(entry.shiftTypeId)?.name ?? '').filter(Boolean).join(', ') : t('schedule.freeDay');
+  const named = (entry) => { const type = typeById(entry.shiftTypeId); const label = overlayLabel(type, entry.fieldValues); return (type?.name ?? '') + (label ? ' (' + label + ')' : ''); };
+  const what = entries.length ? entries.map(named).filter(Boolean).join(', ') : t('schedule.freeDay');
   return where + ': ' + what;
 }
 
@@ -351,7 +383,7 @@ function select(form, ctx, position, previous = ctx.selected) {
     cell.classList.toggle('is-selected', on);
     cell.tabIndex = on ? 0 : -1;
   });
-  if (previous !== position) renderDetail(form, ctx);
+  if (previous !== position) { ctx.copyOpen = false; renderDetail(form, ctx); }
 }
 
 /** Pfeiltasten im Raster: eine Spalte (Woche: 7 = eine Zeile) - Home/End an den Zeilenenden. */
@@ -609,7 +641,17 @@ function wireEditor(form, ctx) {
       return;
     }
     const action = target.closest?.('[data-action]');
-    if (action?.dataset.action === 'rotation-add-entry') {
+    if (action?.dataset.action === 'rotation-copy-open') {
+      ctx.copyOpen = !ctx.copyOpen;
+      renderDetail(form, ctx);
+      form.querySelector(ctx.copyOpen ? '[data-copy-target]' : '[data-action="rotation-copy-open"]')?.focus();
+    } else if (action?.dataset.action === 'rotation-copy-cancel') {
+      ctx.copyOpen = false;
+      renderDetail(form, ctx);
+      form.querySelector('[data-action="rotation-copy-open"]')?.focus();
+    } else if (action?.dataset.action === 'rotation-copy-apply') {
+      copyDay(form, ctx);
+    } else if (action?.dataset.action === 'rotation-add-entry') {
       const position = ctx.selected;
       const current = ctx.cells.get(position) ?? [];
       const unused = state.types.find((type) => !current.some((entry) => Number(entry.shiftTypeId) === Number(type.id))) ?? state.types[0];
