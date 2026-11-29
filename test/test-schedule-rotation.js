@@ -523,6 +523,9 @@ test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewae
   const dated = [];
   add.chooseAddIntent('off', { userId: 7, month: '2031-02', dateKey: '2031-02-10' }, { ...openers, dialog: (...args) => dated.push(args) });
   assert.equal(dated[0][2].dateKey, '2031-02-10', 'ein ausdruecklich gegebener Tag (der angesehenen Woche) schlaegt den Monatsanfang');
+  const spanning = [];
+  add.chooseAddIntent('single-days', { userId: 7, month: '2031-03', dateKey: '2031-02-24' }, { ...openers, monthEditor: (options) => spanning.push(options) });
+  assert.equal(spanning[0].month, '2031-02', 'der Monat folgt dem gegebenen Tag');
   assert.equal(add.chooseAddIntent('unbekannt', context, openers), undefined, 'eine unbekannte Wahl tut nichts');
   assert.equal(trace.length, 4);
   assert.deepEqual(Object.keys(add.ADD_CHOICES), ['single-days', 'rhythm', 'extra', 'off']);

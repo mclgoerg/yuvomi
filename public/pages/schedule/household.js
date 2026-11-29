@@ -630,6 +630,12 @@ function reset() {
 }
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+// Das Datum fuer "+ Eintrag" (siehe `fabDate` im Deskriptor).
+function viewedDefaultDate() {
+  const shown = householdDays();
+  return defaultDateInPeriod(shown[0], shown.at(-1));
+}
+
 export const view = {
   id: 'household',
   render: renderOverview,
@@ -642,12 +648,10 @@ export const view = {
   fabIntent: planFabIntent,
   // "+ Eintrag" nimmt die angesehene Woche (ihren Monat) und die Person, wenn genau eine gewaehlt ist, sonst mich.
   fabUserId: () => (overview.selectedIds.length === 1 ? Number(overview.selectedIds[0]) : null),
-  fabMonth: () => overview.weekCursor.slice(0, 7),
-  // Das Datum liegt in der angesehenen Woche: heute, wenn sie heute enthaelt, sonst ihr erster Tag (Wochenstart des Haushalts).
-  fabDate: () => {
-    const from = startOfLocalWeekKey(overview.weekCursor, weekStartIndex(state.weekStartPref));
-    return defaultDateInPeriod(from, addLocalDays(from, 6));
-  },
+  // Das Datum liegt in den sichtbaren Tagen: heute, wenn die (bei zwei Wochen: eine der) Woche(n) heute enthaelt, sonst der erste Tag der ersten
+  // Woche (Wochenstart des Haushalts). Der Monat folgt DEM DATUM: eine Woche ueber zwei Monate oeffnet den Monats-Editor im Monat des Datums.
+  fabDate: viewedDefaultDate,
+  fabMonth: () => viewedDefaultDate().slice(0, 7),
   actions,
   readSafeActions,
   testApi: {

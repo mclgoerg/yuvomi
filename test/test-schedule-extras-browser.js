@@ -410,3 +410,23 @@ test('R3-m9: "+ Eintrag" nimmt den angesehenen Monat', () => withSheet('2026-12-
   const expected = await page.evaluate(async () => { const { todayKey, shiftMonth } = await import('/utils/date.js'); return shiftMonth(todayKey().slice(0, 7), 2) + '-01'; });
   assert.equal(from, expected, 'der erste Tag des angesehenen Monats, nicht heute');
 }, { width: 1440 }));
+
+// Stundenplan-Runde: "+ Eintrag -> Zusatzschicht" im Haushalt belegt ein Datum innerhalb der angesehenen Woche vor (nicht heute).
+test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angesehenen Woche', () => withSheet('2026-12-03', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.waitForSelector('[data-action="household-step"][data-direction="next"]');
+  for (let i = 0; i < 3; i += 1) {
+    await page.evaluate(() => document.querySelector('[data-action="household-step"][data-direction="next"]').click());
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.waitForSelector('[data-add-choice="extra"]');
+  await page.evaluate(() => document.querySelector('[data-add-choice="extra"]').click());
+  await page.waitForSelector('#schedule-create-form [name="range_from"]');
+  const [from, expected] = await Promise.all([
+    page.$eval('#schedule-create-form [name="range_from"]', (el) => el.value),
+    page.evaluate(async () => { const { todayKey, addLocalDays, startOfLocalWeekKey, weekStartIndex } = await import('/utils/date.js'); return startOfLocalWeekKey(addLocalDays(todayKey(), 21), weekStartIndex(window.__shared.state.weekStartPref)); }),
+  ]);
+  assert.equal(from, expected, 'der erste Tag der Woche, die drei Schritte weiter steht');
+}, { width: 1440 }));

@@ -1445,6 +1445,32 @@ test('Haushalt Raster: three or more entries of a day collapse into one block wi
   });
 });
 
+// Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
+test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
+  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, async ({ __test, todayKey }) => {
+    const { addLocalDays } = await import('../public/utils/date.js');
+    const view = __test.VIEWS.household;
+    const st = __test.scheduleState();
+    const before = st.weekStartPref;
+    try {
+      st.weekStartPref = 'sunday';
+      assert.equal(view.fabDate(), '2031-02-09', 'Sonntag ist der erste Tag der Woche (Mittwoch den 12.)');
+      st.weekStartPref = 'monday';
+      __test.setOverviewForTest({ weekCursor: '2031-03-01' });
+      assert.equal(view.fabDate(), '2031-02-24', 'eine Woche ueber zwei Monate: der erste Tag');
+      assert.equal(view.fabMonth(), '2031-02', 'der Monat folgt dem Datum, nicht dem Cursor (1. Maerz)');
+      __test.setWeeksForTest(2);
+      __test.setOverviewForTest({ weekCursor: addLocalDays(todayKey(), -7) });
+      assert.equal(view.fabDate(), todayKey(), 'heute steht in der zweiten sichtbaren Woche: heute');
+      __test.setOverviewForTest({ weekCursor: '2031-02-12' });
+      assert.equal(view.fabDate(), '2031-02-10', 'ohne heute: der erste Tag der ersten Woche');
+    } finally {
+      st.weekStartPref = before;
+      __test.setWeeksForTest(null);
+    }
+  });
+});
+
 // Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
 // kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
 test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {

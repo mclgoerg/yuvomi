@@ -38,7 +38,8 @@ export const ADD_CHOICES = {
 /** Fuehrt eine Wahl aus: die gewaehlte Person, der Monat (Vorgabe: der laufende) und die Schichtarten fliessen mit. */
 export function chooseAddIntent(choice, { userId, month = monthKey(), dateKey = null, types = state.types } = {}, openers = DEFAULT_OPENERS) {
   const open = ADD_CHOICES[choice];
-  return open ? open({ userId: Number(userId), month, dateKey, types }, openers) : undefined;
+  // Ein gegebener Tag bestimmt auch den Monat (eine Woche ueber zwei Monate: der Monats-Editor oeffnet im Monat des Datums).
+  return open ? open({ userId: Number(userId), month: dateKey ? dateKey.slice(0, 7) : month, dateKey, types }, openers) : undefined;
 }
 
 function examples(choice) {
