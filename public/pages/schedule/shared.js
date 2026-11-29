@@ -405,7 +405,7 @@ export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = fals
   // Ein Wert aus einem "im Kalender zeigen"-Feld (das Fach) ersetzt den Namen; das Kuerzel bleibt dann immer stehen.
   const label = overlayLabel(type, values);
   const lead = label || shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
-  const shown = label ? '<span class="schedule-shift__name">' + esc(label) + '</span>' : name;
+  const shown = label ? '<span class="schedule-shift__name schedule-shift__name--subject">' + esc(label) + '</span>' : name;
   let inner;
   if (kind === 'tile') inner = code + '<span class="sr-only">' + esc((type.name ?? '') + (label ? ', ' + label : '')) + '</span>';
   else if (kind === 'block') inner = code + (label ? '<span class="schedule-shift__label">' + esc(label) + '</span>' : '') + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';

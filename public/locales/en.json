@@ -7024,7 +7024,8 @@
             "restoredPartial": "Restored: {{restored}} of {{total}}.",
             "freeShort": "Off",
             "changed": "{{date}} changed to {{type}}.",
-            "replaceAll": "Replaces all entries of this day (count: {{total}}) with {{type}}.",
+            "replaceAll": "Replaces all {{count}} entries of this day with {{type}}.",
+            "replaceAll_one": "Replaces the {{count}} entry of this day with {{type}}.",
             "replaceConfirm": "Replace"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Another entry",
             "copyTo": "Copy to…",
             "copyApply": "Copy",
-            "copyReplace": "Replaces the entries of days that are already filled (count: {{total}}).",
+            "copyReplace": "Replaces the entries of {{count}} days that are already filled.",
+            "copyReplace_one": "Replaces the entries of {{count}} day that is already filled.",
             "copyConfirm": "Replace",
             "dayFree": "Off. Paint a shift onto this day or add an entry.",
             "previewTitle": "How {{month}} looks"

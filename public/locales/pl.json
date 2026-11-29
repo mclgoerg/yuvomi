@@ -7370,7 +7370,10 @@
             "restoredPartial": "Przywrócono: {{restored}} z {{total}}.",
             "freeShort": "Wolne",
             "changed": "Zmieniono {{date}} na {{type}}.",
-            "replaceAll": "Zastąpi wszystkie wpisy tego dnia (liczba: {{total}}) wpisem {{type}}.",
+            "replaceAll": "Zastąpi wszystkie {{count}} wpisu tego dnia wpisem {{type}}.",
+            "replaceAll_one": "Zastąpi {{count}} wpis tego dnia wpisem {{type}}.",
+            "replaceAll_few": "Zastąpi wszystkie {{count}} wpisy tego dnia wpisem {{type}}.",
+            "replaceAll_many": "Zastąpi wszystkie {{count}} wpisów tego dnia wpisem {{type}}.",
             "replaceConfirm": "Zastąp"
         },
         "rotation": {
@@ -7399,7 +7402,10 @@
             "addEntry": "Kolejny wpis",
             "copyTo": "Kopiuj do…",
             "copyApply": "Kopiuj",
-            "copyReplace": "Zastąpi wpisy w dniach, które już coś zawierają (liczba: {{total}}).",
+            "copyReplace": "Zastąpi wpisy w {{count}} dnia, który już coś zawiera.",
+            "copyReplace_one": "Zastąpi wpisy w {{count}} dniu, który już coś zawiera.",
+            "copyReplace_few": "Zastąpi wpisy w {{count}} dniach, które już coś zawierają.",
+            "copyReplace_many": "Zastąpi wpisy w {{count}} dniach, które już coś zawierają.",
             "copyConfirm": "Zastąp",
             "dayFree": "Wolne. Namaluj zmianę na tym dniu lub dodaj wpis.",
             "previewTitle": "Tak wygląda {{month}}"

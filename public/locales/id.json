@@ -7024,7 +7024,8 @@
             "restoredPartial": "Dipulihkan: {{restored}} dari {{total}}.",
             "freeShort": "Libur",
             "changed": "{{date}} diubah menjadi {{type}}.",
-            "replaceAll": "Mengganti semua entri hari ini (jumlah: {{total}}) dengan {{type}}.",
+            "replaceAll": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
+            "replaceAll_one": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
             "replaceConfirm": "Ganti"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Entri lain",
             "copyTo": "Salin ke…",
             "copyApply": "Salin",
-            "copyReplace": "Mengganti entri pada hari yang sudah terisi (jumlah: {{total}}).",
+            "copyReplace": "Mengganti entri pada {{count}} hari yang sudah terisi.",
+            "copyReplace_one": "Mengganti entri pada {{count}} hari yang sudah terisi.",
             "copyConfirm": "Ganti",
             "dayFree": "Libur. Cat shift pada hari ini atau tambahkan entri.",
             "previewTitle": "Tampilan {{month}}"

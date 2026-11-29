@@ -275,24 +275,23 @@ export function compactSpanText(list) {
   if (!timed.length) return '';
   const start = Math.min(...timed.map((entry) => clockMinutes(entry.shift_type.start_time)));
   const end = Math.max(...timed.map((entry) => clockMinutes(entry.shift_type.start_time) + shiftMinutes(entry.shift_type)));
-  return shiftTimeShortText({ start_time: hhmm(start), end_time: end - start >= MINUTES_PER_DAY ? hhmm(start) : hhmm(end) });
+  return shiftTimeShortText({ start_time: hhmm(start), end_time: hhmm(end) });
 }
 
-function compactUnit(list, variant) {
+function compactUnit(list) {
   const colors = new Set(list.map((entry) => safeHexColor(entry.shift_type?.color, '')));
   const color = colors.size === 1 && [...colors][0] ? [...colors][0] : 'var(--color-border-strong)';
   const span = compactSpanText(list);
   const title = describeEntries(list);
   const extra = list.some((entry) => entry.source === 'extra') ? '<span class="schedule-household__extra" aria-hidden="true">+</span>' : '';
-  const inner = variant === 'tile'
-    ? `<span class="schedule-shift__code">${list.length}</span><span class="sr-only">${esc(title)}</span>`
-    : `<span class="schedule-shift__code">${esc(span || String(list.length))}</span><span class="schedule-shift__time">\u00b7 ${list.length}${extra}</span>`;
-  return `<span class="schedule-shift schedule-shift--${variant === 'tile' ? 'tile' : 'block'} schedule-shift--stack" style="--shift-color:${esc(color)}" title="${esc(title)}">${inner}</span>`;
+  // Auch im Stapel des Telefons (Kachelhoehe 28 px) traegt der Block die Spanne: ihre Zeit ist sein Zweck, die Zelle dort ist breit genug.
+  const inner = `<span class="schedule-shift__code schedule-shift__span">${esc(span || String(list.length)).replace(/([\u2013-])/, '$1<wbr>')}</span><span class="schedule-shift__time">\u00b7 ${list.length}${extra}</span>`;
+  return `<span class="schedule-shift schedule-shift--block schedule-shift--stack" style="--shift-color:${esc(color)}" title="${esc(title)}">${inner}</span>`;
 }
 
 function cellUnits(list, variant) {
   if (!list.length) return '<span class="schedule-household__empty" aria-hidden="true"></span>';
-  if (list.length >= COMPACT_ENTRIES) return compactUnit(list, variant);
+  if (list.length >= COMPACT_ENTRIES) return compactUnit(list);
   return list.map((entry) => {
     const unit = shiftUnitHtml(entry.shift_type, { variant, plan: entry.source === 'pattern', free: !entry.shift_type, values: entry.field_values });
     // Eine Zusatzschicht traegt ein "+": sie kommt zu dem dazu, was geplant ist, und sieht sonst aus wie ein zweiter Eintrag.
@@ -588,6 +587,20 @@ async function reload() {
 let widthObserver = null;
 let observedBody = null;
 
+// Die Mindestbreite eines Balkens (28 px) macht aus einer 45-Minuten-Stunde auf schmaler Spur eine, die den Nachbarn ueberdeckt.
+// Messen statt raten: stoesst in einer Spur ein Balken an den naechsten derselben Zeile, gilt dort die wahre Breite (`is-dense`).
+function spaceBars(body) {
+  const found = body.querySelectorAll?.('.schedule-household__track');
+  if (!found?.[Symbol.iterator]) return;
+  const tracks = [...found];
+  for (const track of tracks) track.classList.remove('is-dense');
+  const dense = tracks.filter((track) => {
+    const bars = [...track.querySelectorAll('.schedule-household__bar')].map((bar) => ({ row: bar.style.insetBlockStart, rect: bar.getBoundingClientRect() }));
+    return bars.some((a, i) => bars.some((b, j) => j > i && a.row === b.row && Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left) > 0.5));
+  });
+  for (const track of dense) track.classList.add('is-dense');
+}
+
 // Die Wochenzahl des Rasters folgt der Breite des Inhalts: ueber die Schwelle
 // zeichnet der Reiter neu (ohne neuen Abruf, es sind immer 14 Tage geladen).
 function watchWidth(body) {
@@ -595,6 +608,7 @@ function watchWidth(body) {
   widthObserver?.disconnect();
   observedBody = body;
   widthObserver = new ResizeObserver(() => {
+    if (activeView === 'household' && layout === 'lines') spaceBars(body);
     if (activeView === 'household' && layout === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) redraw();
   });
   widthObserver.observe(body);
@@ -603,6 +617,7 @@ function watchWidth(body) {
 /** Nach dem Zeichnen: Breite beobachten; beim Oeffnen und bei "Heute" steht die Leiste von heute im Bild. */
 function afterRender(body) {
   watchWidth(body);
+  if (layout === 'lines') spaceBars(body);
   if (!overviewAlignPending) return;
   if (!overview.loading) setOverviewAlignPending(false);
   const port = body.querySelector('.page-scrollport');

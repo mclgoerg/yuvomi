@@ -7545,7 +7545,12 @@
             "restoredPartial": "تمت الاستعادة: {{restored}} من {{total}}.",
             "freeShort": "إجازة",
             "changed": "تم تغيير {{date}} إلى {{type}}.",
-            "replaceAll": "سيستبدل هذا جميع إدخالات هذا اليوم (العدد: {{total}}) بـ {{type}}.",
+            "replaceAll": "سيستبدل هذا جميع إدخالات هذا اليوم الـ {{count}} بـ {{type}}.",
+            "replaceAll_zero": "سيستبدل هذا {{count}} إدخال في هذا اليوم بـ {{type}}.",
+            "replaceAll_one": "سيستبدل هذا الإدخال الواحد في هذا اليوم بـ {{type}}.",
+            "replaceAll_two": "سيستبدل هذا إدخالَي هذا اليوم بـ {{type}}.",
+            "replaceAll_few": "سيستبدل هذا جميع إدخالات هذا اليوم الـ {{count}} بـ {{type}}.",
+            "replaceAll_many": "سيستبدل هذا جميع إدخالات هذا اليوم الـ {{count}} بـ {{type}}.",
             "replaceConfirm": "استبدال"
         },
         "rotation": {
@@ -7574,7 +7579,12 @@
             "addEntry": "إدخال آخر",
             "copyTo": "نسخ إلى…",
             "copyApply": "نسخ",
-            "copyReplace": "سيستبدل هذا إدخالات {{total}} من الأيام المعبأة.",
+            "copyReplace": "سيستبدل هذا إدخالات {{count}} يوم معبأ.",
+            "copyReplace_zero": "لن يستبدل هذا أي يوم معبأ.",
+            "copyReplace_one": "سيستبدل هذا إدخالات يوم واحد معبأ.",
+            "copyReplace_two": "سيستبدل هذا إدخالات يومين معبأين.",
+            "copyReplace_few": "سيستبدل هذا إدخالات {{count}} أيام معبأة.",
+            "copyReplace_many": "سيستبدل هذا إدخالات {{count}} يومًا معبأً.",
             "copyConfirm": "استبدال",
             "dayFree": "إجازة. لوّن وردية على هذا اليوم أو أضف إدخالًا.",
             "previewTitle": "هكذا يبدو {{month}}"

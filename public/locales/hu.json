@@ -7024,7 +7024,8 @@
             "restoredPartial": "Visszaállítva: {{restored}} / {{total}}.",
             "freeShort": "Szabad",
             "changed": "{{date}} módosítva erre: {{type}}.",
-            "replaceAll": "A nap összes bejegyzését (darab: {{total}}) lecseréli erre: {{type}}.",
+            "replaceAll": "A nap mind a {{count}} bejegyzését lecseréli erre: {{type}}.",
+            "replaceAll_one": "A nap {{count}} bejegyzését lecseréli erre: {{type}}.",
             "replaceConfirm": "Csere"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Újabb bejegyzés",
             "copyTo": "Másolás ide…",
             "copyApply": "Másolás",
-            "copyReplace": "Lecseréli a már kitöltött napok bejegyzéseit (darab: {{total}}).",
+            "copyReplace": "Lecseréli {{count}} már kitöltött nap bejegyzéseit.",
+            "copyReplace_one": "Lecseréli {{count}} már kitöltött nap bejegyzéseit.",
             "copyConfirm": "Csere",
             "dayFree": "Szabad. Fess egy műszakot erre a napra, vagy adj hozzá bejegyzést.",
             "previewTitle": "Így néz ki: {{month}}"

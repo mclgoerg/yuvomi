@@ -7024,7 +7024,9 @@
             "restoredPartial": "Restaurado: {{restored}} de {{total}}.",
             "freeShort": "Folga",
             "changed": "{{date}} alterado para {{type}}.",
-            "replaceAll": "Substitui todas as entradas deste dia (quantidade: {{total}}) por {{type}}.",
+            "replaceAll": "Substitui as {{count}} entradas deste dia por {{type}}.",
+            "replaceAll_one": "Substitui a {{count}} entrada deste dia por {{type}}.",
+            "replaceAll_many": "Substitui as {{count}} entradas deste dia por {{type}}.",
             "replaceConfirm": "Substituir"
         },
         "rotation": {
@@ -7053,7 +7055,9 @@
             "addEntry": "Outra entrada",
             "copyTo": "Copiar para…",
             "copyApply": "Copiar",
-            "copyReplace": "Substitui as entradas dos dias já preenchidos (quantidade: {{total}}).",
+            "copyReplace": "Substitui as entradas de {{count}} dias já preenchidos.",
+            "copyReplace_one": "Substitui as entradas de {{count}} dia já preenchido.",
+            "copyReplace_many": "Substitui as entradas de {{count}} dias já preenchidos.",
             "copyConfirm": "Substituir",
             "dayFree": "Folga. Pinte um turno neste dia ou adicione uma entrada.",
             "previewTitle": "Como fica {{month}}"

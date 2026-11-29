@@ -7024,7 +7024,8 @@
             "restoredPartial": "已恢复：{{total}} 天中的 {{restored}} 天。",
             "freeShort": "休息",
             "changed": "{{date}}已更改为{{type}}。",
-            "replaceAll": "将用 {{type}} 替换这一天的所有项目（共 {{total}} 项）。",
+            "replaceAll": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
+            "replaceAll_one": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
             "replaceConfirm": "替换"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "再加一项",
             "copyTo": "复制到…",
             "copyApply": "复制",
-            "copyReplace": "将替换已有内容的日期的项目（共 {{total}} 天）。",
+            "copyReplace": "将替换已有内容的 {{count}} 天的项目。",
+            "copyReplace_one": "将替换已有内容的 {{count}} 天的项目。",
             "copyConfirm": "替换",
             "dayFree": "休息。给这一天涂上班次，或添加条目。",
             "previewTitle": "{{month}}的效果"

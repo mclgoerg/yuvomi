@@ -7024,7 +7024,8 @@
             "restoredPartial": "Hersteld: {{restored}} van {{total}}.",
             "freeShort": "Vrij",
             "changed": "{{date}} gewijzigd naar {{type}}.",
-            "replaceAll": "Vervangt alle items van deze dag (aantal: {{total}}) door {{type}}.",
+            "replaceAll": "Vervangt alle {{count}} items van deze dag door {{type}}.",
+            "replaceAll_one": "Vervangt het {{count}} item van deze dag door {{type}}.",
             "replaceConfirm": "Vervangen"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Nog een item",
             "copyTo": "Kopiëren naar…",
             "copyApply": "Kopiëren",
-            "copyReplace": "Vervangt de items van dagen die al gevuld zijn (aantal: {{total}}).",
+            "copyReplace": "Vervangt de items van {{count}} dagen die al gevuld zijn.",
+            "copyReplace_one": "Vervangt de items van {{count}} dag die al gevuld is.",
             "copyConfirm": "Vervangen",
             "dayFree": "Vrij. Schilder een dienst op deze dag of voeg een item toe.",
             "previewTitle": "Zo ziet {{month}} eruit"

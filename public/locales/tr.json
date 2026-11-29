@@ -7024,7 +7024,8 @@
             "restoredPartial": "Geri alındı: {{total}} günden {{restored}}.",
             "freeShort": "İzin",
             "changed": "{{date}} günü {{type}} olarak değiştirildi.",
-            "replaceAll": "Bu günün tüm kayıtlarını (adet: {{total}}) {{type}} ile değiştirir.",
+            "replaceAll": "Bu günün tüm {{count}} kaydını {{type}} ile değiştirir.",
+            "replaceAll_one": "Bu günün {{count}} kaydını {{type}} ile değiştirir.",
             "replaceConfirm": "Değiştir"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Başka bir kayıt",
             "copyTo": "Şuraya kopyala…",
             "copyApply": "Kopyala",
-            "copyReplace": "Zaten dolu olan günlerin kayıtlarını değiştirir (adet: {{total}}).",
+            "copyReplace": "Zaten dolu olan {{count}} günün kayıtlarını değiştirir.",
+            "copyReplace_one": "Zaten dolu olan {{count}} günün kayıtlarını değiştirir.",
             "copyConfirm": "Değiştir",
             "dayFree": "İzinli. Bu güne bir vardiya boya veya kayıt ekle.",
             "previewTitle": "{{month}} böyle görünür"

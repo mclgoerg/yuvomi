@@ -7024,7 +7024,9 @@
             "restoredPartial": "Rétabli : {{restored}} sur {{total}}.",
             "freeShort": "Repos",
             "changed": "{{date}} changé en {{type}}.",
-            "replaceAll": "Remplace toutes les entrées de ce jour (nombre : {{total}}) par {{type}}.",
+            "replaceAll": "Remplace les {{count}} entrées de ce jour par {{type}}.",
+            "replaceAll_one": "Remplace l’entrée de ce jour ({{count}}) par {{type}}.",
+            "replaceAll_many": "Remplace les {{count}} entrées de ce jour par {{type}}.",
             "replaceConfirm": "Remplacer"
         },
         "rotation": {
@@ -7053,7 +7055,9 @@
             "addEntry": "Autre entrée",
             "copyTo": "Copier vers…",
             "copyApply": "Copier",
-            "copyReplace": "Remplace les entrées des jours déjà remplis (nombre : {{total}}).",
+            "copyReplace": "Remplace les entrées de {{count}} jours déjà remplis.",
+            "copyReplace_one": "Remplace les entrées de {{count}} jour déjà rempli.",
+            "copyReplace_many": "Remplace les entrées de {{count}} jours déjà remplis.",
             "copyConfirm": "Remplacer",
             "dayFree": "Repos. Peignez un service sur ce jour ou ajoutez une entrée.",
             "previewTitle": "Aperçu de {{month}}"

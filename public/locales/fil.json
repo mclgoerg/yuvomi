@@ -7024,7 +7024,8 @@
             "restoredPartial": "Naibalik: {{restored}} sa {{total}}.",
             "freeShort": "Walang pasok",
             "changed": "Ang {{date}} ay binago sa {{type}}.",
-            "replaceAll": "Papalitan nito ang lahat ng entry ng araw na ito (bilang: {{total}}) ng {{type}}.",
+            "replaceAll": "Papalitan nito ang lahat ng {{count}} entry ng araw na ito ng {{type}}.",
+            "replaceAll_one": "Papalitan nito ang {{count}} entry ng araw na ito ng {{type}}.",
             "replaceConfirm": "Palitan"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Isa pang entry",
             "copyTo": "Kopyahin sa…",
             "copyApply": "Kopyahin",
-            "copyReplace": "Papalitan ang mga entry ng mga araw na may laman na (bilang: {{total}}).",
+            "copyReplace": "Papalitan ang mga entry ng {{count}} araw na may laman na.",
+            "copyReplace_one": "Papalitan ang mga entry ng {{count}} araw na may laman na.",
             "copyConfirm": "Palitan",
             "dayFree": "Libre. Magpinta ng shift sa araw na ito o magdagdag ng entry.",
             "previewTitle": "Ganito ang itsura ng {{month}}"

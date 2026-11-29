@@ -7024,7 +7024,8 @@
             "restoredPartial": "元に戻した日数: {{total}}日中{{restored}}日。",
             "freeShort": "休み",
             "changed": "{{date}}を{{type}}に変更しました。",
-            "replaceAll": "この日のすべての項目（{{total}}件）を{{type}}に置き換えます。",
+            "replaceAll": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
+            "replaceAll_one": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceConfirm": "置き換える"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "項目を追加",
             "copyTo": "コピー先…",
             "copyApply": "コピー",
-            "copyReplace": "すでに入力のある日の項目を置き換えます（{{total}}日分）。",
+            "copyReplace": "すでに入力のある{{count}}日分の項目を置き換えます。",
+            "copyReplace_one": "すでに入力のある{{count}}日分の項目を置き換えます。",
             "copyConfirm": "置き換える",
             "dayFree": "休み。この日にシフトを塗るか、項目を追加してください。",
             "previewTitle": "{{month}}の見え方"

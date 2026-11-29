@@ -63,6 +63,16 @@ test('a rotation day is the receded plan variant, an override is solid, a free o
   assert.match(rotationOff, /schedule-shift--free schedule-shift--plan/);
 });
 
+// Review T1: das Fach steht in der Zelle und im Screenreader-Namen des Tages.
+test('a timetable subject is the label of the cell and part of the day\'s screen-reader name', () => {
+  setUp();
+  const subject = { id: 6, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }] };
+  const cell = cellOf('2026-11-04', [entry('2026-11-04', subject, 'pattern', { field_values: { 11: 'Mathe' } })]);
+  assert.match(cell, /schedule-shift__label">Mathe<\/span>/, 'the cell shows the subject');
+  assert.match(cell, /sr-only">[^<]*1\. Stunde, Mathe</, 'the screen reader hears it');
+  assert.doesNotMatch(cellOf('2026-11-05', [entry('2026-11-05', subject, 'pattern')]), /schedule-shift__label/, 'no value, no label');
+});
+
 test('a free marker disappears when the day carries a real shift; extras show as a small "+ code"', () => {
   setUp();
   const html = cellOf('2026-11-10', [entry('2026-11-10', null, 'pattern'), entry('2026-11-10', EARLY, 'pattern'), entry('2026-11-10', LATE, 'extra', { extra_id: 1 })]);

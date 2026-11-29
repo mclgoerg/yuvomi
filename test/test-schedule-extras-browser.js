@@ -26,6 +26,7 @@ const loads = { extras: 0 };
 let failDelete = null;
 let failLoad = false;
 let raceLoads = false;
+let timetable = false;
 let server;
 let baseUrl;
 let browser;
@@ -35,6 +36,16 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
+    // Ein Stundenplan: Sam hat an jedem Tag der Spanne sechs Stunden (8-13:20), Alex einen Tag mit zwei Eintraegen.
+    if (timetable && req.query.from !== req.query.to) {
+      const hours = [['08:00', '08:45'], ['08:50', '09:35'], ['09:55', '10:40'], ['10:45', '11:30'], ['11:50', '12:35'], ['12:35', '13:20']];
+      const out = [];
+      for (let t = new Date(`${req.query.from}T12:00:00Z`); t <= new Date(`${req.query.to}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1)) {
+        const date_key = [t.getUTCFullYear(), String(t.getUTCMonth() + 1).padStart(2, '0'), String(t.getUTCDate()).padStart(2, '0')].join('-');
+        hours.forEach(([start_time, end_time], i) => out.push({ user_id: 2, date_key, source: 'pattern', pattern_id: 3, shift_type_id: 50 + i, shift_type: { id: 50 + i, name: `${i + 1}. Stunde`, short_code: String(i + 1), start_time, end_time, color: '#0E7490', fields: [{ id: 70, position: 0, show_in_overlay: 1 }] }, note: null, field_values: { 70: 'Mathe' } }));
+      }
+      return res.json({ data: { entries: out, warnings: [] } });
+    }
     const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: type.id === 1 ? { 9: 'R3' } : {} }));
     if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
@@ -103,6 +114,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}
   failDelete = null;
   failLoad = false;
   raceLoads = false;
+  timetable = false;
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
@@ -309,7 +321,7 @@ test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async (
 test('quick change on a multi-entry day asks first (cancel writes nothing, confirm writes once, Undo clears the override)', async () => {
   await withSheet('2026-12-08', async (page) => {
     await page.click('[data-day-action="change"][data-type-id="2"]');
-    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all entries of this day \(count: 2\) with/.test(p.textContent)));
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all 2 entries of this day with/.test(p.textContent)));
     await answer(page, 'Cancel');
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk'), [], 'Abbrechen schreibt nichts');
@@ -430,3 +442,44 @@ test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angese
   ]);
   assert.equal(from, expected, 'der erste Tag der Woche, die drei Schritte weiter steht');
 }, { width: 1440 }));
+
+// Review: die Spanne des Sammelblocks wird nie gekuerzt - die Zeit ist der Zweck des Blocks. Sie darf umbrechen, nicht ueberlaufen.
+for (const [width, weeks] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2]]) {
+  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)`, () => withSheet('2026-12-03', async (page) => {
+    timetable = true;
+    await page.keyboard.press('Escape');
+    // Die Seitenleiste der App nimmt dem Inhalt 240 px: nur so ist die Zelle so schmal wie in der echten Seite.
+    if (width >= 1024) await page.evaluate(() => { document.getElementById('c').style.marginInlineStart = '240px'; });
+    await page.evaluate((n) => { window.__page.__test.setWeeksForTest(n); return window.__page.update({ path: '/schedule/household' }); }, weeks);
+    await page.waitForSelector('.schedule-shift--stack .schedule-shift__span');
+    // Nur die sichtbaren (am Telefon steht der Stapel, das Raster ist ausgeblendet).
+    const result = await page.evaluate(() => [...document.querySelectorAll('.schedule-shift--stack .schedule-shift__span')].filter((span) => span.getClientRects().length).map((span) => {
+      const cell = span.closest('button').getBoundingClientRect();
+      const rect = span.getBoundingClientRect();
+      return { text: span.textContent, clipped: span.scrollWidth > span.clientWidth + 0.5 || rect.right > cell.right + 0.5 || rect.left < cell.left - 0.5 || rect.bottom > cell.bottom + 0.5 };
+    }));
+    assert.ok(result.length >= 5, 'the timetable days render as compact blocks');
+    assert.deepEqual(result.filter((r) => r.clipped), [], `no span is clipped (${result[0].text})`);
+    assert.match(result[0].text, /^8[\u2013-]13:20$/, 'the whole span stands there');
+  }, { width }));
+}
+
+// Review T3: schmale 45-Minuten-Balken stossen nicht aneinander; das Fach weicht, der Screenreader-Name behaelt es.
+test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subject and keep it in the screen-reader name', () => withSheet('2026-12-03', async (page) => {
+  timetable = true;
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.waitForSelector('[data-action="household-layout"][data-layout="lines"]');
+  await page.evaluate(() => document.querySelector('[data-action="household-layout"][data-layout="lines"]').click());
+  await page.waitForSelector('.schedule-household__track.is-dense');
+  const bars = await page.evaluate(() => [...document.querySelector('.schedule-household__track.is-dense').querySelectorAll('.schedule-household__bar')].map((bar) => {
+    const rect = bar.getBoundingClientRect();
+    const inner = bar.firstElementChild.getBoundingClientRect();
+    const subject = bar.querySelector('.schedule-shift__name--subject');
+    return { left: rect.left, right: rect.right, innerLeft: inner.left, innerRight: inner.right, subjectShown: Boolean(subject && getComputedStyle(subject).display !== 'none'), label: bar.getAttribute('aria-label') };
+  }));
+  assert.ok(bars.length >= 6, 'six lessons');
+  for (let i = 1; i < bars.length; i += 1) assert.ok(bars[i].innerLeft - bars[i - 1].innerRight >= 2, `bar ${i} keeps a visible gap to the one before (${bars[i - 1].innerRight} / ${bars[i].innerLeft})`);
+  assert.ok(bars.every((bar) => !bar.subjectShown), 'the subject yields where it does not fit');
+  assert.ok(bars.every((bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
+}, { width: 390 }));

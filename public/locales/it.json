@@ -7024,7 +7024,9 @@
             "restoredPartial": "Ripristinato: {{restored}} su {{total}}.",
             "freeShort": "Libero",
             "changed": "{{date}} cambiato in {{type}}.",
-            "replaceAll": "Sostituisce tutte le voci di questo giorno (numero: {{total}}) con {{type}}.",
+            "replaceAll": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
+            "replaceAll_one": "Sostituisce la {{count}} voce di questo giorno con {{type}}.",
+            "replaceAll_many": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
             "replaceConfirm": "Sostituisci"
         },
         "rotation": {
@@ -7053,7 +7055,9 @@
             "addEntry": "Un’altra voce",
             "copyTo": "Copia in…",
             "copyApply": "Copia",
-            "copyReplace": "Sostituisce le voci dei giorni già compilati (numero: {{total}}).",
+            "copyReplace": "Sostituisce le voci di {{count}} giorni già compilati.",
+            "copyReplace_one": "Sostituisce le voci di {{count}} giorno già compilato.",
+            "copyReplace_many": "Sostituisce le voci di {{count}} giorni già compilati.",
             "copyConfirm": "Sostituisci",
             "dayFree": "Libero. Dipingi un turno su questo giorno o aggiungi una voce.",
             "previewTitle": "Come appare {{month}}"

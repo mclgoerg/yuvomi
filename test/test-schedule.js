@@ -1414,8 +1414,8 @@ test('shiftUnitHtml(): the subject names block, pill, bar and tile (sr, title) a
   const type = { id: 1, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 5, position: 0, show_in_overlay: 1 }] };
   const values = { 5: 'Mathe <b>' };
   assert.match(shiftUnitHtml(type, { variant: 'block', values }), /schedule-shift__code">1<\/span><span class="schedule-shift__label">Mathe &lt;b&gt;<\/span><span class="schedule-shift__time">/, 'block: code, subject (escaped), time');
-  assert.match(shiftUnitHtml(type, { variant: 'pill', values }), /schedule-shift__code">1<\/span><span class="schedule-shift__name">Mathe &lt;b&gt;</, 'pill: the subject replaces the name, the code stays');
-  assert.match(shiftUnitHtml(type, { variant: 'bar', values }), /schedule-shift__name">Mathe &lt;b&gt;<\/span><span class="schedule-shift__time">/, 'bar');
+  assert.match(shiftUnitHtml(type, { variant: 'pill', values }), /schedule-shift__code">1<\/span><span class="schedule-shift__name schedule-shift__name--subject">Mathe &lt;b&gt;</, 'pill: the subject replaces the name, the code stays');
+  assert.match(shiftUnitHtml(type, { variant: 'bar', values }), /schedule-shift__name schedule-shift__name--subject">Mathe &lt;b&gt;<\/span><span class="schedule-shift__time">/, 'bar');
   assert.match(shiftUnitHtml(type, { variant: 'tile', values }), /sr-only">1\. Stunde, Mathe &lt;b&gt;</, 'tile: the screen reader hears the subject');
   assert.match(shiftUnitHtml(type, { variant: 'block', values }), /title="1\. Stunde \u00b7 Mathe &lt;b&gt; \u00b7 /, 'the tooltip too');
   assert.equal(shiftUnitHtml(type, { variant: 'block', values: {} }), shiftUnitHtml(type, { variant: 'block' }), 'without a value the unit is unchanged');
@@ -1432,17 +1432,39 @@ test('Haushalt Raster: three or more entries of a day collapse into one block wi
     __test.setOverviewForTest({ entries: [e(4), e(5), e(1)] });
     const html = __test.renderOverview();
     assert.ok(blocks() >= 1, 'three entries collapse');
-    assert.match(html, /schedule-shift__code">6[\u2013-]16<\/span><span class="schedule-shift__time">\u00b7 3</, 'earliest start (06:00) to latest end (16:00), count 3');
+    assert.match(html, /schedule-shift__code schedule-shift__span">6[\u2013-]<wbr>16<\/span><span class="schedule-shift__time">\u00b7 3</, 'earliest start (06:00) to latest end (16:00), count 3');
     assert.match(html, /--shift-color:var\(--color-border-strong\)/, 'different colours: a neutral edge');
     __test.setOverviewForTest({ entries: [e(4), e(4), e(4)] });
     assert.match(__test.renderOverview(), /--shift-color:#ea580c/, 'one shared colour keeps it');
     __test.setOverviewForTest({ entries: [e(4), e(4), e(4, { source: 'extra' })] });
     assert.match(__test.renderOverview(), /schedule-household__extra/, 'an extra counts and is marked');
     __test.setOverviewForTest({ entries: [e(5), e(5), e(2)] });
-    assert.match(__test.renderOverview(), /schedule-shift__code">15[\u2013-]6<\/span>/, 'a night ends the next morning: 15:00 to 06:00 next day');
+    assert.match(__test.renderOverview(), /schedule-shift__span">15[\u2013-]<wbr>6<\/span>/, 'a night ends the next morning: 15:00 to 06:00 next day');
     __test.setOverviewForTest({ entries: [e(4), e(5), e(1)] });
     assert.match(__test.renderOverview(), /aria-label="[^"]*Frueh[^"]*Schule[^"]*Schwimmen/, 'the cell name lists the entries');
   });
+});
+
+// Review T1/T2: das Fach steht im Raster-Block und im Screenreader-Namen; eine Spanne ueber 24 h nennt ihr echtes Ende.
+test('Haushalt Raster: the subject is in the block and in the screen-reader name of the cell', async () => {
+  await withHousehold({ withEntries: false }, ({ __test, days }) => {
+    const subject = { id: 90, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 5, position: 0, show_in_overlay: 1 }] };
+    const e = (patch = {}) => ({ user_id: 7, date_key: days[0], source: 'pattern', shift_type: subject, field_values: { 5: 'Mathe' }, ...patch });
+    __test.setOverviewForTest({ entries: [e(), e({ field_values: { 5: 'Deutsch' } })] });
+    const html = __test.renderOverview();
+    assert.match(html, /schedule-shift__label">Mathe<\/span>/, 'the block carries the subject');
+    assert.match(html, /schedule-shift__label">Deutsch<\/span>/);
+    assert.match(html, /aria-label="[^"]*1\. Stunde, Mathe[^"]*1\. Stunde, Deutsch/, 'the screen reader hears the subject');
+    __test.setOverviewForTest({ entries: [e(), e(), e({ field_values: { 5: 'Kunst' } })] });
+    assert.match(__test.renderOverview(), /aria-label="[^"]*1\. Stunde, Mathe[^"]*1\. Stunde, Kunst/, 'a compact block lists the subjects too');
+  });
+});
+
+test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "24 h"', async () => {
+  const { compactSpanText } = await import('../public/pages/schedule/household.js');
+  const at = (start_time, end_time) => ({ shift_type: { start_time, end_time } });
+  assert.match(compactSpanText([at('06:00', '14:00'), at('22:00', '08:00'), at('14:00', '18:00')]), /^6[\u2013-]8$/, '06-14 plus a 22-08 night: 06:00 to 08:00 the next day');
+  assert.match(compactSpanText([at('08:00', '16:00'), at('16:00', '08:00'), at('09:00', '10:00')]), /24/, 'exactly 24 h still reads as 24 h');
 });
 
 // Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.

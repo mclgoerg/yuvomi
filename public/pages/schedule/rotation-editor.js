@@ -168,7 +168,7 @@ async function copyDay(form, ctx) {
   if (!targets.length) return;
   const source = ctx.cells.get(ctx.selected) ?? [];
   const filled = targets.filter((target) => (ctx.cells.get(target) ?? []).length);
-  if (filled.length && !(await confirmOverModal(t('schedule.rotation.copyReplace', { total: filled.length }), { confirmLabel: t('schedule.rotation.copyConfirm'), closeOnConfirm: false }))) return;
+  if (filled.length && !(await confirmOverModal(t('schedule.rotation.copyReplace', { count: filled.length }), { confirmLabel: t('schedule.rotation.copyConfirm'), closeOnConfirm: false }))) return;
   for (const target of targets) ctx.cells.set(target, source.map((entry) => ({ shiftTypeId: entry.shiftTypeId, fieldValues: { ...(entry.fieldValues ?? {}) } })));
   ctx.copyOpen = false;
   for (const target of targets) renderCell(form, ctx, target);

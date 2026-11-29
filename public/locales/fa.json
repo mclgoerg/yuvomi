@@ -7024,7 +7024,8 @@
             "restoredPartial": "بازیابی شد: {{restored}} از {{total}}.",
             "freeShort": "آزاد",
             "changed": "{{date}} به {{type}} تغییر کرد.",
-            "replaceAll": "همه ورودی‌های این روز (تعداد: {{total}}) با {{type}} جایگزین می‌شود.",
+            "replaceAll": "همه {{count}} ورودی این روز با {{type}} جایگزین می‌شود.",
+            "replaceAll_one": "{{count}} ورودی این روز با {{type}} جایگزین می‌شود.",
             "replaceConfirm": "جایگزین کن"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "ورودی دیگر",
             "copyTo": "کپی به…",
             "copyApply": "کپی",
-            "copyReplace": "ورودی‌های روزهایی که پر شده‌اند جایگزین می‌شود (تعداد: {{total}}).",
+            "copyReplace": "ورودی‌های {{count}} روزِ پرشده جایگزین می‌شود.",
+            "copyReplace_one": "ورودی‌های {{count}} روزِ پرشده جایگزین می‌شود.",
             "copyConfirm": "جایگزین کن",
             "dayFree": "مرخصی. روی این روز شیفتی رنگ کنید یا ورودی اضافه کنید.",
             "previewTitle": "{{month}} این‌طور به نظر می‌رسد"

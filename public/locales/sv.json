@@ -7024,7 +7024,8 @@
             "restoredPartial": "Återställt: {{restored}} av {{total}}.",
             "freeShort": "Ledig",
             "changed": "{{date}} ändrad till {{type}}.",
-            "replaceAll": "Ersätter alla poster den här dagen (antal: {{total}}) med {{type}}.",
+            "replaceAll": "Ersätter alla {{count}} poster den här dagen med {{type}}.",
+            "replaceAll_one": "Ersätter {{count}} post den här dagen med {{type}}.",
             "replaceConfirm": "Ersätt"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "Ytterligare post",
             "copyTo": "Kopiera till …",
             "copyApply": "Kopiera",
-            "copyReplace": "Ersätter posterna på dagar som redan är ifyllda (antal: {{total}}).",
+            "copyReplace": "Ersätter posterna på {{count}} dagar som redan är ifyllda.",
+            "copyReplace_one": "Ersätter posterna på {{count}} dag som redan är ifylld.",
             "copyConfirm": "Ersätt",
             "dayFree": "Ledig. Måla ett pass på dagen eller lägg till en post.",
             "previewTitle": "Så ser {{month}} ut"

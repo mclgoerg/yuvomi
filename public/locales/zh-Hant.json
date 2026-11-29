@@ -7024,7 +7024,8 @@
             "restoredPartial": "已還原：{{total}} 天中的 {{restored}} 天。",
             "freeShort": "休息",
             "changed": "{{date}}已更改為{{type}}。",
-            "replaceAll": "將以 {{type}} 取代這一天的所有項目（共 {{total}} 項）。",
+            "replaceAll": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
+            "replaceAll_one": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
             "replaceConfirm": "取代"
         },
         "rotation": {
@@ -7053,7 +7054,8 @@
             "addEntry": "再加一項",
             "copyTo": "複製到…",
             "copyApply": "複製",
-            "copyReplace": "將取代已有內容之日期的項目（共 {{total}} 天）。",
+            "copyReplace": "將取代已有內容之 {{count}} 天的項目。",
+            "copyReplace_one": "將取代已有內容之 {{count}} 天的項目。",
             "copyConfirm": "取代",
             "dayFree": "休息。為這一天塗上班次，或加入項目。",
             "previewTitle": "{{month}}的樣子"

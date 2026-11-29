@@ -7370,7 +7370,10 @@
             "restoredPartial": "Відновлено: {{restored}} з {{total}}.",
             "freeShort": "Вихідний",
             "changed": "{{date}}: змінено на {{type}}.",
-            "replaceAll": "Замінить усі записи цього дня (кількість: {{total}}) на {{type}}.",
+            "replaceAll": "Замінить усі {{count}} запису цього дня на {{type}}.",
+            "replaceAll_one": "Замінить {{count}} запис цього дня на {{type}}.",
+            "replaceAll_few": "Замінить усі {{count}} записи цього дня на {{type}}.",
+            "replaceAll_many": "Замінить усі {{count}} записів цього дня на {{type}}.",
             "replaceConfirm": "Замінити"
         },
         "rotation": {
@@ -7399,7 +7402,10 @@
             "addEntry": "Ще один запис",
             "copyTo": "Копіювати до…",
             "copyApply": "Копіювати",
-            "copyReplace": "Замінить записи в уже заповнених днях (кількість: {{total}}).",
+            "copyReplace": "Замінить записи в {{count}} уже заповненого дня.",
+            "copyReplace_one": "Замінить записи в {{count}} уже заповненому дні.",
+            "copyReplace_few": "Замінить записи в {{count}} уже заповнених днях.",
+            "copyReplace_many": "Замінить записи в {{count}} уже заповнених днях.",
             "copyConfirm": "Замінити",
             "dayFree": "Вихідний. Зафарбуйте день зміною або додайте запис.",
             "previewTitle": "Так виглядає {{month}}"

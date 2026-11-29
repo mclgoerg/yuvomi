@@ -467,7 +467,7 @@ button.schedule-household__cell:focus-visible,
   display: flex;
   min-inline-size: var(--bar-min);
   margin: 0;
-  padding: 1px;
+  padding: 1px var(--space-0h);
   border: 0;
   background: transparent;
   color: inherit;
@@ -498,6 +498,35 @@ button.schedule-household__cell:focus-visible,
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Die Fortsetzung bleibt aussen vor: ihre Regel unten fragt die Breite der Seite, nicht die des Balkens. */
+.schedule-household__bar:not(.is-cont) {
+  container: schedule-bar / inline-size;
+}
+
+/* Eine 45-Minuten-Stunde ist auf dem Telefon schmaler als die Mindestbreite und legte sich ueber die naechste (household.js spaceBars):
+ * in so einer Spur gilt die wahre Breite, die Polsterung der Balken bleibt als Luecke zwischen ihnen stehen. Was dann nicht mehr
+ * in den Balken passt (Fach, zuletzt das Kuerzel), weicht; der Screenreader-Name nennt beides weiter. */
+.schedule-household__track.is-dense .schedule-household__bar {
+  min-inline-size: 0;
+}
+
+.schedule-household__track.is-dense .schedule-household__bar > .schedule-shift {
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+@container schedule-bar (max-width: 4.5rem) {
+  .schedule-shift__name--subject {
+    display: none;
+  }
+}
+
+@container schedule-bar (max-width: 1.5rem) {
+  .schedule-shift__code {
+    display: none;
+  }
 }
 
 /* Die Fortsetzung von gestern: offen zum Tagesanfang. */
@@ -683,10 +712,11 @@ button.schedule-household__cell:focus-visible,
   font-weight: var(--font-weight-bold);
 }
 
-/* Der Sammelblock eines Stundenplan-Tages: Spanne und Zahl in je einer Zeile, nie mitten in der Spanne umgebrochen, sonst mit Auslassung. */
+/* Der Sammelblock eines Stundenplan-Tages: die Spanne darf hinter dem Strich auf eine zweite Zeile umbrechen, die Zahl steht darunter.
+ * Die Zeit wird nie gekuerzt - sie ist der Zweck des Blocks. */
 .schedule-household .schedule-shift--stack .schedule-shift__code {
-  overflow: hidden;
   font-size: var(--text-2xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--line-height-tight);
+  overflow-wrap: normal;
+  white-space: normal;
 }
