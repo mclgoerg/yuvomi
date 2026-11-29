@@ -15,7 +15,7 @@ import { formSwitchRowHtml } from '/settings/components.js';
 import { openModal, closeModal, captureModalContext, confirmOverModal, advancedSection, refocusAfterRender, reportFieldErrors, constraintErrors, dialogInitialFocus } from '/components/modal.js';
 import {
   canWrite, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
-  selectedOwner, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
+  selectedOwner, overlayLabel, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
 } from '/pages/schedule/shared.js';
 import {
   availableTemplates, cellsFromPattern, cellsMinutes, cellsToDays, cycleDayHeaderLabel, cyclePositionOf, dayRowFieldsHtml,
@@ -150,8 +150,8 @@ function cellInnerHtml(ctx, position, weeks) {
   const entries = (ctx.cells.get(position) ?? []).filter((entry) => typeById(entry.shiftTypeId));
   let body;
   if (!entries.length) body = shiftUnitHtml(null, { variant: 'block', free: true });
-  else if (entries.length === 1) body = shiftUnitHtml(typeById(entries[0].shiftTypeId), { variant: 'block' });
-  else body = '<span class="rotation-cell__stack">' + entries.map((entry) => shiftUnitHtml(typeById(entry.shiftTypeId), { variant: 'tile' })).join('') + '</span>';
+  else if (entries.length === 1) body = shiftUnitHtml(typeById(entries[0].shiftTypeId), { variant: 'block', values: entries[0].fieldValues });
+  else body = '<span class="rotation-cell__stack">' + entries.map((entry) => shiftUnitHtml(typeById(entry.shiftTypeId), { variant: 'tile', values: entry.fieldValues })).join('') + '</span>';
   return (weeks ? '' : '<span class="rotation-cell__day">' + esc(String(position + 1)) + '</span>') + body;
 }
 
@@ -160,7 +160,8 @@ function cellLabel(ctx, position, anchor, weeks) {
   const weekday = weekdayShort(startWeekday(anchor) + position);
   const where = weeks ? t('schedule.rotation.weekN', { n: Math.floor(position / 7) + 1 }) + ', ' + weekday : t('schedule.rotation.dayN', { n: position + 1 }) + ', ' + weekday;
   const entries = ctx.cells.get(position) ?? [];
-  const what = entries.length ? entries.map((entry) => typeById(entry.shiftTypeId)?.name ?? '').filter(Boolean).join(', ') : t('schedule.freeDay');
+  const named = (entry) => { const type = typeById(entry.shiftTypeId); const label = overlayLabel(type, entry.fieldValues); return (type?.name ?? '') + (label ? ' (' + label + ')' : ''); };
+  const what = entries.length ? entries.map(named).filter(Boolean).join(', ') : t('schedule.freeDay');
   return where + ': ' + what;
 }
 

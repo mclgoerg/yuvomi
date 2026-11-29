@@ -271,6 +271,14 @@
   white-space: nowrap;
 }
 
+.schedule-shift__label {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .schedule-shift__time {
   overflow: hidden;
   color: var(--color-text-secondary);

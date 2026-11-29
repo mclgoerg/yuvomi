@@ -16,7 +16,7 @@ import { personChipsHtml } from '/utils/filter-sheet.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { gridDays } from '/pages/schedule/month-editor-state.js';
 import { rotationOn } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
@@ -95,9 +95,11 @@ export function rotationFor(userId, patterns = state.patterns, today = todayKey(
     .map((row) => state.types.find((type) => Number(type.id) === Number(row.shift_type_id)) ?? null)
     .filter(Boolean);
   const strip = Array.from({ length }, (_, position) => typesAt(position)[0] ?? null);
+  // Die Feldwerte des ersten Eintrags je Tag: das Fach steht im Namen der Kachel.
+  const stripValues = Array.from({ length }, (_, position) => (pattern.days ?? []).find((row) => Number(row.position) === position && row.shift_type_id != null)?.field_values ?? {});
   // Ein Stundenplan-Tag traegt mehrere Eintraege: der Streifen zeigt den ersten und merkt sich die weiteren (`also`).
   const also = Array.from({ length }, (_, position) => typesAt(position).slice(1));
-  return { pattern, strip, also, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
+  return { pattern, strip, stripValues, also, truncated: Number(pattern.cycle_length) > STRIP_MAX_DAYS };
 }
 
 // ---------------------------------------------------------------- Markup
@@ -105,11 +107,14 @@ export function rotationFor(userId, patterns = state.patterns, today = todayKey(
 function entryUnit(entry, variant = 'block') {
   const type = entry.shift_type;
   const plan = entry.source === 'pattern';
-  return shiftUnitHtml(type, { variant, plan, free: !type });
+  return shiftUnitHtml(type, { variant, plan, free: !type, values: entry.field_values });
 }
 
+// Der Name einer Zelle fuer Screenreader und Tooltip: Schichtart, bei einem Stundenplan auch das Fach ("1. Stunde, Mathe").
 function entryName(entry) {
-  return entry.shift_type ? shiftTypeLabel(entry.shift_type) : t('schedule.freeDay');
+  if (!entry.shift_type) return t('schedule.freeDay');
+  const label = overlayLabel(entry.shift_type, entry.field_values);
+  return shiftTypeLabel(entry.shift_type) + (label ? ', ' + label : '');
 }
 
 function dayLabel(dateKey, cell) {
@@ -160,7 +165,7 @@ export function monthGridHtml(model, days, { month, today = todayKey(), weekStar
 function nextShiftCard(entry, today) {
   const body = entry
     ? '<p class="mine-card__headline">' + esc(upperFirst(relativeDayText(entry.date_key, { today }))) + ', ' + esc(clockText(entry.shift_type.start_time)) + '</p>'
-      + '<button type="button" class="mine-next__shift" data-action="mine-open-day" data-date="' + esc(entry.date_key) + '">' + shiftUnitHtml(entry.shift_type, { variant: 'bar' }) + '</button>'
+      + '<button type="button" class="mine-next__shift" data-action="mine-open-day" data-date="' + esc(entry.date_key) + '">' + shiftUnitHtml(entry.shift_type, { variant: 'bar', values: entry.field_values }) + '</button>'
     : '<p class="mine-card__muted">' + esc(t('schedule.mine.nextNone')) + '</p>';
   return '<section class="mine-card mine-card--next"><h2 class="mine-card__eyebrow">' + esc(t('schedule.mine.nextShift')) + '</h2>' + body + '</section>';
 }
@@ -184,12 +189,12 @@ function rotationCard(userId) {
     const { pattern } = rotation;
     const validity = validityText(pattern);
     const tiles = rotation.strip.map((type, index) => {
-      const unit = shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type });
+      const unit = shiftUnitHtml(type, { variant: 'tile', plan: true, free: !type, values: rotation.stripValues[index] });
       return rotation.also[index]?.length ? '<span class="mine-multi">' + unit + '<span class="mine-multi__plus">+' + rotation.also[index].length + '</span></span>' : unit;
     }).join('');
     body = '<p class="mine-card__headline">' + esc(pattern.name) + '</p>'
       + '<p class="mine-card__sub">' + esc(t('schedule.mine.cycleDays', { days: pattern.cycle_length })) + ' · ' + esc(validity) + '</p>'
-      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type, index) => (type ? [type, ...rotation.also[index]].map(shiftTypeLabel).join(' + ') : t('schedule.freeDay'))).join(', ')) + '">' + tiles
+      + '<div class="mine-strip" role="img" aria-label="' + esc(rotation.strip.map((type, index) => (type ? [shiftTypeLabel(type) + (overlayLabel(type, rotation.stripValues[index]) ? ', ' + overlayLabel(type, rotation.stripValues[index]) : ''), ...rotation.also[index].map(shiftTypeLabel)].join(' + ') : t('schedule.freeDay'))).join(', ')) + '">' + tiles
       + (rotation.truncated ? '<span class="mine-strip__more" aria-hidden="true">…</span>' : '') + '</div>';
   }
   return '<section class="mine-card mine-card--rotation"><header class="mine-card__head"><h2 class="mine-card__title">' + esc(t('schedule.mine.rotation')) + '</h2>' + edit + '</header>' + body + '</section>';
