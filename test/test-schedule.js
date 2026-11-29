@@ -1397,6 +1397,54 @@ test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person, den Monat und ei
   });
 });
 
+// Stundenplan, Entscheidung 1: das Fach (der erste "im Kalender zeigen"-Wert) ersetzt die Stundennummer als sichtbaren Namen.
+test('overlayLabel(): the first overlay field with a value, in field order; no value, no label', async () => {
+  const { overlayLabel } = await import('../public/pages/schedule/shared.js');
+  const type = { fields: [{ id: 2, position: 1, show_in_overlay: 1 }, { id: 1, position: 0, show_in_overlay: 1 }, { id: 3, position: 2, show_in_overlay: 0 }] };
+  assert.equal(overlayLabel(type, { 1: 'Mathe', 2: 'R12', 3: 'x' }), 'Mathe', 'by position, not by id');
+  assert.equal(overlayLabel(type, { 2: 'R12' }), 'R12', 'the first field WITH a value');
+  assert.equal(overlayLabel(type, { 3: 'x' }), '', 'a field that is not shown on the calendar never labels');
+  assert.equal(overlayLabel(type, { 1: '  ' }), '', 'blank is no value');
+  assert.equal(overlayLabel({ fields: [] }, { 1: 'x' }), '');
+  assert.equal(overlayLabel(null, {}), '');
+});
+
+test('shiftUnitHtml(): the subject names block, pill, bar and tile (sr, title) and stays out without a value', async () => {
+  const { shiftUnitHtml } = await import('../public/pages/schedule/shared.js');
+  const type = { id: 1, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 5, position: 0, show_in_overlay: 1 }] };
+  const values = { 5: 'Mathe <b>' };
+  assert.match(shiftUnitHtml(type, { variant: 'block', values }), /schedule-shift__code">1<\/span><span class="schedule-shift__label">Mathe &lt;b&gt;<\/span><span class="schedule-shift__time">/, 'block: code, subject (escaped), time');
+  assert.match(shiftUnitHtml(type, { variant: 'pill', values }), /schedule-shift__code">1<\/span><span class="schedule-shift__name">Mathe &lt;b&gt;</, 'pill: the subject replaces the name, the code stays');
+  assert.match(shiftUnitHtml(type, { variant: 'bar', values }), /schedule-shift__name">Mathe &lt;b&gt;<\/span><span class="schedule-shift__time">/, 'bar');
+  assert.match(shiftUnitHtml(type, { variant: 'tile', values }), /sr-only">1\. Stunde, Mathe &lt;b&gt;</, 'tile: the screen reader hears the subject');
+  assert.match(shiftUnitHtml(type, { variant: 'block', values }), /title="1\. Stunde \u00b7 Mathe &lt;b&gt; \u00b7 /, 'the tooltip too');
+  assert.equal(shiftUnitHtml(type, { variant: 'block', values: {} }), shiftUnitHtml(type, { variant: 'block' }), 'without a value the unit is unchanged');
+  assert.doesNotMatch(shiftUnitHtml(type, { variant: 'block' }), /schedule-shift__label/);
+});
+
+// Entscheidung 2: ab drei Eintraegen an einem Tag EIN Block im Raster.
+test('Haushalt Raster: three or more entries of a day collapse into one block with span and count; two stay single', async () => {
+  await withHousehold({ withEntries: false }, ({ __test, days }) => {
+    const e = (id, patch = {}) => ({ user_id: 7, date_key: days[0], source: 'pattern', shift_type: hhType(id), field_values: {}, ...patch });
+    const blocks = () => (__test.renderOverview().match(/schedule-shift--stack/g) || []).length;
+    __test.setOverviewForTest({ entries: [e(4), e(5)] });
+    assert.equal(blocks(), 0, 'two entries stay separate');
+    __test.setOverviewForTest({ entries: [e(4), e(5), e(1)] });
+    const html = __test.renderOverview();
+    assert.ok(blocks() >= 1, 'three entries collapse');
+    assert.match(html, /schedule-shift__code">6[\u2013-]16<\/span><span class="schedule-shift__time">\u00b7 3</, 'earliest start (06:00) to latest end (16:00), count 3');
+    assert.match(html, /--shift-color:var\(--color-border-strong\)/, 'different colours: a neutral edge');
+    __test.setOverviewForTest({ entries: [e(4), e(4), e(4)] });
+    assert.match(__test.renderOverview(), /--shift-color:#ea580c/, 'one shared colour keeps it');
+    __test.setOverviewForTest({ entries: [e(4), e(4), e(4, { source: 'extra' })] });
+    assert.match(__test.renderOverview(), /schedule-household__extra/, 'an extra counts and is marked');
+    __test.setOverviewForTest({ entries: [e(5), e(5), e(2)] });
+    assert.match(__test.renderOverview(), /schedule-shift__code">15[\u2013-]6<\/span>/, 'a night ends the next morning: 15:00 to 06:00 next day');
+    __test.setOverviewForTest({ entries: [e(4), e(5), e(1)] });
+    assert.match(__test.renderOverview(), /aria-label="[^"]*Frueh[^"]*Schule[^"]*Schwimmen/, 'the cell name lists the entries');
+  });
+});
+
 // Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
 // kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
 test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
