@@ -31,7 +31,7 @@ before(async () => {
   import { setPermissions } from '/permissions.js';
   import '/components/datepicker.js';
   await initI18n();
-  setPermissions({ admin: false, modules: { schedule: 'write' }, widgets: {}, capabilities: {} });
+  setPermissions({ admin: false, modules: { schedule: new URLSearchParams(location.search).get('ro') ? 'read' : 'write' }, widgets: {}, capabilities: {} });
   const shared = await import('/pages/schedule/shared.js');
   const types = [
     { id: 1, name: 'Frueh', short_code: 'F', color: '#0891B2', start_time: '06:00', end_time: '14:00', fields: [] },
@@ -140,4 +140,55 @@ test('B2: ein neuer Beginn ueber den Datepicker dreht die scharfe Wochentags-Vor
   } finally {
     await page.close();
   }
+});
+
+// Stundenplan, Entscheidung 4: "Kopieren nach ..." im Tagesblatt des Rotations-Editors.
+test('Kopieren nach: alle Eintraege samt Feldwerten auf die angehakten Tage; ein belegtes Ziel fragt, Abbrechen aendert nichts', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.setViewport({ width: 1200, height: 1400 });
+    await page.goto(`${baseUrl}/__rotation-probe.html`);
+    await page.waitForFunction(() => window.__ready === true && document.querySelector('.rotation-form [data-pos="1"]'), { timeout: 20000 });
+    const rows = async () => JSON.parse(await page.$eval('[name="cells_sig"]', (el) => el.value));
+    const at = async (position) => (await rows()).filter((row) => row.position === position);
+    await page.click('[data-pos="1"]');
+    await page.click('[data-action="rotation-copy-open"]');
+    await page.waitForSelector('[data-copy-panel]');
+    assert.equal(await page.$('[data-copy-target="1"]'), null, 'der Quelltag ist kein Ziel');
+    assert.equal(await page.$$eval('[data-copy-target]', (boxes) => boxes.length), 6);
+    const before = await rows();
+    await page.click('[data-copy-target="3"]');
+    await page.click('[data-copy-target="4"]');
+    await page.click('[data-action="rotation-copy-apply"]');
+    await page.waitForFunction(() => !document.querySelector('[data-copy-panel]'));
+    assert.deepEqual((await at(3)).map((row) => [row.shift_type_id, row.field_values]), [[4, { 9: 'R12' }], [5, { 9: 'R3' }]], 'beide Eintraege samt Feldwerten');
+    assert.equal((await at(4)).length, 2);
+    assert.notDeepEqual(await rows(), before, 'der Zyklus ist geaendert (Verwerfen-Wacht, Stunden, Vorschau)');
+    assert.equal(await page.$$eval('[data-pos="3"] .schedule-shift', (units) => units.length), 2, 'die Zelle zeigt die Kopie');
+    // Ziel belegt: eine Rueckfrage nennt die Zahl; Abbrechen laesst alles, wie es ist.
+    await page.click('[data-pos="1"]');
+    await page.click('[data-action="rotation-copy-open"]');
+    await page.click('[data-copy-target="3"]');
+    await page.click('[data-action="rotation-copy-apply"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((panel) => /1/.test(panel.textContent) && /Replace/.test(panel.textContent)));
+    const snapshot = await rows();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await page.evaluate(() => [...[...document.querySelectorAll('.modal-panel')].at(-1).querySelectorAll('button')].find((b) => b.textContent.trim() === 'Cancel').click());
+    await page.waitForSelector('.rotation-form');
+    assert.deepEqual(await rows(), snapshot, 'Abbrechen aendert nichts');
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('Kopieren nach: wer nur lesen darf, sieht es nicht', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 1200, height: 1400 });
+    await page.goto(`${baseUrl}/__rotation-probe.html?ro=1`);
+    await page.waitForFunction(() => window.__ready === true && document.querySelector('.rotation-form [data-pos="1"]'), { timeout: 20000 });
+    await page.click('[data-pos="1"]');
+    assert.equal(await page.$('[data-action="rotation-copy-open"]'), null);
+  } finally { await page.close(); }
 });

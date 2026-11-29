@@ -131,6 +131,19 @@ test('rotationOn: bei zwei gueltigen Plaenen gewinnt der mit dem juengeren Begin
   assert.equal(rotation.rotationOn(7, '2025-01-01', patterns), null);
 });
 
+// Stundenplan, Entscheidung 4: die Zieltage als Wochentags-Chips, bei mehreren Wochen nach Woche gruppiert, ohne den Quelltag.
+test('Kopieren nach: Chips je Woche, der Quelltag fehlt, ein Zyklus ohne ganze Wochen zaehlt Tage', () => {
+  const two = editor.copyPanelHtml('2026-11-30', 14, 8);
+  assert.equal((two.match(/rotation-copy__week"/g) || []).length, 2, 'zwei Wochen, zwei Gruppen');
+  assert.equal((two.match(/data-copy-target=/g) || []).length, 13, '14 Tage ohne den Quelltag');
+  assert.doesNotMatch(two, /data-copy-target="8"/);
+  assert.match(two, /rotation-copy__weekname">schedule\.rotation\.weekN\{&quot;n&quot;:2\}/);
+  const one = editor.copyPanelHtml('2026-11-30', 7, 0);
+  assert.doesNotMatch(one, /rotation-copy__weekname/, 'eine Woche braucht keine Wochenueberschrift');
+  const days = editor.copyPanelHtml('2026-11-30', 8, 0);
+  assert.match(days, /data-copy-target="1"><span>2<\/span>/, 'sonst Tagesnummern');
+});
+
 test('rotationTypeIdsOn: der gueltige aktive Plan nennt die Schichtarten seines Zyklustags, ein Stundenplan-Tag alle', () => {
   const patterns = [
     { id: 1, user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_from: null, valid_until: null, days: [{ position: 0, shift_type_id: 1 }, { position: 1, shift_type_id: 4 }, { position: 1, shift_type_id: 5 }] },

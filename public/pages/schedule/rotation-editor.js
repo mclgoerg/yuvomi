@@ -149,7 +149,7 @@ function detailHtml(ctx, form) {
 }
 
 // "Kopieren nach ...": die Zieltage des Zyklus als Wochentags-Chips (Checkboxen, per Tastatur bedienbar), bei mehreren Wochen nach Woche gruppiert.
-function copyPanelHtml(anchor, length, position) {
+export function copyPanelHtml(anchor, length, position) {
   const weeks = isWeeks(length) && length > 7;
   const chip = (target) => '<label class="rotation-copy__day"><input type="checkbox" data-copy-target="' + target + '"><span>' + esc(isWeeks(length) ? weekdayShort(startWeekday(anchor) + target) : String(target + 1)) + '</span></label>';
   const groups = [];
