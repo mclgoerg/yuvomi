@@ -7051,6 +7051,10 @@
             "selectHint": "Tippe einen Tag an, um ihn unten zu bearbeiten. Wähle eine Schicht, um zu malen.",
             "stackMode": "Weitere Einträge dazumalen",
             "addEntry": "Weiterer Eintrag",
+            "copyTo": "Kopieren nach …",
+            "copyApply": "Kopieren",
+            "copyReplace": "Ersetzt die Einträge von bereits belegten Tagen (Anzahl: {{total}}).",
+            "copyConfirm": "Ersetzen",
             "dayFree": "Frei. Male eine Schicht in diesen Tag oder füge einen Eintrag hinzu.",
             "previewTitle": "So sieht {{month}} aus"
         },

@@ -7051,6 +7051,10 @@
             "selectHint": "日をタップすると下で編集できます。シフトを選ぶと塗れます。",
             "stackMode": "追加の項目も塗る",
             "addEntry": "項目を追加",
+            "copyTo": "コピー先…",
+            "copyApply": "コピー",
+            "copyReplace": "すでに入力のある日の項目を置き換えます（{{total}}日分）。",
+            "copyConfirm": "置き換える",
             "dayFree": "休み。この日にシフトを塗るか、項目を追加してください。",
             "previewTitle": "{{month}}の見え方"
         },

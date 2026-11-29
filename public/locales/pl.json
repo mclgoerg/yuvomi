@@ -7397,6 +7397,10 @@
             "selectHint": "Dotknij dnia, aby edytować go poniżej. Wybierz zmianę, aby malować.",
             "stackMode": "Maluj dodatkowe wpisy",
             "addEntry": "Kolejny wpis",
+            "copyTo": "Kopiuj do…",
+            "copyApply": "Kopiuj",
+            "copyReplace": "Zastąpi wpisy w dniach, które już coś zawierają (liczba: {{total}}).",
+            "copyConfirm": "Zastąp",
             "dayFree": "Wolne. Namaluj zmianę na tym dniu lub dodaj wpis.",
             "previewTitle": "Tak wygląda {{month}}"
         },

@@ -44,6 +44,7 @@ before(async () => {
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.put('/api/v1/schedule/overrides/bulk', (req, res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
   app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
   app.post('/api/v1/schedule/patterns', async (req, res) => { calls.push(['POST', '/patterns', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 77, ...req.body } }); });
@@ -77,7 +78,7 @@ before(async () => {
   window.__shared = shared;
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
-  window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
+  window.yuvomi = { showToast: (message, tone, _duration, action) => { window.__toasts = [[message, tone]]; window.__undo = typeof action === 'function' ? action : action?.onClick; return true; } };
   window.__open = async (dateKey) => {
     const { openDaySheet } = await import('/pages/schedule/day-sheet.js');
     window.__promise = openDaySheet({ userId: 1, dateKey });
@@ -300,6 +301,32 @@ test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async (
     await page.evaluate(() => { const form = document.getElementById('schedule-custom-field-form'); form.requestSubmit(); form.requestSubmit(); });
     await page.waitForFunction(() => window.__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/custom-fields').length, 1, 'ein Feld, nicht zwei');
+  });
+});
+
+// Stundenplan, Entscheidung 3: ein Tipp auf einen Typ ersetzt ALLE Eintraege des Tages - bei zwei oder mehr fragt er vorher, nennt die
+// Zahl und schreibt erst nach der Bestaetigung; ein Tag mit einem Eintrag aendert sich sofort.
+test('quick change on a multi-entry day asks first (cancel writes nothing, confirm writes once, Undo clears the override)', async () => {
+  await withSheet('2026-12-08', async (page) => {
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all entries of this day \(count: 2\) with/.test(p.textContent)));
+    await answer(page, 'Cancel');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk'), [], 'Abbrechen schreibt nichts');
+    assert.ok(await page.$('.day-sheet'), 'das Blatt kommt zurueck');
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await answer(page, 'Replace');
+    await page.waitForFunction(() => window.__toasts.length === 1 && typeof window.__undo === 'function');
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').map((c) => c[2].days), [[{ date_key: '2026-12-08', shift_type_id: 2 }]], 'nach der Bestaetigung ein Schreibvorgang');
+    await page.evaluate(() => window.__undo());
+    await page.waitForFunction(() => true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').at(-1)[2].clear, ['2026-12-08'], 'Rueckgaengig nimmt die Ausnahme weg: alle Eintraege der Rotation sind wieder da');
+  });
+  await withSheet('2026-12-07', async (page) => {
+    await page.click('[data-day-action="change"][data-type-id="2"]');
+    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(calls.filter((c) => c[1] === '/overrides/bulk').length, 1, 'ein Tag mit einem Eintrag: sofort, ohne Rueckfrage');
   });
 });
 

@@ -7051,6 +7051,10 @@
             "selectHint": "Tap a day to edit it below. Pick a shift to paint.",
             "stackMode": "Paint additional entries",
             "addEntry": "Another entry",
+            "copyTo": "Copy to…",
+            "copyApply": "Copy",
+            "copyReplace": "Replaces the entries of days that are already filled (count: {{total}}).",
+            "copyConfirm": "Replace",
             "dayFree": "Off. Paint a shift onto this day or add an entry.",
             "previewTitle": "How {{month}} looks"
         },

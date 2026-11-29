@@ -7051,6 +7051,10 @@
             "selectHint": "Touchez un jour pour le modifier en dessous. Choisissez un service pour peindre.",
             "stackMode": "Peindre des entrées supplémentaires",
             "addEntry": "Autre entrée",
+            "copyTo": "Copier vers…",
+            "copyApply": "Copier",
+            "copyReplace": "Remplace les entrées des jours déjà remplis (nombre : {{total}}).",
+            "copyConfirm": "Remplacer",
             "dayFree": "Repos. Peignez un service sur ce jour ou ajoutez une entrée.",
             "previewTitle": "Aperçu de {{month}}"
         },

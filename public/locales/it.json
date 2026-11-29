@@ -7051,6 +7051,10 @@
             "selectHint": "Tocca un giorno per modificarlo sotto. Scegli un turno per dipingere.",
             "stackMode": "Dipingi voci aggiuntive",
             "addEntry": "Un’altra voce",
+            "copyTo": "Copia in…",
+            "copyApply": "Copia",
+            "copyReplace": "Sostituisce le voci dei giorni già compilati (numero: {{total}}).",
+            "copyConfirm": "Sostituisci",
             "dayFree": "Libero. Dipingi un turno su questo giorno o aggiungi una voce.",
             "previewTitle": "Come appare {{month}}"
         },

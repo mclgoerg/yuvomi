@@ -7051,6 +7051,10 @@
             "selectHint": "Trykk på en dag for å redigere den nedenfor. Velg en vakt for å male.",
             "stackMode": "Mal flere oppføringer",
             "addEntry": "Ytterligere oppføring",
+            "copyTo": "Kopier til …",
+            "copyApply": "Kopier",
+            "copyReplace": "Erstatter oppføringene på dager som allerede er fylt ut (antall: {{total}}).",
+            "copyConfirm": "Erstatt",
             "dayFree": "Fri. Mal en vakt på denne dagen eller legg til en oppføring.",
             "previewTitle": "Slik ser {{month}} ut"
         },

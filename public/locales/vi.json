@@ -7051,6 +7051,10 @@
             "selectHint": "Chạm vào một ngày để sửa bên dưới. Chọn một ca để tô.",
             "stackMode": "Tô thêm các mục",
             "addEntry": "Thêm một mục",
+            "copyTo": "Sao chép tới…",
+            "copyApply": "Sao chép",
+            "copyReplace": "Thay thế các mục của những ngày đã có nội dung (số lượng: {{total}}).",
+            "copyConfirm": "Thay thế",
             "dayFree": "Nghỉ. Tô một ca vào ngày này hoặc thêm mục.",
             "previewTitle": "{{month}} trông thế này"
         },

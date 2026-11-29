@@ -7051,6 +7051,10 @@
             "selectHint": "I-tap ang isang araw para i-edit ito sa ibaba. Pumili ng shift para magpinta.",
             "stackMode": "Magpinta ng karagdagang entry",
             "addEntry": "Isa pang entry",
+            "copyTo": "Kopyahin sa…",
+            "copyApply": "Kopyahin",
+            "copyReplace": "Papalitan ang mga entry ng mga araw na may laman na (bilang: {{total}}).",
+            "copyConfirm": "Palitan",
             "dayFree": "Libre. Magpinta ng shift sa araw na ito o magdagdag ng entry.",
             "previewTitle": "Ganito ang itsura ng {{month}}"
         },

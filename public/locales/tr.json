@@ -7051,6 +7051,10 @@
             "selectHint": "Aşağıda düzenlemek için bir güne dokun. Boyamak için bir vardiya seç.",
             "stackMode": "Ek kayıtları da boya",
             "addEntry": "Başka bir kayıt",
+            "copyTo": "Şuraya kopyala…",
+            "copyApply": "Kopyala",
+            "copyReplace": "Zaten dolu olan günlerin kayıtlarını değiştirir (adet: {{total}}).",
+            "copyConfirm": "Değiştir",
             "dayFree": "İzinli. Bu güne bir vardiya boya veya kayıt ekle.",
             "previewTitle": "{{month}} böyle görünür"
         },

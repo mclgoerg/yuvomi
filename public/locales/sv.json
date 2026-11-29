@@ -7051,6 +7051,10 @@
             "selectHint": "Tryck på en dag för att redigera den nedanför. Välj ett pass för att måla.",
             "stackMode": "Måla ytterligare poster",
             "addEntry": "Ytterligare post",
+            "copyTo": "Kopiera till …",
+            "copyApply": "Kopiera",
+            "copyReplace": "Ersätter posterna på dagar som redan är ifyllda (antal: {{total}}).",
+            "copyConfirm": "Ersätt",
             "dayFree": "Ledig. Måla ett pass på dagen eller lägg till en post.",
             "previewTitle": "Så ser {{month}} ut"
         },

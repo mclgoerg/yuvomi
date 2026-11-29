@@ -7051,6 +7051,10 @@
             "selectHint": "Tik een dag aan om hem hieronder te bewerken. Kies een dienst om te schilderen.",
             "stackMode": "Extra items bijschilderen",
             "addEntry": "Nog een item",
+            "copyTo": "Kopiëren naar…",
+            "copyApply": "Kopiëren",
+            "copyReplace": "Vervangt de items van dagen die al gevuld zijn (aantal: {{total}}).",
+            "copyConfirm": "Vervangen",
             "dayFree": "Vrij. Schilder een dienst op deze dag of voeg een item toe.",
             "previewTitle": "Zo ziet {{month}} eruit"
         },

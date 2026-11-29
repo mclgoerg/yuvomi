@@ -7051,6 +7051,10 @@
             "selectHint": "Ketuk sebuah hari untuk mengubahnya di bawah. Pilih shift untuk mengecat.",
             "stackMode": "Cat entri tambahan",
             "addEntry": "Entri lain",
+            "copyTo": "Salin ke…",
+            "copyApply": "Salin",
+            "copyReplace": "Mengganti entri pada hari yang sudah terisi (jumlah: {{total}}).",
+            "copyConfirm": "Ganti",
             "dayFree": "Libur. Cat shift pada hari ini atau tambahkan entri.",
             "previewTitle": "Tampilan {{month}}"
         },

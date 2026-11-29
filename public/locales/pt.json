@@ -7051,6 +7051,10 @@
             "selectHint": "Toque num dia para o editar em baixo. Escolha um turno para pintar.",
             "stackMode": "Pintar entradas adicionais",
             "addEntry": "Outra entrada",
+            "copyTo": "Copiar para…",
+            "copyApply": "Copiar",
+            "copyReplace": "Substitui as entradas dos dias já preenchidos (quantidade: {{total}}).",
+            "copyConfirm": "Substituir",
             "dayFree": "Folga. Pinte um turno neste dia ou adicione uma entrada.",
             "previewTitle": "Como fica {{month}}"
         },

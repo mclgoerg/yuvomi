@@ -7235,6 +7235,10 @@
             "selectHint": "Klepnutím na den ho upravíte níže. Vyberte směnu a můžete malovat.",
             "stackMode": "Malovat další záznamy",
             "addEntry": "Další záznam",
+            "copyTo": "Kopírovat do…",
+            "copyApply": "Kopírovat",
+            "copyReplace": "Nahradí záznamy v dnech, které už něco obsahují (počet: {{total}}).",
+            "copyConfirm": "Nahradit",
             "dayFree": "Volno. Namalujte na tento den směnu nebo přidejte záznam.",
             "previewTitle": "Takto vypadá {{month}}"
         },

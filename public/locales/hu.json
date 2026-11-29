@@ -7051,6 +7051,10 @@
             "selectHint": "Koppints egy napra, hogy alul szerkeszd. Válassz műszakot a festéshez.",
             "stackMode": "További bejegyzések festése",
             "addEntry": "Újabb bejegyzés",
+            "copyTo": "Másolás ide…",
+            "copyApply": "Másolás",
+            "copyReplace": "Lecseréli a már kitöltött napok bejegyzéseit (darab: {{total}}).",
+            "copyConfirm": "Csere",
             "dayFree": "Szabad. Fess egy műszakot erre a napra, vagy adj hozzá bejegyzést.",
             "previewTitle": "Így néz ki: {{month}}"
         },

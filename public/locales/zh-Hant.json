@@ -7051,6 +7051,10 @@
             "selectHint": "點按某一天即可在下方編輯。選擇班次後即可塗色。",
             "stackMode": "繼續加入項目",
             "addEntry": "再加一項",
+            "copyTo": "複製到…",
+            "copyApply": "複製",
+            "copyReplace": "將取代已有內容之日期的項目（共 {{total}} 天）。",
+            "copyConfirm": "取代",
             "dayFree": "休息。為這一天塗上班次，或加入項目。",
             "previewTitle": "{{month}}的樣子"
         },
