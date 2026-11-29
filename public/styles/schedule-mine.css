@@ -280,6 +280,30 @@
     display: none;
   }
 
+  .mine-day:has(.schedule-shift__label),
+  .mine-day:has(.schedule-shift__label) .mine-day__visual,
+  .mine-day__entries:has(.schedule-shift__label) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .mine-day__entries:has(.schedule-shift__label) {
+    align-items: stretch;
+  }
+
+  /* Mit Fach (Stundenplan): Kuerzel und Fach in einer Zeile, das Fach kuerzt per Auslassung statt beidseitig abgeschnitten zu werden. */
+  .mine-day .schedule-shift--block:has(.schedule-shift__label) {
+    justify-content: flex-start;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+  }
+
+  .mine-day .schedule-shift__label {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
   /* Schmal: das Kuerzel mit gestrichelter Kante und Ton ("bis 08:00" steht im Namen der Zelle und im Tag-Blatt). */
   .mine-day__cont {
     justify-content: center;

@@ -682,3 +682,11 @@ button.schedule-household__cell:focus-visible,
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-bold);
 }
+
+/* Der Sammelblock eines Stundenplan-Tages: Spanne und Zahl in je einer Zeile, nie mitten in der Spanne umgebrochen, sonst mit Auslassung. */
+.schedule-household .schedule-shift--stack .schedule-shift__code {
+  overflow: hidden;
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
