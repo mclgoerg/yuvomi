@@ -263,6 +263,17 @@ function rangeDifference(oldFrom, oldTo, newFrom, newTo) {
   return spans;
 }
 
+/**
+ * Fragt das Bearbeiten einer Ausnahme vor dem Speichern? Nur, wenn es ersetzt, was der Nutzer nicht vor sich hat: neue Tage
+ * ausserhalb der alten Spanne, oder eine andere Schichtart ueber mehr als einen Tag. Ein Tag mit neuer Notiz, neuen Feldwerten
+ * oder anderer Schichtart (er schreibt genau diesen einen Eintrag, den das Formular zeigt) und eine verkuerzte Spanne fragen nicht.
+ */
+function overrideEditNeedsConfirm({ originalFrom, originalTo, from, to, originalTypeId, typeId }) {
+  const widens = rangeDifference(from, to, originalFrom, originalTo).length > 0;
+  const retypedRange = originalFrom !== originalTo && Number(originalTypeId ?? 0) !== Number(typeId ?? 0);
+  return widens || retypedRange;
+}
+
 function renderScheduleWarnings() {
   if (!state.warnings.length) return '';
   return '<div class="schedule-warnings" role="status">' + state.warnings.map((warning) => '<p>' + esc(t('schedule.overlapWarning', { date: dateText(warning.date_key), user: userName(warning.user_id) })) + '</p>').join('') + '</div>';
@@ -485,6 +496,7 @@ function openOverrideEditModal(group) {
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
     + '<input type="hidden" name="original_from" value="' + esc(group.from) + '">'
     + '<input type="hidden" name="original_to" value="' + esc(group.to) + '">'
+    + '<input type="hidden" name="original_type_id" value="' + esc(String(group.shift_type_id ?? '')) + '">'
     + formField(t('schedule.owner'), '<input class="form-input" readonly value="' + esc(userName(group.user_id)) + '">')
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(group.from) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(group.to) + '"></yuvomi-datepicker>')
@@ -823,7 +835,8 @@ async function saveCreatedScheduleNow(event) {
       // Grund wie dort (Review zu #1099): der Schreibversuch folgt erst nach
       // der Bestaetigung, und ein fehlgeschlagener POST soll das Formular
       // noch vorfinden, nicht ein bereits geschlossenes Modal.
-      const confirmed = await confirmOverModal(
+      const asks = overrideEditNeedsConfirm({ originalFrom: data.original_from, originalTo: data.original_to, from: data.from, to: data.to, originalTypeId: data.original_type_id, typeId: shiftTypeId });
+      const confirmed = !asks || await confirmOverModal(
         t('schedule.fillRangeConfirmTitle'),
         { confirmLabel: t('schedule.save'), detail: t('schedule.fillRangeConfirmDetail', { from: dateText(data.from), to: dateText(data.to), type: typeLabel }), closeOnConfirm: false },
       );
@@ -1108,6 +1121,6 @@ export const __test = {
   ...typeDialogTestApi,
   ...rotationTestApi,
   reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
-  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
+  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, overrideEditNeedsConfirm, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,
 };
