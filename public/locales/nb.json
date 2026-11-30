@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Det er for øyeblikket koblet til {{count}} vakttyper. Alle verdier som allerede er registrert for det, vil bli slettet sammen med det. Dette kan ikke gjøres om.",
         "deleteCustomFieldDetail_one": "Det er for øyeblikket koblet til én vakttype. Alle verdier som allerede er registrert for det, vil bli slettet sammen med det. Dette kan ikke gjøres om.",
         "attachedFields": "Tilpassede felt",
-        "showInOverlay": "Vis i kalender",
+        "showInOverlay": "Vis i plan og kalender",
         "noFieldsAttached": "Ingen tilpassede felt koblet til.",
+        "fieldsValueHint": "Verdiene skriver du inn per dag: i rotasjonsredigeringen på dagen, eller i dagsdetaljene under «Notat og felt».",
         "fieldPickerLabel": "Felt som skal kobles til",
         "moveUp": "Flytt opp",
         "moveDown": "Flytt ned",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} endret til {{type}}.",
             "replaceAll": "Erstatter alle {{count}} oppføringene denne dagen med {{type}}.",
             "replaceAll_one": "Erstatter {{count}} oppføring denne dagen med {{type}}.",
-            "replaceConfirm": "Erstatt"
+            "replaceConfirm": "Erstatt",
+            "noteAndFields": "Notat og felt"
         },
         "rotation": {
             "titleNew": "Ny rotasjon",

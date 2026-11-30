@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Actualmente está asociado a {{count}} tipos de turno. Los valores ya registrados para él se eliminan con él. No se puede deshacer.",
         "deleteCustomFieldDetail_one": "Actualmente está asociado a un tipo de turno. Los valores ya registrados para él se eliminan con él. No se puede deshacer.",
         "attachedFields": "Campos personalizados",
-        "showInOverlay": "Mostrar en el calendario",
+        "showInOverlay": "Mostrar en el plan y el calendario",
         "noFieldsAttached": "No hay campos personalizados asociados.",
+        "fieldsValueHint": "Los valores se introducen por día: en el editor de rotación, en el día, o en el detalle del día, en «Nota y campos».",
         "fieldPickerLabel": "Campo que asociar",
         "moveUp": "Mover arriba",
         "moveDown": "Mover abajo",
@@ -7027,7 +7028,8 @@
             "replaceAll": "Sustituye las {{count}} entradas de este día por {{type}}.",
             "replaceAll_one": "Sustituye la {{count}} entrada de este día por {{type}}.",
             "replaceAll_many": "Sustituye las {{count}} entradas de este día por {{type}}.",
-            "replaceConfirm": "Sustituir"
+            "replaceConfirm": "Sustituir",
+            "noteAndFields": "Nota y campos"
         },
         "rotation": {
             "titleNew": "Nueva rotación",

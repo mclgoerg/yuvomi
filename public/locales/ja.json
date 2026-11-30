@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "現在 {{count}} 件のシフトの種類に割り当てられています。記録済みの値もすべて一緒に削除されます。元に戻せません。",
         "deleteCustomFieldDetail_one": "現在 1 件のシフトの種類に割り当てられています。記録済みの値もすべて一緒に削除されます。元に戻せません。",
         "attachedFields": "カスタム項目",
-        "showInOverlay": "カレンダーに表示",
+        "showInOverlay": "スケジュールとカレンダーに表示",
         "noFieldsAttached": "割り当てられたカスタム項目はありません。",
+        "fieldsValueHint": "値は日ごとに入力します。ローテーションエディターのその日、または日の詳細の「メモとフィールド」から入力できます。",
         "fieldPickerLabel": "割り当てる項目",
         "moveUp": "上へ移動",
         "moveDown": "下へ移動",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}}を{{type}}に変更しました。",
             "replaceAll": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceAll_one": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
-            "replaceConfirm": "置き換える"
+            "replaceConfirm": "置き換える",
+            "noteAndFields": "メモとフィールド"
         },
         "rotation": {
             "titleNew": "新しいローテーション",

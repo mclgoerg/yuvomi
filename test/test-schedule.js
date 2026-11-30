@@ -1469,6 +1469,19 @@ test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "2
   assert.match(compactSpanText([at('08:00', '16:00'), at('16:00', '08:00'), at('09:00', '10:00')]), /24/, 'exactly 24 h still reads as 24 h');
 });
 
+// Runde N: der Abschnitt "Eigene Felder" sagt, wo die Werte stehen; Schalter und Dialog-Reihenfolge der Felder.
+test('Schichtart-Dialog: the fields section says where values are entered; the toggle label names plan and calendar', async () => {
+  const { __test, state } = await import('../public/pages/schedule.js').then((m) => ({ __test: m.__test, state: m.__test.scheduleState() }));
+  const html = __test.shiftTypeFieldsEditor({ id: 5, fields: [{ id: 11, name: 'Raum', show_in_overlay: 1 }] });
+  assert.match(html, /schedule-type-fields__hint">schedule\.fieldsValueHint</, 'one quiet hint under the heading');
+  assert.ok(html.indexOf('schedule-type-fields__hint') < html.indexOf('data-type-fields-rows'), 'the hint comes before the rows');
+  const de = JSON.parse(readFileSync(new URL('../public/locales/de.json', import.meta.url), 'utf8')).schedule;
+  assert.equal(de.showInOverlay, 'Im Plan und Kalender anzeigen');
+  assert.match(de.fieldsValueHint, /Rotations-Editor.*„Notiz & Felder“/);
+  assert.equal(de.day.noteAndFields, 'Notiz & Felder');
+  assert.ok(state);
+});
+
 // Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
 test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
   await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, async ({ __test, todayKey }) => {

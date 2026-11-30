@@ -73,6 +73,23 @@ test('a timetable subject is the label of the cell and part of the day\'s screen
   assert.doesNotMatch(cellOf('2026-11-05', [entry('2026-11-05', subject, 'pattern')]), /schedule-shift__label/, 'no value, no label');
 });
 
+// Runde N: wo der Wert eingetragen wird - die Aktion heisst "Notiz & Felder", die Karte zeigt das Feld auch ohne Wert.
+test('the day sheet: "Note & fields" when the type has fields, "Note" otherwise; an attached field without a value shows as "Ward: -"', () => {
+  setUp();
+  const sheetFor = (entries, key = '2026-11-04') => sheet.daySheetHtml({ userId: 1, dateKey: key, entries });
+  const withFields = sheetFor([entry('2026-11-04', NIGHT, 'override')]);
+  assert.match(withFields, /data-day-action="note">[^]*?schedule\.day\.noteAndFields/, 'a type with fields: Notiz & Felder');
+  assert.match(sheetFor([entry('2026-11-04', EARLY, 'override')]), /data-day-action="note">[^]*?schedule\.note</, 'no fields: Notiz');
+  assert.doesNotMatch(sheetFor([entry('2026-11-04', EARLY, 'override')]), /noteAndFields/);
+  assert.match(withFields, /day-sheet__tag day-sheet__tag--empty">Ward: \u2013</, 'the attached field is there without a value');
+  assert.match(withFields, /day-sheet__tag day-sheet__tag--empty">Room: \u2013</);
+  const filled = sheetFor([entry('2026-11-04', NIGHT, 'override', { field_values: { 7: 'ICU' } })]);
+  assert.match(filled, /day-sheet__tag">Ward: ICU</, 'a value shows as before');
+  assert.match(filled, /tag--empty">Room: \u2013</, 'the other field still shows empty');
+  assert.doesNotMatch(sheetFor([entry('2026-11-04', EARLY, 'override')]), /class="day-sheet__tag[ "]/, 'a type without fields: no tags');
+  assert.doesNotMatch(sheetFor([entry('2026-11-04', NIGHT, 'override'), entry('2026-11-04', EARLY, 'override')]), /data-day-action="note"/, 'a multi-entry day still hides the note');
+});
+
 test('a free marker disappears when the day carries a real shift; extras show as a small "+ code"', () => {
   setUp();
   const html = cellOf('2026-11-10', [entry('2026-11-10', null, 'pattern'), entry('2026-11-10', EARLY, 'pattern'), entry('2026-11-10', LATE, 'extra', { extra_id: 1 })]);

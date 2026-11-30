@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Nakakabit ito ngayon sa {{count}} uri ng shift. Mabubura kasama nito ang anumang halagang naitala na para dito. Hindi ito maibabalik.",
         "deleteCustomFieldDetail_one": "Nakakabit ito ngayon sa {{count}} uri ng shift. Mabubura kasama nito ang anumang halagang naitala na para dito. Hindi ito maibabalik.",
         "attachedFields": "Custom na field",
-        "showInOverlay": "Ipakita sa kalendaryo",
+        "showInOverlay": "Ipakita sa iskedyul at kalendaryo",
         "noFieldsAttached": "Walang nakakabit na custom na field.",
+        "fieldsValueHint": "Ang mga value ay inilalagay kada araw: sa rotation editor sa araw mismo, o sa detalye ng araw sa ilalim ng “Tala at mga field”.",
         "fieldPickerLabel": "Field na ikakabit",
         "moveUp": "Ilipat pataas",
         "moveDown": "Ilipat pababa",
@@ -7026,7 +7027,8 @@
             "changed": "Ang {{date}} ay binago sa {{type}}.",
             "replaceAll": "Papalitan nito ang lahat ng {{count}} entry ng araw na ito ng {{type}}.",
             "replaceAll_one": "Papalitan nito ang {{count}} entry ng araw na ito ng {{type}}.",
-            "replaceConfirm": "Palitan"
+            "replaceConfirm": "Palitan",
+            "noteAndFields": "Tala at mga field"
         },
         "rotation": {
             "titleNew": "Bagong rotasyon",

@@ -79,9 +79,11 @@ function originText(origin, writable = true) {
 
 function fieldTags(entry) {
   const fields = entry.shift_type?.fields ?? [];
+  // Ein angehaengtes Feld ohne Wert steht trotzdem da ("Raum: -"): so ist sichtbar, dass es hier eingetragen werden kann.
   return fields
-    .filter((field) => entry.field_values?.[field.id])
-    .map((field) => '<span class="day-sheet__tag">' + esc(field.name) + ': ' + esc(entry.field_values[field.id]) + '</span>').join('');
+    .map((field) => entry.field_values?.[field.id]
+      ? '<span class="day-sheet__tag">' + esc(field.name) + ': ' + esc(entry.field_values[field.id]) + '</span>'
+      : '<span class="day-sheet__tag day-sheet__tag--empty">' + esc(field.name) + ': \u2013</span>').join('');
 }
 
 function shiftCard(entry, dateKey, { extra = false } = {}) {
@@ -187,7 +189,7 @@ export function daySheetHtml({ userId, dateKey, entries, previous = [] }) {
       + '<div class="day-sheet__actions">'
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="extra"><i data-lucide="calendar-plus" aria-hidden="true"></i>' + esc(t('schedule.day.extraShift')) + '</button>'
       // Ein Stundenplan-Tag traegt mehrere Eintraege, eine Ausnahme nur einen: die Notiz kaeme einer Ersetzung gleich.
-      + (primary.length > 1 ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t('schedule.note')) + '</button>')
+      + (primary.length > 1 ? '' : '<button type="button" class="btn btn--secondary btn--sm" data-day-action="note"><i data-lucide="sticky-note" aria-hidden="true"></i>' + esc(t(primary[0]?.shift_type?.fields?.length ? 'schedule.day.noteAndFields' : 'schedule.note')) + '</button>')
       + '<button type="button" class="btn btn--secondary btn--sm" data-day-action="fill"><i data-lucide="paintbrush" aria-hidden="true"></i>' + esc(t('schedule.mine.fillMonth')) + '</button>'
       + '</div>'
     : '';

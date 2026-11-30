@@ -7191,8 +7191,9 @@
         "deleteCustomFieldDetail_few": "Jest obecnie przypisane do {{count}} rodzajów zmian. Wszystkie zapisane dla niego wartości znikną razem z nim. Nie można tego cofnąć.",
         "deleteCustomFieldDetail_many": "Jest obecnie przypisane do {{count}} rodzajów zmian. Wszystkie zapisane dla niego wartości znikną razem z nim. Nie można tego cofnąć.",
         "attachedFields": "Pola niestandardowe",
-        "showInOverlay": "Pokaż w kalendarzu",
+        "showInOverlay": "Pokaż w grafiku i kalendarzu",
         "noFieldsAttached": "Nie przypisano żadnych pól niestandardowych.",
+        "fieldsValueHint": "Wartości wpisujesz dla każdego dnia: w edytorze rotacji przy danym dniu albo w szczegółach dnia w sekcji „Notatka i pola”.",
         "fieldPickerLabel": "Pole do przypisania",
         "moveUp": "Przenieś w górę",
         "moveDown": "Przenieś w dół",
@@ -7374,7 +7375,8 @@
             "replaceAll_one": "Zastąpi {{count}} wpis tego dnia wpisem {{type}}.",
             "replaceAll_few": "Zastąpi wszystkie {{count}} wpisy tego dnia wpisem {{type}}.",
             "replaceAll_many": "Zastąpi wszystkie {{count}} wpisów tego dnia wpisem {{type}}.",
-            "replaceConfirm": "Zastąp"
+            "replaceConfirm": "Zastąp",
+            "noteAndFields": "Notatka i pola"
         },
         "rotation": {
             "titleNew": "Nowa rotacja",

@@ -108,7 +108,7 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false } = {}) {
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en' } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
@@ -118,6 +118,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelv
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  if (locale !== 'en') await page.evaluateOnNewDocument((l) => localStorage.setItem('yuvomi-locale', l), locale);
   if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -484,3 +485,32 @@ test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subj
   assert.ok(bars.every((bar) => !bar.subjectShown), 'the subject yields where it does not fit');
   assert.ok(bars.every((bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
 }, { width: 390 }));
+
+// Runde N: die Feldzeile im Schichtart-Dialog - der Name wird nie gekuerzt oder vom Schalter ueberdeckt, schmal hat er eine eigene Zeile.
+for (const locale of ['de', 'pt']) {
+  for (const width of [390, 768, 1440]) {
+    test(`Schichtart-Dialog: the field row keeps its name whole and clear of the toggle at ${width}px in ${locale}`, () => withSheet('2026-12-03', async (page) => {
+      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const { openTypeDialog } = await import('/pages/schedule/type-dialog.js');
+        window.__shared.state.customFields = [{ id: 70, name: 'Raum' }, { id: 71, name: 'Klassenarbeit am Nachmittag' }];
+        openTypeDialog({ id: 50, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 70, name: 'Raum', position: 0, show_in_overlay: 1 }, { id: 71, name: 'Klassenarbeit am Nachmittag', position: 1, show_in_overlay: 0 }] });
+      });
+      await page.waitForSelector('.schedule-type-field-row');
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.schedule-type-field-row')].map((row) => {
+        const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+        const name = row.querySelector('.schedule-type-field-row__name');
+        return { text: name.textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), tools: box(row.querySelector('.schedule-type-field-row__tools')), clipped: name.scrollWidth > name.clientWidth + 0.5 || name.scrollHeight > name.clientHeight + 0.5, ellipsis: getComputedStyle(name).textOverflow };
+      }));
+      const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
+      for (const row of rows) {
+        assert.equal(row.clipped, false, `${row.text} is not clipped`);
+        assert.notEqual(row.ellipsis, 'ellipsis');
+        assert.ok(apart(row.name, row.overlay), `${row.text}: the toggle does not overlap the name`);
+        assert.ok(apart(row.name, row.tools), `${row.text}: the tools do not overlap the name`);
+        assert.ok(row.name.w >= 100, `${row.text}: the name keeps a usable width (${row.name.w})`);
+        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.tools.t >= row.name.b - 0.5, `${row.text}: toggle and tools sit below the name on a phone`);
+      }
+    }, { width, locale }));
+  }
+}

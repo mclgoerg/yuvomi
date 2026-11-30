@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "It's currently attached to {{count}} shift types. Any values already recorded for it go with it. This cannot be undone.",
         "deleteCustomFieldDetail_one": "It's currently attached to one shift type. Any values already recorded for it go with it. This cannot be undone.",
         "attachedFields": "Custom fields",
-        "showInOverlay": "Show on calendar",
+        "showInOverlay": "Show in schedule and calendar",
         "noFieldsAttached": "No custom fields attached.",
+        "fieldsValueHint": "You enter the values per day: in the rotation editor on the day, or in the day detail under “Note & fields”.",
         "fieldPickerLabel": "Field to attach",
         "moveUp": "Move up",
         "moveDown": "Move down",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} changed to {{type}}.",
             "replaceAll": "Replaces all {{count}} entries of this day with {{type}}.",
             "replaceAll_one": "Replaces the {{count}} entry of this day with {{type}}.",
-            "replaceConfirm": "Replace"
+            "replaceConfirm": "Replace",
+            "noteAndFields": "Note & fields"
         },
         "rotation": {
             "titleNew": "New rotation",

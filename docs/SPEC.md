@@ -5322,7 +5322,7 @@ ordered by `position`.
 **Frontend:** the shift type dialog (`type-dialog.js`) carries a "Custom fields" section
 (`shiftTypeFieldsEditor()`), only rendered when the household has defined at least one field — a
 shift type with nothing attached (the common work-shift case) stays exactly as compact as before.
-Attaching, detaching, reordering, and toggling "show on calendar" are local DOM edits; they are
+Attaching, detaching, reordering, and toggling "show in schedule and calendar" (the flag also names a unit in the schedule views, e.g. the subject or room, see "Timetables") are local DOM edits; they are
 written with the dialog's one "Save" (the type first, then its fields). Custom fields themselves
 are listed in Setup, with the shift types that carry them. Reordering offers **both** a drag handle
 (`public/utils/sortable.js`'s `makeSortable()`) **and** keyboard-operable up/down buttons side by
@@ -5367,6 +5367,8 @@ column depends on where it came from) and each `shift_type`'s own attached-field
 than N+1 per entry. `resolveEntries()` itself (`server/services/schedule.js`) stays untouched — it
 already doesn't know about extras or shift-type embedding either; both are merged in by the caller,
 same as before.
+
+The shift-type dialog says under "Custom fields" where the values are typed (per day: rotation editor on the day, or the day sheet's "Note & fields" action, which carries that name only when the day's type has fields and opens the form with the fields before the note); the day sheet's entry cards list every attached field, "Room: –" without a value. The "Show in schedule and calendar" switch row keeps the field name whole: on a narrow dialog the name has its own line, the switch and tools sit below it.
 
 A field only reaches a display surface when its `show_in_overlay` flag is set - filling one in
 without the flag keeps it purely informational, visible in the editors but nowhere else. Three
