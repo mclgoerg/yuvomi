@@ -6380,13 +6380,17 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   **Copy to...**: weekday chips (grouped by week for a multi-week cycle) select target days; all
   entries of the day are copied with their field values, targets are replaced, and a filled
   target asks first. It is hidden for read-only members.
-- **Today at a glance (Round O).** One helper in `schedule/shared.js` answers "where is this entry against the clock":
-  `entryClockState` (`past` / `now` / `next` / `allday`, minutes of the viewed day; a night or 24-h duty from the previous
-  day, `continuesInto`, is `now` until its end today), `dayRows` (continuation first, then by start), `personNow`,
-  `rowTitle` / `rowMeta` (on a day with several entries the first overlay value is the title, otherwise the type name, the
-  remaining field values are the meta line) and `personNowText` (lead "Jetzt" / "ab hh:mm" / done / free, `bis hh:mm`,
-  "danach <title>"). Three surfaces use it, never the clock directly: the Haushalt segment **Heute**, the Mein Plan
-  **Woche** list and the dashboard tile. The tests pin the clock (`setNowForTest`, the `clock` option of the browser suite).
+- **Today at a glance (Round O).** The pure clock and title rules live in `utils/schedule-today.js` (re-exported by
+  `schedule/shared.js`; the dashboard imports the small module only): `entryClockState` (`past` / `now` / `next` /
+  `allday`, minutes of the viewed day; a night or 24-h duty from the previous day, `continuesInto`, is `now` until its end
+  today), `dayRows` (continuation first, then by start), `personNow` (a running entry wins over an all-day one) and
+  `personNowText` (lead "Jetzt" / "ab hh:mm" / done / free, `bis hh:mm`, "danach <title · meta>"). **Title rule in list
+  views:** only on a **timetable day** (the person has two or more rotation entries that day) the first overlay value
+  (the subject) names an entry; otherwise the type name comes first and the overlay values follow as meta
+  ("Nachtdienst · ICU", "Training") - an extra next to one shift is no timetable. The meta line shows only fields with
+  `show_in_overlay`; the day sheet shows all of them. The screen-reader name always carries the type name ("3. Stunde,
+  Englisch"). Three surfaces use it: Haushalt **Heute**, the Mein Plan **Woche** list and the dashboard tile. The tests
+  pin the clock (`setNowForTest`, the `clock` option of the browser suite).
 - **Haushalt "Heute".** Third segment *Raster | Leisten | Heute*: one day (the header steps days, "Heute, Mo, 30.11."), a
   **Jetzt** strip with a chip per person (running title, "ab hh:mm", "fertig", "frei") only when the day is today, then one
   card per selected person: summary, now line and, for several entries, a row list (time, code tile, title, meta, "jetzt"
@@ -6395,11 +6399,12 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   for that visit without overwriting the stored choice.
 - **Mein Plan "Woche".** Segment *Monat | Woche* (remembered like the household layout, default Monat): the selected
   person's week as seven day cards (today outlined with a "Heute" pill and the running row, free days one compact line,
-  extras marked, a continuation as "bis 08:00"); a card opens the day sheet; the header steps weeks. In the month grid,
+  extras marked, a continuation as "bis 08:00"); a card opens the day sheet; the header steps weeks (at desktop width one centred column - the rail belongs to the month). In the month grid,
   below a container width of 600 px a cell shows the code only (the subject stays in the screen-reader name).
 - **Dashboard tile "Schichtplan" (Round O).** One row per household member who has an entry today: disc, name, line 1
   "Jetzt <title> · <meta> bis <end>" / "ab <start> <title>" / done / free with a "jetzt" badge, line 2 span, count and
-  "danach <next>"; the slice also fetches yesterday so a running night shift reads as now. A row leads to Haushalt Heute.
+  "danach <next>"; the slice also fetches yesterday and a person whose only entry is a night shift or 24-h duty still
+  running from yesterday has a row ("Jetzt ... bis 06:00"). No badge (the line says "Jetzt"). A row leads to Haushalt Heute.
   On the wide tile grid a row has a fixed height, so line 2 shows on the phone stage only. Still default-hidden.
 - **Haushalt:** the household side by side. *Grid* (people × days, one or two weeks) or *Lines*
   (one timeline per day, shifts as bars on a shared day axis); a people button (avatar stack)

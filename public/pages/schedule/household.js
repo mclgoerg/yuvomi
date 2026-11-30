@@ -16,7 +16,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel, compactSpanText, longSpanText, dayRows, personNowText, rowTitle, rowMeta,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel, compactSpanText, longSpanText, dayRows, personNowText, rowTitle, rowMeta, rowSpokenName, isTimetableDay,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -436,15 +436,15 @@ function todayNowLineHtml(rows) {
   return `<span class="today-now today-now--${text.kind}">${lead}${detail ? ` ${esc(detail)}` : ''}${text.trail ? ` <span class="today-muted">${esc(text.trail)}</span>` : ''}${text.then ? ` <span class="today-muted">\u00b7 ${esc(text.then)}</span>` : ''}</span>`;
 }
 
-function todayRowHtml(userId, dateKey, row, several) {
+function todayRowHtml(userId, dateKey, row, timetable) {
   const { entry, cont, state: rowState } = row;
   const type = entry.shift_type;
   const time = cont ? t('schedule.mine.until', { time: clockText(type.end_time, { suffix: false }) }) : hasClockTimes(type) ? clockText(type.start_time, { suffix: false }) : t('calendar.allDayShort');
-  const meta = rowMeta(entry, several);
-  const label = `${rowTitle(entry, several)}${meta ? `, ${meta}` : ''}, ${cont ? time : entryTimeText(type)}${rowState === 'now' ? `, ${t('schedule.today.badge')}` : ''}`;
+  const meta = rowMeta(entry, timetable);
+  const label = `${rowSpokenName(entry, timetable)}${meta ? `, ${meta}` : ''}, ${cont ? time : entryTimeText(type)}${rowState === 'now' ? `, ${t('schedule.today.badge')}` : ''}`;
   return `<li><button type="button" class="today-row today-row--${rowState}" ${openDayAttrs(userId, dateKey)} aria-label="${esc(label)}">
     <span class="today-row__time">${esc(time)}</span>${shiftUnitHtml(type, { variant: 'tile', values: entry.field_values, plan: entry.source === 'pattern' })}
-    <span class="today-row__main"><span class="today-row__title">${esc(rowTitle(entry, several))}</span>${meta ? `<span class="today-row__meta">${esc(meta)}</span>` : ''}</span>
+    <span class="today-row__main"><span class="today-row__title">${esc(rowTitle(entry, timetable))}</span>${meta ? `<span class="today-row__meta">${esc(meta)}</span>` : ''}</span>
     ${rowState === 'now' ? `<span class="today-badge">${esc(t('schedule.today.badge'))}</span>` : ''}</button></li>`;
 }
 
@@ -452,11 +452,12 @@ function todayCardHtml({ userId, dateKey, index, nowMinutes, surname }) {
   const rows = dayRows(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId), { nowMinutes });
   const { name, short } = nameParts(userId, surname);
   const several = rows.length > 1;
+  const timetable = isTimetableDay(rows);
   const list = dayEntries(index, dateKey, userId);
   return `<article class="today-card" data-user="${Number(userId)}"><button type="button" class="today-card__main" ${openDayAttrs(userId, dateKey)} aria-label="${esc(cellLabel(userId, dateKey, describeEntries(list)))}">
     <span class="today-card__head">${personDiscHtml(overviewPerson(userId), { size: 32 })}<span class="today-card__who"><b>${esc(short)}${short !== name ? `<span class="sr-only"> ${esc(name.slice(short.length + 1))}</span>` : ''}</b><span class="today-muted">${esc(todaySummary(rows))}</span></span></span>
     ${nowMinutes !== null ? todayNowLineHtml(rows) : ''}</button>
-    ${several ? `<ol class="today-rows">${rows.map((row) => todayRowHtml(userId, dateKey, row, true)).join('')}</ol>` : ''}</article>`;
+    ${several ? `<ol class="today-rows">${rows.map((row) => todayRowHtml(userId, dateKey, row, timetable)).join('')}</ol>` : ''}</article>`;
 }
 
 /** Der Streifen "Jetzt": ein Chip je Person mit dem, was gerade laeuft ("ab 10:00", "fertig", "frei"); nur an einem heutigen Tag. */
@@ -464,7 +465,10 @@ function todayStripHtml({ people, dateKey, index, nowMinutes }) {
   const chips = people.map((userId) => {
     const text = personNowText(dayRows(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId), { nowMinutes }));
     const word = text.kind === 'now' || text.kind === 'allday' ? text.title : text.kind === 'done' ? t('schedule.today.doneShort') : text.lead;
-    return `<span class="today-chip">${personDiscHtml(overviewPerson(userId), { size: 20 })}<span><span class="sr-only">${esc(nameParts(userId, '').name)}: </span>${esc(word)}</span></span>`;
+    const rows = dayRows(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId), { nowMinutes });
+    const running = rows.find((row) => row.state === 'now' || row.state === 'allday');
+    const spoken = running && isTimetableDay(rows) ? ` (${rowSpokenName(running.entry, true)})` : '';
+    return `<span class="today-chip">${personDiscHtml(overviewPerson(userId), { size: 20 })}<span><span class="sr-only">${esc(nameParts(userId, '').name)}: </span>${esc(word)}${spoken ? `<span class="sr-only">${esc(spoken)}</span>` : ''}</span></span>`;
   }).join('');
   return `<div class="today-strip" role="group" aria-label="${esc(t('schedule.today.now'))}"><span class="today-strip__label">${esc(t('schedule.today.now'))}</span>${chips}</div>`;
 }
@@ -721,7 +725,10 @@ function afterLoad({ householdMembers }) {
 /** Bei jedem Seitenbesuch: der Wochenanker ist heute, nichts vom letzten Besuch steht mehr da. */
 function reset() {
   // Die Startseiten-Kachel oeffnet "Heute" (?view=today): fuer diesen Besuch, ohne die gespeicherte Wahl zu ueberschreiben.
-  try { if (new URLSearchParams(window.location?.search ?? '').get('view') === 'today') layoutChoice = 'today'; } catch {}
+  // Ohne den Parameter gilt wieder die gespeicherte Wahl (oder die Vorgabe der Breite): ein frueherer Besuch ueber die Kachel bleibt nicht haengen.
+  let fromTile = false;
+  try { fromTile = new URLSearchParams(window.location?.search ?? '').get('view') === 'today'; } catch {}
+  layoutChoice = fromTile ? 'today' : storedLayout();
   setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
 }
 

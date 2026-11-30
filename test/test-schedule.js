@@ -1554,7 +1554,7 @@ test('rowTitle() and rowMeta(): the subject names a unit on a several-entry day,
 
 test('personNowText(): "now ... until", "from", "done", "free" and the following entry', async () => {
   const { dayRows, personNowText } = await import('../public/pages/schedule/shared.js');
-  const lesson = (id, start_time, end_time, subject) => ({ shift_type: { id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] }, field_values: { 5: subject, 6: `R${id}` } });
+  const lesson = (id, start_time, end_time, subject) => ({ source: 'pattern', shift_type: { id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] }, field_values: { 5: subject, 6: `R${id}` } });
   const list = [lesson(1, '08:00', '08:45', 'Mathe'), lesson(2, '09:55', '10:40', 'Englisch'), lesson(3, '10:45', '11:30', 'Bio')];
   const now = personNowText(dayRows(list, [], { nowMinutes: clockOf('09:58') }));
   assert.equal(now.kind, 'now');
@@ -1567,6 +1567,42 @@ test('personNowText(): "now ... until", "from", "done", "free" and the following
   assert.match(before.lead, /schedule\.today\.from.*08:00/);
   assert.equal(personNowText(dayRows(list, [], { nowMinutes: clockOf('12:00') })).kind, 'done');
   assert.equal(personNowText([]).kind, 'free');
+});
+
+// Review T3/T4/T5: der Titel in Listen folgt dem Stundenplan-Tag; Meta nur aus Anzeigefeldern; ein laufender Eintrag schlaegt einen ganztaegigen.
+test('isTimetableDay() and the title rule: two rotation entries make a timetable day; a shift with an extra is named by its type, the overlay values follow', async () => {
+  const { dayRows, isTimetableDay, rowTitle, rowMeta, rowSpokenName, personNowText } = await import('../public/pages/schedule/shared.js');
+  const fields = [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 0 }];
+  const night = { id: 1, name: 'Nachtdienst', short_code: 'N', start_time: '22:00', end_time: '06:00', fields };
+  const training = { id: 2, name: 'Training', short_code: 'T', start_time: '17:00', end_time: '18:00', fields: [] };
+  const lesson = (id, start_time, end_time) => ({ id: 10 + id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields });
+  const alex = dayRows([{ source: 'pattern', shift_type: night, field_values: { 5: 'ICU', 6: 'x' } }, { source: 'extra', shift_type: training, field_values: {} }], [], { nowMinutes: clockOf('17:30') });
+  assert.equal(isTimetableDay(alex), false, 'a shift plus an extra is no timetable day');
+  assert.equal(rowTitle(alex[0].entry, false), 'Training');
+  assert.equal(rowTitle(alex[1].entry, false), 'Nachtdienst', 'the type name comes first ...');
+  assert.equal(rowMeta(alex[1].entry, false), 'ICU', '... and the overlay values after it, not the others');
+  const text = personNowText(alex);
+  assert.equal(text.title, 'Training');
+  assert.match(text.then, /schedule\.today\.then.*Nachtdienst \u00b7 ICU/, 'now Training, then Nachtdienst - ICU');
+  const mia = dayRows([1, 2].map((i) => ({ source: 'pattern', shift_type: lesson(i, '08:00', '08:45'), field_values: { 5: i === 1 ? 'Mathe' : 'Englisch' } })), [], { nowMinutes: 0 });
+  assert.equal(isTimetableDay(mia), true, 'two rotation entries');
+  assert.equal(rowTitle(mia[1].entry, true), 'Englisch', 'the subject names a timetable entry');
+  assert.equal(rowSpokenName(mia[1].entry, true), '2. Stunde, Englisch', 'the screen-reader name always carries the type name');
+  assert.equal(rowSpokenName(alex[1].entry, false), 'Nachtdienst');
+  const mixed = dayRows([{ source: 'pattern', shift_type: lesson(1, '08:00', '08:45'), field_values: { 5: 'Mathe' } }, { source: 'extra', shift_type: training, field_values: {} }], [], { nowMinutes: 0 });
+  assert.equal(isTimetableDay(mixed), false, 'one rotation entry and an extra: still no timetable');
+});
+
+test('personNow(): a running shift wins over an all-day entry for "Jetzt"', async () => {
+  const { dayRows, personNow } = await import('../public/pages/schedule/shared.js');
+  const vacation = { shift_type: { id: 1, name: 'Urlaub', start_time: null, end_time: null, fields: [] } };
+  const shift = { shift_type: { id: 2, name: 'Dienst', start_time: '08:00', end_time: '16:00', fields: [] } };
+  for (const list of [[vacation, shift], [shift, vacation]]) {
+    const now = personNow(dayRows(list, [], { nowMinutes: clockOf('10:00') }));
+    assert.equal(now.kind, 'now', 'regardless of the order');
+    assert.equal(now.current.entry.shift_type.name, 'Dienst');
+  }
+  assert.equal(personNow(dayRows([vacation, shift], [], { nowMinutes: clockOf('07:00') })).kind, 'allday', 'before the shift the all-day entry is what runs');
 });
 
 // Haushalt "Heute": ein Tag, Streifen "Jetzt" (nur heute), eine Karte je Person; Standard auf dem Telefon.
@@ -1662,10 +1698,14 @@ test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visi
     view.reset();
     assert.equal(__test.currentLayout(), 'today', 'the link opens Heute');
     assert.equal(store.get('yuvomi:schedule:household:layout'), 'grid', 'the stored choice stays');
+    // Der naechste Besuch OHNE den Parameter (die Tabs, spaeter die Navigation): kein Rest des Kachel-Besuchs, auch ohne gespeicherte Wahl.
+    store.delete('yuvomi:schedule:household:layout');
     globalThis.window.location = { search: '', pathname: '/schedule/household' };
-    __test.setLayoutForTest('grid');
     view.reset();
-    assert.equal(__test.currentLayout(), 'grid', 'without the parameter nothing changes');
+    assert.equal(__test.currentLayout(), 'grid', 'the tile visit does not stay for the rest of the session');
+    store.set('yuvomi:schedule:household:layout', 'lines');
+    view.reset();
+    assert.equal(__test.currentLayout(), 'lines', 'a stored choice is what a plain visit shows');
   } finally {
     globalThis.localStorage = prior.storage;
     globalThis.window = prior.window;

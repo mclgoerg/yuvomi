@@ -777,3 +777,15 @@
 .mine-wrow__meta {
   color: var(--color-text-secondary);
 }
+
+/* Woche am Rechner: EINE mittige Spalte statt einer leeren rechten (die Leiste gehoert zum Monat: ihre Karten sind Monatsdaten). */
+@container schedule-page (min-width: 900px) {
+  .mine--week {
+    grid-template-columns: minmax(0, 44rem);
+    justify-content: center;
+  }
+
+  .mine--week .mine__main {
+    grid-column: 1;
+  }
+}

@@ -6333,17 +6333,6 @@ button.today-cockpit__more--link {
   color: var(--color-text-secondary);
 }
 
-/* Das Wort "jetzt": ein Abzeichen rechts, wenn bei der Person gerade etwas laeuft. */
-.schedule-widget-row__now {
-  align-self: flex-start;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-ink-on-vivid);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
 .schedule-widget-empty {
   padding: var(--space-2);
 }

@@ -17,7 +17,7 @@ import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { dayRows, rowTitle, rowMeta, longSpanText, activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { dayRows, rowTitle, rowMeta, rowSpokenName, isTimetableDay, longSpanText, activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { gridDays } from '/pages/schedule/month-editor-state.js';
 import { rotationOn } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
@@ -281,15 +281,15 @@ export function weekDays(day = mine.weekCursor, weekStartPref = state.weekStartP
   return Array.from({ length: 7 }, (_, i) => addLocalDays(from, i));
 }
 
-function weekRowHtml(row, several) {
+function weekRowHtml(row, timetable) {
   const { entry, cont } = row;
   const type = entry.shift_type;
-  const meta = rowMeta(entry, several);
-  const time = cont ? untilText(entry) : (several ? '' : (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay')));
+  const meta = rowMeta(entry, timetable);
+  const time = cont ? untilText(entry) : (timetable ? '' : (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay')));
   const extra = entry.source === 'extra' ? '<span class="mine-wrow__extra">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
   const side = [meta, time].filter(Boolean).join(' \u00b7 ');
   return '<span class="mine-wrow mine-wrow--' + row.state + '">' + entryUnit(entry, 'tile')
-    + '<span class="mine-wrow__main"><span class="mine-wrow__title">' + esc(rowTitle(entry, several)) + extra + '</span>'
+    + '<span class="mine-wrow__main"><span class="mine-wrow__title">' + esc(rowTitle(entry, timetable)) + extra + '</span>'
     + (side ? '<span class="mine-wrow__meta">' + esc(side) + '</span>' : '') + '</span>'
     + (row.state === 'now' ? '<span class="mine-wrow__badge">' + esc(t('schedule.today.badge')) + '</span>' : '') + '</span>';
 }
@@ -298,16 +298,17 @@ function weekRowHtml(row, several) {
 export function weekDayHtml(dateKey, cell, { today = todayKey(), nowMinutes = null } = {}) {
   const rows = dayRows([...cell.primary, ...cell.extras], cell.cont, { nowMinutes: dateKey === today ? nowMinutes : null });
   const several = rows.length > 1;
+  const timetable = isTimetableDay(rows);
   const isToday = dateKey === today;
   const label = dateText(dateKey, { weekday: true });
   const own = rows.filter((row) => !row.cont).map((row) => row.entry);
   const summary = !rows.length ? t('schedule.today.freeShort') : several ? t('calendar.monthDayEntries', { count: rows.length }) + (longSpanText(own) ? ' \u00b7 ' + longSpanText(own) : '') : '';
-  const names = rows.map((row) => rowTitle(row.entry, several) + (row.cont ? ' (' + untilText(row.entry) + ')' : '')).join(', ');
+  const names = rows.map((row) => rowSpokenName(row.entry, timetable) + (row.cont ? ' (' + untilText(row.entry) + ')' : '')).join(', ');
   return '<button type="button" class="mine-wday' + (isToday ? ' is-today' : '') + (rows.length ? '' : ' is-free') + '" data-action="mine-open-day" data-date="' + esc(dateKey) + '"'
     + ' aria-label="' + esc(label + ': ' + (names || t('schedule.today.freeShort'))) + '">'
     + '<span class="mine-wday__head"><b>' + esc(label) + '</b>' + (isToday ? '<span class="mine-wday__today">' + esc(t('calendar.today')) + '</span>' : '')
     + (summary ? '<span class="mine-wday__summary">' + esc(summary) + '</span>' : '') + '</span>'
-    + (rows.length ? '<span class="mine-wday__rows">' + rows.map((row) => weekRowHtml(row, several)).join('') + '</span>' : '')
+    + (rows.length ? '<span class="mine-wday__rows">' + rows.map((row) => weekRowHtml(row, timetable)).join('') + '</span>' : '')
     + '</button>';
 }
 

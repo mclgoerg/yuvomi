@@ -79,7 +79,7 @@ import { installPopoverMenus, popoverMenuHtml } from '/utils/popover-menu.js';
 import { nextRewardGoal } from '/utils/reward-goal.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { dayRows, personNowText, longSpanText } from '/pages/schedule/shared.js';
+import { dayRows, personNowText, longSpanText, continuesInto } from '/utils/schedule-today.js';
 import { layoutTodayTimeline, timelineScale, timelineHourCovered } from '/utils/today-timeline.js';
 import { hourGutterLabel } from '/utils/time-grid.js';
 
@@ -4022,7 +4022,17 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
   if (schedule === null) throw new Error('schedule widget slice failed to load');
   const entries = schedule?.entries ?? [];
   const hasTypes = Boolean(schedule?.hasTypes);
-  const personCount = new Set(entries.map((entry) => Number(entry.user_id))).size;
+  // EINE ZEILE JE PERSON (Runde O): was jetzt laeuft und was danach kommt. Zur Person zaehlt, wer heute einen Eintrag hat ODER dessen
+  // Nachtschicht/24-h-Dienst von gestern noch laeuft (`continuesInto`, dieselbe Regel wie Haushalt "Heute"): sonst fehlte, wer um 03:00
+  // mitten in seiner Nacht steht und heute nichts mehr hat. Wer Eintraege hat, steht vor denen ohne - der Deckel schneidet nur Freie ab.
+  const nowMinutes = clock.hour * 60 + clock.minute;
+  const previous = schedule?.previous ?? [];
+  const ids = [...new Set([...entries, ...continuesInto(previous)].map((entry) => Number(entry.user_id)))];
+  const people = ids.map((userId) => ({
+    userId,
+    rows: dayRows(entries.filter((entry) => Number(entry.user_id) === userId), previous.filter((entry) => Number(entry.user_id) === userId), { nowMinutes }),
+  })).sort((a, b) => (a.rows.length ? 0 : 1) - (b.rows.length ? 0 : 1));
+  const personCount = people.length;
   // Kein "+N weitere": die Kachel nennt die Zahl der Schichten im Kopf.
   const cap = listRowCap(size);
   const fill = hasTypes ? fillRows(personCount, cap) : 0;
@@ -4035,7 +4045,7 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
     </div>`;
   }
 
-  if (!entries.length) {
+  if (!personCount) {
     return `<div class="widget widget--schedule"${span}>
       ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/mine')}
       ${widgetEmptyHtml(t('schedule.empty'))}
@@ -4053,7 +4063,7 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
   // Schicht UND einem Extra (Bereitschaft daneben, server/routes/schedule-extras.js)
   // hat zwei Eintraege am selben Tag, aber die Ueberschrift beantwortet "wie
   // viele arbeiten heute", nicht "wie viele Schicht-Zeilen gibt es".
-  const onShift = new Set(entries.filter((entry) => entry.shift_type).map((entry) => Number(entry.user_id))).size;
+  const onShift = people.filter((person) => person.rows.length).length;
   // Der Deckel allein reicht nicht: `entries` kommt in `users ORDER BY id`,
   // nicht "im Dienst zuerst" - ohne Sortierung koennte der Header "2" zaehlen,
   // waehrend die abgeschnittenen Zeilen zufaellig beide "Freier Tag" zeigen
@@ -4062,12 +4072,6 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
   // EINE ZEILE JE PERSON (Runde O): was jetzt laeuft und was danach kommt. Wer Eintraege hat, steht vor denen ohne - der Deckel schneidet
   // nur Freie ab. Die Person kommt in der Reihenfolge der Eintraege, die Zeilen der Person aus ihren Eintraegen von heute und der
   // Fortsetzung von gestern (schedule.previous).
-  const nowMinutes = clock.hour * 60 + clock.minute;
-  const previous = schedule?.previous ?? [];
-  const people = [...new Set(entries.map((entry) => Number(entry.user_id)))].map((userId) => ({
-    userId,
-    rows: dayRows(entries.filter((entry) => Number(entry.user_id) === userId), previous.filter((entry) => Number(entry.user_id) === userId), { nowMinutes }),
-  })).sort((a, b) => (a.rows.length ? 0 : 1) - (b.rows.length ? 0 : 1));
   // Namen aus dem Verzeichnis des Ausschnitts (loadScheduleSlice): auch ein
   // bestehender Plan von Hauspersonal traegt so einen Namen. Ohne Verzeichnis
   // bleibt es bei data.users.
@@ -4106,7 +4110,6 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
           <span class="list-row__meta schedule-widget-row__shift"><span class="schedule-widget-row__dot" style="--schedule-color:${esc(swatchColor)}"></span>${icon}${line1}${badge}</span>
           ${line2 ? `<span class="list-row__meta schedule-widget-row__sub">${esc(line2)}</span>` : ''}
         </span>
-        ${text.kind === 'now' ? `<span class="schedule-widget-row__now">${esc(t('schedule.today.badge'))}</span>` : ''}
       </div>`;
   }).join('');
 
