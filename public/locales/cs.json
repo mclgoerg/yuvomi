@@ -7031,8 +7031,9 @@
         "deleteCustomFieldDetail_one": "Je nyní přiřazeno k jednomu typu směny. Veškeré k němu zaznamenané hodnoty zmizí s ním. Nelze vrátit zpět.",
         "deleteCustomFieldDetail_few": "Je nyní přiřazeno k {{count}} typům směn. Veškeré k němu zaznamenané hodnoty zmizí s ním. Nelze vrátit zpět.",
         "attachedFields": "Vlastní pole",
-        "showInOverlay": "Zobrazit v kalendáři",
+        "showInOverlay": "Zobrazit v plánu a kalendáři",
         "noFieldsAttached": "Nejsou přiřazena žádná vlastní pole.",
+        "fieldsValueHint": "Hodnoty zadáváš pro každý den zvlášť: v editoru rotace u daného dne, nebo v detailu dne pod „Poznámka a pole“.",
         "fieldPickerLabel": "Pole k přiřazení",
         "moveUp": "Přesunout nahoru",
         "moveDown": "Přesunout dolů",
@@ -7212,7 +7213,8 @@
             "replaceAll_one": "Nahradí {{count}} záznam tohoto dne záznamem {{type}}.",
             "replaceAll_few": "Nahradí všechny {{count}} záznamy tohoto dne záznamem {{type}}.",
             "replaceAll_many": "Nahradí všech {{count}} záznamu tohoto dne záznamem {{type}}.",
-            "replaceConfirm": "Nahradit"
+            "replaceConfirm": "Nahradit",
+            "noteAndFields": "Poznámka a pole"
         },
         "rotation": {
             "titleNew": "Nová rotace",

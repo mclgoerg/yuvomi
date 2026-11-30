@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Det är just nu kopplat till {{count}} skifttyper. Alla värden som redan registrerats för det försvinner med det. Det går inte att ångra.",
         "deleteCustomFieldDetail_one": "Det är just nu kopplat till en skifttyp. Alla värden som redan registrerats för det försvinner med det. Det går inte att ångra.",
         "attachedFields": "Anpassade fält",
-        "showInOverlay": "Visa i kalendern",
+        "showInOverlay": "Visa i schemat och kalendern",
         "noFieldsAttached": "Inga anpassade fält kopplade.",
+        "fieldsValueHint": "Värdena anger du per dag: i rotationsredigeraren vid dagen eller i dagdetaljerna under ”Anteckning och fält”.",
         "fieldPickerLabel": "Fält att koppla",
         "moveUp": "Flytta upp",
         "moveDown": "Flytta ned",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} ändrad till {{type}}.",
             "replaceAll": "Ersätter alla {{count}} poster den här dagen med {{type}}.",
             "replaceAll_one": "Ersätter {{count}} post den här dagen med {{type}}.",
-            "replaceConfirm": "Ersätt"
+            "replaceConfirm": "Ersätt",
+            "noteAndFields": "Anteckning och fält"
         },
         "rotation": {
             "titleNew": "Ny rotation",

@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Saat ini terkait dengan {{count}} jenis shift. Nilai apa pun yang sudah tercatat untuknya ikut terhapus. Tidak dapat dibatalkan.",
         "deleteCustomFieldDetail_one": "Saat ini terkait dengan satu jenis shift. Nilai apa pun yang sudah tercatat untuknya ikut terhapus. Tidak dapat dibatalkan.",
         "attachedFields": "Bidang khusus",
-        "showInOverlay": "Tampilkan di kalender",
+        "showInOverlay": "Tampilkan di jadwal dan kalender",
         "noFieldsAttached": "Tidak ada bidang khusus yang dikaitkan.",
+        "fieldsValueHint": "Nilai diisi per hari: di editor rotasi pada hari itu, atau di detail hari di bawah “Catatan & kolom”.",
         "fieldPickerLabel": "Bidang yang akan dikaitkan",
         "moveUp": "Ke atas",
         "moveDown": "Ke bawah",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} diubah menjadi {{type}}.",
             "replaceAll": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
             "replaceAll_one": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
-            "replaceConfirm": "Ganti"
+            "replaceConfirm": "Ganti",
+            "noteAndFields": "Catatan & kolom"
         },
         "rotation": {
             "titleNew": "Rotasi baru",

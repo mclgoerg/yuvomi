@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Es hängt gerade an {{count}} Schichtarten. Bereits erfasste Werte dafür gehen mit verloren. Das lässt sich nicht rückgängig machen.",
         "deleteCustomFieldDetail_one": "Es hängt gerade an einer Schichtart. Bereits erfasste Werte dafür gehen mit verloren. Das lässt sich nicht rückgängig machen.",
         "attachedFields": "Eigene Felder",
-        "showInOverlay": "Im Kalender anzeigen",
+        "showInOverlay": "Im Plan und Kalender anzeigen",
         "noFieldsAttached": "Keine eigenen Felder angehängt.",
+        "fieldsValueHint": "Die Werte trägst du je Tag ein: im Rotations-Editor beim Tag oder im Tag-Detail unter „Notiz & Felder“.",
         "fieldPickerLabel": "Feld zum Anhängen",
         "moveUp": "Nach oben",
         "moveDown": "Nach unten",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} geändert zu {{type}}.",
             "replaceAll": "Ersetzt alle {{count}} Einträge dieses Tages durch {{type}}.",
             "replaceAll_one": "Ersetzt den {{count}} Eintrag dieses Tages durch {{type}}.",
-            "replaceConfirm": "Ersetzen"
+            "replaceConfirm": "Ersetzen",
+            "noteAndFields": "Notiz & Felder"
         },
         "rotation": {
             "titleNew": "Neue Rotation",

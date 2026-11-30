@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "它目前已關聯 {{count}} 種班次類型。已為其記錄的所有值也會一併刪除。此操作無法撤銷。",
         "deleteCustomFieldDetail_one": "它目前已關聯一種班次類型。已為其記錄的所有值也會一併刪除。此操作無法撤銷。",
         "attachedFields": "自訂欄位",
-        "showInOverlay": "在日曆中顯示",
+        "showInOverlay": "在排班與日曆中顯示",
         "noFieldsAttached": "未關聯任何自訂欄位。",
+        "fieldsValueHint": "數值依日期輸入：在輪替編輯器的該日，或在日期詳情的「備註與欄位」中。",
         "fieldPickerLabel": "要關聯的欄位",
         "moveUp": "上移",
         "moveDown": "下移",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}}已更改為{{type}}。",
             "replaceAll": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
             "replaceAll_one": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
-            "replaceConfirm": "取代"
+            "replaceConfirm": "取代",
+            "noteAndFields": "備註與欄位"
         },
         "rotation": {
             "titleNew": "新增輪班循環",

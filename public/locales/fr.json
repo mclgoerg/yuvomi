@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Il est actuellement associé à {{count}} types de poste. Les valeurs déjà enregistrées pour lui disparaissent avec lui. Cette action est irréversible.",
         "deleteCustomFieldDetail_one": "Il est actuellement associé à {{count}} type de poste. Les valeurs déjà enregistrées pour lui disparaissent avec lui. Cette action est irréversible.",
         "attachedFields": "Champs personnalisés",
-        "showInOverlay": "Afficher dans le calendrier",
+        "showInOverlay": "Afficher dans le planning et le calendrier",
         "noFieldsAttached": "Aucun champ personnalisé associé.",
+        "fieldsValueHint": "Les valeurs se saisissent jour par jour : dans l’éditeur de rotation, sur le jour, ou dans le détail du jour sous « Note et champs ».",
         "fieldPickerLabel": "Champ à associer",
         "moveUp": "Déplacer vers le haut",
         "moveDown": "Déplacer vers le bas",
@@ -7027,7 +7028,8 @@
             "replaceAll": "Remplace les {{count}} entrées de ce jour par {{type}}.",
             "replaceAll_one": "Remplace l’entrée de ce jour ({{count}}) par {{type}}.",
             "replaceAll_many": "Remplace les {{count}} entrées de ce jour par {{type}}.",
-            "replaceConfirm": "Remplacer"
+            "replaceConfirm": "Remplacer",
+            "noteAndFields": "Note et champs"
         },
         "rotation": {
             "titleNew": "Nouvelle rotation",

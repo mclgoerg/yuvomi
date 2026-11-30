@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "它目前已关联 {{count}} 种班次类型。已为其记录的所有值也会一并删除。此操作无法撤销。",
         "deleteCustomFieldDetail_one": "它目前已关联一种班次类型。已为其记录的所有值也会一并删除。此操作无法撤销。",
         "attachedFields": "自定义字段",
-        "showInOverlay": "在日历中显示",
+        "showInOverlay": "在排班和日历中显示",
         "noFieldsAttached": "未关联任何自定义字段。",
+        "fieldsValueHint": "数值按天填写：在轮换编辑器的当天，或在日详情的“备注和字段”中。",
         "fieldPickerLabel": "要关联的字段",
         "moveUp": "上移",
         "moveDown": "下移",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}}已更改为{{type}}。",
             "replaceAll": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
             "replaceAll_one": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
-            "replaceConfirm": "替换"
+            "replaceConfirm": "替换",
+            "noteAndFields": "备注和字段"
         },
         "rotation": {
             "titleNew": "新建轮班循环",

@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Het is momenteel gekoppeld aan {{count}} diensttypes. Alle waarden die er al voor zijn vastgelegd, verdwijnen mee. Dit kan niet ongedaan worden gemaakt.",
         "deleteCustomFieldDetail_one": "Het is momenteel gekoppeld aan één diensttype. Alle waarden die er al voor zijn vastgelegd, verdwijnen mee. Dit kan niet ongedaan worden gemaakt.",
         "attachedFields": "Aangepaste velden",
-        "showInOverlay": "Tonen in kalender",
+        "showInOverlay": "Tonen in rooster en kalender",
         "noFieldsAttached": "Geen aangepaste velden gekoppeld.",
+        "fieldsValueHint": "De waarden vul je per dag in: in de rotatie-editor bij de dag, of in het dagdetail onder “Notitie en velden”.",
         "fieldPickerLabel": "Veld om te koppelen",
         "moveUp": "Omhoog verplaatsen",
         "moveDown": "Omlaag verplaatsen",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} gewijzigd naar {{type}}.",
             "replaceAll": "Vervangt alle {{count}} items van deze dag door {{type}}.",
             "replaceAll_one": "Vervangt het {{count}} item van deze dag door {{type}}.",
-            "replaceConfirm": "Vervangen"
+            "replaceConfirm": "Vervangen",
+            "noteAndFields": "Notitie en velden"
         },
         "rotation": {
             "titleNew": "Nieuwe rotatie",

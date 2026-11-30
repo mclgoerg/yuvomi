@@ -7364,8 +7364,9 @@
         "deleteCustomFieldDetail_two": "إنه مرتبط حالياً بنوعي مناوبة. ستُحذف معه أي قيم مسجَّلة له. لا يمكن التراجع عن ذلك.",
         "deleteCustomFieldDetail_many": "إنه مرتبط حالياً بـ {{count}} نوعًا من المناوبات. ستُحذف معه أي قيم مسجَّلة له. لا يمكن التراجع عن ذلك.",
         "attachedFields": "الحقول المخصصة",
-        "showInOverlay": "إظهار في التقويم",
+        "showInOverlay": "إظهار في الجدول والتقويم",
         "noFieldsAttached": "لا توجد حقول مخصصة مرفقة.",
+        "fieldsValueHint": "تُدخل القيم لكل يوم: في محرر التناوب عند اليوم، أو في تفاصيل اليوم ضمن «ملاحظة وحقول».",
         "fieldPickerLabel": "الحقل المراد إرفاقه",
         "moveUp": "نقل لأعلى",
         "moveDown": "نقل لأسفل",
@@ -7551,7 +7552,8 @@
             "replaceAll_two": "سيستبدل هذا إدخالَي هذا اليوم بـ {{type}}.",
             "replaceAll_few": "سيستبدل هذا جميع إدخالات هذا اليوم الـ {{count}} بـ {{type}}.",
             "replaceAll_many": "سيستبدل هذا جميع إدخالات هذا اليوم الـ {{count}} بـ {{type}}.",
-            "replaceConfirm": "استبدال"
+            "replaceConfirm": "استبدال",
+            "noteAndFields": "ملاحظة وحقول"
         },
         "rotation": {
             "titleNew": "دوران جديد",

@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Trường này hiện đang gắn với {{count}} loại ca. Mọi giá trị đã ghi cho nó cũng sẽ bị xóa theo. Không thể hoàn tác.",
         "deleteCustomFieldDetail_one": "Trường này hiện đang gắn với {{count}} loại ca. Mọi giá trị đã ghi cho nó cũng sẽ bị xóa theo. Không thể hoàn tác.",
         "attachedFields": "Trường tùy chỉnh",
-        "showInOverlay": "Hiện trên lịch",
+        "showInOverlay": "Hiện trong lịch làm việc và lịch",
         "noFieldsAttached": "Không có trường tùy chỉnh nào được gắn.",
+        "fieldsValueHint": "Bạn nhập giá trị theo từng ngày: trong trình chỉnh sửa luân phiên tại ngày đó, hoặc trong chi tiết ngày ở mục “Ghi chú & trường”.",
         "fieldPickerLabel": "Trường cần gắn",
         "moveUp": "Di chuyển lên",
         "moveDown": "Di chuyển xuống",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} đã đổi thành {{type}}.",
             "replaceAll": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
             "replaceAll_one": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
-            "replaceConfirm": "Thay thế"
+            "replaceConfirm": "Thay thế",
+            "noteAndFields": "Ghi chú & trường"
         },
         "rotation": {
             "titleNew": "Vòng ca mới",

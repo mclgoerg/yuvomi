@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Jelenleg {{count}} műszaktípushoz van rendelve. A hozzá már rögzített értékek is törlődnek vele. Nem vonható vissza.",
         "deleteCustomFieldDetail_one": "Jelenleg egy műszaktípushoz van rendelve. A hozzá már rögzített értékek is törlődnek vele. Nem vonható vissza.",
         "attachedFields": "Egyéni mezők",
-        "showInOverlay": "Megjelenítés a naptárban",
+        "showInOverlay": "Megjelenítés a beosztásban és a naptárban",
         "noFieldsAttached": "Nincs hozzárendelt egyéni mező.",
+        "fieldsValueHint": "Az értékeket napról napra adod meg: a rotációszerkesztőben az adott napnál, vagy a nap részleteinél a „Megjegyzés és mezők” alatt.",
         "fieldPickerLabel": "Hozzárendelendő mező",
         "moveUp": "Feljebb mozgatás",
         "moveDown": "Lejjebb mozgatás",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} módosítva erre: {{type}}.",
             "replaceAll": "A nap mind a {{count}} bejegyzését lecseréli erre: {{type}}.",
             "replaceAll_one": "A nap {{count}} bejegyzését lecseréli erre: {{type}}.",
-            "replaceConfirm": "Csere"
+            "replaceConfirm": "Csere",
+            "noteAndFields": "Megjegyzés és mezők"
         },
         "rotation": {
             "titleNew": "Új turnus",

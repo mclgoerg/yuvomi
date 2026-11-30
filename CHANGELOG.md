@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   more than 366 days, or another person's days (for a non-admin) is refused and nothing is written.
 
 ### Changed
+- **Custom fields: clearer where to type them.** A shift type's field switch now reads "Show in
+  schedule and calendar" (it also names the unit in the schedule views). The "Custom fields" section
+  says the values are entered per day, the day sheet's note action reads "Note & fields" on a day
+  whose type has fields (fields first in the form), and an entry card shows an attached field
+  without a value as "Room: –". The field row in the shift-type dialog keeps the name whole and
+  clear of the switch on a phone.
 - **The Schedule has four tabs: My plan, Household, Statistics and Setup.** Compare, Shift types
   and Planning are gone, and `/schedule` opens My plan. The old addresses keep working and
   redirect: `/schedule/overview` opens Household, `/schedule/shifts` Setup and

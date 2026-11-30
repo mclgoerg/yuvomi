@@ -20,7 +20,8 @@ const TYPES = [
 ];
 // Drei aufeinanderfolgende Tage Bereitschaft = EINE Gruppe (ids 11-13); der 20. ist eine eigene.
 const EXTRAS = [11, 12, 13].map((id, i) => ({ id, user_id: 1, date_key: `2026-12-0${i + 2}`, shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }))
-  .concat([{ id: 20, user_id: 1, date_key: '2026-12-20', shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }]);
+  .concat([{ id: 20, user_id: 1, date_key: '2026-12-20', shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }])
+  .concat([{ id: 30, user_id: 1, date_key: '2026-12-25', shift_type_id: 1, note: null, reminder_offset_minutes: null, field_values: {} }]);
 const calls = [];
 const loads = { extras: 0 };
 let failDelete = null;
@@ -55,6 +56,7 @@ before(async () => {
   app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.post('/api/v1/schedule/overrides/fill', (req, res) => { calls.push(['POST', '/overrides/fill', req.body]); res.json({ data: { written: 1 } }); });
   app.put('/api/v1/schedule/overrides/bulk', (req, res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
   app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
@@ -108,7 +110,7 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false } = {}) {
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en' } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
@@ -118,6 +120,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelv
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  if (locale !== 'en') await page.evaluateOnNewDocument((l) => localStorage.setItem('yuvomi-locale', l), locale);
   if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -386,7 +389,7 @@ test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft
     const second = window.__shared.requestReload(); // schnell, neuer Stand
     await Promise.all([first, second]);
   });
-  assert.equal(await page.evaluate(() => window.__shared.state.extras.length), 4, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
+  assert.equal(await page.evaluate(() => window.__shared.state.extras.length), EXTRAS.length, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
 }));
 
 // x4: gelang das Loeschen und scheiterte danach nur das Neuladen, stand "Geloescht." da, waehrend die Zusatzschicht noch in der Liste stand.
@@ -484,3 +487,69 @@ test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subj
   assert.ok(bars.every((bar) => !bar.subjectShown), 'the subject yields where it does not fit');
   assert.ok(bars.every((bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
 }, { width: 390 }));
+
+// Runde N: die Feldzeile im Schichtart-Dialog - der Name wird nie gekuerzt oder vom Schalter ueberdeckt, schmal hat er eine eigene Zeile.
+for (const locale of ['de', 'pt']) {
+  for (const width of [390, 768, 1440]) {
+    test(`Schichtart-Dialog: the field row keeps its name whole and clear of the toggle at ${width}px in ${locale}`, () => withSheet('2026-12-03', async (page) => {
+      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const { openTypeDialog } = await import('/pages/schedule/type-dialog.js');
+        window.__shared.state.customFields = [{ id: 70, name: 'Raum' }, { id: 71, name: 'Klassenarbeit am Nachmittag' }];
+        openTypeDialog({ id: 50, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 70, name: 'Raum', position: 0, show_in_overlay: 1 }, { id: 71, name: 'Klassenarbeit am Nachmittag', position: 1, show_in_overlay: 0 }] });
+      });
+      await page.waitForSelector('.schedule-type-field-row');
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.schedule-type-field-row')].map((row) => {
+        const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+        const name = row.querySelector('.schedule-type-field-row__name');
+        return { text: name.textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), tools: box(row.querySelector('.schedule-type-field-row__tools')), clipped: name.scrollWidth > name.clientWidth + 0.5 || name.scrollHeight > name.clientHeight + 0.5, ellipsis: getComputedStyle(name).textOverflow };
+      }));
+      const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
+      for (const row of rows) {
+        assert.equal(row.clipped, false, `${row.text} is not clipped`);
+        assert.notEqual(row.ellipsis, 'ellipsis');
+        assert.ok(apart(row.name, row.overlay), `${row.text}: the toggle does not overlap the name`);
+        assert.ok(apart(row.name, row.tools), `${row.text}: the tools do not overlap the name`);
+        assert.ok(row.name.w >= 100, `${row.text}: the name keeps a usable width (${row.name.w})`);
+        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.tools.t >= row.name.b - 0.5, `${row.text}: toggle and tools sit below the name on a phone`);
+      }
+    }, { width, locale }));
+  }
+}
+
+// Review F1/F2: "Notiz & Felder" schreibt einen Wert OHNE die Rueckfrage "Diesen Zeitraum fuellen?" - und die Felder stehen vor der Notiz.
+const fieldsBeforeNote = (page, formSelector) => page.$eval(formSelector, (form) => {
+  const fields = form.querySelector('[data-day-row-fields]');
+  const note = form.querySelector('[name="note"]');
+  return Boolean(fields && note && (fields.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING));
+});
+
+test('F1/F2: Notiz & Felder on a one-day override saves a field value without a confirm; the fields come before the note', () => withSheet('2026-12-07', async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    window.__shared.setState({ ...window.__shared.state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: null, field_values: {} }] });
+    return window.__open('2026-12-07');
+  });
+  await page.waitForSelector('.day-sheet [data-day-action="note"]');
+  await page.click('.day-sheet [data-day-action="note"]');
+  await page.waitForSelector('form[data-form="override-edit"] [data-field-value="9"]');
+  assert.equal(await fieldsBeforeNote(page, 'form[data-form="override-edit"]'), true, 'override edit: fields before the note');
+  await page.evaluate(async () => {
+    const title = (await (await fetch('/locales/en.json')).json()).schedule.fillRangeConfirmTitle;
+    window.__confirmSeen = false;
+    new MutationObserver(() => { if (document.body.textContent.includes(title)) window.__confirmSeen = true; }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await page.type('form[data-form="override-edit"] [data-field-value="9"]', 'R7');
+  await page.evaluate(() => document.querySelector('form[data-form="override-edit"]').requestSubmit());
+  await page.waitForFunction(() => window.__toasts.length === 1, { timeout: 4000 });
+  assert.equal(await page.evaluate(() => window.__confirmSeen), false, 'no "fill this range?" confirm was shown');
+  const fill = calls.find((c) => c[1] === '/overrides/fill');
+  assert.ok(fill, 'the value was written');
+  assert.deepEqual({ from: fill[2].from, to: fill[2].to, field_values: fill[2].field_values }, { from: '2026-12-07', to: '2026-12-07', field_values: { 9: 'R7' } });
+}));
+
+test('F2: the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (page) => {
+  await page.click('[data-day-action="extra-edit"]');
+  await page.waitForSelector('form[data-form="extra-edit-range"] [data-day-row-fields]');
+  assert.equal(await fieldsBeforeNote(page, 'form[data-form="extra-edit-range"]'), true, 'extra edit: fields before the note');
+}));

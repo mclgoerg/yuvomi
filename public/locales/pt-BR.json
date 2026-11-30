@@ -6639,8 +6639,9 @@
         "deleteCustomFieldDetail": "Este campo está vinculado a {{count}} tipos de turno. Quaisquer valores já preenchidos para ele serão excluídos permanentemente. Esta ação não pode ser desfeita.",
         "deleteCustomFieldDetail_one": "Este campo está vinculado a {{count}} tipo de turno. Quaisquer valores já preenchidos para ele serão excluídos permanentemente. Esta ação não pode ser desfeita.",
         "attachedFields": "Campos personalizados vinculados",
-        "showInOverlay": "Mostrar no calendário",
+        "showInOverlay": "Mostrar na escala e no calendário",
         "noFieldsAttached": "Nenhum campo personalizado vinculado.",
+        "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou no detalhe do dia, em “Observação e campos”.",
         "fieldPickerLabel": "Campo a vincular",
         "moveUp": "Mover para cima",
         "moveDown": "Mover para baixo",
@@ -6817,7 +6818,8 @@
             "replaceAll": "Substitui os {{count}} registros deste dia por {{type}}.",
             "replaceAll_one": "Substitui o {{count}} registro deste dia por {{type}}.",
             "replaceAll_many": "Substitui os {{count}} registros deste dia por {{type}}.",
-            "replaceConfirm": "Substituir"
+            "replaceConfirm": "Substituir",
+            "noteAndFields": "Observação e campos"
         },
         "rotation": {
             "titleNew": "Nova rotação",

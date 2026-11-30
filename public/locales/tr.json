@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "Şu anda {{count}} vardiya türüne bağlı. Onun için kaydedilmiş tüm değerler de onunla birlikte silinir. Bu işlem geri alınamaz.",
         "deleteCustomFieldDetail_one": "Şu anda bir vardiya türüne bağlı. Onun için kaydedilmiş tüm değerler de onunla birlikte silinir. Bu işlem geri alınamaz.",
         "attachedFields": "Özel alanlar",
-        "showInOverlay": "Takvimde göster",
+        "showInOverlay": "Planda ve takvimde göster",
         "noFieldsAttached": "Bağlı özel alan yok.",
+        "fieldsValueHint": "Değerleri gün gün girersin: rotasyon düzenleyicisinde ilgili günde ya da gün ayrıntısında “Not ve alanlar” altında.",
         "fieldPickerLabel": "Bağlanacak alan",
         "moveUp": "Yukarı taşı",
         "moveDown": "Aşağı taşı",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}} günü {{type}} olarak değiştirildi.",
             "replaceAll": "Bu günün tüm {{count}} kaydını {{type}} ile değiştirir.",
             "replaceAll_one": "Bu günün {{count}} kaydını {{type}} ile değiştirir.",
-            "replaceConfirm": "Değiştir"
+            "replaceConfirm": "Değiştir",
+            "noteAndFields": "Not ve alanlar"
         },
         "rotation": {
             "titleNew": "Yeni rotasyon",

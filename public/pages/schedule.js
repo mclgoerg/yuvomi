@@ -263,6 +263,17 @@ function rangeDifference(oldFrom, oldTo, newFrom, newTo) {
   return spans;
 }
 
+/**
+ * Fragt das Bearbeiten einer Ausnahme vor dem Speichern? Nur, wenn es ersetzt, was der Nutzer nicht vor sich hat: neue Tage
+ * ausserhalb der alten Spanne, oder eine andere Schichtart ueber mehr als einen Tag. Ein Tag mit neuer Notiz, neuen Feldwerten
+ * oder anderer Schichtart (er schreibt genau diesen einen Eintrag, den das Formular zeigt) und eine verkuerzte Spanne fragen nicht.
+ */
+function overrideEditNeedsConfirm({ originalFrom, originalTo, from, to, originalTypeId, typeId }) {
+  const widens = rangeDifference(from, to, originalFrom, originalTo).length > 0;
+  const retypedRange = originalFrom !== originalTo && Number(originalTypeId ?? 0) !== Number(typeId ?? 0);
+  return widens || retypedRange;
+}
+
 function renderScheduleWarnings() {
   if (!state.warnings.length) return '';
   return '<div class="schedule-warnings" role="status">' + state.warnings.map((warning) => '<p>' + esc(t('schedule.overlapWarning', { date: dateText(warning.date_key), user: userName(warning.user_id) })) + '</p>').join('') + '</div>';
@@ -485,12 +496,13 @@ function openOverrideEditModal(group) {
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
     + '<input type="hidden" name="original_from" value="' + esc(group.from) + '">'
     + '<input type="hidden" name="original_to" value="' + esc(group.to) + '">'
+    + '<input type="hidden" name="original_type_id" value="' + esc(String(group.shift_type_id ?? '')) + '">'
     + formField(t('schedule.owner'), '<input class="form-input" readonly value="' + esc(userName(group.user_id)) + '">')
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(group.from) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(group.to) + '"></yuvomi-datepicker>')
     + formField(t('schedule.shiftType'), '<select class="form-input" name="shift_type_id">' + typeOptions(type?.id ?? null) + '</select>')
-    + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000" value="' + esc(group.note ?? '') + '">')
     + dayRowFieldsHtml(type?.id ?? null, group.field_values)
+    + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000" value="' + esc(group.note ?? '') + '">')
     + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary">' + esc(t('schedule.save')) + '</button></div></form>';
   openModal({
     title: t('schedule.editOverride'),
@@ -547,9 +559,9 @@ function openExtraGroupEditModal(group, { onClose } = {}) {
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(group.from) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(group.to) + '"></yuvomi-datepicker>')
     + formField(t('schedule.shiftType'), '<select class="form-input" required name="shift_type_id">' + typeOptions(group.shift_type_id, false) + '</select>')
+    + dayRowFieldsHtml(group.shift_type_id, group.field_values)
     + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000" value="' + esc(group.note ?? '') + '">')
     + reminderOffsetField(group.reminder_offset_minutes)
-    + dayRowFieldsHtml(group.shift_type_id, group.field_values)
     + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary">' + esc(t('schedule.save')) + '</button></div></form>';
   openModal({
     title: t('schedule.editExtraShift'),
@@ -630,7 +642,6 @@ function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId
     + '<fieldset data-field="one-time-shared">'
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker name="range_from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(dateKey ?? todayKey()) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker name="range_to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(dateKey ?? todayKey()) + '"></yuvomi-datepicker>')
-    + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000">')
     + '</fieldset>'
     // Zwei Auswahlfelder, nicht eins: ein Override darf frei sein (NULL,
     // schedule_overrides.shift_type_id ist nullable), ein Extra nicht
@@ -660,6 +671,8 @@ function openScheduleCreateModal(view, { mode = 'replace', userId = null, typeId
       ? formField(t('schedule.shiftType'), '<select class="form-input" required name="shift_type_id">' + typeOptions(null, false) + '</select>')
       : '<p class="form-hint schedule-no-types-hint">' + esc(t('schedule.noShiftTypesHint')) + '</p>')
     + reminderOffsetField(null) + dayRowFieldsHtml(state.types[0]?.id ?? null) + '</fieldset>'
+    // Die Notiz steht NACH den Feldern der Schichtart: wer "Notiz & Felder" oeffnet, sieht zuerst, was die Schichtart verlangt.
+    + '<fieldset data-field="note-shared">' + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000">') + '</fieldset>'
     + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary" data-role="save-entry">' + esc(t('common.add')) + '</button></div></form>';
   openModal({
     staged: true, // Buehne zuerst, Felder nach dem ersten Bild (modal.js, R21 a6)
@@ -822,7 +835,8 @@ async function saveCreatedScheduleNow(event) {
       // Grund wie dort (Review zu #1099): der Schreibversuch folgt erst nach
       // der Bestaetigung, und ein fehlgeschlagener POST soll das Formular
       // noch vorfinden, nicht ein bereits geschlossenes Modal.
-      const confirmed = await confirmOverModal(
+      const asks = overrideEditNeedsConfirm({ originalFrom: data.original_from, originalTo: data.original_to, from: data.from, to: data.to, originalTypeId: data.original_type_id, typeId: shiftTypeId });
+      const confirmed = !asks || await confirmOverModal(
         t('schedule.fillRangeConfirmTitle'),
         { confirmLabel: t('schedule.save'), detail: t('schedule.fillRangeConfirmDetail', { from: dateText(data.from), to: dateText(data.to), type: typeLabel }), closeOnConfirm: false },
       );
@@ -1107,6 +1121,6 @@ export const __test = {
   ...typeDialogTestApi,
   ...rotationTestApi,
   reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
-  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
+  scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, overrideEditNeedsConfirm, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,
 };

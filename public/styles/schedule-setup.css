@@ -27,12 +27,14 @@
 }
 
 .schedule-type-field-row__name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 8rem;
+  min-inline-size: 8rem;
+  overflow-wrap: anywhere;
 }
 
 .schedule-type-field-row__overlay {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-inline-size: 0;
   font-size: var(--text-2xs);
 }
 
@@ -343,8 +345,11 @@
   margin: 0;
 }
 
-/* Die Feldzeilen sind Schalterzeilen: Griff, Name, Schalter, Werkzeuge; schmal bricht der Schalter unter den Namen. */
+/* Die Feldzeilen sind Schalterzeilen: Griff, Name, Schalter, Werkzeuge. Der Name behaelt seine Mindestbreite und bricht um, er wird nie
+ * gekuerzt oder vom Schalter ueberdeckt. Schmal (der Abschnitt misst sich selbst, kein Breakpoint) hat der Name die ganze Zeile
+ * neben dem Griff, Schalter und Werkzeuge stehen darunter. */
 .schedule-type-fields {
+  container: schedule-type-fields / inline-size;
   display: grid;
   gap: var(--space-2);
 }
@@ -358,4 +363,14 @@
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: auto;
+}
+
+@container schedule-type-fields (max-width: 479px) {
+  .schedule-type-field-row__name {
+    flex-basis: calc(100% - 2.5rem);
+  }
+
+  .schedule-type-field-row__overlay {
+    flex: 1 1 8rem;
+  }
 }

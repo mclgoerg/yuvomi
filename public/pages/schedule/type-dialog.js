@@ -191,6 +191,8 @@ export function shiftTypeFieldsEditor(type) {
     + picker;
   return '<section class="schedule-type-fields" aria-labelledby="schedule-type-fields-label-' + type.id + '">'
     + '<h3 class="form-label" id="schedule-type-fields-label-' + type.id + '">' + esc(t('schedule.attachedFields')) + '</h3>'
+    // Wo die Werte stehen: die Schichtart haengt nur das Feld an, getippt wird es je Tag.
+    + '<p class="form-hint schedule-type-fields__hint">' + esc(t('schedule.fieldsValueHint')) + '</p>'
     + body + '</section>';
 }
 

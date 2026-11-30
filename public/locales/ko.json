@@ -6849,8 +6849,9 @@
         "deleteCustomFieldDetail": "현재 {{count}}개의 근무 유형에 연결되어 있습니다. 이미 기록된 값도 함께 삭제됩니다. 되돌릴 수 없습니다.",
         "deleteCustomFieldDetail_one": "현재 하나의 근무 유형에 연결되어 있습니다. 이미 기록된 값도 함께 삭제됩니다. 되돌릴 수 없습니다.",
         "attachedFields": "사용자 지정 필드",
-        "showInOverlay": "캘린더에 표시",
+        "showInOverlay": "일정과 캘린더에 표시",
         "noFieldsAttached": "연결된 사용자 지정 필드가 없습니다.",
+        "fieldsValueHint": "값은 날짜별로 입력합니다. 교대 편집기의 해당 날짜에서, 또는 날짜 상세의 “메모 및 필드”에서 입력할 수 있습니다.",
         "fieldPickerLabel": "연결할 필드",
         "moveUp": "위로",
         "moveDown": "아래로",
@@ -7026,7 +7027,8 @@
             "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다.",
             "replaceAll": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
             "replaceAll_one": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
-            "replaceConfirm": "바꾸기"
+            "replaceConfirm": "바꾸기",
+            "noteAndFields": "메모 및 필드"
         },
         "rotation": {
             "titleNew": "새 로테이션",
