@@ -7144,6 +7144,7 @@
             "layout": "Вид",
             "layoutGrid": "Сетка",
             "layoutLines": "Линии",
+            "layoutToday": "Сегодня",
             "free": "Выходной",
             "freeHint": "без смены со временем",
             "fromRotation": "из ротации",
@@ -7156,8 +7157,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Выходной: {{names}}"
         },
+        "today": {
+            "now": "Сейчас",
+            "badge": "сейчас",
+            "from": "с {{time}}",
+            "then": "затем {{title}}",
+            "done": "На сегодня всё",
+            "doneShort": "всё",
+            "freeShort": "выходной",
+            "heading": "Сегодня, {{date}}"
+        },
         "title": "График смен",
-        "today": "Сегодня",
         "shiftTypes": "Типы смен",
         "shiftType": "Тип смены",
         "pattern": "Цикл смен",

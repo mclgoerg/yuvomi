@@ -6806,6 +6806,7 @@
             "layout": "Chế độ xem",
             "layoutGrid": "Lưới",
             "layoutLines": "Dòng thời gian",
+            "layoutToday": "Hôm nay",
             "free": "Nghỉ",
             "freeHint": "không có ca theo giờ",
             "fromRotation": "từ một vòng xoay ca",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Nghỉ: {{names}}"
         },
+        "today": {
+            "now": "Bây giờ",
+            "badge": "bây giờ",
+            "from": "từ {{time}}",
+            "then": "sau đó {{title}}",
+            "done": "Xong cho hôm nay",
+            "doneShort": "xong",
+            "freeShort": "nghỉ",
+            "heading": "Hôm nay, {{date}}"
+        },
         "title": "Lịch làm việc",
-        "today": "Hôm nay",
         "shiftTypes": "Loại ca",
         "shiftType": "Loại ca",
         "pattern": "Chu kỳ ca",

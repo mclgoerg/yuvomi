@@ -6806,6 +6806,7 @@
             "layout": "Vy",
             "layoutGrid": "Rutnät",
             "layoutLines": "Tidslinjer",
+            "layoutToday": "I dag",
             "free": "Ledig",
             "freeHint": "utan pass med klockslag",
             "fromRotation": "från en rotation",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Ledig: {{names}}"
         },
+        "today": {
+            "now": "Nu",
+            "badge": "nu",
+            "from": "från {{time}}",
+            "then": "sedan {{title}}",
+            "done": "Klar för i dag",
+            "doneShort": "klar",
+            "freeShort": "ledig",
+            "heading": "I dag, {{date}}"
+        },
         "title": "Skiftschema",
-        "today": "I dag",
         "shiftTypes": "Skifttyper",
         "shiftType": "Skifttyp",
         "pattern": "Skiftcykel",

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Today at a glance on a phone.** The Schedule answers "what is on today?" without tapping:
+  Household has a third view, **Heute** (a "Jetzt" strip with one chip per person, a card per person with the running and
+  next entry, and the day's lessons as a list; the default on a phone until you choose another view), My plan has a
+  **Month | Week** switch with the week as a list, and the dashboard's Schedule tile shows one row per person with what
+  runs now and what comes next. A night shift from yesterday counts as running until it ends. Narrow month cells show the
+  shift code only instead of a clipped subject.
 - **"Fill in a month" for a schedule that changes month by month.** On My plan, the button opens
   the month editor: pick a shift and tap or drag over days, or step through the month day by day
   (digits pick the shift, arrows move, Ctrl+Z undoes). It counts shifts and hours as you go,

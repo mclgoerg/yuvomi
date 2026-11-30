@@ -6806,6 +6806,7 @@
             "layout": "보기",
             "layoutGrid": "격자",
             "layoutLines": "타임라인",
+            "layoutToday": "오늘",
             "free": "쉬는 날",
             "freeHint": "시간제 근무 없음",
             "fromRotation": "교대 순환에서",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "쉬는 날: {{names}}"
         },
+        "today": {
+            "now": "지금",
+            "badge": "지금",
+            "from": "{{time}}부터",
+            "then": "이후 {{title}}",
+            "done": "오늘 일정 끝",
+            "doneShort": "끝",
+            "freeShort": "휴무",
+            "heading": "오늘, {{date}}"
+        },
         "title": "근무표",
-        "today": "오늘",
         "shiftTypes": "근무 유형",
         "shiftType": "근무 유형",
         "pattern": "근무 패턴",

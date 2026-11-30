@@ -79,6 +79,7 @@ import { installPopoverMenus, popoverMenuHtml } from '/utils/popover-menu.js';
 import { nextRewardGoal } from '/utils/reward-goal.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
+import { dayRows, personNowText, longSpanText, continuesInto } from '/utils/schedule-today.js';
 import { layoutTodayTimeline, timelineScale, timelineHourCovered } from '/utils/today-timeline.js';
 import { hourGutterLabel } from '/utils/time-grid.js';
 
@@ -4010,7 +4011,7 @@ function fmtDashNum(value) {
  * „Heute"-Karte fuellt (renderToday() in schedule.js). Alle Mitglieder
  * aufzulisten wuerde hier etwas zeigen, das die Seite selbst nicht zeigt.
  */
-function renderScheduleWidget(schedule, users, size) {
+function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
   // M-6b: ein Ladefehler ist kein leerer Tag - ohne diesen Wurf faellt `null`
   // (Fehler) auf denselben Zweig wie `hasTypes === false` (echtes Onboarding)
   // und zeigt die "Schicht-Typ anlegen"-CTA statt der Fehlerkachel, und bleibt
@@ -4021,10 +4022,21 @@ function renderScheduleWidget(schedule, users, size) {
   if (schedule === null) throw new Error('schedule widget slice failed to load');
   const entries = schedule?.entries ?? [];
   const hasTypes = Boolean(schedule?.hasTypes);
+  // EINE ZEILE JE PERSON (Runde O): was jetzt laeuft und was danach kommt. Zur Person zaehlt, wer heute einen Eintrag hat ODER dessen
+  // Nachtschicht/24-h-Dienst von gestern noch laeuft (`continuesInto`, dieselbe Regel wie Haushalt "Heute"): sonst fehlte, wer um 03:00
+  // mitten in seiner Nacht steht und heute nichts mehr hat. Wer Eintraege hat, steht vor denen ohne - der Deckel schneidet nur Freie ab.
+  const nowMinutes = clock.hour * 60 + clock.minute;
+  const previous = schedule?.previous ?? [];
+  const ids = [...new Set([...entries, ...continuesInto(previous)].map((entry) => Number(entry.user_id)))];
+  const people = ids.map((userId) => ({
+    userId,
+    rows: dayRows(entries.filter((entry) => Number(entry.user_id) === userId), previous.filter((entry) => Number(entry.user_id) === userId), { nowMinutes }),
+  })).sort((a, b) => (a.rows.length ? 0 : 1) - (b.rows.length ? 0 : 1));
+  const personCount = people.length;
   // Kein "+N weitere": die Kachel nennt die Zahl der Schichten im Kopf.
   const cap = listRowCap(size);
-  const fill = hasTypes ? fillRows(entries.length, cap) : 0;
-  const span = tileSpanAttrs((s, k = 0) => ({ items: hasTypes ? entries.length : 0, cap: listRowCap(s) + k, more: false }), size, fill);
+  const fill = hasTypes ? fillRows(personCount, cap) : 0;
+  const span = tileSpanAttrs((s, k = 0) => ({ items: hasTypes ? personCount : 0, cap: listRowCap(s) + k, more: false }), size, fill);
 
   if (!hasTypes) {
     return `<div class="widget widget--schedule"${span}>
@@ -4033,7 +4045,7 @@ function renderScheduleWidget(schedule, users, size) {
     </div>`;
   }
 
-  if (!entries.length) {
+  if (!personCount) {
     return `<div class="widget widget--schedule"${span}>
       ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/mine')}
       ${widgetEmptyHtml(t('schedule.empty'))}
@@ -4051,27 +4063,29 @@ function renderScheduleWidget(schedule, users, size) {
   // Schicht UND einem Extra (Bereitschaft daneben, server/routes/schedule-extras.js)
   // hat zwei Eintraege am selben Tag, aber die Ueberschrift beantwortet "wie
   // viele arbeiten heute", nicht "wie viele Schicht-Zeilen gibt es".
-  const onShift = new Set(entries.filter((entry) => entry.shift_type).map((entry) => Number(entry.user_id))).size;
+  const onShift = people.filter((person) => person.rows.length).length;
   // Der Deckel allein reicht nicht: `entries` kommt in `users ORDER BY id`,
   // nicht "im Dienst zuerst" - ohne Sortierung koennte der Header "2" zaehlen,
   // waehrend die abgeschnittenen Zeilen zufaellig beide "Freier Tag" zeigen
   // (Review #930: sechs Mitglieder, die zwei im Dienst mit den hoechsten ids).
   // Im-Dienst-Eintraege zuerst, stabil sortiert, dann erst der Deckel.
-  const sorted = [...entries].sort((a, b) => (a.shift_type ? 0 : 1) - (b.shift_type ? 0 : 1));
+  // EINE ZEILE JE PERSON (Runde O): was jetzt laeuft und was danach kommt. Wer Eintraege hat, steht vor denen ohne - der Deckel schneidet
+  // nur Freie ab. Die Person kommt in der Reihenfolge der Eintraege, die Zeilen der Person aus ihren Eintraegen von heute und der
+  // Fortsetzung von gestern (schedule.previous).
   // Namen aus dem Verzeichnis des Ausschnitts (loadScheduleSlice): auch ein
   // bestehender Plan von Hauspersonal traegt so einen Namen. Ohne Verzeichnis
   // bleibt es bei data.users.
   const directory = schedule?.people?.length ? schedule.people : users;
-  const rows = sorted.slice(0, cap + fill).map((entry, index) => {
-    const user = directory.find((item) => Number(item.id) === Number(entry.user_id));
-    const type = entry.shift_type;
+  const rows = people.slice(0, cap + fill).map(({ userId, rows: personRows }, index) => {
+    const user = directory.find((item) => Number(item.id) === userId);
+    const text = personNowText(personRows);
+    const current = (text.kind === 'now' || text.kind === 'allday' ? personRows.find((row) => row.state === 'now' || row.state === 'allday') : personRows.find((row) => row.state === 'next'))?.entry
+      ?? null;
+    const type = current?.shift_type ?? null;
     const accent = user?.avatar_color || AVATAR_FALLBACK_COLOR;
     const avatarInner = user?.avatar_data
       ? `<img src="${esc(user.avatar_data)}" alt="" loading="lazy">`
       : esc(initials(user?.display_name ?? ''));
-    const shiftLabel = type
-      ? esc(shiftTypeLabel(type))
-      : esc(t('schedule.freeDay'));
     const swatchColor = type ? type.color : 'var(--color-border)';
     // Eigene Punkt-Klasse statt `.schedule-swatch` (schedule.css): router.js
     // laedt pro Route nur das CSS des eigenen Moduls nach - auf `/` liegt
@@ -4079,13 +4093,22 @@ function renderScheduleWidget(schedule, users, size) {
     // unsichtbare Abhaengigkeit zwischen zwei Stylesheets, die nie gemeinsam
     // laufen wuerden.
     const icon = type?.icon ? `<i data-lucide="${esc(type.icon)}" class="schedule-widget-row__icon" aria-hidden="true"></i>` : '';
-    const badge = entry.source === 'extra' ? `<i data-lucide="layers" class="schedule-widget-row__extra-badge" aria-label="${esc(t('schedule.extraBadgeLabel'))}"></i>` : '';
+    const badge = current?.source === 'extra' ? `<i data-lucide="layers" class="schedule-widget-row__extra-badge" aria-label="${esc(t('schedule.extraBadgeLabel'))}"></i>` : '';
+    const detail = [text.title, text.meta].filter(Boolean).join(' \u00b7 ');
+    // Zeile 1: "Jetzt Frueh · 3B bis 14:00" | "ab 10:00 Spaet" | "Fuer heute fertig" | "Freier Tag"; Zeile 2: Spanne und Zahl (+ danach).
+    const line1 = text.kind === 'free' ? esc(t('schedule.freeDay'))
+      : text.kind === 'done' ? esc(text.lead)
+        : `${text.lead ? `<b>${esc(text.lead)}</b> ` : ''}${esc(detail)}${text.trail ? ` <span class="schedule-widget-row__muted">${esc(text.trail)}</span>` : ''}`;
+    const ownEntries = personRows.filter((row) => !row.cont).map((row) => row.entry);
+    const span = personRows.length > 1 ? `${t('calendar.monthDayEntries', { count: personRows.length })}${longSpanText(ownEntries) ? ` \u00b7 ${longSpanText(ownEntries)}` : ''}` : (personRows.length === 1 && !personRows[0].cont ? longSpanText(ownEntries) : '');
+    const line2 = [span, text.kind === 'now' ? text.then : ''].filter(Boolean).join(' \u00b7 ');
     return `
-      <div class="list-row schedule-widget-row" data-route="/schedule/mine" role="button" tabindex="0"${fillRowAttr(index, cap)}>
+      <div class="list-row schedule-widget-row" data-route="/schedule/household?view=today" role="button" tabindex="0"${fillRowAttr(index, cap)}>
         <span class="list-row__lead schedule-widget-row__avatar" style="background:${esc(accent)};color:${getReadableTextColor(accent)}">${avatarInner}</span>
         <span class="list-row__main">
           <span class="list-row__name schedule-widget-row__name">${esc(user?.display_name ?? '')}</span>
-          <span class="list-row__meta schedule-widget-row__shift"><span class="schedule-widget-row__dot" style="--schedule-color:${esc(swatchColor)}"></span>${icon}${shiftLabel}${badge}</span>
+          <span class="list-row__meta schedule-widget-row__shift"><span class="schedule-widget-row__dot" style="--schedule-color:${esc(swatchColor)}"></span>${icon}${line1}${badge}</span>
+          ${line2 ? `<span class="list-row__meta schedule-widget-row__sub">${esc(line2)}</span>` : ''}
         </span>
       </div>`;
   }).join('');
@@ -11613,12 +11636,15 @@ async function loadPendingReminders(request = (path) => path, get = (path) => fe
  */
 async function loadScheduleSlice(day) {
   const [entriesRes, typesRes, peopleRes] = await Promise.all([
-    api.get(`/schedule/entries?from=${day}&to=${day}`),
+    // Einen Tag davor: eine Nachtschicht von gestern laeuft heute noch (die Kachel zeigt sie als "jetzt").
+    api.get(`/schedule/entries?from=${addLocalDays(day, -1)}&to=${day}`),
     api.get('/schedule/shift-types'),
     api.get('/auth/users').catch(() => ({ data: [] })),
   ]);
+  const all = entriesRes.data?.entries ?? [];
   return {
-    entries: entriesRes.data?.entries ?? [],
+    entries: all.filter((entry) => entry.date_key === day),
+    previous: all.filter((entry) => entry.date_key !== day),
     hasTypes: (typesRes.data ?? []).length > 0,
     people: peopleRes.data ?? [],
   };

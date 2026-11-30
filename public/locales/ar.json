@@ -7315,6 +7315,7 @@
             "layout": "العرض",
             "layoutGrid": "جدول",
             "layoutLines": "خطوط زمنية",
+            "layoutToday": "اليوم",
             "free": "إجازة",
             "freeHint": "بلا مناوبة محددة الوقت",
             "fromRotation": "من دورة تناوب",
@@ -7327,8 +7328,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "إجازة: {{names}}"
         },
+        "today": {
+            "now": "الآن",
+            "badge": "الآن",
+            "from": "من {{time}}",
+            "then": "ثم {{title}}",
+            "done": "انتهى لهذا اليوم",
+            "doneShort": "انتهى",
+            "freeShort": "إجازة",
+            "heading": "اليوم، {{date}}"
+        },
         "title": "جدول المناوبات",
-        "today": "اليوم",
         "shiftTypes": "أنواع المناوبات",
         "shiftType": "نوع المناوبة",
         "pattern": "دورة المناوبات",

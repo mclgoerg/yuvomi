@@ -12,6 +12,12 @@ import { colorPickerHtml } from '/utils/color-picker.js';
 import { renderAvatarStack } from '/components/user-multi-select.js';
 import { timeGridDayHeadHtml } from '/utils/time-grid.js';
 import { errorSentence, isAlreadyDeleted } from '/utils/friendly-error.js';
+import {
+  shiftMinutes, MINUTES_PER_DAY, clockMinutes, hasClockTimes, isFullDayShift, isNightShift, overlayLabel, continuesInto, compactSpanText, longSpanText, entryClockState, dayRows, personNow, rowTitle, rowMeta, rowSpokenName, isTimetableDay, personNowText,
+} from '/utils/schedule-today.js';
+export {
+  shiftMinutes, MINUTES_PER_DAY, clockMinutes, hasClockTimes, isFullDayShift, isNightShift, overlayLabel, continuesInto, compactSpanText, longSpanText, entryClockState, dayRows, personNow, rowTitle, rowMeta, rowSpokenName, isTimetableDay, personNowText,
+};
 
 // ---------------------------------------------------------------------------
 // Seitenzustand, den die Huelle (pages/schedule.js) und alle Reiter teilen.
@@ -138,14 +144,6 @@ export function scheduleErrorMessage(error) {
 }
 
 export function monthKey(dateKey = todayKey()) { return dateKey.slice(0, 7); }
-
-export function shiftMinutes(shiftType) {
-  if (!shiftType?.start_time || !shiftType?.end_time) return null;
-  const start = clockMinutes(shiftType.start_time);
-  let end = clockMinutes(shiftType.end_time);
-  if (end <= start) end += MINUTES_PER_DAY;
-  return end - start;
-}
 
 export function formatHours(minutes) {
   const hours = minutes / 60;
@@ -335,26 +333,6 @@ export const weekdayLongByIndex = (index) => [
   t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
 ][((index % 7) + 7) % 7];
 
-export const MINUTES_PER_DAY = 24 * 60;
-
-/** Minuten seit Mitternacht aus "HH:MM" (auch "HH:MM:SS"). */
-export const clockMinutes = (value) => {
-  const [hours, minutes] = String(value).split(':').map(Number);
-  return hours * 60 + minutes;
-};
-
-export const hasClockTimes = (type) => Boolean(type?.start_time && type?.end_time);
-
-/** Ein 24-Stunden-Dienst: Beginn = Ende (1440 Minuten, keine Nachtschicht). */
-export const isFullDayShift = (type) => hasClockTimes(type) && type.start_time === type.end_time;
-
-/**
- * Eine Nachtschicht: sie geht ueber Mitternacht HINAUS - das Ende liegt vor dem
- * Beginn UND nach 00:00. Eine Spaetschicht 14:00-00:00 endet an Mitternacht und
- * ist keine; ein 24-h-Dienst (Beginn = Ende) ebenso wenig.
- */
-export const isNightShift = (type) => hasClockTimes(type) && type.end_time < type.start_time && type.end_time !== '00:00';
-
 /** Das Kuerzel einer Schichtart, ersatzweise der erste Buchstabe ihres Namens. */
 export function shiftCode(type) {
   const code = String(type?.short_code ?? '').trim();
@@ -372,19 +350,6 @@ export function shiftCode(type) {
  * genommen (gestrichelte Kante, Waschung), nie per opacity. `free`: ein freier
  * Tag ohne Schichtart ("-"). Der Name der Schichtart wird maskiert.
  */
-/**
- * Der sichtbare Name eines Eintrags aus seinen Feldern: der ERSTE Wert (in der Reihenfolge der Felder) eines Feldes, das an der
- * Schichtart haengt, "im Kalender zeigen" traegt und fuer diesen Eintrag ausgefuellt ist - bei einem Stundenplan das Fach statt der
- * Stundennummer. '' ohne einen. Der EINE Ort dieser Regel (shiftUnitHtml und alle Beschriftungen fragen ihn).
- */
-export function overlayLabel(type, values = {}) {
-  const fields = (type?.fields ?? []).filter((field) => field.show_in_overlay).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-  for (const field of fields) {
-    const value = String(values?.[field.id] ?? '').trim();
-    if (value) return value;
-  }
-  return '';
-}
 
 export function shiftUnitHtml(type, { variant = 'bar', plan = false, free = false, values = null } = {}) {
   const kind = SHIFT_VARIANTS.includes(variant) ? variant : 'bar';
@@ -528,8 +493,7 @@ export function isOffDay(dayEntries = [], previousEntries = []) {
   return continuesInto(previousEntries).length === 0;
 }
 
-/** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Die Regel von Mein Plan, Tagesblatt und Haushalt. */
-export const continuesInto = (previousEntries = []) => previousEntries.filter((entry) => entry.shift_type && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
+
 
 /** "bis 08:00": das Ende einer fortgesetzten Schicht, in der Zeiteinstellung des Nutzers. */
 export const untilText = (entry) => t('schedule.mine.until', { time: clockText(entry.shift_type.end_time, { suffix: false }) });

@@ -6806,6 +6806,7 @@
             "layout": "Vue",
             "layoutGrid": "Grille",
             "layoutLines": "Frises",
+            "layoutToday": "Aujourd’hui",
             "free": "Libre",
             "freeHint": "sans service horaire",
             "fromRotation": "issu d’une rotation",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Libre: {{names}}"
         },
+        "today": {
+            "now": "Maintenant",
+            "badge": "en cours",
+            "from": "dès {{time}}",
+            "then": "ensuite {{title}}",
+            "done": "Terminé pour aujourd’hui",
+            "doneShort": "terminé",
+            "freeShort": "libre",
+            "heading": "Aujourd’hui, {{date}}"
+        },
         "title": "Planning",
-        "today": "Aujourd'hui",
         "shiftTypes": "Types de poste",
         "shiftType": "Type de poste",
         "pattern": "Roulement",

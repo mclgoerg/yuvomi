@@ -6806,6 +6806,7 @@
             "layout": "Nézet",
             "layoutGrid": "Rács",
             "layoutLines": "Idővonalak",
+            "layoutToday": "Ma",
             "free": "Szabad",
             "freeHint": "időpontos műszak nélkül",
             "fromRotation": "forgatásból",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Szabad: {{names}}"
         },
+        "today": {
+            "now": "Most",
+            "badge": "most",
+            "from": "{{time}}-tól",
+            "then": "utána {{title}}",
+            "done": "mára kész",
+            "doneShort": "kész",
+            "freeShort": "szabad",
+            "heading": "Ma, {{date}}"
+        },
         "title": "Műszakbeosztás",
-        "today": "Ma",
         "shiftTypes": "Műszaktípusok",
         "shiftType": "Műszaktípus",
         "pattern": "Műszakciklus",

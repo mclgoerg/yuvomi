@@ -6806,6 +6806,7 @@
             "layout": "Tanaw",
             "layoutGrid": "Grid",
             "layoutLines": "Mga timeline",
+            "layoutToday": "Ngayon",
             "free": "Libre",
             "freeHint": "walang shift na may oras",
             "fromRotation": "mula sa rotation",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Libre: {{names}}"
         },
+        "today": {
+            "now": "Ngayon",
+            "badge": "ngayon",
+            "from": "mula {{time}}",
+            "then": "pagkatapos {{title}}",
+            "done": "Tapos na para ngayon",
+            "doneShort": "tapos na",
+            "freeShort": "walang pasok",
+            "heading": "Ngayon, {{date}}"
+        },
         "title": "Iskedyul ng shift",
-        "today": "Ngayon",
         "shiftTypes": "Mga uri ng shift",
         "shiftType": "Uri ng shift",
         "pattern": "Pattern ng shift",

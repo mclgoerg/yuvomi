@@ -6310,6 +6310,29 @@ button.today-cockpit__more--link {
   color: var(--color-text-tertiary);
 }
 
+.schedule-widget-row__sub {
+  color: var(--color-text-secondary);
+}
+
+/* Am Telefon steht jede Kachel in ihrer eigenen Hoehe: beide Zeilen umbrechen, nichts wird gekuerzt. Auf der breiten Buehne hat die Zeile eine
+ * feste Hoehe (der Takt der Kacheln, contentSpanRows): dort steht Zeile 1 (jetzt/danach), Zeile 2 (Spanne und Zahl) steht im Haushalt. */
+@media (max-width: 767px) {
+  .widget__rows .schedule-widget-row .list-row__meta {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 768px) {
+  .schedule-widget-row__sub {
+    display: none;
+  }
+}
+
+.schedule-widget-row__muted {
+  color: var(--color-text-secondary);
+}
+
 .schedule-widget-empty {
   padding: var(--space-2);
 }

@@ -6986,6 +6986,7 @@
             "layout": "Zobrazení",
             "layoutGrid": "Mřížka",
             "layoutLines": "Osy",
+            "layoutToday": "Dnes",
             "free": "Volno",
             "freeHint": "bez směny s časem",
             "fromRotation": "z rotace",
@@ -6998,8 +6999,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Volno: {{names}}"
         },
+        "today": {
+            "now": "Teď",
+            "badge": "teď",
+            "from": "od {{time}}",
+            "then": "potom {{title}}",
+            "done": "Pro dnešek hotovo",
+            "doneShort": "hotovo",
+            "freeShort": "volno",
+            "heading": "Dnes, {{date}}"
+        },
         "title": "Rozpis směn",
-        "today": "Dnes",
         "shiftTypes": "Typy směn",
         "shiftType": "Typ směny",
         "pattern": "Cyklus směn",

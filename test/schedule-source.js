@@ -7,7 +7,8 @@ const PAGES = new URL('../public/pages/', import.meta.url);
 
 export function scheduleSourceFiles() {
   const views = readdirSync(new URL('schedule/', PAGES)).filter((name) => name.endsWith('.js') && name !== 'shared.js').sort();
-  return ['schedule.js', 'schedule/shared.js', ...views.map((name) => `schedule/${name}`)];
+  // utils/schedule-today.js: die reinen Uhr- und Titelregeln, aus shared.js ausgelagert (die Startseiten-Kachel laedt sie ohne die Seite).
+  return ['schedule.js', 'schedule/shared.js', '../utils/schedule-today.js', ...views.map((name) => `schedule/${name}`)];
 }
 
 // `scheduleSource()` is every file as one text; `scheduleSource('setup')` is one

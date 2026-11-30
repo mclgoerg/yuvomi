@@ -6806,6 +6806,7 @@
             "layout": "نما",
             "layoutGrid": "جدول",
             "layoutLines": "خط زمانی",
+            "layoutToday": "امروز",
             "free": "آزاد",
             "freeHint": "بدون شیفت زمان‌دار",
             "fromRotation": "از چرخش شیفت",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "آزاد: {{names}}"
         },
+        "today": {
+            "now": "اکنون",
+            "badge": "اکنون",
+            "from": "از {{time}}",
+            "then": "سپس {{title}}",
+            "done": "برای امروز تمام شد",
+            "doneShort": "تمام",
+            "freeShort": "آزاد",
+            "heading": "امروز، {{date}}"
+        },
         "title": "برنامه شیفت",
-        "today": "امروز",
         "shiftTypes": "انواع شیفت",
         "shiftType": "نوع شیفت",
         "pattern": "چرخه شیفت",

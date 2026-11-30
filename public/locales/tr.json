@@ -6806,6 +6806,7 @@
             "layout": "Görünüm",
             "layoutGrid": "Izgara",
             "layoutLines": "Zaman çizgileri",
+            "layoutToday": "Bugün",
             "free": "Boş",
             "freeHint": "saatli vardiya yok",
             "fromRotation": "bir rotasyondan",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Boş: {{names}}"
         },
+        "today": {
+            "now": "Şimdi",
+            "badge": "şimdi",
+            "from": "{{time}} itibarıyla",
+            "then": "sonra {{title}}",
+            "done": "Bugün için bitti",
+            "doneShort": "bitti",
+            "freeShort": "izinli",
+            "heading": "Bugün, {{date}}"
+        },
         "title": "Vardiya planı",
-        "today": "Bugün",
         "shiftTypes": "Vardiya türleri",
         "shiftType": "Vardiya türü",
         "pattern": "Vardiya düzeni",
