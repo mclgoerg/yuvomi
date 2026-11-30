@@ -6806,6 +6806,7 @@
             "layout": "दृश्य",
             "layoutGrid": "ग्रिड",
             "layoutLines": "टाइमलाइन",
+            "layoutToday": "आज",
             "free": "खाली",
             "freeHint": "समय वाली शिफ़्ट नहीं",
             "fromRotation": "रोटेशन से",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "खाली: {{names}}"
         },
+        "today": {
+            "now": "अभी",
+            "badge": "अभी",
+            "from": "{{time}} से",
+            "then": "फिर {{title}}",
+            "done": "आज के लिए पूरा",
+            "doneShort": "पूरा",
+            "freeShort": "खाली",
+            "heading": "आज, {{date}}"
+        },
         "title": "शिफ़्ट शेड्यूल",
-        "today": "आज",
         "shiftTypes": "शिफ़्ट के प्रकार",
         "shiftType": "शिफ़्ट का प्रकार",
         "pattern": "शिफ़्ट चक्र",

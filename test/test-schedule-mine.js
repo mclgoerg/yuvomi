@@ -90,6 +90,52 @@ test('the day sheet: "Note & fields" when the type has fields, "Note" otherwise;
   assert.doesNotMatch(sheetFor([entry('2026-11-04', NIGHT, 'override'), entry('2026-11-04', EARLY, 'override')]), /data-day-action="note"/, 'a multi-entry day still hides the note');
 });
 
+// Runde O: Mein Plan "Woche" - die Liste der sieben Tage.
+test('the week list: seven day cards, today highlighted with the now badge, free days compact, extras marked, a continuation shown', () => {
+  setUp();
+  plan.__test.mine.weekCursor = '2026-11-25'; // Mittwoch
+  assert.deepEqual(plan.__test.weekDays().map((d) => d.slice(8)), ['23', '24', '25', '26', '27', '28', '29'], 'the week of the household week start');
+  const subject = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }, { id: 12, name: 'Raum', position: 1, show_in_overlay: 1 }] });
+  const lesson = (day, id, start, end, fach, raum) => entry(day, subject(id, start, end), 'pattern', { field_values: { 11: fach, 12: raum } });
+  const entries = [
+    lesson('2026-11-25', 1, '08:00', '08:45', 'Mathe', 'R12'), lesson('2026-11-25', 2, '09:55', '10:40', 'Englisch', 'R7'), lesson('2026-11-25', 3, '10:45', '11:30', 'Bio', 'R12'),
+    entry('2026-11-26', EARLY, 'override'),
+    entry('2026-11-27', LATE, 'extra', { extra_id: 4 }),
+    entry('2026-11-23', NIGHT, 'pattern'),
+  ];
+  const html = plain(plan.__test.weekListHtml(entries, { today: '2026-11-25', nowMinutes: 9 * 60 + 58 }));
+  assert.equal((html.match(/class="mine-wday[ "]/g) || []).length, 7, 'seven day cards');
+  assert.match(html, /mine-wday is-today"[^>]*data-date="2026-11-25"/, 'today is highlighted');
+  assert.match(html, /mine-wrow mine-wrow--now[^]*?Englisch[^]*?mine-wrow__badge">schedule\.today\.badge/, 'the running lesson has the badge');
+  assert.match(html, /mine-wrow--past[^]*?Mathe/);
+  assert.match(html, /mine-wrow__title">Englisch<[^]*?mine-wrow__meta">R7</, 'subject as title, room as meta');
+  assert.match(html, /mine-wday is-free"[^>]*data-date="2026-11-28"/, 'a free day is compact');
+  assert.match(html, /mine-wrow__title">Late<span class="mine-wrow__extra">schedule\.extraBadgeLabel/, 'an extra is marked');
+  assert.match(html, /data-date="2026-11-24"[^]*?mine-wrow--plain[^]*?schedule\.mine\.until/, 'the night of Monday continues on Tuesday: until 06:00');
+  assert.match(html, /aria-label="[^"]*1\. Stunde|aria-label="[^"]*Mathe/, 'the card name lists the entries');
+  assert.doesNotMatch(plain(plan.__test.weekListHtml(entries, { today: '2026-12-31', nowMinutes: 600 })), /mine-wday is-today|mine-wrow--now/, 'no today in another week');
+});
+
+test('the week range loads one day before the week, and the view segment offers Monat | Woche', () => {
+  setUp();
+  plan.__test.mine.weekCursor = '2026-11-25';
+  assert.deepEqual(plan.__test.weekRange(), { from: '2026-11-22', to: '2026-11-29' });
+  plan.__test.mine.view = 'week';
+  const html = plain(plan.__test.renderMine());
+  plan.__test.mine.view = 'month';
+  assert.match(html, /mine mine--week/);
+  assert.match(html, /data-action="mine-view" data-view="month" aria-pressed="false"/);
+  assert.match(html, /data-action="mine-view" data-view="week" aria-pressed="true"/);
+  assert.match(plain(plan.__test.renderMine()), /data-view="month" aria-pressed="true"/, 'Monat is the default');
+});
+
+test('narrow month cells show only the code: the subject label hides below the container width (the name keeps it)', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readFileSync(new URL('../public/styles/schedule-mine.css', import.meta.url), 'utf8'))];
+  const rule = rules.find((r) => r.selector.trim() === '.mine-day .schedule-shift__label' && r.at.some((a) => /schedule-page \(max-width:\s*599px\)/.test(a)));
+  assert.match(rule?.body ?? '', /display:\s*none/, 'the label yields in the narrow container');
+});
+
 test('a free marker disappears when the day carries a real shift; extras show as a small "+ code"', () => {
   setUp();
   const html = cellOf('2026-11-10', [entry('2026-11-10', null, 'pattern'), entry('2026-11-10', EARLY, 'pattern'), entry('2026-11-10', LATE, 'extra', { extra_id: 1 })]);

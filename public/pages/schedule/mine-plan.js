@@ -13,10 +13,11 @@ import { shiftTypeLabel } from '/utils/shift-label.js';
 import { todayKey, addLocalDays, parseLocalDateKey, weekStartIndex, weekdayOrder, isWeekendKey, monthPeriodKeys, shiftMonth, startOfLocalWeekKey } from '/utils/date.js';
 import { loadErrorHTML } from '/utils/empty-state.js';
 import { personChipsHtml } from '/utils/filter-sheet.js';
+import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
-import { activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
+import { dayRows, rowTitle, rowMeta, longSpanText, activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { gridDays } from '/pages/schedule/month-editor-state.js';
 import { rotationOn } from '/pages/schedule/rotation.js';
 import { openDaySheet, hasRotation, revertDays } from '/pages/schedule/day-sheet.js';
@@ -31,7 +32,12 @@ const CELL_MAX_ENTRIES = 3;
 const STRIP_MAX_DAYS = 14;
 const UPCOMING_DAYS = 120;
 
-export const mine = { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
+const VIEW_KEY = 'yuvomi:schedule:mine:view';
+const loadView = () => { try { return localStorage.getItem(VIEW_KEY) === 'week' ? 'week' : 'month'; } catch { return 'month'; } };
+const saveView = (value) => { try { localStorage.setItem(VIEW_KEY, value); } catch {} };
+
+// `view`: Monat (das Raster) oder Woche (die Liste), gemerkt wie der Haushalt seine Ansicht; `weekCursor`: ein Tag der gezeigten Woche.
+export const mine = { view: loadView(), weekCursor: todayKey(), userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
 
 const upperFirst = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
@@ -267,6 +273,55 @@ function legendHtml(userId, entries) {
     + '<span class="mine-legend__item">' + shiftUnitHtml(sample, { variant: 'tile', plan: true }) + esc(t('schedule.mine.legendRotation')) + '</span></p>';
 }
 
+// ---------------------------------------------------------------- Woche (Liste)
+
+/** Die sieben Tage der Woche, die `day` enthaelt (Wochenstart des Haushalts). */
+export function weekDays(day = mine.weekCursor, weekStartPref = state.weekStartPref) {
+  const from = startOfLocalWeekKey(day, weekStartIndex(weekStartPref));
+  return Array.from({ length: 7 }, (_, i) => addLocalDays(from, i));
+}
+
+function weekRowHtml(row, several) {
+  const { entry, cont } = row;
+  const type = entry.shift_type;
+  const meta = rowMeta(entry, several);
+  const time = cont ? untilText(entry) : (several ? '' : (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay')));
+  const extra = entry.source === 'extra' ? '<span class="mine-wrow__extra">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
+  const side = [meta, time].filter(Boolean).join(' \u00b7 ');
+  return '<span class="mine-wrow mine-wrow--' + row.state + '">' + entryUnit(entry, 'tile')
+    + '<span class="mine-wrow__main"><span class="mine-wrow__title">' + esc(rowTitle(entry, several)) + extra + '</span>'
+    + (side ? '<span class="mine-wrow__meta">' + esc(side) + '</span>' : '') + '</span>'
+    + (row.state === 'now' ? '<span class="mine-wrow__badge">' + esc(t('schedule.today.badge')) + '</span>' : '') + '</span>';
+}
+
+/** Ein Tag der Wochenliste: Kopf (Tag, "heute", Zusammenfassung) und die Eintraege; ein freier Tag nur als Zeile. */
+export function weekDayHtml(dateKey, cell, { today = todayKey(), nowMinutes = null } = {}) {
+  const rows = dayRows([...cell.primary, ...cell.extras], cell.cont, { nowMinutes: dateKey === today ? nowMinutes : null });
+  const several = rows.length > 1;
+  const isToday = dateKey === today;
+  const label = dateText(dateKey, { weekday: true });
+  const own = rows.filter((row) => !row.cont).map((row) => row.entry);
+  const summary = !rows.length ? t('schedule.today.freeShort') : several ? t('calendar.monthDayEntries', { count: rows.length }) + (longSpanText(own) ? ' \u00b7 ' + longSpanText(own) : '') : '';
+  const names = rows.map((row) => rowTitle(row.entry, several) + (row.cont ? ' (' + untilText(row.entry) + ')' : '')).join(', ');
+  return '<button type="button" class="mine-wday' + (isToday ? ' is-today' : '') + (rows.length ? '' : ' is-free') + '" data-action="mine-open-day" data-date="' + esc(dateKey) + '"'
+    + ' aria-label="' + esc(label + ': ' + (names || t('schedule.today.freeShort'))) + '">'
+    + '<span class="mine-wday__head"><b>' + esc(label) + '</b>' + (isToday ? '<span class="mine-wday__today">' + esc(t('calendar.today')) + '</span>' : '')
+    + (summary ? '<span class="mine-wday__summary">' + esc(summary) + '</span>' : '') + '</span>'
+    + (rows.length ? '<span class="mine-wday__rows">' + rows.map((row) => weekRowHtml(row, several)).join('') + '</span>' : '')
+    + '</button>';
+}
+
+export function weekListHtml(entries, { today = todayKey(), nowMinutes = null } = {}) {
+  const days = weekDays();
+  const model = buildMonthModel(entries, days);
+  return '<div class="mine-wlist" role="list">' + days.map((key) => '<div role="listitem">' + weekDayHtml(key, model.get(key), { today, nowMinutes }) + '</div>').join('') + '</div>';
+}
+
+function viewSegmentHtml() {
+  const item = (value, label) => '<button type="button" class="segmented__item' + (mine.view === value ? ' is-active' : '') + '" data-action="mine-view" data-view="' + value + '" aria-pressed="' + (mine.view === value ? 'true' : 'false') + '">' + esc(label) + '</button>';
+  return '<div class="segmented mine-view" role="group" aria-label="' + esc(t('schedule.household.layout')) + '">' + item('month', t('calendar.viewMonth')) + item('week', t('calendar.viewWeek')) + '</div>';
+}
+
 // ---------------------------------------------------------------- Personen
 
 export function members() {
@@ -290,7 +345,20 @@ function peopleChips(className) {
 
 // ---------------------------------------------------------------- Seite
 
+function weekStepperHtml() {
+  const days = weekDays();
+  const label = dateRangeText(days[0], days[6]);
+  const current = days.includes(todayKey());
+  return '<div class="mine-stepper" role="group" aria-label="' + esc(label) + '">' + periodStepperHtml({
+    prev: { label: t('calendar.prevWeek'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'mine-week', 'data-direction': 'prev' } },
+    value: { className: 'mine-stepper__label' + (current ? '' : ' period-stepper__value--away'), text: label, live: true },
+    next: { label: t('calendar.nextWeek'), keys: periodArrowKeys().next, attrs: { 'data-action': 'mine-week', 'data-direction': 'next' } },
+    reset: { label: t('calendar.today'), current, attrs: { 'data-action': 'mine-week', 'data-direction': 'today' } },
+  }) + '</div>';
+}
+
 function stepperHtml() {
+  if (mine.view === 'week') return weekStepperHtml();
   const [year, number] = mine.month.split('-').map(Number);
   const label = formatMonthYear(year, number);
   const current = mine.month === todayKey().slice(0, 7);
@@ -306,6 +374,14 @@ export function renderMine() {
   if (mine.error) return '<section class="mine">' + loadErrorHTML({ title: t('common.errorGeneric'), error: mine.error, attrs: { 'data-action': 'mine-retry' } }) + '</section>';
   const userId = ensureUser();
   const today = todayKey();
+  if (mine.view === 'week') {
+    const now = nowFields();
+    return '<section class="mine mine--week" data-user-id="' + esc(String(userId)) + '"' + (mine.loading ? ' aria-busy="true"' : '') + '>'
+      + peopleChips('mine-people mine-people--row page-chip-row') + viewSegmentHtml()
+      + '<div class="mine__main">' + weekListHtml(mine.loading ? [] : mine.entries, { today, nowMinutes: now.hour * 60 + now.minute }) + '</div>'
+      + (mine.loading ? '<span class="sr-only" role="status" aria-live="polite">' + esc(t('common.loading')) + '</span>' : '')
+      + '</section>';
+  }
   const days = monthGridDays(mine.month);
   const model = buildMonthModel(mine.loading ? [] : mine.entries, days);
   const focusKey = mine.focusDate && days.includes(mine.focusDate) ? mine.focusDate : (days.includes(today) && today.slice(0, 7) === mine.month ? today : mine.month + '-01');
@@ -315,7 +391,7 @@ export function renderMine() {
       + '<span class="mine-quick__text">' + esc(t('schedule.mine.orTapDay')) + '</span></div>' : '';
   const upcoming = nextShift(mine.upcoming, { today });
   return '<section class="mine" data-user-id="' + esc(String(userId)) + '"' + (mine.loading ? ' aria-busy="true"' : '') + '>'
-    + peopleChips('mine-people mine-people--row page-chip-row')
+    + peopleChips('mine-people mine-people--row page-chip-row') + viewSegmentHtml()
     + '<div class="mine__main">' + quick
     + monthGridHtml(model, days, { month: mine.month, today, focusKey })
     + legendHtml(userId, mine.entries) + '</div>'
@@ -342,9 +418,15 @@ export function gridRange(month = mine.month) {
   return { from: addLocalDays(days[0], -1), to: days[days.length - 1] };
 }
 
+/** Die Woche plus einen Tag davor (eine Nachtschicht vom Vortag reicht herein). */
+export function weekRange() {
+  const days = weekDays();
+  return { from: addLocalDays(days[0], -1), to: days[6] };
+}
+
 async function refresh() {
   const userId = ensureUser();
-  const { from, to } = gridRange();
+  const { from, to } = mine.view === 'week' ? weekRange() : gridRange();
   const today = todayKey();
   const id = mine.requestId;
   // Der Ausblick haengt weder am Monat noch am Blaettern: je Person und Tag einmal, ein
@@ -391,7 +473,7 @@ export async function reload() {
 }
 
 export function reset() {
-  Object.assign(mine, { userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null });
+  Object.assign(mine, { weekCursor: todayKey(), userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null });
 }
 
 // ---------------------------------------------------------------- Verdrahtung
@@ -444,6 +526,8 @@ export function onGridKey(event, { rtl = false, open, focus, step }) {
 
 export function afterRender(body) {
   wireChips(body);
+  const seg = body.querySelector('.mine-view');
+  if (seg) attachSegmentIndicator(seg, { key: 'schedule-mine-view' });
   const grid = body.querySelector('.mine-grid');
   if (!grid) return;
   grid.addEventListener('keydown', (event) => onGridKey(event, {
@@ -497,6 +581,28 @@ export const actions = {
     if (keep) root?.querySelector('[data-action="mine-month"][data-direction="' + keep + '"]')?.focus();
     if (landing) root?.querySelector('.mine-grid [data-date="' + landing + '"]')?.focus();
   },
+  'mine-week': async (button) => {
+    const direction = button.dataset.direction;
+    const next = direction === 'prev' ? addLocalDays(mine.weekCursor, -7) : direction === 'next' ? addLocalDays(mine.weekCursor, 7) : todayKey();
+    const towards = direction === 'today' ? Math.sign(next.localeCompare(mine.weekCursor)) : (direction === 'prev' ? -1 : 1);
+    mine.weekCursor = next;
+    const focused = document.activeElement?.closest?.('[data-action="mine-week"]');
+    const keep = focused && focused.dataset.direction !== 'today' ? focused.dataset.direction : null;
+    await requestActivate('mine', { step: towards });
+    if (keep) root?.querySelector('[data-action="mine-week"][data-direction="' + keep + '"]')?.focus();
+  },
+  'mine-view': async (button) => {
+    const hadFocus = document.activeElement === button;
+    const next = button.dataset.view === 'week' ? 'week' : 'month';
+    if (next === mine.view) return;
+    mine.view = next;
+    saveView(next);
+    // Die Woche folgt dem Monat und umgekehrt: der Monat der Woche, die Woche des angesehenen Monats (heute, wenn darin).
+    if (next === 'week') mine.weekCursor = mine.month === todayKey().slice(0, 7) ? todayKey() : mine.month + '-01';
+    else mine.month = mine.weekCursor.slice(0, 7);
+    await requestActivate('mine', { step: 0 });
+    if (hadFocus) root?.querySelector('[data-action="mine-view"][data-view="' + next + '"]')?.focus();
+  },
   'mine-retry': async () => { await requestActivate('mine'); },
   'mine-go-setup': async () => { window.yuvomi?.navigate(scheduleRouteForView('setup')); },
   'mine-fill-month': async () => { await openMonthEditor({ userId: ensureUser(), month: mine.month }); },
@@ -510,6 +616,6 @@ export const actions = {
   },
 };
 
-export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-retry', 'mine-go-setup'];
+export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-week', 'mine-view', 'mine-retry', 'mine-go-setup'];
 
-export const __test = { rotationCard, mine, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
+export const __test = { rotationCard, mine, weekDays, weekDayHtml, weekListHtml, weekRange, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };

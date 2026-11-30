@@ -6806,6 +6806,7 @@
             "layout": "Weergave",
             "layoutGrid": "Raster",
             "layoutLines": "Tijdlijnen",
+            "layoutToday": "Vandaag",
             "free": "Vrij",
             "freeHint": "geen dienst met tijden",
             "fromRotation": "uit een rotatie",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Vrij: {{names}}"
         },
+        "today": {
+            "now": "Nu",
+            "badge": "nu",
+            "from": "vanaf {{time}}",
+            "then": "daarna {{title}}",
+            "done": "Klaar voor vandaag",
+            "doneShort": "klaar",
+            "freeShort": "vrij",
+            "heading": "Vandaag, {{date}}"
+        },
         "title": "Dienstrooster",
-        "today": "Vandaag",
         "shiftTypes": "Diensttypes",
         "shiftType": "Diensttype",
         "pattern": "Roosterpatroon",

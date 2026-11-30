@@ -6596,6 +6596,7 @@
             "layout": "Visualização",
             "layoutGrid": "Grade",
             "layoutLines": "Linhas do tempo",
+            "layoutToday": "Hoje",
             "free": "Folga",
             "freeHint": "sem turno com horário",
             "fromRotation": "de um rodízio",
@@ -6608,8 +6609,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Folga: {{names}}"
         },
+        "today": {
+            "now": "Agora",
+            "badge": "agora",
+            "from": "a partir das {{time}}",
+            "then": "depois {{title}}",
+            "done": "Terminou por hoje",
+            "doneShort": "terminou",
+            "freeShort": "folga",
+            "heading": "Hoje, {{date}}"
+        },
         "title": "Turnos",
-        "today": "Hoje",
         "shiftTypes": "Tipos de turno",
         "shiftType": "Tipo de turno",
         "pattern": "Escala",

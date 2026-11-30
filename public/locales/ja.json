@@ -6806,6 +6806,7 @@
             "layout": "表示",
             "layoutGrid": "グリッド",
             "layoutLines": "タイムライン",
+            "layoutToday": "今日",
             "free": "休み",
             "freeHint": "時間指定のシフトなし",
             "fromRotation": "ローテーションから",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "休み: {{names}}"
         },
+        "today": {
+            "now": "今",
+            "badge": "今",
+            "from": "{{time}}から",
+            "then": "次は{{title}}",
+            "done": "今日は終了",
+            "doneShort": "終了",
+            "freeShort": "休み",
+            "heading": "今日、{{date}}"
+        },
         "title": "シフト表",
-        "today": "今日",
         "shiftTypes": "シフトの種類",
         "shiftType": "シフトの種類",
         "pattern": "シフトパターン",

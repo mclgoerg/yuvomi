@@ -6806,6 +6806,7 @@
             "layout": "Vista",
             "layoutGrid": "Griglia",
             "layoutLines": "Linee",
+            "layoutToday": "Oggi",
             "free": "Libero",
             "freeHint": "senza turno orario",
             "fromRotation": "da una rotazione",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Libero: {{names}}"
         },
+        "today": {
+            "now": "Adesso",
+            "badge": "adesso",
+            "from": "dalle {{time}}",
+            "then": "poi {{title}}",
+            "done": "Finito per oggi",
+            "doneShort": "finito",
+            "freeShort": "libero",
+            "heading": "Oggi, {{date}}"
+        },
         "title": "Turni",
-        "today": "Oggi",
         "shiftTypes": "Tipi di turno",
         "shiftType": "Tipo di turno",
         "pattern": "Rotazione",

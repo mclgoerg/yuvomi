@@ -1,6 +1,6 @@
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
-import { dateRangeText, dateText, hourAxisText, shiftTimeText, shiftTimeShortText, NEXT_DAY_MARK, clockText } from '/utils/date-format.js';
+import { dateRangeText, dateText, hourAxisText, shiftTimeText, clockText } from '/utils/date-format.js';
 import { esc } from '/utils/html.js';
 import { periodStepperHtml, periodArrowKeys, swapPeriod } from '/utils/period-stepper.js';
 import { initials } from '/utils/initials.js';
@@ -16,7 +16,7 @@ import { openDaySheet } from '/pages/schedule/day-sheet.js';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel,
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel, compactSpanText, longSpanText, dayRows, personNowText, rowTitle, rowMeta,
 } from '/pages/schedule/shared.js';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
@@ -77,15 +77,30 @@ function saveOverviewSelection(ids) {
 
 // Raster | Leisten, gemerkt wie frueher Woche/Tag. Der Wert lebt hier im Modul:
 // der geteilte Zustand (shared.js) kennt nur Woche/Tag.
+const LAYOUTS = ['grid', 'lines', 'today'];
+
+/** Die gespeicherte Wahl, sonst null: wer nie gewaehlt hat, bekommt die Vorgabe der Breite (currentLayout). */
+function storedLayout() {
+  try { const value = localStorage.getItem(LAYOUT_KEY); return LAYOUTS.includes(value) ? value : null; } catch { return null; }
+}
+
 export function loadSavedLayout() {
-  try { return localStorage.getItem(LAYOUT_KEY) === 'lines' ? 'lines' : 'grid'; } catch { return 'grid'; }
+  return storedLayout() ?? 'grid';
 }
 
 function saveLayout(value) {
   try { localStorage.setItem(LAYOUT_KEY, value); } catch {}
 }
 
-let layout = loadSavedLayout();
+let layoutChoice = storedLayout();
+// Ein schmaler Inhalt (Telefon) beginnt bei "Heute", ohne eigene Wahl; sonst das Raster. Die gespeicherte Wahl gewinnt immer.
+const PHONE_MAX_WIDTH = 719;
+function currentLayout() {
+  if (layoutChoice) return layoutChoice;
+  // Die Breite des Inhalts; noch nicht gemessen (erster Aufbau), die des Fensters.
+  const width = root?.querySelector('.schedule-body')?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0) || 0;
+  return width > 0 && width <= PHONE_MAX_WIDTH ? 'today' : 'grid';
+}
 let forcedWeeks = null; // nur der Test
 let nowOverride = null; // nur der Test
 let redraw = () => renderSchedulePage(); // der Test faengt das Neuzeichnen ab
@@ -131,7 +146,8 @@ export async function refreshOverview() {
 // ---------------------------------------------------------------------------
 
 /** Die sichtbaren Tage: Leisten eine Woche, Raster eine oder zwei. */
-export function householdDays(weekCursor = overview.weekCursor, weeks = visibleWeeks(), mode = layout) {
+export function householdDays(weekCursor = overview.weekCursor, weeks = visibleWeeks(), mode = currentLayout()) {
+  if (mode === 'today') return [weekCursor];
   const from = startOfLocalWeekKey(weekCursor, weekStartIndex(state.weekStartPref));
   const count = mode === 'lines' ? 7 : 7 * weeks;
   return Array.from({ length: count }, (_, i) => addLocalDays(from, i));
@@ -268,17 +284,7 @@ const withTail = (unit, tail) => unit.replace(/<\/span>$/, `${tail}</span>`);
 // zaehlen mit und tragen ihr "+". Nachtschichten enden am Folgetag (Beginn + Dauer, nicht auf 24:00 gekappt), das Ende steht in der Uhrzeit des Folgetags.
 export const COMPACT_ENTRIES = 3;
 
-const hhmm = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
-export function compactSpanText(list) {
-  const timed = list.filter((entry) => hasClockTimes(entry.shift_type));
-  if (!timed.length) return '';
-  const start = Math.min(...timed.map((entry) => clockMinutes(entry.shift_type.start_time)));
-  const end = Math.max(...timed.map((entry) => clockMinutes(entry.shift_type.start_time) + shiftMinutes(entry.shift_type)));
-  const text = shiftTimeShortText({ start_time: hhmm(start), end_time: hhmm(end) });
-  // Endet die Spanne am Folgetag NICHT vor ihrem Beginn (06-14 plus Nacht 22-08), liest sich "6-8" wie zwei Morgenstunden: dann "+1".
-  return end > MINUTES_PER_DAY && end % MINUTES_PER_DAY > start ? text + NEXT_DAY_MARK : text;
-}
+export { compactSpanText };
 
 function compactUnit(list) {
   const colors = new Set(list.map((entry) => safeHexColor(entry.shift_type?.color, '')));
@@ -400,20 +406,89 @@ function overviewPeopleButtonHtml() {
 }
 
 function layoutSegmentHtml() {
-  const item = (value, label) => `<button type="button" class="segmented__item${layout === value ? ' is-active' : ''}" data-action="household-layout" data-layout="${value}" aria-pressed="${layout === value ? 'true' : 'false'}">${esc(label)}</button>`;
-  return `<div class="segmented schedule-overview__mode" role="group" aria-label="${esc(t('schedule.household.layout'))}">${item('grid', t('schedule.household.layoutGrid'))}${item('lines', t('schedule.household.layoutLines'))}</div>`;
+  const item = (value, label) => `<button type="button" class="segmented__item${currentLayout() === value ? ' is-active' : ''}" data-action="household-layout" data-layout="${value}" aria-pressed="${currentLayout() === value ? 'true' : 'false'}">${esc(label)}</button>`;
+  return `<div class="segmented schedule-overview__mode" role="group" aria-label="${esc(t('schedule.household.layout'))}">${item('grid', t('schedule.household.layoutGrid'))}${item('lines', t('schedule.household.layoutLines'))}${item('today', t('schedule.household.layoutToday'))}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Heute: ein Tag, eine Karte je Person - was jetzt laeuft und was danach kommt, ohne zu tippen
+// ---------------------------------------------------------------------------
+
+const minutesNow = () => { const now = nowOverride ?? nowFields(); return now.hour * 60 + now.minute; };
+
+/** Der Satz einer Person fuer den Kopf der Karte: leer ("frei"), ein Eintrag (Titel und Zeit) oder mehrere (Zahl und Spanne). */
+function todaySummary(rows) {
+  if (!rows.length) return t('schedule.today.freeShort');
+  if (rows.length === 1) {
+    const { entry, cont } = rows[0];
+    const type = entry.shift_type;
+    return `${rowTitle(entry, false)} \u00b7 ${cont ? t('schedule.mine.until', { time: clockText(type.end_time, { suffix: false }) }) : entryTimeText(type)}`;
+  }
+  const span = longSpanText(rows.filter((row) => !row.cont).map((row) => row.entry));
+  return `${t('calendar.monthDayEntries', { count: rows.length })}${span ? ` \u00b7 ${span}` : ''}`;
+}
+
+function todayNowLineHtml(rows) {
+  const text = personNowText(rows);
+  if (text.kind === 'free') return '';
+  const detail = [text.title, text.meta].filter(Boolean).join(' \u00b7 ');
+  const lead = text.kind === 'now' || text.kind === 'allday' ? `<span class="today-now__dot" aria-hidden="true"></span><b>${esc(text.lead)}</b>` : `<b>${esc(text.lead)}</b>`;
+  return `<span class="today-now today-now--${text.kind}">${lead}${detail ? ` ${esc(detail)}` : ''}${text.trail ? ` <span class="today-muted">${esc(text.trail)}</span>` : ''}${text.then ? ` <span class="today-muted">\u00b7 ${esc(text.then)}</span>` : ''}</span>`;
+}
+
+function todayRowHtml(userId, dateKey, row, several) {
+  const { entry, cont, state: rowState } = row;
+  const type = entry.shift_type;
+  const time = cont ? t('schedule.mine.until', { time: clockText(type.end_time, { suffix: false }) }) : hasClockTimes(type) ? clockText(type.start_time, { suffix: false }) : t('calendar.allDayShort');
+  const meta = rowMeta(entry, several);
+  const label = `${rowTitle(entry, several)}${meta ? `, ${meta}` : ''}, ${cont ? time : entryTimeText(type)}${rowState === 'now' ? `, ${t('schedule.today.badge')}` : ''}`;
+  return `<li><button type="button" class="today-row today-row--${rowState}" ${openDayAttrs(userId, dateKey)} aria-label="${esc(label)}">
+    <span class="today-row__time">${esc(time)}</span>${shiftUnitHtml(type, { variant: 'tile', values: entry.field_values, plan: entry.source === 'pattern' })}
+    <span class="today-row__main"><span class="today-row__title">${esc(rowTitle(entry, several))}</span>${meta ? `<span class="today-row__meta">${esc(meta)}</span>` : ''}</span>
+    ${rowState === 'now' ? `<span class="today-badge">${esc(t('schedule.today.badge'))}</span>` : ''}</button></li>`;
+}
+
+function todayCardHtml({ userId, dateKey, index, nowMinutes, surname }) {
+  const rows = dayRows(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId), { nowMinutes });
+  const { name, short } = nameParts(userId, surname);
+  const several = rows.length > 1;
+  const list = dayEntries(index, dateKey, userId);
+  return `<article class="today-card" data-user="${Number(userId)}"><button type="button" class="today-card__main" ${openDayAttrs(userId, dateKey)} aria-label="${esc(cellLabel(userId, dateKey, describeEntries(list)))}">
+    <span class="today-card__head">${personDiscHtml(overviewPerson(userId), { size: 32 })}<span class="today-card__who"><b>${esc(short)}${short !== name ? `<span class="sr-only"> ${esc(name.slice(short.length + 1))}</span>` : ''}</b><span class="today-muted">${esc(todaySummary(rows))}</span></span></span>
+    ${nowMinutes !== null ? todayNowLineHtml(rows) : ''}</button>
+    ${several ? `<ol class="today-rows">${rows.map((row) => todayRowHtml(userId, dateKey, row, true)).join('')}</ol>` : ''}</article>`;
+}
+
+/** Der Streifen "Jetzt": ein Chip je Person mit dem, was gerade laeuft ("ab 10:00", "fertig", "frei"); nur an einem heutigen Tag. */
+function todayStripHtml({ people, dateKey, index, nowMinutes }) {
+  const chips = people.map((userId) => {
+    const text = personNowText(dayRows(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId), { nowMinutes }));
+    const word = text.kind === 'now' || text.kind === 'allday' ? text.title : text.kind === 'done' ? t('schedule.today.doneShort') : text.lead;
+    return `<span class="today-chip">${personDiscHtml(overviewPerson(userId), { size: 20 })}<span><span class="sr-only">${esc(nameParts(userId, '').name)}: </span>${esc(word)}</span></span>`;
+  }).join('');
+  return `<div class="today-strip" role="group" aria-label="${esc(t('schedule.today.now'))}"><span class="today-strip__label">${esc(t('schedule.today.now'))}</span>${chips}</div>`;
+}
+
+export function todayHtml({ days, people, index, today, loading }) {
+  const dateKey = days[0];
+  if (loading) return `<div class="today" aria-hidden="true">${people.map(() => '<div class="today-card today-card--loading"></div>').join('')}</div>`;
+  const nowMinutes = dateKey === today ? minutesNow() : null;
+  const surname = sharedSurname(overview.people);
+  return `<div class="today">${nowMinutes !== null ? todayStripHtml({ people, dateKey, index, nowMinutes }) : ''}${people.map((userId) => todayCardHtml({ userId, dateKey, index, nowMinutes, surname })).join('')}</div>`;
 }
 
 function toolbarHtml(days) {
   const showsToday = days.includes(todayKey());
-  const label = dateRangeText(days[0], days[days.length - 1]);
+  const dayMode = currentLayout() === 'today';
+  // "Heute": ein Tag, der Kopf blaettert um Tage ("Heute, Mo., 30.11." - sonst nur das Datum).
+  const label = dayMode ? (showsToday ? t('schedule.today.heading', { date: dateText(days[0], { weekday: true }) }) : dateText(days[0], { weekday: true })) : dateRangeText(days[0], days[days.length - 1]);
   // DER ZEITRAUM-KOPF DER APP (DESIGN.md, R16): zurueck, Wert, vor - und DAHINTER
   // der Reset (utils/period-stepper.js); "Heute" steht nur, wenn heute NICHT zu
   // sehen ist. Geblaettert wird um eine Woche, auch bei zwei sichtbaren.
   return `<div class="schedule-overview__stepper" role="group" aria-label="${esc(label)}">${periodStepperHtml({
-      prev: { label: t('calendar.prevWeek'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'household-step', 'data-direction': 'prev' } },
+      prev: { label: t(dayMode ? 'calendar.prevDay' : 'calendar.prevWeek'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'household-step', 'data-direction': 'prev' } },
       value: { className: `schedule-overview__week-label${showsToday ? '' : ' period-stepper__value--away'}`, text: label, live: true },
-      next: { label: t('calendar.nextWeek'), keys: periodArrowKeys().next, attrs: { 'data-action': 'household-step', 'data-direction': 'next' } },
+      next: { label: t(dayMode ? 'calendar.nextDay' : 'calendar.nextWeek'), keys: periodArrowKeys().next, attrs: { 'data-action': 'household-step', 'data-direction': 'next' } },
       reset: { label: t('calendar.today'), current: showsToday, attrs: { 'data-action': 'household-step', 'data-direction': 'today' } },
     })}
     </div>
@@ -443,7 +518,8 @@ export function renderOverview() {
   // LADEN ZEIGT DIE ZIELFORM, NICHT EINE LISTE (D4): dieselben Zeilen und Spalten, nur ohne
   // Eintraege - beim Eintreffen der Daten springt nichts. Der Satz bleibt fuer Screenreader.
   const status = overview.loading ? `<span class="sr-only" role="status" aria-live="polite">${esc(t('common.loading'))}</span>` : '';
-  const body = layout === 'lines' ? linesHtml(ctx) : `${rosterHtml(ctx)}${stackHtml(ctx)}${legendHtml(days, entries)}`;
+  const layout = currentLayout();
+  const body = layout === 'lines' ? linesHtml(ctx) : layout === 'today' ? todayHtml(ctx) : `${rosterHtml(ctx)}${stackHtml(ctx)}${legendHtml(days, entries)}`;
   return `<section class="schedule-household schedule-household--${layout}"${overview.loading ? ' aria-busy="true"' : ''}>${status}${body}</section>`;
 }
 
@@ -509,7 +585,8 @@ const actions = {
     await requestActivate('household');
   },
   'household-step': async (button) => {
-    const days = button.dataset.direction === 'prev' ? -7 : button.dataset.direction === 'next' ? 7 : null;
+    const unit = currentLayout() === 'today' ? 1 : 7;
+    const days = button.dataset.direction === 'prev' ? -unit : button.dataset.direction === 'next' ? unit : null;
     // Richtung des Schritts; "Heute" kommt von dort, wo heute liegt
     // (Tagesschluessel vergleichen sich als Text).
     const today = todayKey();
@@ -531,11 +608,11 @@ const actions = {
   'household-layout': async (button) => {
     // Das Segment entsteht im Kopf neu: der Fokus geht auf den neuen Knopf.
     const hadFocus = document.activeElement === button;
-    layout = button.dataset.layout === 'lines' ? 'lines' : 'grid';
-    saveLayout(layout);
+    layoutChoice = LAYOUTS.includes(button.dataset.layout) ? button.dataset.layout : 'grid';
+    saveLayout(layoutChoice);
     setOverviewAlignPending(true);
     renderSchedulePage();
-    if (hadFocus) root?.querySelector(`[data-action="household-layout"][data-layout="${layout}"]`)?.focus();
+    if (hadFocus) root?.querySelector(`[data-action="household-layout"][data-layout="${layoutChoice}"]`)?.focus();
   },
   // Zelle, Block oder Balken: das Tagesblatt der Person.
   'household-open-day': async (button) => {
@@ -610,8 +687,8 @@ function watchWidth(body) {
   widthObserver?.disconnect();
   observedBody = body;
   widthObserver = new ResizeObserver(() => {
-    if (activeView === 'household' && layout === 'lines') spaceBars(body);
-    if (activeView === 'household' && layout === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) redraw();
+    if (activeView === 'household' && currentLayout() === 'lines') spaceBars(body);
+    if (activeView === 'household' && currentLayout() === 'grid' && !forcedWeeks && visibleWeeks() !== renderedWeeks) redraw();
   });
   widthObserver.observe(body);
 }
@@ -619,11 +696,11 @@ function watchWidth(body) {
 /** Nach dem Zeichnen: Breite beobachten; beim Oeffnen und bei "Heute" steht die Leiste von heute im Bild. */
 function afterRender(body) {
   watchWidth(body);
-  if (layout === 'lines') spaceBars(body);
+  if (currentLayout() === 'lines') spaceBars(body);
   if (!overviewAlignPending) return;
   if (!overview.loading) setOverviewAlignPending(false);
   const port = body.querySelector('.page-scrollport');
-  const card = layout === 'lines' ? body.querySelector('.schedule-household__day.is-today') : null;
+  const card = currentLayout() === 'lines' ? body.querySelector('.schedule-household__day.is-today') : null;
   if (!port || !card) return;
   port.scrollTop += card.getBoundingClientRect().top - port.getBoundingClientRect().top - 8;
 }
@@ -643,6 +720,8 @@ function afterLoad({ householdMembers }) {
 
 /** Bei jedem Seitenbesuch: der Wochenanker ist heute, nichts vom letzten Besuch steht mehr da. */
 function reset() {
+  // Die Startseiten-Kachel oeffnet "Heute" (?view=today): fuer diesen Besuch, ohne die gespeicherte Wahl zu ueberschreiben.
+  try { if (new URLSearchParams(window.location?.search ?? '').get('view') === 'today') layoutChoice = 'today'; } catch {}
   setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
 }
 
@@ -675,7 +754,8 @@ export const view = {
     renderOverview, renderOverviewNav, personHeadHtml, indexEntries, laneBars, freePeopleOn, householdDays, overviewFetchRange,
     initialOverviewSelection, normalizeOverviewSelection,
     setOverviewForTest: (next) => { setOverview({ ...overview, ...next }); },
-    setLayoutForTest: (next) => { layout = next; },
+    setLayoutForTest: (next) => { layoutChoice = next; },
+    currentLayout, todayHtml,
     setNowForTest: (next) => { nowOverride = next; },
     setRedrawForTest: (next) => { redraw = next ?? (() => renderSchedulePage()); },
     visibleWeeks, watchWidth,

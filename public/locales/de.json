@@ -6806,6 +6806,7 @@
             "layout": "Ansicht",
             "layoutGrid": "Raster",
             "layoutLines": "Leisten",
+            "layoutToday": "Heute",
             "free": "Frei",
             "freeHint": "ohne Schicht mit Uhrzeit",
             "fromRotation": "aus der Rotation",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Frei: {{names}}"
         },
+        "today": {
+            "now": "Jetzt",
+            "badge": "jetzt",
+            "from": "ab {{time}}",
+            "then": "danach {{title}}",
+            "done": "Für heute fertig",
+            "doneShort": "fertig",
+            "freeShort": "frei",
+            "heading": "Heute, {{date}}"
+        },
         "title": "Schichtplan",
-        "today": "Heute",
         "shiftTypes": "Schichtarten",
         "shiftType": "Schichtart",
         "pattern": "Schichtplan",

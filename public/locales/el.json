@@ -6806,6 +6806,7 @@
             "layout": "Προβολή",
             "layoutGrid": "Πλέγμα",
             "layoutLines": "Γραμμές",
+            "layoutToday": "Σήμερα",
             "free": "Ρεπό",
             "freeHint": "χωρίς βάρδια με ώρα",
             "fromRotation": "από εναλλαγή",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Ρεπό: {{names}}"
         },
+        "today": {
+            "now": "Τώρα",
+            "badge": "τώρα",
+            "from": "από {{time}}",
+            "then": "μετά {{title}}",
+            "done": "Τέλος για σήμερα",
+            "doneShort": "τέλος",
+            "freeShort": "ελεύθερος",
+            "heading": "Σήμερα, {{date}}"
+        },
         "title": "Βάρδιες",
-        "today": "Σήμερα",
         "shiftTypes": "Τύποι βάρδιας",
         "shiftType": "Τύπος βάρδιας",
         "pattern": "Κύκλος βαρδιών",

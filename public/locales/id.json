@@ -6806,6 +6806,7 @@
             "layout": "Tampilan",
             "layoutGrid": "Kisi",
             "layoutLines": "Lini masa",
+            "layoutToday": "Hari ini",
             "free": "Libur",
             "freeHint": "tanpa shift berjam",
             "fromRotation": "dari rotasi",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Libur: {{names}}"
         },
+        "today": {
+            "now": "Sekarang",
+            "badge": "sekarang",
+            "from": "mulai {{time}}",
+            "then": "lalu {{title}}",
+            "done": "Selesai untuk hari ini",
+            "doneShort": "selesai",
+            "freeShort": "libur",
+            "heading": "Hari ini, {{date}}"
+        },
         "title": "Jadwal shift",
-        "today": "Hari ini",
         "shiftTypes": "Jenis shift",
         "shiftType": "Jenis shift",
         "pattern": "Pola shift",

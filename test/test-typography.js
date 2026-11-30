@@ -1128,7 +1128,7 @@ test('R21 S5: die Uebersicht traegt 14 und 12 nur an Bedienelementen, Badges, Av
     ['.family-member__count', 'Badge am Avatar'], ['.health-widget__next-time', 'Uhrzeit als Pille'],
     ['.task-item__avatar', 'Avatar-Initialen'], ['.birthday-widget-item__avatar', 'Avatar-Initialen'],
     ['.family-widget-avatar', 'Avatar-Initialen'], ['.rewards-member__avatar', 'Avatar-Initialen'],
-    ['.schedule-widget-row__avatar', 'Avatar-Initialen'],
+    ['.schedule-widget-row__avatar', 'Avatar-Initialen'], ['.schedule-widget-row__now', 'Badge "jetzt" der Zeile'],
     ['.week-strip__weekday', 'Mikro-Label der Wochenleiste'], ['.week-strip__date', 'Ziffer im Tageskaestchen'],
     ['.weather-forecast__label', 'Mikro-Label der Vorhersage'], ['.weather-forecast__temps', 'Mikro-Label der Vorhersage'],
     ['.dashboard-overview__date', 'Mikro-Label ueber dem Gruss (versal)'], ['.quick-link-tile__name', 'Mikro-Label unter dem Symbol'],

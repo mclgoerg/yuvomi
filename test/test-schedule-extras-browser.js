@@ -37,6 +37,18 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (req, res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
+    // Runde O ("Heute"): Sam hat an jedem Tag sechs Stunden mit Fach und Raum, Alex die Fruehschicht; nach user_id gefiltert wie die echte Route.
+    if (timetable === 'today' && req.query.from !== req.query.to) {
+      const hours = [['08:00', '08:45', 'Mathe', 'R12'], ['08:50', '09:35', 'Deutsch', 'R3'], ['09:55', '10:40', 'Englisch', 'R7'], ['10:45', '11:30', 'Bio', 'R12'], ['11:50', '12:35', 'Kunst', 'NW1'], ['12:35', '13:20', 'Sport', 'Halle']];
+      const fields = [{ id: 70, name: 'Fach', position: 0, show_in_overlay: 1 }, { id: 71, name: 'Raum', position: 1, show_in_overlay: 1 }];
+      const out = [];
+      for (let t = new Date(`${req.query.from}T12:00:00Z`); t <= new Date(`${req.query.to}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1)) {
+        const date_key = [t.getUTCFullYear(), String(t.getUTCMonth() + 1).padStart(2, '0'), String(t.getUTCDate()).padStart(2, '0')].join('-');
+        hours.forEach(([start_time, end_time, fach, raum], i) => out.push({ user_id: 2, date_key, source: 'pattern', pattern_id: 3, shift_type_id: 50 + i, shift_type: { id: 50 + i, name: `${i + 1}. Stunde`, short_code: String(i + 1), start_time, end_time, color: '#0E7490', fields }, note: null, field_values: { 70: fach, 71: raum } }));
+        out.push({ user_id: 1, date_key, source: 'pattern', pattern_id: 4, shift_type_id: 1, shift_type: TYPES[0], note: null, field_values: { 9: '3B' } });
+      }
+      return res.json({ data: { entries: out.filter((e) => !req.query.user_id || Number(req.query.user_id) === e.user_id), warnings: [] } });
+    }
     // Ein Stundenplan: Sam hat an jedem Tag der Spanne sechs Stunden (8-13:20), Alex einen Tag mit zwei Eintraegen.
     if (timetable && req.query.from !== req.query.to) {
       const hours = [['08:00', '08:45'], ['08:50', '09:35'], ['09:55', '10:40'], ['10:45', '11:30'], ['11:50', '12:35'], ['12:35', '13:20']];
@@ -110,7 +122,7 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en' } = {}) {
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en', clock = null, layout = null } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
@@ -121,6 +133,18 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelv
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
   if (locale !== 'en') await page.evaluateOnNewDocument((l) => localStorage.setItem('yuvomi-locale', l), locale);
+  // Eine feste Uhr (Mo 30.11.2026 um 09:58, UTC): kein Test haengt an der echten Tageszeit.
+  if (clock) {
+    await page.emulateTimezone('UTC');
+    await page.evaluateOnNewDocument((fixed) => {
+      const Real = Date;
+      const at = new Real(fixed).getTime();
+      globalThis.Date = class extends Real { constructor(...args) { super(...(args.length ? args : [at])); } static now() { return at; } };
+    }, clock);
+  }
+  // Der Speicher gehoert dem ganzen Browser: jeder Test beginnt ohne gemerkte Ansicht (Haushalt, Mein Plan), ausser er nennt eine.
+  await page.evaluateOnNewDocument(() => { localStorage.removeItem('yuvomi:schedule:household:layout'); localStorage.removeItem('yuvomi:schedule:mine:view'); });
+  if (layout) await page.evaluateOnNewDocument((value) => localStorage.setItem('yuvomi:schedule:household:layout', value), layout);
   if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -465,7 +489,7 @@ for (const [width, weeks, twelveHour] of [[390, 1], [1024, 1], [1024, 2], [1280,
     assert.ok(result.length >= 5, 'the timetable days render as compact blocks');
     assert.deepEqual(result.filter((r) => r.clipped), [], `no span is clipped (${result[0].text})`);
     assert.match(result[0].text, twelveHour ? /^8 AM[\u2013-]1:20 PM$/ : /^8[\u2013-]13:20$/, 'the whole span stands there');
-  }, { width, twelveHour }));
+  }, { width, twelveHour, layout: 'grid' }));
 }
 
 // Review T3: schmale 45-Minuten-Balken stossen nicht aneinander; das Fach weicht, der Screenreader-Name behaelt es.
@@ -553,3 +577,89 @@ test('F2: the extra edit form puts the fields before the note', () => withSheet(
   await page.waitForSelector('form[data-form="extra-edit-range"] [data-day-row-fields]');
   assert.equal(await fieldsBeforeNote(page, 'form[data-form="extra-edit-range"]'), true, 'extra edit: fields before the note');
 }));
+
+// ---------------------------------------------------------------------------
+// Runde O: "Heute auf einen Blick" auf dem Telefon - feste Uhr Mo 30.11.2026 09:58.
+// ---------------------------------------------------------------------------
+const NOW_FIXED = '2026-11-30T09:58:00Z';
+const toHousehold = async (page) => {
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+};
+
+test('Heute: on a phone without a stored choice the Haushalt opens at Heute, with the strip, a card per person and the running lesson', () => withSheet('2026-12-03', async (page) => {
+  timetable = 'today';
+  await toHousehold(page);
+  await page.waitForSelector('.today-card');
+  assert.equal(await page.$$eval('.today-card', (list) => list.length), 2, 'one card per person');
+  assert.equal(await page.$eval('.schedule-overview__mode .is-active', (el) => el.dataset.layout), 'today', 'the Heute segment is active');
+  const strip = await page.$$eval('.today-chip', (list) => list.map((el) => el.textContent.replace(/\s+/g, ' ').trim()));
+  assert.equal(strip.length, 2, 'a chip per person');
+  assert.ok(strip.some((text) => /Englisch/.test(text)), 'Sam: the running lesson');
+  const sam = await page.$$eval('.today-card', (list) => list.find((el) => /Sam/.test(el.textContent)).textContent.replace(/\s+/g, ' '));
+  assert.match(sam, /Now[^]*Englisch[^]*R7/, 'Sam: now Englisch, room R7');
+  assert.equal(await page.$$eval('.today-row', (list) => list.length), 6, 'six lessons in the list');
+  assert.equal(await page.$$eval('.today-row--now .today-badge', (list) => list.length), 1, 'one badge: the running lesson');
+  assert.equal(await page.$$eval('.today-row--past', (list) => list.length), 2, 'two lessons are over');
+  // Nichts abgeschnitten und nichts ueberdeckt: Titel und Meta stehen in ihren Zeilen.
+  assert.equal(await page.$$eval('.today-row__title', (list) => list.some((el) => el.scrollWidth > el.clientWidth + 0.5)), false, 'no title is clipped');
+  await page.click('.today-card__main');
+  await page.waitForSelector('.day-sheet');
+}, { width: 390, clock: NOW_FIXED }));
+
+test('Heute: a stored choice wins on a phone; the stepper steps days and away from today the strip and now line are gone', () => withSheet('2026-12-03', async (page) => {
+  timetable = 'today';
+  await toHousehold(page);
+  await page.waitForSelector('.schedule-household--grid');
+  assert.equal(await page.$('.today-card'), null, 'the stored Raster is not overridden by the phone default');
+  await page.evaluate(() => document.querySelector('[data-action="household-layout"][data-layout="today"]').click());
+  await page.waitForSelector('.today-card');
+  const label = () => page.$eval('.schedule-overview__week-label', (el) => el.textContent.trim());
+  assert.match(await label(), /Today, /, 'the header names today');
+  await page.evaluate(() => document.querySelector('[data-action="household-step"][data-direction="next"]').click());
+  await page.waitForFunction(() => !document.querySelector('.today-strip'));
+  assert.doesNotMatch(await label(), /Today/, 'tomorrow is a plain date');
+  assert.equal(await page.$('.today-now'), null, 'no now line on another day');
+  assert.equal(await page.$$eval('.today-row--plain', (list) => list.length), 6, 'the rows carry no clock state');
+  assert.equal(await page.evaluate(() => localStorage.getItem('yuvomi:schedule:household:layout')), 'today', 'the choice is remembered');
+}, { width: 390, clock: NOW_FIXED, layout: 'grid' }));
+
+test('Mein Plan Woche: the segment Monat | Woche, the week as a list with today highlighted and the running lesson, tap opens the day sheet', () => withSheet('2026-12-03', async (page) => {
+  timetable = 'today';
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.waitForSelector('[data-filter="mine-person"][data-value="2"]');
+  await page.evaluate(() => [...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => el.offsetParent)?.click());
+  await page.waitForSelector('.mine-view');
+  assert.equal(await page.$eval('.mine-view .is-active', (el) => el.dataset.view), 'month', 'Monat is the default');
+  await page.evaluate(() => document.querySelector('[data-action="mine-view"][data-view="week"]').click());
+  await page.waitForSelector('.mine-wrow--now');
+  assert.equal(await page.$$eval('.mine-wday', (list) => list.length), 7, 'seven day cards');
+  assert.equal(await page.$eval('.mine-wday.is-today', (el) => el.dataset.date), '2026-11-30', 'Monday, the fixed today, is highlighted');
+  assert.equal(await page.$$eval('.mine-wrow--now', (list) => list.length), 1, 'one running lesson');
+  assert.match(await page.$eval('.mine-wrow--now', (el) => el.textContent), /Englisch/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('yuvomi:schedule:mine:view')), 'week', 'the choice is remembered');
+  const label = await page.$eval('.mine-stepper__label', (el) => el.textContent.trim());
+  await page.evaluate(() => document.querySelector('[data-action="mine-week"][data-direction="next"]').click());
+  await page.waitForFunction((before) => document.querySelector('.mine-stepper__label')?.textContent.trim() !== before, {}, label);
+  assert.equal(await page.$('.mine-wday.is-today'), null, 'next week has no today');
+  await page.click('.mine-wday');
+  await page.waitForSelector('.day-sheet');
+}, { width: 390, clock: NOW_FIXED }));
+
+test('Mein Plan Monat at 390px: the cell shows the code only, the subject stays in the screen-reader name', () => withSheet('2026-12-03', async (page) => {
+  timetable = 'today';
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.waitForSelector('[data-filter="mine-person"][data-value="2"]');
+  await page.evaluate(() => [...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => el.offsetParent)?.click());
+  await page.waitForSelector('.mine-day .schedule-shift__label');
+  const result = await page.evaluate(() => {
+    const cell = [...document.querySelectorAll('.mine-day')].find((el) => el.querySelector('.schedule-shift__label'));
+    const label = cell.querySelector('.schedule-shift__label');
+    return { shown: getComputedStyle(label).display !== 'none', name: cell.querySelector('.sr-only').textContent, codeShown: getComputedStyle(cell.querySelector('.schedule-shift__code')).display !== 'none' };
+  });
+  assert.equal(result.shown, false, 'no clipped "1M." label');
+  assert.equal(result.codeShown, true, 'the code stays');
+  assert.match(result.name, /Mathe|Deutsch|Englisch/, 'the screen-reader name keeps the subject');
+}, { width: 390, clock: NOW_FIXED }));

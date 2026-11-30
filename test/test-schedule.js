@@ -1497,6 +1497,182 @@ test('Schichtart-Dialog: the fields section says where values are entered; the t
   assert.ok(state);
 });
 
+// ---------------------------------------------------------------------------
+// Runde O: "Heute auf einen Blick" - der Zustand gegen die Uhr, der Titel, Haushalt "Heute", Mein Plan "Woche", Startseiten-Kachel.
+// ---------------------------------------------------------------------------
+const clockOf = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+test('entryClockState(): past, now, next and all-day against the clock; a night from yesterday is "now" until its end; a 24-h duty runs to midnight', async () => {
+  const { entryClockState } = await import('../public/pages/schedule/shared.js');
+  const e = (type) => ({ shift_type: type });
+  const lesson = { start_time: '09:55', end_time: '10:40' };
+  assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('09:54') }), 'next');
+  assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('09:55') }), 'now', 'from the start minute on');
+  assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('10:39') }), 'now');
+  assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('10:40') }), 'past', 'the end minute is over');
+  assert.equal(entryClockState(e({ start_time: null, end_time: null }), { nowMinutes: 600 }), 'allday');
+  const night = { start_time: '22:00', end_time: '06:00' };
+  assert.equal(entryClockState(e(night), { nowMinutes: clockOf('23:30') }), 'now', 'tonight, still before midnight');
+  assert.equal(entryClockState(e(night), { nowMinutes: clockOf('12:00') }), 'next');
+  assert.equal(entryClockState(e(night), { nowMinutes: clockOf('05:00'), cont: true }), 'now', 'from yesterday and still running');
+  assert.equal(entryClockState(e(night), { nowMinutes: clockOf('06:00'), cont: true }), 'past', 'ended this morning');
+  assert.equal(entryClockState(e({ start_time: '08:00', end_time: '08:00' }), { nowMinutes: clockOf('23:59') }), 'now', 'a 24-h duty runs to midnight today');
+  assert.equal(entryClockState(e({ start_time: '08:00', end_time: '08:00' }), { nowMinutes: clockOf('07:00'), cont: true }), 'now', 'and until its end tomorrow morning');
+  assert.equal(entryClockState(e({ start_time: '14:00', end_time: '00:00' }), { nowMinutes: clockOf('23:59') }), 'now', 'a shift to midnight lasts until midnight');
+});
+
+test('dayRows() and personNow(): continuation first, then by start; free markers are no rows; the kinds now, next, done, free, allday', async () => {
+  const { dayRows, personNow } = await import('../public/pages/schedule/shared.js');
+  const T = (id, start_time, end_time) => ({ id, name: `T${id}`, start_time, end_time, fields: [] });
+  const night = { shift_type: T(1, '22:00', '06:00'), date_key: '2026-11-29' };
+  const early = { shift_type: T(2, '06:00', '14:00') };
+  const late = { shift_type: T(3, '14:00', '22:00') };
+  const free = { shift_type: null };
+  const rows = dayRows([late, free, early], [night], { nowMinutes: clockOf('05:00') });
+  assert.deepEqual(rows.map((r) => [r.entry.shift_type.id, r.cont, r.state]), [[1, true, 'now'], [2, false, 'next'], [3, false, 'next']], 'the night from yesterday comes first and still runs');
+  assert.equal(personNow(rows).kind, 'now');
+  assert.equal(personNow(rows).next.entry.shift_type.id, 2);
+  assert.equal(personNow(dayRows([early, late], [], { nowMinutes: clockOf('05:00') })).kind, 'next');
+  assert.equal(personNow(dayRows([early], [], { nowMinutes: clockOf('15:00') })).kind, 'done');
+  assert.equal(personNow(dayRows([free], [], { nowMinutes: clockOf('15:00') })).kind, 'free');
+  assert.equal(personNow(dayRows([], [], { nowMinutes: clockOf('15:00') })).kind, 'free');
+  assert.equal(personNow(dayRows([{ shift_type: T(4, null, null) }], [], { nowMinutes: 600 })).kind, 'allday');
+  assert.equal(dayRows([early], [], { nowMinutes: null })[0].state, 'plain', 'another day than today has no clock state');
+  assert.deepEqual(dayRows([], [{ shift_type: T(5, '08:00', '10:00') }], { nowMinutes: 0 }), [], 'a short shift from yesterday does not continue');
+});
+
+test('rowTitle() and rowMeta(): the subject names a unit on a several-entry day, the type name otherwise; the other field values are the meta', async () => {
+  const { rowTitle, rowMeta } = await import('../public/pages/schedule/shared.js');
+  const lesson = { id: 1, name: '3. Stunde', fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] };
+  const entry = { shift_type: lesson, field_values: { 5: 'Englisch', 6: 'R7' } };
+  assert.equal(rowTitle(entry, true), 'Englisch');
+  assert.equal(rowMeta(entry, true), 'R7', 'the subject is not repeated in the meta line');
+  assert.equal(rowTitle(entry, false), '3. Stunde', 'one entry: the type name');
+  assert.equal(rowMeta(entry, false), 'Englisch \u00b7 R7', 'and its fields as meta');
+  assert.equal(rowTitle({ shift_type: lesson, field_values: {} }, true), '3. Stunde', 'no value, no subject');
+});
+
+test('personNowText(): "now ... until", "from", "done", "free" and the following entry', async () => {
+  const { dayRows, personNowText } = await import('../public/pages/schedule/shared.js');
+  const lesson = (id, start_time, end_time, subject) => ({ shift_type: { id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] }, field_values: { 5: subject, 6: `R${id}` } });
+  const list = [lesson(1, '08:00', '08:45', 'Mathe'), lesson(2, '09:55', '10:40', 'Englisch'), lesson(3, '10:45', '11:30', 'Bio')];
+  const now = personNowText(dayRows(list, [], { nowMinutes: clockOf('09:58') }));
+  assert.equal(now.kind, 'now');
+  assert.equal(now.title, 'Englisch');
+  assert.equal(now.meta, 'R2');
+  assert.match(now.trail, /schedule\.mine\.until.*10:40/, 'until the end');
+  assert.match(now.then, /schedule\.today\.then.*Bio/, 'then the next lesson');
+  const before = personNowText(dayRows(list, [], { nowMinutes: clockOf('07:00') }));
+  assert.equal(before.kind, 'next');
+  assert.match(before.lead, /schedule\.today\.from.*08:00/);
+  assert.equal(personNowText(dayRows(list, [], { nowMinutes: clockOf('12:00') })).kind, 'done');
+  assert.equal(personNowText([]).kind, 'free');
+});
+
+// Haushalt "Heute": ein Tag, Streifen "Jetzt" (nur heute), eine Karte je Person; Standard auf dem Telefon.
+test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the now line, the row list for several entries', async () => {
+  await withHousehold({ withEntries: false, layout: 'today' }, async ({ __test, todayKey }) => {
+    const today = todayKey();
+    const lesson = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }] });
+    const e = (user_id, type, subject, date_key = today) => ({ user_id, date_key, source: 'pattern', shift_type: type, field_values: subject ? { 5: subject } : {} });
+    const mia = [e(8, lesson(1, '08:00', '08:45'), 'Mathe'), e(8, lesson(2, '09:55', '10:40'), 'Englisch'), e(8, lesson(3, '10:45', '11:30'), 'Bio')];
+    __test.setOverviewForTest({ weekCursor: today, entries: [...mia, e(7, hhType(1))] });
+    __test.setNowForTest({ hour: 10, minute: 0 });
+    try {
+      const html = __test.renderOverview();
+      assert.match(html, /schedule-household--today/);
+      assert.match(html, /class="today-strip"/, 'the strip is there on today');
+      assert.equal((html.match(/<article class="today-card"/g) || []).length, 3, 'one card per selected person');
+      assert.match(html, /today-now today-now--now">[^]*?schedule\.today\.now[^]*?Englisch/, 'Bo: now Englisch');
+      assert.match(html, /today-row today-row--past[^>]*>[^]*?Mathe/, 'the first lesson is past');
+      assert.match(html, /today-row today-row--now[^>]*>[^]*?Englisch[^]*?today-badge/, 'the running lesson carries the badge');
+      assert.match(html, /today-row today-row--next/, 'and the next one is next');
+      assert.equal((html.match(/class="today-rows"/g) || []).length, 1, 'only the several-entry person has a row list');
+      assert.match(html, /today-now today-now--now">[^]*?Frueh/, 'Ada: one entry, the type name');
+      assert.match(html, /today-card__main" data-action="household-open-day" data-user="8" data-date="/, 'a card opens the day sheet');
+      // Ein anderer Tag: kein Streifen, keine Jetzt-Zeile, die Zeilen ohne Zustand.
+      __test.setOverviewForTest({ weekCursor: '2031-03-12', entries: [e(8, lesson(1, '08:00', '08:45'), 'Mathe', '2031-03-12'), e(8, lesson(2, '09:55', '10:40'), 'Englisch', '2031-03-12'), e(8, lesson(3, '10:45', '11:30'), 'Bio', '2031-03-12')] });
+      const other = __test.renderOverview();
+      assert.doesNotMatch(other, /today-strip/, 'no strip away from today');
+      assert.doesNotMatch(other, /today-now/, 'no now line away from today');
+      assert.doesNotMatch(other, /today-badge/);
+      assert.match(other, /today-row--plain/);
+    } finally {
+      __test.setNowForTest(null);
+    }
+  });
+});
+
+test('Haushalt Heute: a night from yesterday is "now" this morning; the day stepper steps single days', async () => {
+  await withHousehold({ withEntries: false, layout: 'today', cursor: '2031-03-12' }, async ({ __test, todayKey }) => {
+    const today = todayKey();
+    const { addLocalDays } = await import('../public/utils/date.js');
+    const night = { id: 9, name: 'Nacht', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [] };
+    __test.setOverviewForTest({ weekCursor: today, entries: [{ user_id: 7, date_key: addLocalDays(today, -1), source: 'pattern', shift_type: night, field_values: {} }] });
+    __test.setNowForTest({ hour: 5, minute: 0 });
+    try {
+      const html = __test.renderOverview();
+      assert.match(html, /today-now today-now--now">[^]*?Nacht[^]*?schedule\.mine\.until/, 'the night from yesterday runs until 06:00');
+      assert.match(html, /today-strip/);
+    } finally { __test.setNowForTest(null); }
+    assert.deepEqual(__test.householdDays(today, 1, 'today'), [today], 'the Heute layout shows one day');
+  });
+  const household = scheduleSource('household');
+  assert.match(household, /const unit = currentLayout\(\) === 'today' \? 1 : 7;/, 'the header steps days in this mode');
+});
+
+test('Haushalt Heute: no stored choice on a narrow content defaults to Heute, a stored choice wins, wide content keeps the Raster', async () => {
+  const { installMiniDom } = await import('./mini-dom.js');
+  installMiniDom();
+  const { __test } = await import('../public/pages/schedule.js');
+  const prior = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const body = (width) => ({ querySelector: (sel) => (sel === '.schedule-body' ? { clientWidth: width } : null), querySelectorAll: () => [], addEventListener() {} });
+  try {
+    __test.setLayoutForTest(null);
+    __test.setRootForTest(body(390));
+    assert.equal(__test.currentLayout(), 'today', 'narrow, no choice: Heute');
+    __test.setRootForTest(body(1200));
+    assert.equal(__test.currentLayout(), 'grid', 'wide, no choice: Raster');
+    __test.setRootForTest(body(390));
+    __test.setLayoutForTest('grid');
+    assert.equal(__test.currentLayout(), 'grid', 'a stored choice wins on a phone');
+    __test.setLayoutForTest('today');
+    __test.setRootForTest(body(1200));
+    assert.equal(__test.currentLayout(), 'today', 'and on a desktop');
+  } finally {
+    globalThis.localStorage = prior;
+    __test.setLayoutForTest('grid');
+    __test.setRootForTest(null);
+  }
+});
+
+test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visit without overwriting the stored choice', async () => {
+  const { installMiniDom } = await import('./mini-dom.js');
+  installMiniDom();
+  const { __test } = await import('../public/pages/schedule.js');
+  const { view } = await import('../public/pages/schedule/household.js');
+  const prior = { storage: globalThis.localStorage, window: globalThis.window };
+  const store = new Map([['yuvomi:schedule:household:layout', 'grid']]);
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  globalThis.window = { ...(prior.window ?? {}), location: { search: '?view=today', pathname: '/schedule/household' } };
+  try {
+    __test.setLayoutForTest('grid');
+    view.reset();
+    assert.equal(__test.currentLayout(), 'today', 'the link opens Heute');
+    assert.equal(store.get('yuvomi:schedule:household:layout'), 'grid', 'the stored choice stays');
+    globalThis.window.location = { search: '', pathname: '/schedule/household' };
+    __test.setLayoutForTest('grid');
+    view.reset();
+    assert.equal(__test.currentLayout(), 'grid', 'without the parameter nothing changes');
+  } finally {
+    globalThis.localStorage = prior.storage;
+    globalThis.window = prior.window;
+    __test.setLayoutForTest('grid');
+  }
+});
+
 // Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
 test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
   await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, async ({ __test, todayKey }) => {
@@ -1683,7 +1859,7 @@ test('Haushalt Kopf: Zeitraum, Raster | Leisten und die Personenwahl im Center-S
     __test.setActiveViewForTest('household');
     try { __test.renderOverviewNav(); } finally { __test.setActiveViewForTest('mine'); __test.setRootForTest(null); globalThis.window = priorWindow; }
     assert.equal((nav.match(/class="schedule-overview__stepper"/g) || []).length, 1, 'EIN Zeitraum im Kopf');
-    assert.equal((nav.match(/data-action="household-layout"/g) || []).length, 2, 'Raster und Leisten');
+    assert.equal((nav.match(/data-action="household-layout"/g) || []).length, 3, 'Raster, Leisten und Heute');
     assert.match(nav, /data-layout="lines" aria-pressed="true"/, 'die gemerkte Ansicht ist gedrueckt');
     assert.match(nav, /data-layout="grid" aria-pressed="false"/);
     assert.match(nav, /class="segmented schedule-overview__mode" role="group" aria-label="schedule\.household\.layout"/);
@@ -1708,7 +1884,7 @@ test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und 
     globalThis.localStorage = prior;
   }
   const src = scheduleSource('household');
-  assert.match(src, /layout = button\.dataset\.layout === 'lines' \? 'lines' : 'grid';\s*\n\s*saveLayout\(layout\);/, 'der Wechsel merkt sich die Ansicht');
+  assert.match(src, /layoutChoice = LAYOUTS\.includes\(button\.dataset\.layout\) \? button\.dataset\.layout : 'grid';\s*\n\s*saveLayout\(layoutChoice\);/, 'der Wechsel merkt sich die Ansicht');
   assert.match(src, /import \{ openDaySheet \} from '\/pages\/schedule\/day-sheet\.js';/);
   assert.match(src, /await openDaySheet\(\{ userId: Number\(button\.dataset\.user\), dateKey: button\.dataset\.date \}\);/);
   assert.deepEqual([...view.readSafeActions].sort(), Object.keys(view.actions).sort(), 'jede Aktion des Reiters ist lesend erlaubt, das Tagesblatt prueft sein Schreibrecht selbst');
@@ -2867,7 +3043,7 @@ test('Household tab: Werkzeuge im Kopf, Tageskoepfe kleben am Port des Reiters; 
 
   const schedulePage = scheduleSource();
   assert.match(schedulePage, /<header class="page-toolbar page-toolbar--wrap page-toolbar--period page-toolbar--period-inline schedule-toolbar">\s*<h1 class="page-toolbar__title">[^\n]*\n\s*<div class="page-toolbar__center schedule-nav"><\/div>/, 'der Zeitraum steht im Center-Slot des Kopfs, wie im Budget');
-  assert.match(schedulePage, /const item = \(value, label\) => `<button type="button" class="segmented__item\$\{layout === value \? ' is-active' : ''\}" data-action="household-layout"/, 'Raster | Leisten is legitimate mutually-exclusive state and must remain a segmented control');
+  assert.match(schedulePage, /const item = \(value, label\) => `<button type="button" class="segmented__item\$\{currentLayout\(\) === value \? ' is-active' : ''\}" data-action="household-layout"/, 'Raster | Leisten is legitimate mutually-exclusive state and must remain a segmented control');
   assert.match(schedulePage, /<div class="segmented schedule-overview__mode" role="group"/);
   assert.doesNotMatch(schedulePage, /syncOverviewDock|holdHeadForAlign|releaseHeadHold|getElementById\('main-content'\)/, 'keine Andock-Logik gegen den Seitenport');
   assert.match(schedulePage, /wirePeriodArrowKeys\(root\.querySelector\('\.schedule-nav'\)\)/, 'Pfeiltasten am Slot, der den Neuaufbau ueberlebt');

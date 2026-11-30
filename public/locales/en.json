@@ -6806,6 +6806,7 @@
             "layout": "View",
             "layoutGrid": "Roster",
             "layoutLines": "Timelines",
+            "layoutToday": "Today",
             "free": "Off",
             "freeHint": "no timed shift",
             "fromRotation": "from a rotation",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Off: {{names}}"
         },
+        "today": {
+            "now": "Now",
+            "badge": "now",
+            "from": "from {{time}}",
+            "then": "then {{title}}",
+            "done": "Done for today",
+            "doneShort": "done",
+            "freeShort": "off",
+            "heading": "Today, {{date}}"
+        },
         "title": "Schedule",
-        "today": "Today",
         "shiftTypes": "Shift types",
         "shiftType": "Shift type",
         "pattern": "Schedule plan",

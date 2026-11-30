@@ -6806,6 +6806,7 @@
             "layout": "视图",
             "layoutGrid": "表格",
             "layoutLines": "时间轴",
+            "layoutToday": "今天",
             "free": "休息",
             "freeHint": "无定时班次",
             "fromRotation": "来自轮班周期",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "休息: {{names}}"
         },
+        "today": {
+            "now": "现在",
+            "badge": "现在",
+            "from": "{{time}} 起",
+            "then": "之后 {{title}}",
+            "done": "今天已结束",
+            "doneShort": "已结束",
+            "freeShort": "休息",
+            "heading": "今天，{{date}}"
+        },
         "title": "排班",
-        "today": "今天",
         "shiftTypes": "班次类型",
         "shiftType": "班次类型",
         "pattern": "排班周期",

@@ -6806,6 +6806,7 @@
             "layout": "Visning",
             "layoutGrid": "Rutenett",
             "layoutLines": "Tidslinjer",
+            "layoutToday": "I dag",
             "free": "Fri",
             "freeHint": "uten skift med klokkeslett",
             "fromRotation": "fra en rotasjon",
@@ -6818,8 +6819,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Fri: {{names}}"
         },
+        "today": {
+            "now": "Nå",
+            "badge": "nå",
+            "from": "fra {{time}}",
+            "then": "deretter {{title}}",
+            "done": "Ferdig for i dag",
+            "doneShort": "ferdig",
+            "freeShort": "fri",
+            "heading": "I dag, {{date}}"
+        },
         "title": "Planlegging",
-        "today": "I dag",
         "shiftTypes": "Vakttyper",
         "shiftType": "Vakttype",
         "pattern": "Planleggingsplan",

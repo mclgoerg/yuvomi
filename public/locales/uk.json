@@ -7144,6 +7144,7 @@
             "layout": "Вигляд",
             "layoutGrid": "Сітка",
             "layoutLines": "Лінії",
+            "layoutToday": "Сьогодні",
             "free": "Вихідний",
             "freeHint": "без зміни з часом",
             "fromRotation": "з ротації",
@@ -7156,8 +7157,17 @@
             "weekHours": "{{range}}: {{hours}}",
             "freeNames": "Вихідний: {{names}}"
         },
+        "today": {
+            "now": "Зараз",
+            "badge": "зараз",
+            "from": "з {{time}}",
+            "then": "потім {{title}}",
+            "done": "На сьогодні все",
+            "doneShort": "усе",
+            "freeShort": "вихідний",
+            "heading": "Сьогодні, {{date}}"
+        },
         "title": "Графік змін",
-        "today": "Сьогодні",
         "shiftTypes": "Типи змін",
         "shiftType": "Тип зміни",
         "pattern": "Цикл змін",
