@@ -108,7 +108,7 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}) {
+async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
@@ -118,6 +118,7 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280 } = {}
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   try {
@@ -444,8 +445,8 @@ test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angese
 }, { width: 1440 }));
 
 // Review: die Spanne des Sammelblocks wird nie gekuerzt - die Zeit ist der Zweck des Blocks. Sie darf umbrechen, nicht ueberlaufen.
-for (const [width, weeks] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2]]) {
-  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)`, () => withSheet('2026-12-03', async (page) => {
+for (const [width, weeks, twelveHour] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2], [1024, 2, true], [1280, 2, true]]) {
+  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)${twelveHour ? ' in 12-hour time' : ''}`, () => withSheet('2026-12-03', async (page) => {
     timetable = true;
     await page.keyboard.press('Escape');
     // Die Seitenleiste der App nimmt dem Inhalt 240 px: nur so ist die Zelle so schmal wie in der echten Seite.
@@ -460,8 +461,8 @@ for (const [width, weeks] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 
     }));
     assert.ok(result.length >= 5, 'the timetable days render as compact blocks');
     assert.deepEqual(result.filter((r) => r.clipped), [], `no span is clipped (${result[0].text})`);
-    assert.match(result[0].text, /^8[\u2013-]13:20$/, 'the whole span stands there');
-  }, { width }));
+    assert.match(result[0].text, twelveHour ? /^8 AM[\u2013-]1:20 PM$/ : /^8[\u2013-]13:20$/, 'the whole span stands there');
+  }, { width, twelveHour }));
 }
 
 // Review T3: schmale 45-Minuten-Balken stossen nicht aneinander; das Fach weicht, der Screenreader-Name behaelt es.

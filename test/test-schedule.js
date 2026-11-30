@@ -1463,7 +1463,9 @@ test('Haushalt Raster: the subject is in the block and in the screen-reader name
 test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "24 h"', async () => {
   const { compactSpanText } = await import('../public/pages/schedule/household.js');
   const at = (start_time, end_time) => ({ shift_type: { start_time, end_time } });
-  assert.match(compactSpanText([at('06:00', '14:00'), at('22:00', '08:00'), at('14:00', '18:00')]), /^6[\u2013-]8$/, '06-14 plus a 22-08 night: 06:00 to 08:00 the next day');
+  assert.match(compactSpanText([at('06:00', '14:00'), at('22:00', '08:00'), at('14:00', '18:00')]), /^6[\u2013-]8 \+1$/, '06-14 plus a 22-08 night: 06:00 to 08:00 the next day, marked +1 so it is not a two-hour morning');
+  assert.doesNotMatch(compactSpanText([at('14:00', '18:00'), at('22:00', '08:00'), at('15:00', '16:00')]), /\+1/, 'a night ending before the start reads as a night already (14-8)');
+  assert.doesNotMatch(compactSpanText([at('06:00', '14:00'), at('07:00', '10:00'), at('08:00', '12:00')]), /\+1/, 'a same-day span has no marker');
   assert.match(compactSpanText([at('08:00', '16:00'), at('16:00', '08:00'), at('09:00', '10:00')]), /24/, 'exactly 24 h still reads as 24 h');
 });
 
