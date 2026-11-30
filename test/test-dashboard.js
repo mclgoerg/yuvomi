@@ -4306,6 +4306,26 @@ test('Schedule-Widget: a timetable day is named by the subject, a shift with an 
   nodeAssert.doesNotMatch(mia, /2\. Stunde/, 'and not the type name');
 });
 
+// Runde P: vor dem Deckel stehen die, die jetzt arbeiten, dann die heute noch drankommen, dann fertig/frei.
+test('Schedule-Widget: the cap never cuts a person who works now; order now, next today, done or free, household order within a group', async () => {
+  const { __test } = await import('../public/pages/dashboard.js');
+  const users = ['Anna', 'Ben', 'Cara', 'Dax', 'Emi', 'Finn'].map((name, i) => ({ id: i + 1, display_name: name }));
+  const at = (id, start_time, end_time) => ({ id, name: `T${id}`, short_code: 'T', color: '#6C3AED', start_time, end_time, fields: [] });
+  const entry = (user_id, type) => ({ user_id, source: 'pattern', shift_type: type, field_values: {} });
+  const entries = [
+    entry(1, null), entry(2, null), entry(3, at(1, '06:00', '08:00')), // Cara ist fertig
+    entry(4, at(2, '18:00', '20:00')), // Dax kommt noch
+    entry(5, at(3, '14:00', '22:00')), // Emi kommt noch (frueher id-geordnet nach Dax)
+    entry(6, at(4, '06:00', '14:00')), // Finn arbeitet JETZT, hoechste id
+  ];
+  const html = __test.renderScheduleWidget({ entries, previous: [], hasTypes: true }, users, '1x1', { hour: 12, minute: 0 }); // Deckel 3
+  // Zusatzzeilen (data-fill-row) zeigt erst applyRowFill: gezaehlt wird, was ohne Streckung steht.
+  const shown = html.split('<div class="list-row schedule-widget-row"').slice(1).filter((chunk) => !/^[^>]*data-fill-row/.test(chunk));
+  const names = shown.map((chunk) => /schedule-widget-row__name">([^<]+)</.exec(chunk)[1]);
+  nodeAssert.deepEqual(names, ['Finn', 'Dax', 'Emi'], 'now first, then the next-today people in household order; done and free are cut');
+  nodeAssert.match(html, /widget__badge">4</, 'the header still counts everyone with a shift');
+});
+
 test('loadScheduleSlice() fetches yesterday too and splits it from today', async () => {
   const { __test } = await import('../public/pages/dashboard.js');
   const calls = [];
