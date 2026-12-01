@@ -668,6 +668,7 @@
 /* Woche: die Liste der sieben Tage; ein Tag ist ein Knopf zum Tagesblatt, freie Tage nur eine Zeile. */
 .mine-view {
   align-self: flex-start;
+  justify-self: start;
 }
 
 .mine-wlist {
@@ -729,19 +730,20 @@
 
 .mine-wday__rows {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 
+/* Ein Eintrag ist ein Chip: Kuerzel, Titel, Zeit und Meta in einer Zeile, die Chips brechen um (ein Stundenplan-Tag in drei Zeilen). */
 .mine-wrow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-inline-size: 0;
 }
 
 .mine-wrow--now {
-  padding: var(--space-1);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--color-accent-subtle);
 }
@@ -753,8 +755,9 @@
 
 .mine-wrow__main {
   display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
   min-inline-size: 0;
 }
 
@@ -765,6 +768,11 @@
   hyphenate-limit-chars: 6 4 4;
   -webkit-hyphenate-limit-before: 4;
   -webkit-hyphenate-limit-after: 4;
+}
+
+.mine-wrow__time {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .mine-wrow__extra {

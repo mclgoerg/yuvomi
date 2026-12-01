@@ -116,6 +116,35 @@ test('the week list: seven day cards, today highlighted with the now badge, free
   assert.doesNotMatch(plain(plan.__test.weekListHtml(entries, { today: '2026-12-31', nowMinutes: 600 })), /mine-wday is-today|mine-wrow--now/, 'no today in another week');
 });
 
+// Runde P: ein Eintrag ist ein Chip in einer umbrechenden Zeile; Zeit am Nicht-Stundenplan-Tag, Spanne im Tageskopf am Stundenplan-Tag.
+test('the week list: entries are inline chips - times on a non-timetable day ("Early 6-14 · Ward"), none on a timetable day; the spoken name stays complete', () => {
+  setUp();
+  plan.__test.mine.weekCursor = '2026-11-25';
+  const ward = { ...EARLY, fields: [{ id: 21, name: 'Ward', position: 0, show_in_overlay: 1 }] };
+  const subject = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }] });
+  const entries = [
+    entry('2026-11-25', ward, 'pattern', { field_values: { 21: '3B' } }),
+    entry('2026-11-26', subject(1, '08:00', '08:45'), 'pattern', { field_values: { 11: 'Mathe' } }),
+    entry('2026-11-26', subject(2, '08:50', '09:35'), 'pattern', { field_values: { 11: 'Deutsch' } }),
+  ];
+  const html = plain(plan.__test.weekListHtml(entries, { today: '2026-12-31', nowMinutes: null }));
+  const day = (key) => html.split('<button').find((chunk) => chunk.includes('data-date="' + key + '"'));
+  assert.match(day('2026-11-25'), /mine-wrow__title">Early<\/span><span class="mine-wrow__time">6[\u2013-]14<\/span><span class="mine-wrow__meta">3B</, 'chip: title, compact time, meta');
+  assert.match(day('2026-11-25'), /aria-label="[^"]*Early[^"]*schedule\.day\.|aria-label="[^"]*Early /, 'the spoken name has the type name');
+  assert.doesNotMatch(day('2026-11-26'), /mine-wrow__time/, 'timetable day: no time on the chips');
+  assert.match(day('2026-11-26'), /mine-wday__summary">[^<]*calendar\.monthDayEntries/, 'the head carries count and span');
+  assert.match(day('2026-11-26'), /aria-label="[^"]*1\. Stunde, Mathe[^"]*2\. Stunde, Deutsch/, 'every entry is in the name');
+});
+
+test('the week chips wrap and the view segment keeps its natural width', async () => {
+  const { eachRule } = await import('./css-rules.js');
+  const rules = [...eachRule(readFileSync(new URL('../public/styles/schedule-mine.css', import.meta.url), 'utf8'))].filter((r) => !r.at.length);
+  const body = (sel) => rules.filter((r) => r.selector.split(',').some((p) => p.trim() === sel)).map((r) => r.body).join(';');
+  assert.match(body('.mine-wday__rows'), /flex-wrap:\s*wrap/, 'the chips wrap');
+  assert.match(body('.mine-wrow'), /display:\s*inline-flex/, 'a chip is one inline unit');
+  assert.match(body('.mine-view'), /justify-self:\s*start/, 'the segment is not stretched across the column');
+});
+
 test('the week range loads one day before the week, and the view segment offers Monat | Woche', () => {
   setUp();
   plan.__test.mine.weekCursor = '2026-11-25';

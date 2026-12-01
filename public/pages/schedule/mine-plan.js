@@ -17,6 +17,7 @@ import { attachSegmentIndicator } from '/utils/segment-indicator.js';
 import { rowMenuHtml } from '/utils/row-action.js';
 import { scheduleRouteForView } from '/utils/schedule-tabs.js';
 import { nowFields } from '/utils/timezone.js';
+import { shiftTimeShortText } from '/utils/date-format.js';
 import { dayRows, rowTitle, rowMeta, rowSpokenName, isTimetableDay, longSpanText, activeView, canWrite, currentUserId, isFullDayShift, isNightShift, overview, renderSchedulePage, requestActivate, root, shiftCode, shiftUnitHtml, state, continuesInto, clockMinutes, MINUTES_PER_DAY, overlayLabel, hasClockTimes, untilText, weekdayShortByIndex, weekdayLongByIndex } from '/pages/schedule/shared.js';
 import { gridDays } from '/pages/schedule/month-editor-state.js';
 import { rotationOn } from '/pages/schedule/rotation.js';
@@ -285,12 +286,13 @@ function weekRowHtml(row, timetable) {
   const { entry, cont } = row;
   const type = entry.shift_type;
   const meta = rowMeta(entry, timetable);
-  const time = cont ? untilText(entry) : (timetable ? '' : (hasClockTimes(type) ? shiftTimeText(type) : t('schedule.allDay')));
+  // Ein Chip: Kuerzel, Titel, Meta - "Fruehdienst 6-14 · 3B"; am Stundenplan-Tag ohne Zeit (der Tageskopf traegt die Spanne).
+  const time = cont ? untilText(entry) : (timetable ? '' : (hasClockTimes(type) ? shiftTimeShortText(type) : t('schedule.allDay')));
   const extra = entry.source === 'extra' ? '<span class="mine-wrow__extra">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
-  const side = [meta, time].filter(Boolean).join(' \u00b7 ');
   return '<span class="mine-wrow mine-wrow--' + row.state + '">' + entryUnit(entry, 'tile')
     + '<span class="mine-wrow__main"><span class="mine-wrow__title">' + esc(rowTitle(entry, timetable)) + extra + '</span>'
-    + (side ? '<span class="mine-wrow__meta">' + esc(side) + '</span>' : '') + '</span>'
+    + (time ? '<span class="mine-wrow__time">' + esc(time) + '</span>' : '')
+    + (meta ? '<span class="mine-wrow__meta">' + esc(meta) + '</span>' : '') + '</span>'
     + (row.state === 'now' ? '<span class="mine-wrow__badge">' + esc(t('schedule.today.badge')) + '</span>' : '') + '</span>';
 }
 
@@ -303,7 +305,7 @@ export function weekDayHtml(dateKey, cell, { today = todayKey(), nowMinutes = nu
   const label = dateText(dateKey, { weekday: true });
   const own = rows.filter((row) => !row.cont).map((row) => row.entry);
   const summary = !rows.length ? t('schedule.today.freeShort') : several ? t('calendar.monthDayEntries', { count: rows.length }) + (longSpanText(own) ? ' \u00b7 ' + longSpanText(own) : '') : '';
-  const names = rows.map((row) => rowSpokenName(row.entry, timetable) + (row.cont ? ' (' + untilText(row.entry) + ')' : '')).join(', ');
+  const names = rows.map((row) => rowSpokenName(row.entry, timetable) + (row.cont ? ' (' + untilText(row.entry) + ')' : (timetable || !hasClockTimes(row.entry.shift_type) ? '' : ' ' + shiftTimeText(row.entry.shift_type)))).join(', ');
   return '<button type="button" class="mine-wday' + (isToday ? ' is-today' : '') + (rows.length ? '' : ' is-free') + '" data-action="mine-open-day" data-date="' + esc(dateKey) + '"'
     + ' aria-label="' + esc(label + ': ' + (names || t('schedule.today.freeShort'))) + '">'
     + '<span class="mine-wday__head"><b>' + esc(label) + '</b>' + (isToday ? '<span class="mine-wday__today">' + esc(t('calendar.today')) + '</span>' : '')

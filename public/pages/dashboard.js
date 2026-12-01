@@ -79,7 +79,7 @@ import { installPopoverMenus, popoverMenuHtml } from '/utils/popover-menu.js';
 import { nextRewardGoal } from '/utils/reward-goal.js';
 import { reloadAfterSave } from '/utils/reload-after-save.js';
 import { shiftTypeLabel } from '/utils/shift-label.js';
-import { dayRows, personNowText, longSpanText, continuesInto } from '/utils/schedule-today.js';
+import { dayRows, personNow, personNowText, longSpanText, continuesInto } from '/utils/schedule-today.js';
 import { layoutTodayTimeline, timelineScale, timelineHourCovered } from '/utils/today-timeline.js';
 import { hourGutterLabel } from '/utils/time-grid.js';
 
@@ -4031,7 +4031,9 @@ function renderScheduleWidget(schedule, users, size, clock = nowFields()) {
   const people = ids.map((userId) => ({
     userId,
     rows: dayRows(entries.filter((entry) => Number(entry.user_id) === userId), previous.filter((entry) => Number(entry.user_id) === userId), { nowMinutes }),
-  })).sort((a, b) => (a.rows.length ? 0 : 1) - (b.rows.length ? 0 : 1));
+  })).map((person) => ({ ...person, rank: { now: 0, allday: 0, next: 1 }[personNow(person.rows).kind] ?? 2 }))
+    // Vor dem Deckel: wer JETZT arbeitet zuerst, dann wer heute noch dran kommt, dann fertig oder frei - je Gruppe in Haushaltsreihenfolge (stabil).
+    .sort((a, b) => a.rank - b.rank);
   const personCount = people.length;
   // Kein "+N weitere": die Kachel nennt die Zahl der Schichten im Kopf.
   const cap = listRowCap(size);
