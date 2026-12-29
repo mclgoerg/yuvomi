@@ -1,4 +1,6 @@
 import { buildTodayCockpitModel } from '../today/cockpit-model.ts';
+import { addLocalDays } from '/shared/date.ts';
+import type { ScheduleEntry } from '../../schedule/types.ts';
 import { eventHasEnded, householdNowStamp } from '../events.ts';
 import { buildTodayTimeline } from '../today/timeline.ts';
 import { dashboardQuery, fetchPendingReminders } from '/utils/dashboard-widgets.ts';
@@ -79,12 +81,15 @@ export async function loadPendingReminders(request: (path: string) => string = (
  */
 export async function loadScheduleSlice(day: string) {
   const [entriesRes, typesRes, peopleRes] = await Promise.all([
-    api.get(`/schedule/entries?from=${day}&to=${day}`),
+    // One day earlier: yesterday's night shift is still running (the tile shows it as "now").
+    api.get(`/schedule/entries?from=${addLocalDays(day, -1)}&to=${day}`),
     api.get('/schedule/shift-types'),
     api.get('/auth/users').catch(() => ({ data: [] })),
   ]);
+  const all: ScheduleEntry[] = entriesRes.data?.entries ?? [];
   return {
-    entries: entriesRes.data?.entries ?? [],
+    entries: all.filter((entry) => entry.date_key === day),
+    previous: all.filter((entry) => entry.date_key !== day),
     hasTypes: (typesRes.data ?? []).length > 0,
     people: peopleRes.data ?? [],
   };
