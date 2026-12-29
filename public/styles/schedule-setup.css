@@ -33,13 +33,14 @@
 
 .schedule-type-field-row__name {
   flex: 1;
-  min-width: 0;
+  min-width: 6rem;
   /* Ein langes Einzelwort ("Ansprechpartner") bricht im Kasten um, statt in
    * den Schalter zu laufen (#3314); `hyphens` setzt den Bruch an die Silbe. */
   overflow-wrap: anywhere;
   hyphens: auto;
 }
 
+/* "Show in schedule and calendar" is longer than the label #3314 was sized for: the toggle may wrap, the name keeps its width. */
 .schedule-type-field-row__overlay {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -353,20 +354,14 @@
   margin: 0;
 }
 
-/* Die Feldzeilen sind Schalterzeilen: Griff, Name, Schalter, Werkzeuge. */
+/* Die Feldzeilen sind Schalterzeilen: Griff, Name, Schalter, Knoepfe. */
 .schedule-type-fields {
   display: grid;
   gap: var(--space-2);
 }
 
-.schedule-type-field-row__tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 /* #3130: AUF SCHMALEN SCHIRMEN ZWEI ZEILEN. Oben Griff und Name ueber die volle
- * Breite, darunter Schalter und Werkzeuge - in DOM- und damit Fokusreihenfolge.
+ * Breite, darunter Schalter, Pfeile und x - in DOM- und damit Fokusreihenfolge.
  * Ein komponenteninterner Umbruch ist eine Container-Query; der Container ist
  * `.schedule-type-fields-rows` (oben). Die Schwelle hat einen px- und einen
  * rem-Teil: Dialog und Knoepfe sind px, mit der Grundschrift waechst nur das
@@ -374,7 +369,7 @@
 @container schedule-type-fields (max-width: 468px) or (max-width: 28rem) {
   .schedule-type-field-row {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto auto;
     column-gap: var(--space-2);
     row-gap: var(--space-1);
   }
