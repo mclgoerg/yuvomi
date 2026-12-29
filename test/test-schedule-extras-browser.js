@@ -109,7 +109,7 @@ before(async () => {
     for (const node of records.flatMap((record) => [...record.addedNodes])) {
       const toast = node.nodeType === 1 && (node.matches('.toast') ? node : node.querySelector('.toast'));
       if (!toast) continue;
-      window.__toasts = [[toast.querySelector('span').textContent, toast.className]];
+      window.__toasts = [[toast.querySelector('span').textContent, /toast--([a-z]+)/.exec(toast.className)?.[1]]];
       const button = toast.querySelector('.toast__undo');
       if (button) window.__undo = () => button.click();
     }
@@ -536,17 +536,18 @@ for (const locale of ['de', 'pt']) {
       const rows = await page.evaluate(() => [...document.querySelectorAll('.schedule-type-field-row')].map((row) => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
         const name = row.querySelector('.schedule-type-field-row__name');
-        return { text: name.textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), tools: box(row.querySelector('.schedule-type-field-row__tools')), clipped: name.scrollWidth > name.clientWidth + 0.5 || name.scrollHeight > name.clientHeight + 0.5, ellipsis: getComputedStyle(name).textOverflow };
+        return { text: name.textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), buttons: [...row.querySelectorAll(':scope > .btn, :scope > .row-action, :scope > [data-action]')].map(box), clipped: name.scrollWidth > name.clientWidth + 0.5 || name.scrollHeight > name.clientHeight + 0.5, ellipsis: getComputedStyle(name).textOverflow };
       }));
       const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
       for (const row of rows) {
         assert.equal(row.clipped, false, `${row.text} is not clipped`);
         assert.notEqual(row.ellipsis, 'ellipsis');
         assert.ok(apart(row.name, row.overlay), `${row.text}: the toggle does not overlap the name`);
-        assert.ok(apart(row.name, row.tools), `${row.text}: the tools do not overlap the name`);
+        assert.equal(row.buttons.length, 3, `${row.text}: up, down, remove`);
+        assert.ok(row.buttons.every((button) => apart(row.name, button)), `${row.text}: the buttons do not overlap the name`);
         // Upstream's #3314 layout (kept by the port) has no fixed minimum width, so a short name may sit below 100px.
         assert.ok(row.name.w >= 70, `${row.text}: the name keeps a usable width (${row.name.w})`);
-        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.tools.t >= row.name.b - 0.5, `${row.text}: toggle and tools sit below the name on a phone`);
+        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.buttons.every((button) => button.t >= row.name.b - 0.5), `${row.text}: toggle and buttons sit below the name on a phone`);
       }
     }, { width, locale }));
   }
