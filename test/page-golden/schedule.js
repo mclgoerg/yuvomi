@@ -104,20 +104,19 @@ export const spec = {
   module: '/pages/schedule/index.js',
   style: '/styles/schedule.css',
   states: {
-    // The bare root starts on the overview (the week as lanes, the own person chosen):
-    // the overview seed's early shift today, the today list above it.
+    // The bare root starts on My plan: the month of the admin, the overview seed's
+    // early shift today.
     'admin': { role: 'admin' },
     'admin-mobile': { role: 'admin', device: 'mobile' },
     // Between phone and desktop (#3274): the tabs stand in the title row.
     'admin-tablet': { role: 'admin', device: 'tablet' },
     // Edits its own rows and the late shift type it made, sees the admin's rows for
-    // reading (an eye instead of the row menu). The child and the caregiver draw the
-    // member's page byte for byte, markup and styles, on every tab (measured): only
-    // their own name and which rows are theirs differ, the code path is the same
-    // canWrite()/canEditType(). No display state: a display has no schedule scope.
-    'member': { role: 'member', path: '/schedule/patterns' },
+    // reading. The child and the caregiver draw the member's page byte for byte,
+    // markup and styles, on every tab: only their own name and which rows are theirs
+    // differ. No display state: a display has no schedule scope.
+    'member': { role: 'member', path: '/schedule/setup' },
     // Reads only: no row menus, no FAB, no empty-state actions.
-    'member-read': { role: 'member_read', path: '/schedule/patterns' },
+    'member-read': { role: 'member_read', path: '/schedule/setup' },
     // No schedule right: load() fails with 403, the page draws its load error card
     // under the title and the tabs.
     'member-none': { role: 'member_none' },
@@ -125,23 +124,24 @@ export const spec = {
       role: 'admin',
       stubs: [['GET', '/api/v1/schedule/entries', { error: 'Internal server error.', code: 500 }, 500]],
     },
-    // A full week: a night shift from Sunday into Monday, early, late, a free day, the
-    // extra on top of today's shift, a vacation (the stub at the top).
-    'admin-week': { role: 'admin', stubs: WEEK },
+    // My plan with a full week: a night shift from Sunday into Monday, early, late, a
+    // free day, the extra on top of today's shift, a vacation (the stub at the top).
+    'admin-mine': { role: 'admin', stubs: WEEK },
     // The other tabs (utils/schedule-tabs.ts), opened by their address as a link does.
-    // The shift types by time of day, all-day apart, and the custom fields below them.
-    'admin-shifts': { role: 'admin', path: '/schedule/shifts' },
-    // Patterns, overrides (three days of vacation folded into one row) and extras.
-    'admin-patterns': { role: 'admin', path: '/schedule/patterns' },
+    // The household: the roster of the week, then the same week as lanes.
+    'admin-week': { role: 'admin', path: '/schedule/household', stubs: WEEK },
+    'admin-lines': { role: 'admin', path: '/schedule/household', stubs: WEEK, actions: ['[data-action="household-layout"][data-layout="lines"]'] },
+    // Shift types by time of day, the rotations and the custom fields.
+    'admin-setup': { role: 'admin', path: '/schedule/setup' },
     // The month in numbers, from the stubbed week.
     'admin-statistics': { role: 'admin', path: '/schedule/statistics', stubs: WEEK },
     // The page's own dialogs (plan E3), none of them sent: a new shift type, the
-    // admin's rotation (its night day carries the custom field), the vacation override,
-    // a new extra (the create dialog switched to its third mode).
-    'admin-new-type': { role: 'admin', path: '/schedule/shifts', actions: ['#schedule-fab'] },
-    'admin-edit-pattern': { role: 'admin', path: '/schedule/patterns', actions: ['[data-action="edit-pattern"][data-id="1"]'] },
-    'admin-edit-override': { role: 'admin', path: '/schedule/patterns', actions: ['[data-action="edit-override"][data-from="2026-06-15"]'] },
-    'admin-new-extra': { role: 'admin', path: '/schedule/patterns', actions: ['#schedule-fab', '.schedule-create-mode [data-mode="add"]'] },
+    // admin's rotation (its night day carries the custom field), the add dialog of
+    // My plan, the day sheet of today.
+    'admin-new-type': { role: 'admin', path: '/schedule/setup', actions: ['#schedule-fab'] },
+    'admin-edit-pattern': { role: 'admin', path: '/schedule/setup', actions: ['[data-action="setup-edit-pattern"][data-id="1"]'] },
+    'admin-add': { role: 'admin', actions: ['#schedule-fab'] },
+    'admin-day-sheet': { role: 'admin', path: '/schedule/household', stubs: WEEK, actions: ['[data-action="household-open-day"][data-user="1"][data-date="2026-03-11"]'] },
   },
 };
 

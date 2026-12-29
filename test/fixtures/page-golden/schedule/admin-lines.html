@@ -1,0 +1,1126 @@
+# GET /api/v1/auth/me 200
+# GET /api/v1/auth/users 200
+# GET /api/v1/calendar/holidays?from=2026-03-09&to=2026-03-22 200
+# GET /api/v1/preferences 200
+# GET /api/v1/schedule/custom-fields 200
+# GET /api/v1/schedule/entries?from=2026-03-08&to=2026-03-22 200
+# GET /api/v1/schedule/entries?from=2026-03-11&to=2026-03-11 200
+# GET /api/v1/schedule/extras 200
+# GET /api/v1/schedule/household-members 200
+# GET /api/v1/schedule/overrides 200
+# GET /api/v1/schedule/patterns 200
+# GET /api/v1/schedule/patterns/1/days 200
+# GET /api/v1/schedule/patterns/2/days 200
+# GET /api/v1/schedule/preferences 200
+# GET /api/v1/schedule/shift-types 200
+<main data-popover-menus="true" id="component-root">
+  <div class="app-page app-page--full schedule-page" data-composition="full">
+    <header class="page-toolbar page-toolbar--period page-toolbar--period-inline page-toolbar--wrap schedule-toolbar">
+      <h1 class="page-toolbar__title">
+        Schichtplan
+      </h1>
+      <div class="page-toolbar__center schedule-nav" data-period-keys="1">
+        <div aria-label="09.03. - 15.03." class="schedule-overview__stepper" role="group">
+          <button aria-keyshortcuts="ArrowLeft" aria-label="Vorherige Woche" class="btn btn--icon period-stepper__prev" data-action="household-step" data-direction="prev" type="button">
+            <i aria-hidden="true" data-lucide="chevron-left">
+            </i>
+          </button>
+          <span aria-live="polite" class="period-stepper__value schedule-overview__week-label">
+            09.03. - 15.03.
+          </span>
+          <button aria-keyshortcuts="ArrowRight" aria-label="Nächste Woche" class="btn btn--icon period-stepper__next" data-action="household-step" data-direction="next" type="button">
+            <i aria-hidden="true" data-lucide="chevron-right">
+            </i>
+          </button>
+          <button class="btn btn--secondary is-current period-stepper__reset" data-action="household-step" data-direction="today" inert type="button">
+            Heute
+          </button>
+        </div>
+        <div aria-label="Ansicht" class="has-seg-indicator schedule-overview__mode segmented" role="group">
+          <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+          </span>
+          <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="grid" type="button">
+            Raster
+          </button>
+          <button aria-pressed="true" class="is-active segmented__item" data-action="household-layout" data-layout="lines" data-seg-active type="button">
+            Leisten
+          </button>
+          <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="today" type="button">
+            Heute
+          </button>
+        </div>
+        <button aria-haspopup="dialog" aria-label="Personen vergleichen (6)" class="btn btn--secondary schedule-overview__people" data-action="household-people" title="Personen vergleichen" type="button">
+          <span class="schedule-overview__people-faces">
+            <span class="avatar-stack">
+              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="Admin">
+                A
+              </span>
+              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="caregiver">
+                CA
+              </span>
+              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="child">
+                CH
+              </span>
+              <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="3 weitere">
+                +3
+              </span>
+            </span>
+          </span>
+          <span aria-hidden="true" class="schedule-overview__people-count">
+            <i data-lucide="users">
+            </i>
+            6
+          </span>
+        </button>
+      </div>
+      <div class="page-toolbar__actions">
+      </div>
+      <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
+        <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+        </span>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="-1" type="button">
+          Mein Plan
+        </button>
+        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="0" type="button">
+          Haushalt
+        </button>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="-1" type="button">
+          Statistik
+        </button>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="-1" type="button">
+          Einrichten
+        </button>
+      </div>
+    </header>
+    <div class="schedule-today-slot">
+    </div>
+    <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
+      <div class="page-scrollport schedule-content" data-scroll-port="schedule">
+        <section class="schedule-household schedule-household--lines">
+          <div aria-label="Tagesverläufe" class="schedule-household__lines" role="group">
+            <article class="schedule-household__day" data-date="2026-03-09">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Mo
+                  </div>
+                  <div class="week-view__day-num">
+                    9
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <button aria-label="Admin, So, 08.03.: N · golden.schedule.night, golden.schedule.station.a bis 06:00 · aus der Rotation" class="is-cont schedule-household__bar" data-action="household-open-day" data-date="2026-03-08" data-user="1" style="inset-inline-start: min(0.000%, calc(100% - var(--bar-min))); inline-size: 25%; inset-block-start: 0%; block-size: 100%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill schedule-shift--plan" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.a · 22:00 - 06:00 +1">
+                        <span class="schedule-shift__code">
+                          N
+                        </span>
+                        <span class="schedule-shift__name schedule-shift__name--subject">
+                          golden.schedule.station.a
+                        </span>
+                        <span class="schedule-household__until">
+                          bis 06:00
+                        </span>
+                      </span>
+                    </button>
+                    <button aria-label="Admin, Mo, 09.03.: E · golden.shift.early 06:00 - 14:00 · aus der Rotation" class="schedule-household__bar" data-action="household-open-day" data-date="2026-03-09" data-user="1" style="inset-inline-start: min(25.000%, calc(100% - var(--bar-min))); inline-size: 33.333%; inset-block-start: 0%; block-size: 100%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill schedule-shift--plan" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                        <span class="schedule-shift__code">
+                          E
+                        </span>
+                        <span class="schedule-shift__name">
+                          golden.shift.early
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="schedule-household__day" data-date="2026-03-10">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Di
+                  </div>
+                  <div class="week-view__day-num">
+                    10
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <button aria-label="Admin, Di, 10.03.: L · golden.schedule.late 14:00 - 22:00 · aus der Rotation" class="schedule-household__bar" data-action="household-open-day" data-date="2026-03-10" data-user="1" style="inset-inline-start: min(58.333%, calc(100% - var(--bar-min))); inline-size: 33.333%; inset-block-start: 0%; block-size: 100%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill schedule-shift--plan" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                        <span class="schedule-shift__code">
+                          L
+                        </span>
+                        <span class="schedule-shift__name">
+                          golden.schedule.late
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="is-today schedule-household__day" data-date="2026-03-11">
+              <header class="schedule-household__day-title">
+                <div aria-current="date" class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Mi
+                  </div>
+                  <div class="week-view__day-num week-view__day-num--today">
+                    11
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 2;">
+                    <button aria-label="Admin, Mi, 11.03.: E · golden.shift.early 06:00 - 14:00" class="schedule-household__bar" data-action="household-open-day" data-date="2026-03-11" data-user="1" style="inset-inline-start: min(25.000%, calc(100% - var(--bar-min))); inline-size: 33.333%; inset-block-start: 0%; block-size: 50%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                        <span class="schedule-shift__code">
+                          E
+                        </span>
+                        <span class="schedule-shift__name">
+                          golden.shift.early
+                        </span>
+                      </span>
+                    </button>
+                    <button aria-label="Admin, Mi, 11.03.: B · golden.schedule.oncall 08:00 - 20:00 · Zusatz" class="schedule-household__bar" data-action="household-open-day" data-date="2026-03-11" data-user="1" style="inset-inline-start: min(33.333%, calc(100% - var(--bar-min))); inline-size: 50%; inset-block-start: 50%; block-size: 50%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill" style="--shift-color: #EF4444;" title="golden.schedule.oncall · 08:00 - 20:00">
+                        <span class="schedule-shift__code">
+                          B
+                        </span>
+                        <span class="schedule-shift__name">
+                          golden.schedule.oncall
+                        </span>
+                        <span aria-hidden="true" class="schedule-household__extra">
+                          +
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div aria-hidden="true" class="schedule-household__now">
+                  <span style="inset-inline-start: 43.75%;">
+                  </span>
+                </div>
+              </div>
+            </article>
+            <article class="schedule-household__day" data-date="2026-03-12">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Do
+                  </div>
+                  <div class="week-view__day-num">
+                    12
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="schedule-household__day" data-date="2026-03-13">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Fr
+                  </div>
+                  <div class="week-view__day-num">
+                    13
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <button aria-label="Admin, Fr, 13.03.: N · golden.schedule.night, golden.schedule.station.b 22:00 - 06:00 +1 · aus der Rotation" class="schedule-household__bar" data-action="household-open-day" data-date="2026-03-13" data-user="1" style="inset-inline-start: min(91.667%, calc(100% - var(--bar-min))); inline-size: 8.333%; inset-block-start: 0%; block-size: 100%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill schedule-shift--plan" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.b · 22:00 - 06:00 +1">
+                        <span class="schedule-shift__code">
+                          N
+                        </span>
+                        <span class="schedule-shift__name schedule-shift__name--subject">
+                          golden.schedule.station.b
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="is-weekend schedule-household__day" data-date="2026-03-14">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Sa
+                  </div>
+                  <div class="week-view__day-num">
+                    14
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 2;">
+                    <button aria-label="Admin, Sa, 14.03.: U · golden.schedule.vacation Ganztägig" class="is-band schedule-household__bar" data-action="household-open-day" data-date="2026-03-14" data-user="1" style="inset-inline-start: min(0.000%, calc(100% - var(--bar-min))); inline-size: 100%; inset-block-start: 0%; block-size: 50%;" type="button">
+                      <span class="schedule-shift schedule-shift--allday schedule-shift--pill" style="--shift-color: #10B981;" title="golden.schedule.vacation · Ganztägig">
+                        <span class="schedule-shift__code">
+                          U
+                        </span>
+                        <span class="schedule-shift__name">
+                          golden.schedule.vacation
+                        </span>
+                      </span>
+                    </button>
+                    <button aria-label="Admin, Fr, 13.03.: N · golden.schedule.night, golden.schedule.station.b bis 06:00 · aus der Rotation" class="is-cont schedule-household__bar" data-action="household-open-day" data-date="2026-03-13" data-user="1" style="inset-inline-start: min(0.000%, calc(100% - var(--bar-min))); inline-size: 25%; inset-block-start: 50%; block-size: 50%;" type="button">
+                      <span class="schedule-shift schedule-shift--pill schedule-shift--plan" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.b · 22:00 - 06:00 +1">
+                        <span class="schedule-shift__code">
+                          N
+                        </span>
+                        <span class="schedule-shift__name schedule-shift__name--subject">
+                          golden.schedule.station.b
+                        </span>
+                        <span class="schedule-household__until">
+                          bis 06:00
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <article class="is-weekend schedule-household__day" data-date="2026-03-15">
+              <header class="schedule-household__day-title">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    So
+                  </div>
+                  <div class="week-view__day-num">
+                    15
+                  </div>
+                </div>
+              </header>
+              <div class="schedule-household__lanes">
+                <div aria-hidden="true" class="schedule-household__axis">
+                  <span>
+                  </span>
+                  <div>
+                    <span style="inset-inline-start: 0%;">
+                      0
+                    </span>
+                    <span style="inset-inline-start: 25%;">
+                      6
+                    </span>
+                    <span style="inset-inline-start: 50%;">
+                      12
+                    </span>
+                    <span style="inset-inline-start: 75%;">
+                      18
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="1">
+                  <span class="schedule-household__lane-who" title="Admin">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                        A
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      Admin
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="4">
+                  <span class="schedule-household__lane-who" title="caregiver">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                        CA
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      caregiver
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="3">
+                  <span class="schedule-household__lane-who" title="child">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                        CH
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      child
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="2">
+                  <span class="schedule-household__lane-who" title="member">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                        ME
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="5">
+                  <span class="schedule-household__lane-who" title="member_none">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                        MM
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_none
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+                <div class="schedule-household__lane" data-user="6">
+                  <span class="schedule-household__lane-who" title="member_read">
+                    <span class="avatar-stack">
+                      <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                        MB
+                      </span>
+                    </span>
+                    <span class="sr-only">
+                      member_read
+                    </span>
+                  </span>
+                  <div class="schedule-household__track" style="--rows: 1;">
+                    <span class="schedule-household__lane-free">
+                      Frei
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+    <button aria-label="Eintrag hinzufügen" class="page-fab" data-dock-label="Eintrag" id="schedule-fab" type="button">
+      <i aria-hidden="true" data-lucide="plus">
+      </i>
+    </button>
+  </div>
+</main>
