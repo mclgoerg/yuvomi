@@ -366,7 +366,7 @@ test('Bedienung: "-" bei einer Woche ist gesperrt, die Personenwahl hat einen Ta
     assert.equal(options.initialFocus, 'edit', 'beim Bearbeiten kein Tastatur-Fokus auf das Namensfeld');
   } finally { globalThis.__openModal = saved; state.types = typesBefore; }
   // Der Leerzustand legt eine Rotation an, nicht die Auswahl.
-  assert.match(scheduleSourceText(), /openCreateEntry\(button\.dataset\.view \|\| scheduleFabIntent\(activeView\)\.view!, \{ mode: button\.dataset\.mode \|\| 'pattern' \}\)/);
+  assert.match(scheduleSourceText(), /openCreateEntry\(button\.dataset\.view \|\| scheduleFabIntent\(activeView\)\.view, \{ mode: button\.dataset\.mode \|\| 'pattern' \}\)/);
 });
 
 // ---- Speichern ----------------------------------------------------------------------------------

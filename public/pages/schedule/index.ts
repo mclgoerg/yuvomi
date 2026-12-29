@@ -1133,7 +1133,19 @@ export async function update({ path }: { path?: string } = {}) {
 // bereits pur bzw. nehmen ihre Eingabe jetzt als Parameter statt sie fest aus
 // `state` zu lesen - ein Test kann so echte Tage hineingeben und das Ergebnis
 // pruefen, statt nur zu belegen, dass der Funktionsname im Quelltext steht.
+// Test-Haken: der Zustand, den ein Seitenbesuch ueberlebt, zurueck auf "Modul frisch geladen" (test/schedule-harness.js).
+const freshState = structuredClone(state);
+function resetForTest() {
+  setState(structuredClone(freshState));
+  setActiveView('mine');
+  initialViewDecided = false;
+  renderedView = null;
+  loadFailed = false;
+  pendingTabDirection = null;
+}
+
 export const __test = {
+  resetForTest,
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
   ...typeDialogTestApi,
   ...rotationTestApi,
