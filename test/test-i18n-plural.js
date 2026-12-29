@@ -302,6 +302,10 @@ const PLURAL_EXCEPTIONS = {
   'recipes.stockUnknown': 'PARENTHETICAL',
   'settings.appleRemovalRefused': 'PARENTHETICAL', // Neutral count after the label.
   'documents.paperless.tags.selection': 'PARENTHETICAL', // Neutral count after the label.
+  // Monats-Editor: "Ungespeichert: 7", "Speichern (7)", "In diesem Monat: 7" - die Zahl steht hinter Doppelpunkt oder in Klammern.
+  'schedule.editor.changesCount': 'PARENTHETICAL',
+  'schedule.editor.saveCount': 'PARENTHETICAL',
+  'schedule.editor.countLabel': 'PARENTHETICAL',
 
   // --- numerusneutrale Abkuerzung ----------------------------------------
   'settings.calendarDurationMinutes': 'ABBREV',
@@ -465,8 +469,6 @@ const ONE_WITHOUT_COUNT = {
   // health-cycle/: source 'history' erst ab MIN_HISTORY_GAPS Luecken, count = Perioden >= 2.
   'health.cycle.stats.source.history': { min: 2, where: 'public/shared/health-cycle/stats.ts source/count' },
   'health.cycle.stats.source.historyOther': { min: 2, where: 'public/shared/health-cycle/stats.ts source/count' },
-  // server/db.js: cycle_length INTEGER NOT NULL CHECK (cycle_length BETWEEN 1 AND 366).
-  'schedule.cycleDaysHint': { min: 1, max: 366, where: 'server/db.js shift_patterns.cycle_length CHECK' },
 };
 
 /** Zahlen ausser der 1, fuer die `locale` im Bereich der Ausnahme `one` waehlt. */
@@ -786,5 +788,29 @@ test('R24 F1: jeder Satz traegt in jeder Form genau EIN {{count}} - dort steht d
     for (const dead of ['subscriptions.intervalLabel', 'subscriptions.everyCycle', 'subscriptions.cyclePlural.monthly']) {
       assert.ok(!entries.has(dead), `${file}: ${dead} ist seit dem Satz der Einheit tot`);
     }
+  }
+});
+
+test('Schicht-Rueckfragen (Stundenplan): "alle N Eintraege" und "N Tage" nutzen die Pluralform der Sprache', async () => {
+  await setLocale('de');
+  assert.equal(t('schedule.day.replaceAll', { count: 6, type: 'Frei' }), 'Ersetzt alle 6 Einträge dieses Tages durch Frei.');
+  assert.equal(t('schedule.rotation.copyReplace', { count: 1 }), 'Ersetzt die Einträge von 1 bereits belegtem Tag.');
+  assert.equal(t('schedule.rotation.copyReplace', { count: 3 }), 'Ersetzt die Einträge von 3 bereits belegten Tagen.');
+  await setLocale('en');
+  assert.equal(t('schedule.rotation.copyReplace', { count: 1 }), 'Replaces the entries of 1 day that is already filled.');
+  assert.equal(t('schedule.rotation.copyReplace', { count: 2 }), 'Replaces the entries of 2 days that are already filled.');
+  // Russisch: 1 one, 2 few, 5 many - drei verschiedene Formen des Tages.
+  await setLocale('ru');
+  const forms = [1, 2, 5].map((count) => t('schedule.rotation.copyReplace', { count }));
+  assert.equal(new Set(forms).size, 3);
+  assert.match(forms[0], /1 уже заполненном дне/);
+  assert.match(forms[1], /2 уже заполненных днях/);
+  // Arabisch kennt zwei als eigene Form.
+  await setLocale('ar');
+  assert.notEqual(t('schedule.rotation.copyReplace', { count: 2 }), t('schedule.rotation.copyReplace', { count: 11 }));
+  // Kein Klammer-"(Anzahl: N)" mehr in irgendeiner Sprache.
+  for (const file of readdirSync(LOCALE_DIR).filter((f) => f.endsWith('.json'))) {
+    const day = localeFile(file.replace('.json', '')).schedule;
+    assert.ok(!day.day.replaceAll.includes('{{total}}') && !day.rotation.copyReplace.includes('{{total}}') && !/[(（][^)）]*\{\{count\}\}/.test(day.day.replaceAll + day.rotation.copyReplace), file);
   }
 });
