@@ -98,8 +98,12 @@
     justify-content: space-between;
   }
 
+  /* A week at the turn of the year names both years: it wraps between its arrows instead of running under them (#4105). */
   .mine-stepper__label {
     flex: 1 1 auto;
+    min-inline-size: 5.75rem;
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 

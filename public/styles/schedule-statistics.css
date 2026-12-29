@@ -467,7 +467,8 @@
 
 .schedule-stat-person__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+  /* Wide enough for one of the longer labels ("Wochenendschichten") at phone text size: two columns there, not four. */
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   gap: var(--space-2);
 }
 
@@ -483,6 +484,8 @@
 .schedule-stat-mini__label {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .schedule-stat-mini__value {
