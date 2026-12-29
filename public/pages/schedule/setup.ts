@@ -1,7 +1,6 @@
 import type { ScheduleView } from './types.ts';
 import { showToast } from '/utils/toast-show.ts';
 import type { ViewActivation } from './types.ts';
-import type { Tally } from './types.ts';
 import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from './types.ts';
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
