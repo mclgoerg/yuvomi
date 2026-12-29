@@ -1,4 +1,5 @@
 import type { ScheduleView } from './types.ts';
+import { accountKey } from '/utils/account-storage.ts';
 import type { UiEvent } from './types.ts';
 import type { ViewActivation } from './types.ts';
 import type { ScheduleEntry, SchedulePerson, ShiftType } from './types.ts';
@@ -20,8 +21,7 @@ import { openDaySheet } from './day-sheet.ts';
 import {
   activeView, requestActivate, setOverviewAlignPending, emptyPatternState, emptyPlanningNeedsTypesState, formatHours, overview, overviewAlignPending,
   overviewRequestId, planningNeedsShiftTypes, renderSchedulePage, root, setOverview, state, userName, planFabIntent, bumpOverviewRequestId,
-  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel, compactSpanText, longSpanText, dayRows, personNowText, rowTitle, rowMeta, rowSpokenName, isTimetableDay,
-} from './shared.ts';
+  personDiscHtml, dayHeadHtml, shiftUnitHtml, shiftMinutes, tally, clockMinutes, hasClockTimes, isOffDay, MINUTES_PER_DAY, overlayLabel, compactSpanText, longSpanText, dayRows, personNowText, rowTitle, rowMeta, rowSpokenName, isTimetableDay, currentUserId } from './shared.ts';
 
 // "Haushalt"-Tab: mehrere Haushaltsmitglieder nebeneinander (#1018). people
 // kommt vorgefiltert vom Server (GET /schedule/household-members,
@@ -50,9 +50,12 @@ export function normalizeOverviewSelection(rawIds: unknown, eligibleIds: number[
   return [...eligibleIds].filter((id) => chosen.has(id));
 }
 
-export function loadSavedOverviewSelection() {
+// Personal choices are kept per account (#3600): without a signed-in account nothing is read or kept.
+export function loadSavedOverviewSelection(userId: number | null | undefined) {
+  const key = accountKey(OVERVIEW_SELECTION_KEY, userId);
+  if (!key) return [];
   try {
-    const raw = localStorage.getItem(OVERVIEW_SELECTION_KEY);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.map(Number) : [];
   } catch { return []; }
@@ -61,8 +64,10 @@ export function loadSavedOverviewSelection() {
 /* Hat die Person je selbst gewaehlt? Eine gespeicherte LEERE Auswahl ist eine
  * Wahl ("Auswahl leeren") und bleibt leer; nur wer nie gewaehlt hat, bekommt
  * die Vorgabe aus initialOverviewSelection(). */
-export function hasSavedOverviewSelection() {
-  try { return localStorage.getItem(OVERVIEW_SELECTION_KEY) !== null; } catch { return false; }
+export function hasSavedOverviewSelection(userId: number | null | undefined) {
+  const key = accountKey(OVERVIEW_SELECTION_KEY, userId);
+  if (!key) return false;
+  try { return localStorage.getItem(key) !== null; } catch { return false; }
 }
 
 /**
@@ -76,7 +81,9 @@ export function initialOverviewSelection({ saved, hasSaved, eligibleIds }: { sav
 }
 
 function saveOverviewSelection(ids: number[]) {
-  try { localStorage.setItem(OVERVIEW_SELECTION_KEY, JSON.stringify(ids)); } catch {}
+  const key = accountKey(OVERVIEW_SELECTION_KEY, currentUserId);
+  if (!key) return;
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
 }
 
 // Raster | Leisten, gemerkt wie frueher Woche/Tag. Der Wert lebt hier im Modul:
@@ -85,7 +92,9 @@ const LAYOUTS = ['grid', 'lines', 'today'];
 
 /** Die gespeicherte Wahl, sonst null: wer nie gewaehlt hat, bekommt die Vorgabe der Breite (currentLayout). */
 function storedLayout() {
-  try { const value = localStorage.getItem(LAYOUT_KEY); return value !== null && LAYOUTS.includes(value) ? value : null; } catch { return null; }
+  const key = accountKey(LAYOUT_KEY, currentUserId);
+  if (!key) return null;
+  try { const value = localStorage.getItem(key); return value !== null && LAYOUTS.includes(value) ? value : null; } catch { return null; }
 }
 
 export function loadSavedLayout() {
@@ -93,7 +102,9 @@ export function loadSavedLayout() {
 }
 
 function saveLayout(value: any) {
-  try { localStorage.setItem(LAYOUT_KEY, value); } catch {}
+  const key = accountKey(LAYOUT_KEY, currentUserId);
+  if (!key) return;
+  try { localStorage.setItem(key, value); } catch {}
 }
 
 /** The entries of the shown days, by `userId|dateKey` (indexEntries()). */
@@ -278,9 +289,11 @@ function holidaysOn(dateKey: string) {
   return overview.holidays.filter((holiday) => holiday.start_date <= dateKey && holiday.end_date >= dateKey);
 }
 
+const holidayTitle = (h: { name?: string | null; regions?: string[] }) => (h.regions?.length ? `${h.name} (${h.regions.join(', ')})` : String(h.name ?? ''));
+
 function dayHeadWithHolidays(dateKey: string, today: string) {
   const holidays = holidaysOn(dateKey)
-    .map((h) => `<div class="schedule-household__holiday" style="--holi-color:${esc(safeHexColor(h.color, 'var(--color-text-tertiary)'))}" title="${esc(h.name)}"><span>${esc(h.name)}</span></div>`).join('');
+    .map((h) => `<div class="schedule-household__holiday" style="--holi-color:${esc(safeHexColor(h.color, 'var(--color-text-tertiary)'))}" title="${esc(holidayTitle(h))}"><span>${esc(h.regions?.length === 1 ? `${h.regions[0]} \u00b7 ${h.name}` : holidayTitle(h))}</span></div>`).join('');
   return `${dayHeadHtml(dateKey, { today })}${holidays ? `<div class="schedule-household__holidays">${holidays}</div>` : ''}`;
 }
 
@@ -732,8 +745,8 @@ function afterLoad({ householdMembers }: { householdMembers: SchedulePerson[] })
     ...overview,
     people: householdMembers,
     selectedIds: initialOverviewSelection({
-      saved: loadSavedOverviewSelection(),
-      hasSaved: hasSavedOverviewSelection(),
+      saved: loadSavedOverviewSelection(currentUserId),
+      hasSaved: hasSavedOverviewSelection(currentUserId),
       eligibleIds: householdMembers.map((person: SchedulePerson) => person.id),
     }),
   });

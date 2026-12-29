@@ -999,6 +999,9 @@ async function reloadAfterWrite() {
  * replaceState - kein zusaetzlicher Verlaufseintrag.
  */
 function normaliseUrl(view: string) {
+  // Only an address of the shift plan is ours to write: a page that waited for its answers may
+  // stand under the address of the next one (#3563).
+  if (!/^\/schedule(?:\/|$)/.test(window.location?.pathname ?? '')) return;
   const resolvedRoute = scheduleRouteForView(view);
   if (window.location && window.location.pathname !== resolvedRoute) {
     history.replaceState({ path: resolvedRoute }, '', resolvedRoute);
@@ -1026,7 +1029,9 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   try {
     await load();
   } catch (error) {
-    if (root !== container) return;
+    // Left while it waited: the router empties this page only with the swap, so an error drawn
+    // now would stand under the address of the next one (#3586).
+    if (root !== container || signal?.aborted) return;
     loadFailed = true;
     const shownView = scheduleViewFromPath(window.location?.pathname ?? '') ?? activeView;
     normaliseUrl(shownView);
@@ -1046,10 +1051,12 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
       title: t('common.errorOccurred'),
       error,
       retryLabel: t('common.retry'),
-      onRetry: () => render(container, { user }),
+      onRetry: () => render(container, { user, signal }),
     });
     return;
   }
+  // Left while it waited: `location` already names the next page, and there is no page left to fill.
+  if (signal?.aborted) return;
   // S-10: ein ausdruecklicher Tab-Deep-Link (Dashboard-Kachel, Erinnerung,
   // ein gemerkter Browser-Verlaufseintrag) gewinnt IMMER - er ist eine
   // explizite Anfrage, keine geerbte Sitzungsvorgabe. Nur die nackte Wurzel
@@ -1082,6 +1089,8 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleShiftType') });
   root.querySelector<HTMLElement>('.schedule-page')?.appendChild(scheduleFab);
+  // The FAB's icon is a placeholder, and the FAB stands there while the tab loads (#3413).
+  window.lucide?.createIcons({ el: scheduleFab });
   // activateView() statt eines blossen renderPage(): fuer 'statistics'/
   // 'household' raeumt sie den obigen Reset ins Bild UND laedt frisch nach
   // (genau das, was ein Tab-Wechsel ohnehin tut); fuer 'mine'/'setup'

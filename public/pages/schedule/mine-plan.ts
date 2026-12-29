@@ -3,6 +3,7 @@
 // Extraschichten. Modell und Markup sind reine Funktionen (Eingaben als
 // Parameter), damit Tests Rendering und Regeln ohne Browser belegen; der Zustand
 // (Person, Monat, geladene Eintraege) lebt in `mine`.
+import { accountKey } from '/utils/account-storage.ts';
 import type { ViewActivation } from './types.ts';
 import type { DayModel } from './types.ts';
 import type { ScheduleEntry, SchedulePattern, UiEvent } from './types.ts';
@@ -37,8 +38,16 @@ const STRIP_MAX_DAYS = 14;
 const UPCOMING_DAYS = 120;
 
 const VIEW_KEY = 'yuvomi:schedule:mine:view';
-const loadView = () => { try { return localStorage.getItem(VIEW_KEY) === 'week' ? 'week' : 'month'; } catch { return 'month'; } };
-const saveView = (value: any) => { try { localStorage.setItem(VIEW_KEY, value); } catch {} };
+// Kept per account (#3600); read at each visit (reset()), when the account is known.
+const loadView = () => {
+  const key = accountKey(VIEW_KEY, currentUserId);
+  try { return key && localStorage.getItem(key) === 'week' ? 'week' : 'month'; } catch { return 'month'; }
+};
+const saveView = (value: string) => {
+  const key = accountKey(VIEW_KEY, currentUserId);
+  if (!key) return;
+  try { localStorage.setItem(key, value); } catch {}
+};
 
 // `view`: Monat (das Raster) oder Woche (die Liste), gemerkt wie der Haushalt seine Ansicht; `weekCursor`: ein Tag der gezeigten Woche.
 interface MineState {
@@ -56,7 +65,7 @@ interface MineState {
   requestId: number;
 }
 
-export const mine: MineState = { view: loadView(), weekCursor: todayKey(), userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
+export const mine: MineState = { view: 'month', weekCursor: todayKey(), userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null, requestId: 0 };
 
 const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
@@ -494,6 +503,7 @@ export async function reload() {
 }
 
 export function reset() {
+  mine.view = loadView();
   Object.assign(mine, { weekCursor: todayKey(), userId: null, month: todayKey().slice(0, 7), entries: [], upcoming: [], lookahead: null, loading: false, error: false, focusDate: null, pendingFocus: null });
 }
 
