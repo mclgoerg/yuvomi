@@ -3,17 +3,8 @@
  * Rows follow the answers of server/routes/schedule.js and schedule-extras.js (tables in
  * server/migrations/baseline.sql, entries from server/services/schedule.js#scheduleData);
  * the fields the page reads are named, the rest stays open.
- * Part of the schedule page; the entry and the order of the layers: schedule/index.ts.
+ * Part of the schedule page; the entry is schedule/index.ts.
  */
-
-import type { action } from './actions.ts';
-import type { makeSortable } from '/utils/sortable.ts';
-
-/** The options of `makeSortable`: the JSDoc there hangs on the parameter `opts`, not on the pattern (as tasks/types.ts). */
-export type SortableOptions = Parameters<typeof makeSortable>[1] & {
-  handle?: string;
-  onEnd?: (evt: any) => unknown;
-};
 
 /** A household member as GET /auth/users and GET /schedule/household-members answer. */
 export interface SchedulePerson {
@@ -118,7 +109,7 @@ export interface ScheduleEntry {
 }
 
 /** The data of the page as load() sets it. */
-interface SchedulePageState {
+export interface SchedulePageState {
   users: SchedulePerson[];
   types: ShiftType[];
   customFields: CustomField[];
@@ -135,57 +126,199 @@ interface SchedulePageState {
 }
 
 /** The statistics tab: owner, range and the entries it last fetched. */
-interface ScheduleStatistics {
-  userId: number | null;
+export interface ScheduleStatistics {
+  userId: number | 'all' | null;
   range: string;
   monthFrom: string;
   monthTo: string;
   from: string;
   to: string;
   entries: ScheduleEntry[];
-  bounds: { from: string; to: string } | null;
+  previous: ScheduleEntry[];
+  bounds: DayBounds | null;
   loading: boolean;
   error: any;
+  [key: string]: any;
 }
 
-/** The comparison tab: who is shown, which week, and what it fetched. */
+/** The household tab: who is shown, which week, and what it fetched. */
 export interface ScheduleOverview {
   people: SchedulePerson[];
   selectedIds: number[];
   weekCursor: string;
-  viewMode: 'week' | 'day' | string;
   entries: ScheduleEntry[];
   holidays: any[];
   loading: boolean;
   error: any;
+  [key: string]: any;
 }
 
-/** The former module lets of schedule.js (state.ts `scheduleMod`). */
-export interface ScheduleModuleState {
-  root: HTMLElement | undefined;
-  scheduleFab: HTMLElement | null;
-  scheduleTablist: { sync(view: string): void; [key: string]: any } | null;
-  currentUserId: number | null;
-  canManageOthers: boolean;
-  activeView: string;
-  loadFailed: boolean;
-  initialViewDecided: boolean;
-  state: SchedulePageState;
-  statistics: ScheduleStatistics;
-  statisticsRequestId: number;
-  overviewRequestId: number;
-  overview: ScheduleOverview;
-  pendingTabDirection: number | null;
-  overviewAlignPending: boolean;
-  renderedView: string | null;
-  formFieldSeq: number;
+/**
+ * A DOM event as the page's handlers read it. `Event` is assignable to it (so it fits
+ * `addEventListener`); the targets stay loose, each handler narrows with `closest()`.
+ */
+export interface UiEvent {
+  target: any;
+  currentTarget: any;
+  preventDefault: () => void;
+  stopPropagation: () => void;
+  key?: string;
+  shiftKey?: boolean;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  button?: number;
+  buttons?: number;
+  detail?: any;
+  clientX?: number;
+  clientY?: number;
+  pointerType?: string;
+  pointerId?: number;
+  isPrimary?: boolean;
 }
 
-/** The calls from a lower part up into a higher one (state.ts `scheduleHooks`, set by index.ts). */
-export interface ScheduleHooks {
-  /** index.ts renderPage(): draws the active tab again. */
-  renderPage: (() => void) | null;
-  /** index.ts reloadAfterWrite(): loads the page data and the comparison week again. */
-  reloadAfterWrite: (() => Promise<void>) | null;
-  action: typeof action | null;
+/** A range of day keys, both ends included. */
+export interface DayBounds {
+  from: string;
+  to: string;
+}
+
+/** One entry of a day in the rotation editor; `shiftTypeId` null is an explicit day off. */
+export interface RotationCell {
+  shiftTypeId: number | null;
+  fieldValues: Record<string, string>;
+}
+
+/** The painted days of a rotation, by position in the cycle. */
+export type RotationCells = Map<number, RotationCell[]>;
+
+/** The model of an open rotation editor (rotation-editor.ts createContext()). */
+export interface RotationContext {
+  id: number | null;
+  userId: number;
+  cells: RotationCells;
+  brush: number | null;
+  painting: boolean;
+  stack: boolean;
+  selected: number;
+  focus: number;
+  length: number;
+  writable: boolean;
+  [key: string]: any;
+}
+
+/** A stored day in the month editor (month-editor-state.ts buildBaseline()). */
+export interface EditorBase {
+  value: string | null;
+  source: string | null;
+  rows: number;
+  rowValues: string[];
+  extras: number;
+  extraValues: string[];
+  hasNote: boolean;
+  hasFields: boolean;
+}
+
+/** One change of a stroke: who, which day, and the unsaved value before it. */
+export type EditorStrokeStep = [userId: number, dateKey: string, before: string | undefined];
+
+/** The unsaved state of the month editor (month-editor-state.ts). */
+export interface EditorState {
+  baseline: Map<number, Map<string, EditorBase>>;
+  pending: Map<number, Map<string, string>>;
+  history: EditorStrokeStep[][];
+  stroke: EditorStrokeStep[] | null;
+  rotationOf: (userId: number, dateKey: string) => number[];
+}
+
+/** The entries of one day as the month grid of "My plan" draws it. */
+export interface DayModel {
+  primary: ScheduleEntry[];
+  extras: ScheduleEntry[];
+  cont: ScheduleEntry[];
+  [key: string]: any;
+}
+
+/** A row of a person's day (utils/schedule-today.ts dayRows()). */
+export interface DayRow {
+  entry: ScheduleEntry;
+  cont: boolean;
+  state: string;
+}
+
+/** The counts of `tally()` (shared.ts). */
+export interface Tally {
+  minutes: number;
+  hours: number;
+  shifts: number;
+  nights: number;
+  full24: number;
+  weekends: number;
+  otherDays: number;
+  freeDays: number;
+  perType: { type: ShiftType; count: number; minutes: number; hours: number }[];
+}
+
+/** What the page hands the views (index.ts registerScheduleHost()). */
+export interface ScheduleHost {
+  renderPage: () => void;
+  activateView: (view: string, options?: { step?: number | null }) => Promise<void>;
+  reloadAfterWrite: () => Promise<void>;
+  dialogs: Record<string, (...args: any[]) => unknown>;
+}
+
+/** Where the choices of the add dialog lead (add-dialog.ts); tests pass their own. */
+export interface DialogOpeners {
+  monthEditor: (options: { userId: number | null; month: string; mode: string }) => unknown;
+  rotationEditor: (options: { userId: number | null }) => unknown;
+  dialog: (name: string, ...args: any[]) => unknown;
+}
+
+/** The open month editor (month-editor.ts). */
+export interface MonthEditorSession {
+  st: EditorState;
+  people: SchedulePerson[];
+  types: ShiftType[];
+  typeById: Map<number | null, ShiftType>;
+  userId: number;
+  month: string;
+  cursor: string;
+  mode: 'paint' | 'sequence' | string;
+  brush: string;
+  weekStart: number;
+  loaded: Set<string>;
+  sequenceDone: boolean;
+  dragging: boolean;
+  suppressClick: boolean;
+  saving: boolean;
+  segment: any;
+}
+
+/** How a view is (re)activated by the page (index.ts activateView()). */
+export interface ViewActivation {
+  step?: number | null;
+  paint: () => void;
+  bodyEl: () => HTMLElement | null;
+}
+
+/** A view descriptor: what each tab file exports as `view`; the page only looks things up. */
+export interface ScheduleView {
+  id: string;
+  render: () => string;
+  renderNav?: () => void;
+  activate?: (activation: ViewActivation) => unknown;
+  afterLoad?: (loaded: { householdMembers: SchedulePerson[] }) => void;
+  afterRender?: (body: HTMLElement) => void;
+  reload?: () => unknown;
+  reset?: () => void;
+  onChange?: (event: UiEvent) => unknown;
+  onSubmit?: (event: UiEvent) => unknown;
+  /** The dialog the action button opens (`setup`, `mine`), or null for a read-only view. */
+  fabIntent: () => string | null;
+  fabUserId?: () => number | null;
+  fabMonth?: () => string;
+  fabDate?: () => string;
+  actions: Record<string, (button: HTMLElement) => any>;
+  readSafeActions: readonly string[];
+  testApi: Record<string, any>;
 }
