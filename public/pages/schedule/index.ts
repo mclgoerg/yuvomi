@@ -1137,7 +1137,7 @@ export const __test = {
   ...Object.assign({}, ...Object.values(VIEWS).map((view) => view.testApi)),
   ...typeDialogTestApi,
   ...rotationTestApi,
-  reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
+  action, reportMissingShiftTypes, scheduleFabIntent, formField, reminderOffsetField, emptyPatternState,
   scheduleState: () => state, userOptions, setOwnerContext, rangeDifference, overrideEditNeedsConfirm, wireRangeFollow, reportReversedRange, saveCreatedSchedule, saveCustomField, savePatternEdit: saveRotation,
   setActiveViewForTest: setActiveView, setRootForTest: (element: HTMLElement) => { setRoot(element); scheduleTablist = null; }, scheduleErrorMessage, VIEWS,
 };
