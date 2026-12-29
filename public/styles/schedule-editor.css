@@ -570,7 +570,7 @@
     font-size: var(--text-2xs);
   }
 
-  /* Die Live-Region der Fusszeile bleibt hoerbar: nur unsichtbar, nicht entfernt. */
+  /* Die Live-Region der Fusszeile bleibt hoerbar: sie ist nur unsichtbar. */
   .month-editor__changes-text {
     position: absolute;
     inline-size: 1px;

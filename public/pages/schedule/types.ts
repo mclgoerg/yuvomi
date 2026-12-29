@@ -6,35 +6,16 @@
  * Part of the schedule page; the entry is schedule/index.ts.
  */
 
+// Shared with utils/schedule-today.ts and the dashboard tile, which may not reach into a page's folder.
+import type { ShiftTypeField, ShiftType, ScheduleEntry, DayRow } from '/utils/schedule-types.ts';
+export type { ShiftTypeField, ShiftType, ScheduleEntry, DayRow };
+
 /** A household member as GET /auth/users and GET /schedule/household-members answer. */
 export interface SchedulePerson {
   id: number;
   display_name: string;
   avatar_color?: string | null;
   avatar_data?: string | null;
-  [key: string]: any;
-}
-
-/** A custom field attached to a shift type (GET /schedule/shift-types, `fields`). */
-export interface ShiftTypeField {
-  id: number;
-  name: string;
-  position?: number;
-  show_in_overlay?: number | boolean;
-  [key: string]: any;
-}
-
-/** A shift type (GET /schedule/shift-types). */
-export interface ShiftType {
-  id: number;
-  name: string;
-  short_code?: string | null;
-  start_time?: string | null;
-  end_time?: string | null;
-  color?: string | null;
-  icon?: string | null;
-  created_by?: number | null;
-  fields?: ShiftTypeField[];
   [key: string]: any;
 }
 
@@ -88,22 +69,6 @@ export interface ScheduleExtra {
   shift_type_id: number;
   note?: string | null;
   reminder_offset_minutes?: number | null;
-  field_values?: Record<string, string>;
-  [key: string]: any;
-}
-
-/** A resolved entry of a day (GET /schedule/entries, `entries`). */
-export interface ScheduleEntry {
-  date_key: string;
-  user_id: number;
-  source: 'pattern' | 'override' | 'extra' | string;
-  shift_type?: ShiftType | null;
-  shift_type_id?: number | null;
-  pattern_id?: number | null;
-  pattern_day_id?: number | null;
-  override_id?: number | null;
-  extra_id?: number | null;
-  note?: string | null;
   field_values?: Record<string, string>;
   [key: string]: any;
 }
@@ -237,13 +202,6 @@ export interface DayModel {
   extras: ScheduleEntry[];
   cont: ScheduleEntry[];
   [key: string]: any;
-}
-
-/** A row of a person's day (utils/schedule-today.ts dayRows()). */
-export interface DayRow {
-  entry: ScheduleEntry;
-  cont: boolean;
-  state: string;
 }
 
 /** The counts of `tally()` (shared.ts). */

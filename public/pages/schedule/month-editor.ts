@@ -4,6 +4,7 @@
 // rueckt mit jeder Schicht weiter. Gespeichert wird einmal je Person ueber
 // PUT /schedule/overrides/bulk; bis dahin steht alles als "ungespeichert" im Raster.
 // Zustand und Speicherlogik: month-editor-state.js (DOM-frei, getestet).
+import { showToast } from '/utils/toast-show.ts';
 import type { MonthEditorSession } from './types.ts';
 import type { SchedulePerson, ShiftType, UiEvent } from './types.ts';
 import { api } from '/api.js';
@@ -355,7 +356,7 @@ async function switchView({ userId = ed.userId, month = ed.month, cursor }: { us
   try {
     await ensureBaseline(userId, month);
   } catch (error) {
-    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
     const select = panel()?.querySelector<HTMLInputElement>('[name="user"]');
     if (select) select.value = String(previous.userId);
     return;
@@ -474,7 +475,7 @@ async function save(event: UiEvent) {
   refreshChrome();
   try {
     const count = await savePending(ed.st, api.put);
-    window.yuvomi?.showToast?.(te('saved', { count }), 'success');
+    showToast(te('saved', { count }), 'success');
     await reloadAfterSave(() => requestReload());
     renderSchedulePage();
     await closeModal({ force: true, context });
@@ -489,7 +490,7 @@ async function save(event: UiEvent) {
       message = `${te('savedPartial', { saved: savedIds.map(nameOf).join(', '), open: open.join(', ') })} ${message}`;
     }
     if (!reloaded) message = `${message} ${t('common.savedReloadFailed')}`;
-    window.yuvomi?.showToast?.(message, 'danger');
+    showToast(message, 'danger');
     if (ed !== session) return;
     // Wer schon geschrieben ist, steht nicht mehr als ungespeichert da - sein Grundstand muss neu geladen werden.
     for (const userId of savedIds) for (const key of [...ed.loaded]) if (key.startsWith(`${userId}|`)) ed.loaded.delete(key);
@@ -537,7 +538,7 @@ export async function openMonthEditor({ userId = null, month = null, mode = 'pai
   try {
     await ensureBaseline(ed.userId, ed.month);
   } catch (error) {
-    window.yuvomi?.showToast?.(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
     ed = null as unknown as MonthEditorSession;
     return;
   }

@@ -4,6 +4,7 @@
 // Bulk-Aufruf) und bietet "Rueckgaengig" an, das den vorigen Stand genau
 // wiederherstellt: eine vorige Ausnahme wird mit ihrer Schichtart
 // zurueckgeschrieben, ein Tag aus der Rotation wird wieder ohne Ausnahme.
+import { showToast } from '/utils/toast-show.ts';
 import type { ScheduleEntry, ShiftType, ShiftTypeField, UiEvent } from './types.ts';
 import { api } from '/api.js';
 import { t } from '/i18n.js';
@@ -210,7 +211,7 @@ export function daySheetHtml({ userId, dateKey, entries, previous = [] }: { user
     + '<button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.close')) + '</button></div></div>';
 }
 
-const toastError = (error: unknown) => window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+const toastError = (error: unknown) => showToast(scheduleErrorMessage(error), 'danger');
 
 async function refreshPage() {
   await requestReload();
@@ -253,7 +254,7 @@ function undoReport({ failure, reloadError, restored = null }: { failure: unknow
   if (restored && restored.failures.length) parts.push(t('schedule.day.restoredPartial', { restored: restored.restored, total: restored.total }));
   if (failure) parts.push(scheduleErrorMessage(failure));
   if (reloadError) parts.push(t('common.savedReloadFailed'));
-  if (parts.length) window.yuvomi?.showToast(parts.join(' '), 'danger');
+  if (parts.length) showToast(parts.join(' '), 'danger');
 }
 
 function undoOffer({ message, previous, userId, clear = [], refresh }: { message: string; previous: any[]; userId: number; clear?: string[]; refresh: Refresh }) {
@@ -419,9 +420,9 @@ export async function deleteExtraGroup(group: any) {
   const parts: string[] = [];
   if (failure) parts.push(scheduleErrorMessage(failure));
   if (reloadError) parts.push(t('common.savedReloadFailed'));
-  if (failure) window.yuvomi?.showToast(parts.join(' '), 'danger');
-  else if (reloadError) window.yuvomi?.showToast(parts.join(' '), 'warning');
-  else window.yuvomi?.showToast(t('schedule.deleted'), 'success');
+  if (failure) showToast(parts.join(' '), 'danger');
+  else if (reloadError) showToast(parts.join(' '), 'warning');
+  else showToast(t('schedule.deleted'), 'success');
   return !failure;
 }
 

@@ -1,4 +1,5 @@
 import type { RotationCell } from './types.ts';
+import { showToast } from '/utils/toast-show.ts';
 import type { SchedulePerson } from './types.ts';
 // Der Rotations-Editor: ein Rhythmus (Muster) anlegen oder bearbeiten. Der Zyklus ist ein
 // Malraster - Wochen x Wochentage, wenn die Laenge ein Vielfaches von 7 ist, sonst ein
@@ -7,7 +8,7 @@ import type { SchedulePerson } from './types.ts';
 // dem Raster. Gespeichert wird ueber die vorhandenen Muster-Endpunkte (POST /patterns,
 // PUT /patterns/:id, PUT /patterns/:id/days).
 import type { RotationContext } from './types.ts';
-import type { ScheduleEntry, SchedulePattern, UiEvent } from './types.ts';
+import type { SchedulePattern, UiEvent } from './types.ts';
 import { api } from '/api.js';
 import { t, formatMonthYear, getWeekStart } from '/i18n.js';
 import { esc } from '/utils/html.ts';
@@ -795,11 +796,11 @@ async function saveRotationNow(event: UiEvent) {
     await reloadAfterSave(() => requestReload());
     renderSchedulePage();
     refocusAfterRender();
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
+    showToast(t('schedule.saved'), 'success');
   } catch (error) {
     // Mehrere Schreibvorgaenge, kein gemeinsamer Abschluss: der Dialog bleibt offen (die Eingabe ist nicht
     // verloren), die Seite dahinter zeigt den Stand des Servers.
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
     try { await requestReload(); renderSchedulePage(); } catch { /* der Toast oben nennt den Fehler */ }
   }
 }

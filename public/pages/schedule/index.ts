@@ -1,5 +1,7 @@
 import type { ScheduleView, ScheduleOverride, ScheduleExtra, CustomField, DayBounds, SchedulePerson } from './types.ts';
-import type { SchedulePattern, ShiftTypeField, UiEvent } from './types.ts';
+import { navigate } from '/shell/navigation.ts';
+import { showToast } from '/utils/toast-show.ts';
+import type { SchedulePattern, UiEvent } from './types.ts';
 import { api } from '/api.js';
 import { t, setWeekStart } from '/i18n.js';
 import { dateText } from '/utils/date-format.ts';
@@ -78,7 +80,7 @@ let initialViewDecided = false;
  * Versuch genauso.
  */
 async function reportScheduleError(error: unknown) {
-  window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+  showToast(scheduleErrorMessage(error), 'danger');
   if (!isGone(error)) return;
   try { await reloadAfterWrite(); renderPage(); } catch { /* der Toast oben nennt den Fehler */ }
 }
@@ -294,7 +296,7 @@ function navigateToView(id: string) {
   // registriert ist (router.js) und dieses Modul schon gerendert ist, nimmt
   // der Router den Soft-Nav-Pfad (update() unten fuehrt dieselbe
   // activateView() dann aus) statt eines vollen Neu-Renderns.
-  window.yuvomi?.navigate(scheduleRouteForView(id));
+  void navigate(scheduleRouteForView(id));
 }
 
 /**
@@ -349,7 +351,7 @@ function renderShell() {
   // Scroll-Fade-Affordanz gleich mit - eine zusaetzliche wireScrollFade()-Zeile
   // hier waere seither doppelt verdrahtet.
   // manualActivation (Review zu #1099): onChange() hier navigiert echt
-  // (window.yuvomi?.navigate) und fetcht Statistik/Haushalt neu -
+  // (shell/navigation.ts) und fetcht Statistik/Haushalt neu -
   // ohne manualActivation loeste JEDER Pfeiltastendruck beim blossen
   // Durchblaettern der Tableiste jeweils einen davon aus. Mit
   // manualActivation bewegen Pfeiltasten/Home/End nur den Fokus; erst
@@ -881,10 +883,10 @@ async function saveCreatedScheduleNow(event: UiEvent) {
     await reloadAfterSave(() => reloadAfterWrite());
     renderPage();
     await closeModal({ force: true, context: modalContext });
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
+    showToast(t('schedule.saved'), 'success');
   } catch (error) {
     // Der Dialog bleibt offen mit der Eingabe; nur der Satz.
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
   }
 }
 
@@ -923,10 +925,10 @@ async function saveCustomFieldNow(event: UiEvent, fieldId: number | null) {
     await reloadAfterSave(() => reloadAfterWrite());
     renderPage();
     await closeModal({ force: true, context: modalContext });
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
+    showToast(t('schedule.saved'), 'success');
   } catch (error) {
     // Der Dialog bleibt offen mit der Eingabe; nur der Satz.
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
   }
 }
 
@@ -966,7 +968,7 @@ async function action(button: HTMLElement) {
       await reloadAfterSave(() => reloadAfterWrite());
       renderPage();
       if (result.asked) refocusAfterRender();
-      window.yuvomi?.showToast(t('schedule.deleted'), 'success');
+      showToast(t('schedule.deleted'), 'success');
       return;
     }
     if (button.dataset.action === 'open-create') {

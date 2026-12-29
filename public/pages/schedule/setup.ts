@@ -1,4 +1,5 @@
 import type { ScheduleView } from './types.ts';
+import { showToast } from '/utils/toast-show.ts';
 import type { ViewActivation } from './types.ts';
 import type { Tally } from './types.ts';
 import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from './types.ts';
@@ -501,7 +502,7 @@ const actions = {
     // Klick auf dieselbe Vorlage legt nichts mehr an (siehe Kommentar oben,
     // presetAlreadyThere() ueberspringt jede schon vorhandene Vorlage) - das war
     // vorher nicht vom Erfolgsfall zu unterscheiden.
-    window.yuvomi?.showToast(
+    showToast(
       createdCount > 0 ? t('schedule.quickStartCreated', { count: createdCount }) : t('schedule.quickStartNothingNew'),
       'success'
     );

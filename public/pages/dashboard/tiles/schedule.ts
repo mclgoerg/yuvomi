@@ -4,7 +4,7 @@ import { AVATAR_FALLBACK_COLOR, getReadableTextColor } from '/utils/color.ts';
 import { initials } from '/utils/initials.ts';
 import { nowFields } from '/shared/timezone.ts';
 import { continuesInto, dayRows, longSpanText, personNow, personNowText } from '/utils/schedule-today.ts';
-import type { ScheduleEntry } from '../../schedule/types.ts';
+import type { ScheduleEntry } from '/utils/schedule-types.ts';
 import { fillRows, listRowCap, tileSpan } from '../tile-grid.ts';
 import { emptyRouteAction, widgetEmpty, widgetHeader, widgetRows } from '../tile-parts.ts';
 import { lazyImage } from '../markup.ts';

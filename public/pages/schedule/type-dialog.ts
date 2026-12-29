@@ -1,4 +1,5 @@
 import type { CustomField } from './types.ts';
+import { showToast } from '/utils/toast-show.ts';
 import type { ShiftType, ShiftTypeField, UiEvent } from './types.ts';
 import { api } from '/api.js';
 import { t } from '/i18n.js';
@@ -389,10 +390,10 @@ async function saveShiftTypeNow(event: UiEvent) {
       await reloadAfterSave(() => requestReload());
       renderSchedulePage();
       await closeModal({ force: true, context: modalContext });
-      window.yuvomi?.showToast(t('schedule.saved'), 'success');
+      showToast(t('schedule.saved'), 'success');
     } catch (error) {
       // Der Dialog bleibt offen mit der Eingabe; nur der Satz.
-      window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+      showToast(scheduleErrorMessage(error), 'danger');
     }
     return;
   }
@@ -410,9 +411,9 @@ async function saveShiftTypeNow(event: UiEvent) {
     await reloadAfterSave(() => requestReload());
     renderSchedulePage();
     refocusAfterRender();
-    window.yuvomi?.showToast(t('schedule.saved'), 'success');
+    showToast(t('schedule.saved'), 'success');
   } catch (error) {
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
     // Halb geschrieben: die Seite unter dem Dialog zeigt den Stand des
     // Servers, nicht den von vor dem Speichern - sonst blieben Name, Zeit und
     // Farbe bis zum Neuladen verborgen geaendert. Der Dialog bleibt offen.
@@ -441,9 +442,9 @@ export async function deleteTypeInDialog(type: ShiftType | null | undefined) {
     await reloadAfterSave(() => requestReload());
     renderSchedulePage();
     refocusAfterRender();
-    window.yuvomi?.showToast(t('schedule.deleted'), 'success');
+    showToast(t('schedule.deleted'), 'success');
   } catch (error) {
-    window.yuvomi?.showToast(scheduleErrorMessage(error), 'danger');
+    showToast(scheduleErrorMessage(error), 'danger');
   }
 }
 

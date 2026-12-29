@@ -3,6 +3,7 @@
 // Extraschichten. Modell und Markup sind reine Funktionen (Eingaben als
 // Parameter), damit Tests Rendering und Regeln ohne Browser belegen; der Zustand
 // (Person, Monat, geladene Eintraege) lebt in `mine`.
+import { navigate } from '/shell/navigation.ts';
 import { accountKey } from '/utils/account-storage.ts';
 import type { ViewActivation } from './types.ts';
 import type { DayModel } from './types.ts';
@@ -636,7 +637,7 @@ export const actions = {
     if (hadFocus) root?.querySelector<HTMLElement>('[data-action="mine-view"][data-view="' + next + '"]')?.focus();
   },
   'mine-retry': async () => { await requestActivate('mine', {}); },
-  'mine-go-setup': async () => { window.yuvomi?.navigate(scheduleRouteForView('setup')); },
+  'mine-go-setup': async () => { void navigate(scheduleRouteForView('setup')); },
   'mine-fill-month': async () => { await openMonthEditor({ userId: ensureUser(), month: mine.month }); },
   'mine-revert-week': async (button: HTMLElement) => {
     const userId = ensureUser();

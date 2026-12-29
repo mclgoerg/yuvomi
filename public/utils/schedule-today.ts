@@ -4,8 +4,7 @@
 type ShiftTimes = Partial<ShiftType> | null | undefined;
 /** A shift type that has both clock times. */
 type ShiftClock = Partial<ShiftType> & { start_time: string; end_time: string };
-import type { DayRow } from '/pages/schedule/types.ts';
-import type { ScheduleEntry, ShiftType, ShiftTypeField } from '/pages/schedule/types.ts';
+import type { DayRow, ScheduleEntry, ShiftType, ShiftTypeField } from '/utils/schedule-types.ts';
 import { t } from '/i18n.js';
 import { clockText, shiftTimeText, shiftTimeShortText, NEXT_DAY_MARK } from '/utils/date-format.ts';
 

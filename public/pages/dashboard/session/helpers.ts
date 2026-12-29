@@ -1,6 +1,6 @@
 import { buildTodayCockpitModel } from '../today/cockpit-model.ts';
 import { addLocalDays } from '/shared/date.ts';
-import type { ScheduleEntry } from '../../schedule/types.ts';
+import type { ScheduleEntry } from '/utils/schedule-types.ts';
 import { eventHasEnded, householdNowStamp } from '../events.ts';
 import { buildTodayTimeline } from '../today/timeline.ts';
 import { dashboardQuery, fetchPendingReminders } from '/utils/dashboard-widgets.ts';
