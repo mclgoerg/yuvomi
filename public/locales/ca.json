@@ -7645,6 +7645,8 @@
         "typesWithTime": "Amb horari",
         "errorShiftTypeGone": "Aquest tipus de torn ja no existeix.",
         "errorSelectedShiftTypeGone": "El tipus de torn que has triat ja no existeix.",
+        "bulkErrorTooManyDays": "Es poden desar com a màxim 366 dies alhora.",
+        "bulkErrorDuplicateDay": "Hi ha un dia repetit en aquest canvi.",
         "errorCustomFieldGone": "Aquest camp ja no existeix.",
         "errorSelectedCustomFieldGone": "Un dels camps que has triat ja no existeix.",
         "errorPatternGone": "Aquest pla de torns ja no existeix.",

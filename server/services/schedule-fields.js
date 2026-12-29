@@ -32,6 +32,9 @@ export const MAX_CYCLE_LENGTH = 366;
 /** Zeilen eines Zyklus (PUT /patterns/{id}/days). */
 export const MAX_PATTERN_DAY_ROWS = 500;
 
+/** Tage eines Sammel-Schreibens (PUT /overrides/bulk): `days` und `clear` zusammen, ein Jahr samt Schalttag. */
+export const MAX_BULK_OVERRIDE_DAYS = 366;
+
 /** Vorlauf einer Schicht-Erinnerung in Minuten (eigene Einstellung und Zusatzschicht). */
 export const MAX_REMINDER_OFFSET_MINUTES = 24 * 60;
 

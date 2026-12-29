@@ -541,6 +541,7 @@
 ["paths /api/v1/schedule/patterns/{id}/days","524cfcfc48ca1211dd03196b4bf0326419138a08332c3c63dfdc3d3e1a7be1be"],
 ["paths /api/v1/schedule/overrides","58f63b62dce26e157818cdd87bd1be253a6ee686d8be8b1c34af6052d5a54645"],
 ["paths /api/v1/schedule/overrides/fill","0e1fa06a3e428ada92953296cc51497371a0cc7d624059c3e220042c865eea09"],
+["paths /api/v1/schedule/overrides/bulk","31601602d25f7c9acbe7d700d44d2d07409406fabc91965e9d7fde443b1a1668"],
 ["paths /api/v1/schedule/overrides/{dateKey}","ea262ba78c303bdc5c6df34e0e3be39600f6d3859340a09bdc3da2a723d1c029"],
 ["paths /api/v1/schedule/extras","63bfcd716e850b830d001f116e90484e65d2a0ac77e2856f6bb1c8bd32908625"],
 ["paths /api/v1/schedule/extras/fill","8f35f8e33f70e3b1d040e03877f88d64cbdbe0a856b6ec12a3f54d7d64ad5f47"],
