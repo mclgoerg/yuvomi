@@ -65,6 +65,7 @@ main#component-root
         user-select: none
         div.mine-stepper
           display: flex
+          position: relative
           box-sizing: border-box
           min-height: auto
           margin-right: auto
@@ -72,8 +73,8 @@ main#component-root
           flex-basis: 0px
           justify-content: space-between
           align-items: center
-          row-gap: 4px
-          column-gap: 4px
+          row-gap: 0px
+          column-gap: 0px
           user-select: none
           button.btn.btn--icon.period-stepper__prev
             display: flex
@@ -165,13 +166,13 @@ main#component-root
               user-select: none
               font-style: italic
           button.btn.btn--secondary.is-current.period-stepper__reset
-            display: flex
-            min-width: auto
+            display: none
+            position: absolute
             min-height: 48px
-            padding-top: 8px
-            padding-right: 16px
-            padding-bottom: 8px
-            padding-left: 16px
+            padding-top: 0px
+            padding-right: 0px
+            padding-bottom: 0px
+            padding-left: 0px
             border-top-width: 1px
             border-right-width: 1px
             border-bottom-width: 1px
@@ -180,21 +181,19 @@ main#component-root
             border-right-style: solid
             border-bottom-style: solid
             border-left-style: solid
-            border-top-color: rgb(228, 224, 215)
-            border-right-color: rgb(228, 224, 215)
-            border-bottom-color: rgb(228, 224, 215)
-            border-left-color: rgb(228, 224, 215)
             border-top-left-radius: 9999px
             border-top-right-radius: 9999px
             border-bottom-right-radius: 9999px
             border-bottom-left-radius: 9999px
             background-color: rgba(0, 0, 0, 0)
+            overflow-x: hidden
+            overflow-y: hidden
             justify-content: center
             align-items: center
             row-gap: 8px
             column-gap: 8px
             user-select: none
-            color: rgb(108, 58, 237)
+            color: rgba(0, 0, 0, 0)
             font-size: 14px
             font-weight: 500
             line-height: 20.58px

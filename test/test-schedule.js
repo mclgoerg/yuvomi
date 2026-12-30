@@ -3541,7 +3541,8 @@ test('Household tab on phones: the section track and the week nav may shrink bel
   assert.match(stepper, /min-width:\s*0/, 'the stepper must be allowed to shrink inside the one tool row');
   const phone = [...eachRule(scheduleCss)].filter((rule) => rule.at.some((a) => /max-width:\s*767px/.test(a)));
   const label = phone.find((rule) => rule.selector.trim() === '.schedule-overview__stepper > .schedule-overview__week-label');
-  assert.match(label?.body ?? '', /text-overflow:\s*ellipsis/, 'the range label shortens instead of pushing the row sideways');
+  assert.match(label?.body ?? '', /white-space:\s*normal/, 'the range label wraps instead of pushing the row sideways');
+  assert.doesNotMatch(label?.body ?? '', /text-overflow|overflow:\s*hidden/, 'and it is never cut (#4105)');
 });
 
 // ---------------------------------------------------------------------------

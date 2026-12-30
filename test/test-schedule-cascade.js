@@ -117,7 +117,7 @@ test('der Feiertag des Haushalts traegt den Punkt in seiner Farbe und keine Kant
 // Kopf und Werkzeuge
 // ------------------------------------------------------------------
 
-test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem Wert (#4073)', async () => {
+test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem Wert, der Zeitraum wird nie gekuerzt (#4073)', async () => {
   const nav = one(WEEK.root, '.schedule-nav');
   const tabs = one(WEEK.root, '.schedule-tabs');
   const stepper = one(nav, '.schedule-overview__stepper');
@@ -128,12 +128,17 @@ test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem W
     assert.deepEqual([read(nav, 'flex-grow', env), read(nav, 'flex-basis', env)], ['1', '100%'], `${width}px: eine ganze Zeile`);
     const bar = tabs.closest('.page-toolbar__bar') ?? tabs;
     assert.ok(Number(read(nav, 'order', env)) > Number(read(bar, 'order', env) ?? 0), `${width}px: hinter der Reiterleiste`);
-    assert.equal(read(nav, 'flex-wrap', env), 'wrap', `${width}px: reicht die Zeile nicht, bricht sie`);
     assert.deepEqual([read(reset, 'position', env), read(reset, 'color', env)], ['absolute', 'transparent'], `${width}px: Heute liegt auf dem Wert`);
     assert.equal(read(stepper, 'min-width', env), '0', `${width}px: der Zeitraum darf schrumpfen`);
     assert.notEqual(read(label, 'min-inline-size', env), '0', `${width}px: der Wert behaelt ein Mindestmass`);
+    // Er misst sich an seinem Text (keine Basis 0, keine Eindaemmung): passt er nicht neben die Werkzeuge, bricht die Zeile.
+    assert.deepEqual([read(nav, 'flex-wrap', env), read(stepper, 'flex-basis', env), read(stepper, 'contain', env), read(label, 'flex-basis', env)], ['wrap', 'auto', null, 'auto'], `${width}px`);
+    assert.deepEqual([read(label, 'text-overflow', env), read(label, 'overflow', env), read(label, 'white-space', env)], [null, null, 'normal'], `${width}px`);
+    const tools = one(nav, '.schedule-overview__tools');
+    assert.deepEqual([read(tools, 'display', env), tools.children.length], ['flex', 2], `${width}px: Raster | Leisten und Personen bleiben beieinander`);
   }
-  for (const env of [TABLET, DESKTOP]) assert.equal(read(label, 'white-space', env), 'nowrap', 'ab 768px in der Titelzeile');
+  for (const env of [PHONE, DESKTOP]) assert.equal(read(one(WEEK.root, '.schedule-household'), 'grid-template-columns', env), 'minmax(0, 1fr)', 'die Sektion waechst nicht mit ihrem Inhalt');
+  for (const env of [TABLET, DESKTOP]) assert.deepEqual([read(one(nav, '.schedule-overview__tools'), 'display', env), read(label, 'white-space', env)], ['contents', 'nowrap'], 'ab 768px steht alles in der Titelzeile');
   assert.notEqual(read(nav, 'flex-basis', TABLET), '100%', 'ab 768px teilt der Zeitraum die Zeile mit dem Titel');
   const wide = at(DESKTOP, { width: 1440 });
   assert.deepEqual([px(read(label, 'font-size', wide)), read(label, 'font-weight', wide)], [16, '600'], 'ab 1440px der Zeitraum 16 halbfett wie im Budget (G1-Schichtplan-P3-3)');
@@ -141,6 +146,20 @@ test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem W
     const empty = one(container, '.schedule-nav');
     for (const env of [PHONE, DESKTOP]) assert.equal(shown(empty, 'display', env, { state: emptiness(empty) }), 'none', 'Einrichten hat keine Werkzeuge: der leere Slot oeffnet keine Zeile');
   });
+});
+
+test('My plan on phones: the period is never cut, Today lies on the value (#4105)', () => {
+  const stepper = one(MINE.root, '.mine-stepper');
+  const label = one(stepper, '.mine-stepper__label');
+  const reset = one(stepper, '.period-stepper__reset');
+  for (const width of [320, 390, 767]) {
+    const env = at(PHONE, { width });
+    assert.deepEqual([read(label, 'text-overflow', env), read(label, 'overflow', env), read(label, 'white-space', env)], [null, null, 'normal'], `${width}px`);
+    // As a column of its own the button took the room of the period, even while hidden.
+    assert.deepEqual([read(reset, 'position', env), read(reset, 'color', env)], ['absolute', 'transparent'], `${width}px: Today lies on the value`);
+  }
+  assert.equal(read(label, 'white-space', DESKTOP), 'nowrap');
+  assert.notEqual(read(reset, 'position', DESKTOP), 'absolute');
 });
 
 // ------------------------------------------------------------------

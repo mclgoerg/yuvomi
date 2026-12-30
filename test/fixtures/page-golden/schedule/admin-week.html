@@ -36,42 +36,44 @@
             Heute
           </button>
         </div>
-        <div aria-label="Ansicht" class="has-seg-indicator schedule-overview__mode segmented" role="group">
-          <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
-          </span>
-          <button aria-pressed="true" class="is-active segmented__item" data-action="household-layout" data-layout="grid" data-seg-active type="button">
-            Raster
-          </button>
-          <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="lines" type="button">
-            Leisten
-          </button>
-          <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="today" type="button">
-            Heute
-          </button>
-        </div>
-        <button aria-haspopup="dialog" aria-label="Personen vergleichen (6)" class="btn btn--secondary schedule-overview__people" data-action="household-people" title="Personen vergleichen" type="button">
-          <span class="schedule-overview__people-faces">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="Admin">
-                A
-              </span>
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="caregiver">
-                CA
-              </span>
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="child">
-                CH
-              </span>
-              <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="3 weitere">
-                +3
+        <div class="schedule-overview__tools">
+          <div aria-label="Ansicht" class="has-seg-indicator schedule-overview__mode segmented" role="group">
+            <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+            </span>
+            <button aria-pressed="true" class="is-active segmented__item" data-action="household-layout" data-layout="grid" data-seg-active type="button">
+              Raster
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="lines" type="button">
+              Leisten
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="today" type="button">
+              Heute
+            </button>
+          </div>
+          <button aria-haspopup="dialog" aria-label="Personen vergleichen (6)" class="btn btn--secondary schedule-overview__people" data-action="household-people" title="Personen vergleichen" type="button">
+            <span class="schedule-overview__people-faces">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="Admin">
+                  A
+                </span>
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="caregiver">
+                  CA
+                </span>
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+                <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="3 weitere">
+                  +3
+                </span>
               </span>
             </span>
-          </span>
-          <span aria-hidden="true" class="schedule-overview__people-count">
-            <i data-lucide="users">
-            </i>
-            6
-          </span>
-        </button>
+            <span aria-hidden="true" class="schedule-overview__people-count">
+              <i data-lucide="users">
+              </i>
+              6
+            </span>
+          </button>
+        </div>
       </div>
       <div class="page-toolbar__actions">
       </div>

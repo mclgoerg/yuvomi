@@ -39,7 +39,7 @@ const AXIS_HOURS = [0, 6, 12, 18];
  * Reine Filterfunktion: eine gespeicherte Auswahl gegen die Liste der heute
  * tatsaechlich waehlbaren Personen pruefen. Eine veraltete Id (Haushaltshilfe
  * geworden, entfernter Gast, geloeschtes Konto) faellt still heraus statt
- * einen Fehler zu werfen - dieselbe Toleranz wie calendar.js'
+ * einen Fehler zu werfen - dieselbe Toleranz wie calendar.ts'
  * normalizeCalendarView() gegenueber einem unbekannten gespeicherten Wert.
  */
 export function normalizeOverviewSelection(rawIds: unknown, eligibleIds: number[]) {
@@ -87,7 +87,7 @@ function saveOverviewSelection(ids: number[]) {
 }
 
 // Raster | Leisten, gemerkt wie frueher Woche/Tag. Der Wert lebt hier im Modul:
-// der geteilte Zustand (shared.js) kennt nur Woche/Tag.
+// der geteilte Zustand (shared.ts) kennt nur Woche/Tag.
 const LAYOUTS = ['grid', 'lines', 'today'];
 
 /** Die gespeicherte Wahl, sonst null: wer nie gewaehlt hat, bekommt die Vorgabe der Breite (currentLayout). */
@@ -239,7 +239,7 @@ export function laneBars(index: DayIndex, dateKey: string, userId: number) {
   return { bars, rows: Math.max(1, rowEnds.length), free: isOffDay(dayEntries(index, dateKey, userId), dayEntries(index, addLocalDays(dateKey, -1), userId)) };
 }
 
-/** Wer an diesem Tag frei hat (`isOffDay`, shared.js): auch Urlaub und krank sind nicht frei, eine laufende Nacht oder ein 24-h-Dienst ebenso. */
+/** Wer an diesem Tag frei hat (`isOffDay`, shared.ts): auch Urlaub und krank sind nicht frei, eine laufende Nacht oder ein 24-h-Dienst ebenso. */
 export function freePeopleOn(index: DayIndex, dateKey: string, userIds: number[]) {
   return userIds.filter((id: number) => isOffDay(dayEntries(index, dateKey, id), dayEntries(index, addLocalDays(dateKey, -1), id)));
 }
@@ -516,7 +516,7 @@ function toolbarHtml(days: string[]) {
   // "Heute": ein Tag, der Kopf blaettert um Tage ("Heute, Mo., 30.11." - sonst nur das Datum).
   const label = dayMode ? (showsToday ? t('schedule.today.heading', { date: dateText(days[0], { weekday: true }) }) : dateText(days[0], { weekday: true })) : dateRangeText(days[0], days[days.length - 1]);
   // DER ZEITRAUM-KOPF DER APP (DESIGN.md, R16): zurueck, Wert, vor - und DAHINTER
-  // der Reset (utils/period-stepper.js); "Heute" steht nur, wenn heute NICHT zu
+  // der Reset (utils/period-stepper.ts); "Heute" steht nur, wenn heute NICHT zu
   // sehen ist. Geblaettert wird um eine Woche, auch bei zwei sichtbaren.
   return `<div class="schedule-overview__stepper" role="group" aria-label="${esc(label)}">${periodStepperHtml({
       prev: { label: t(dayMode ? 'calendar.prevDay' : 'calendar.prevWeek'), keys: periodArrowKeys().prev, attrs: { 'data-action': 'household-step', 'data-direction': 'prev' } },
@@ -525,8 +525,10 @@ function toolbarHtml(days: string[]) {
       reset: { label: t('calendar.today'), current: showsToday, attrs: { 'data-action': 'household-step', 'data-direction': 'today' } },
     })}
     </div>
-    ${layoutSegmentHtml()}
-    ${overviewPeopleButtonHtml()}`;
+    <div class="schedule-overview__tools">
+      ${layoutSegmentHtml()}
+      ${overviewPeopleButtonHtml()}
+    </div>`;
 }
 
 /** Ohne Plan, Ausnahme und Zusatzschicht zeigt der Haushalt den Leerzustand, der den ersten Plan anlegt. */
@@ -610,7 +612,7 @@ function openOverviewPeople() {
 
 /**
  * data-action-Handler des Haushalt-Reiters (Klick-Delegat in der Huelle).
- * Die Huelle (pages/schedule.js) vereint alle Tabellen in action(); jede Aktion
+ * Die Huelle (pages/schedule/index.ts) vereint alle Tabellen in action(); jede Aktion
  * hier liest nur (READ_SAFE) - das Tagesblatt prueft sein Schreibrecht selbst.
  */
 const actions = {
@@ -762,7 +764,7 @@ function reset() {
   setOverview({ ...overview, weekCursor: todayKey(), entries: [], holidays: [], error: false });
 }
 
-/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule/index.ts) schlaegt ihn nur nach. */
 // Das Datum fuer "+ Eintrag" (siehe `fabDate` im Deskriptor).
 function viewedDefaultDate() {
   const shown = householdDays();

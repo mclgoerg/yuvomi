@@ -94,8 +94,10 @@
 
 @media (max-width: 767px) {
   .mine-stepper {
+    position: relative;
     flex: 1 1 0;
     justify-content: space-between;
+    gap: 0;
   }
 
   /* A week at the turn of the year names both years: it wraps between its arrows instead of running under them (#4105). */
@@ -104,6 +106,25 @@
     min-inline-size: 5.75rem;
     white-space: normal;
     text-wrap: balance;
+  }
+
+  /* "Heute" liegt auf dem Wert wie im Haushalt: als eigene Spalte nahm der Knopf
+   * dem Zeitraum den Platz, auch verborgen. Name und Tab-Stopp bleiben. */
+  .mine-stepper > .period-stepper__reset.is-current {
+    display: none;
+  }
+
+  .mine-stepper > .period-stepper__reset {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: var(--target-base);
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
   }
 }
 
