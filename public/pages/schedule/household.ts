@@ -789,7 +789,7 @@ export const view: ScheduleView = {
   readSafeActions,
   testApi: {
     renderOverview, renderOverviewNav, personHeadHtml, indexEntries, laneBars, freePeopleOn, householdDays, overviewFetchRange,
-    initialOverviewSelection, normalizeOverviewSelection,
+    initialOverviewSelection, normalizeOverviewSelection, saveOverviewSelection, loadSavedLayout, saveLayout,
     setOverviewForTest: (next: any) => { setOverview({ ...overview, ...next }); },
     setLayoutForTest: (next: any) => { layoutChoice = next; },
     currentLayout, todayHtml,

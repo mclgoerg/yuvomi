@@ -54,7 +54,9 @@ const { render: renderPair } = /** @type {any} */ (await import('../public/pages
 const { __test: calendar } = /** @type {any} */ (await import('../public/pages/calendar/index.ts'));
 const filters = /** @type {any} */ (await import('../public/pages/calendar/filters-sheet.ts'));
 const overlays = /** @type {any} */ (await import('../public/pages/calendar/overlays.ts'));
-const schedule = /** @type {any} */ (await import('../public/pages/schedule/state.ts'));
+const { scheduleDoor: schedule } = /** @type {any} */ (await import('./schedule-door.js'));
+const { setCurrentUserId } = /** @type {any} */ (await import('../public/pages/schedule/shared.ts'));
+const { loadSavedOverviewSelection, hasSavedOverviewSelection } = /** @type {any} */ (await import('../public/pages/schedule/household.ts'));
 /** @type {any} */ (globalThis.document).createElement ??= litDocument.createElement.bind(litDocument);
 
 const A = { id: 1 };
@@ -122,13 +124,25 @@ test('calendar: person filter, "assigned to me" and waste types belong to the ac
 
 test('schedule: the people of the overview belong to the account', () => {
   local.clear();
-  const read = (/** @type {number} */ id) => [schedule.hasSavedOverviewSelection(id), schedule.loadSavedOverviewSelection(id)];
-  schedule.scheduleMod.currentUserId = A.id;
+  const read = (/** @type {number} */ id) => [hasSavedOverviewSelection(id), loadSavedOverviewSelection(id)];
+  setCurrentUserId(A.id);
   schedule.saveOverviewSelection([2, 3]);
   assert.deepEqual(read(B.id), [false, []]);
-  schedule.scheduleMod.currentUserId = B.id;
+  setCurrentUserId(B.id);
   schedule.saveOverviewSelection([]);
   assert.deepEqual(read(A.id), [true, [2, 3]]);
+});
+
+test('schedule: the layout of the household view belongs to the account', () => {
+  local.clear();
+  setCurrentUserId(A.id);
+  schedule.saveLayout('lines');
+  assert.equal(schedule.loadSavedLayout(), 'lines');
+  setCurrentUserId(B.id);
+  assert.equal(schedule.loadSavedLayout(), 'grid', "B does not see A's layout");
+  setCurrentUserId(null);
+  schedule.saveLayout('today');
+  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:household:layout:${A.id}`], 'without an account nothing is kept');
 });
 
 const OLD = {
