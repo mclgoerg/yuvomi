@@ -58,6 +58,7 @@ const server = app.listen(0, '127.0.0.1');
 const baseUrl = await new Promise((resolveServer) => server.on('listening', () => resolveServer(`http://127.0.0.1:${server.address().port}/api/v1/schedule`)));
 test.after(() => server.close());
 
+/** @param {string} method @param {string} path @param {any} [options] */
 async function call(method, path, { as = ALICE, body } = {}) {
   actor = as;
   const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
@@ -206,4 +207,39 @@ test('deleting a user cleans up schedule_custom_field_values left behind by thei
     + 'entry_id carries no real foreign key for a schema-level cascade to ride on');
 
   database.prepare('DELETE FROM schedule_custom_fields WHERE id = ?').run(field);
+});
+
+// Endpruefung M2: PUT /shift-types/:id/fields ersetzt die Zuordnung, liess aber die Werte der abgehaengten Felder stehen. GET
+// lieferte sie weiter, der Client schickte sie zurueck, und validateFieldValues() lehnte jeden Schreibvorgang mit
+// "field N is not attached" ab (Undo, Rotation speichern).
+test('detaching a field from a shift type drops its recorded values on overrides, pattern days and extras of that type only', async () => {
+  const typeA = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Prune A', '06:00', '14:00', '#0891B2')").run().lastInsertRowid;
+  const typeB = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Prune B', '14:00', '22:00', '#D946EF')").run().lastInsertRowid;
+  const keep = (await call('POST', '/custom-fields', { as: ADMIN, body: { name: 'Keep' } })).body.data.id;
+  const drop = (await call('POST', '/custom-fields', { as: ADMIN, body: { name: 'Drop' } })).body.data.id;
+  const attach = (/** @type {any} */ id, /** @type {any[]} */ fields) => call('PUT', `/shift-types/${id}/fields`, { as: ADMIN, body: { fields: fields.map((/** @type {any} */ fieldId, /** @type {number} */ position) => ({ custom_field_id: fieldId, position, show_in_overlay: false })) } });
+  assert.equal((await attach(typeA, [keep, drop])).status, 200);
+  assert.equal((await attach(typeB, [drop])).status, 200);
+  const override = (/** @type {any} */ type, /** @type {string} */ date) => database.prepare('INSERT INTO schedule_overrides (user_id, date_key, shift_type_id) VALUES (1, ?, ?)').run(date, type).lastInsertRowid;
+  const overrideA = override(typeA, '2031-01-01');
+  const overrideB = override(typeB, '2031-01-02');
+  const patternId = database.prepare("INSERT INTO schedule_patterns (user_id, name, anchor_date, cycle_length) VALUES (1, 'Prune', '2031-01-01', 7)").run().lastInsertRowid;
+  const dayA = database.prepare('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, 0, ?)').run(patternId, typeA).lastInsertRowid;
+  const extraA = database.prepare("INSERT INTO schedule_extra_shifts (user_id, date_key, shift_type_id) VALUES (1, '2031-01-03', ?)").run(typeA).lastInsertRowid;
+  const put = (/** @type {any} */ entryType, /** @type {any} */ entryId, /** @type {any} */ fieldId) => database.prepare("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES (?, ?, ?, 'x')").run(entryType, entryId, fieldId);
+  for (const [entryType, entryId] of [['override', overrideA], ['pattern_day', dayA], ['extra_shift', extraA]]) { put(entryType, entryId, keep); put(entryType, entryId, drop); }
+  put('override', overrideB, drop);
+  const count = (/** @type {any} */ entryType, /** @type {any} */ entryId, /** @type {any} */ fieldId) => database.prepare('SELECT count(*) AS c FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id = ? AND custom_field_id = ?').get(entryType, entryId, fieldId).c;
+
+  assert.equal((await attach(typeA, [keep])).status, 200);
+  for (const [entryType, entryId] of [['override', overrideA], ['pattern_day', dayA], ['extra_shift', extraA]]) {
+    assert.equal(count(entryType, entryId, drop), 0, `${entryType}: the value of the detached field is gone`);
+    assert.equal(count(entryType, entryId, keep), 1, `${entryType}: the value of a still attached field stays`);
+  }
+  assert.equal(count('override', overrideB, drop), 1, 'another shift type that still carries the field keeps its value');
+  // The round trip the client makes: what GET returns can be written back.
+  const read = await call('GET', '/overrides?user_id=1', { as: ADMIN });
+  const row = read.body.data.find((/** @type {any} */ item) => item.id === overrideA);
+  const write = await call('PUT', '/overrides/2031-01-01', { as: ADMIN, body: { user_id: 1, shift_type_id: typeA, note: null, field_values: row.field_values ?? {} } });
+  assert.equal(write.status, 200, 'a restore with the returned field values is accepted');
 });

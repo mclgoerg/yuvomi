@@ -125,17 +125,6 @@ export function scopedLucide() {
  */
 
 /**
- * Der Modulzustand aus schedule/state.ts (`scheduleMod`), wie das Laden des
- * Moduls ihn setzt: aus einer eigenen, nie gezeichneten Instanz desselben
- * Moduls (Anfrage-Zusatz in der URL), nicht aus einer Liste hier.
- * @returns {Promise<Record<string, unknown>>}
- */
-async function pristineScheduleMod() {
-  const fresh = await import(/** @type {string} */ (`../public/pages/schedule/state.ts?pristine`));
-  return structuredClone({ ...fresh.scheduleMod });
-}
-
-/**
  * Zeichnet den Schichtplan mit Modulrecht `access`. `restore()` raeumt alles ab.
  * @param {ScheduleRenderOptions} [options]
  */
@@ -232,17 +221,10 @@ export async function renderSchedule({
   });
   /** @type {any} */
   let page;
-  /** @type {any} */
-  let scheduleMod = null;
-  /** @type {Record<string, unknown> | null} */
-  let scheduleStart = null;
   /** @type {Promise<void>} */
   let rendered = Promise.resolve();
   const undo = () => {
-    if (scheduleMod && scheduleStart) {
-      for (const key of Object.keys(scheduleMod)) if (!(key in scheduleStart)) delete scheduleMod[key];
-      Object.assign(scheduleMod, structuredClone(scheduleStart));
-    }
+    page?.__test.resetForTest();
     clearPermissions();
     restoreHooks();
     s.restore();
@@ -252,9 +234,7 @@ export async function renderSchedule({
     g.HTMLElement ??= class {};
     g.customElements ??= { define() {}, get() {} };
     page = await import('../public/pages/schedule/index.ts');
-    ({ scheduleMod } = await import('../public/pages/schedule/state.ts'));
-    scheduleStart = await pristineScheduleMod();
-    Object.assign(scheduleMod, structuredClone(scheduleStart));
+    page.__test.resetForTest();
     rendered = page.render(/** @type {any} */ (container), { user });
     if (waitForRender) {
       await rendered;
@@ -265,7 +245,7 @@ export async function renderSchedule({
     throw err;
   }
   return {
-    container, doc: s.doc, asked, unanswered, bodies, navigated, opened, closed, asks, toasts, confirms, fieldErrors, lucide, stage: s, mod: scheduleMod, door: page.__test,
+    container, doc: s.doc, asked, unanswered, bodies, navigated, opened, closed, asks, toasts, confirms, fieldErrors, lucide, stage: s, door: page.__test,
     /** Der Aufbau der Seite (mit `waitForRender: false` noch unterwegs). */
     rendered,
     /**

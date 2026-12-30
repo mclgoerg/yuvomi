@@ -8,7 +8,7 @@
  * Abhaengigkeiten: keine
  */
 
-/** Die Schluessel, die bis #3588 ohne Konto im localStorage lagen. */
+/** Die Schluessel, die ohne Konto im localStorage lagen; ihr Wert geht an das angemeldete Konto (#3588). */
 const FORMERLY_DEVICE_KEYS = [
   'yuvomi:recentTaskFilters',
   'yuvomi:taskAssignedToMe',
@@ -16,6 +16,8 @@ const FORMERLY_DEVICE_KEYS = [
   'yuvomi:calendar:assignedToMe',
   'yuvomi:calendar:waste:visibleTypes',
   'yuvomi:schedule:overview:people',
+  'yuvomi:schedule:mine:view',
+  'yuvomi:schedule:household:layout',
 ];
 
 // Die Merker der sessionStorage, die einmal etwas ausloesen. Wer einen setzt

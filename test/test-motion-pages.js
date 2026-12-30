@@ -215,10 +215,10 @@ test('Schichtplan: der Reiter blendet in Schrittrichtung; Laden zeigt das Skelet
   const entries = { data: { entries: [{ date_key: '2026-10-14', user_id: 1, shift_type_id: 1, shift_type: shiftTypeRow(), source: 'override' }], warnings: [] } };
   const answers = { '/schedule/entries': () => (hold ? new Promise((resolve) => { waiting.push(() => resolve(structuredClone(entries))); }) : structuredClone(entries)) };
   await recorded(async (moves) => {
-    await withSchedule({ types: [shiftTypeRow()], answers }, async (page) => {
+    await withSchedule({ path: '/schedule/household', types: [shiftTypeRow()], answers }, async (page) => {
       const { update } = await import('../public/pages/schedule/index.ts');
       const body = one(page.container, '.schedule-body');
-      const drawn = () => ({ skeleton: Boolean(body.querySelector('.skeleton')), from: body.querySelector('[data-action="overview-open-day"]')?.getAttribute('data-date') ?? null });
+      const drawn = () => ({ skeleton: Boolean(body.querySelector('.skeleton')), from: body.querySelector('[data-action="household-open-day"]')?.getAttribute('data-date') ?? null });
       const go = async (/** @type {string} */ id) => {
         const tab = one(page.container, `#schedule-tab-${id}`);
         tab.click();
@@ -227,13 +227,13 @@ test('Schichtplan: der Reiter blendet in Schrittrichtung; Laden zeigt das Skelet
         await settle(20);
       };
       assert.deepEqual(drawn(), { skeleton: false, from: '2026-10-12' }, 'Vorbedingung: die laufende Woche steht');
-      assert.deepEqual(await swapsOf(moves, () => go('patterns')), ['swapContent #schedule-body +1']);
-      assert.deepEqual(await swapsOf(moves, () => go('shifts')), ['swapContent #schedule-body -1']);
+      assert.deepEqual(await swapsOf(moves, () => go('setup')), ['swapContent #schedule-body +1']);
+      assert.deepEqual(await swapsOf(moves, () => go('mine')), ['swapContent #schedule-body -1']);
 
-      await go('overview');
+      await go('household');
       hold = true;
       moves.length = 0;
-      await page.tap('[data-action="overview-week"][data-direction="next"]');
+      await page.tap('[data-action="household-step"][data-direction="next"]');
       assert.deepEqual(drawn(), { skeleton: false, from: '2026-10-12' }, 'die gezeigte Woche bleibt stehen, solange die naechste laedt');
       assert.deepEqual(lines(moves, isSwap), [], 'und noch blendet nichts');
       for (const answer of waiting.splice(0)) answer();

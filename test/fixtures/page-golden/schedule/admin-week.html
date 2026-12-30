@@ -1,9 +1,9 @@
 # GET /api/v1/auth/me 200
 # GET /api/v1/auth/users 200
-# GET /api/v1/calendar/holidays?from=2026-03-09&to=2026-03-15 200
+# GET /api/v1/calendar/holidays?from=2026-03-09&to=2026-03-22 200
 # GET /api/v1/preferences 200
 # GET /api/v1/schedule/custom-fields 200
-# GET /api/v1/schedule/entries?from=2026-03-08&to=2026-03-15 200
+# GET /api/v1/schedule/entries?from=2026-03-08&to=2026-03-22 200
 # GET /api/v1/schedule/entries?from=2026-03-11&to=2026-03-11 200
 # GET /api/v1/schedule/extras 200
 # GET /api/v1/schedule/household-members 200
@@ -20,38 +20,57 @@
         Schichtplan
       </h1>
       <div class="page-toolbar__center schedule-nav" data-period-keys="1">
-        <div aria-label="09.03. - 15.03." class="schedule-overview__stepper" role="group">
-          <button aria-keyshortcuts="ArrowLeft" aria-label="Vorherige Woche" class="btn btn--icon period-stepper__prev" data-action="overview-week" data-direction="prev" type="button">
+        <div aria-label="09.03. - 22.03." class="schedule-overview__stepper" role="group">
+          <button aria-keyshortcuts="ArrowLeft" aria-label="Vorherige Woche" class="btn btn--icon period-stepper__prev" data-action="household-step" data-direction="prev" type="button">
             <i aria-hidden="true" data-lucide="chevron-left">
             </i>
           </button>
           <span aria-live="polite" class="period-stepper__value schedule-overview__week-label">
-            09.03. - 15.03.
+            09.03. - 22.03.
           </span>
-          <button aria-keyshortcuts="ArrowRight" aria-label="Nächste Woche" class="btn btn--icon period-stepper__next" data-action="overview-week" data-direction="next" type="button">
+          <button aria-keyshortcuts="ArrowRight" aria-label="Nächste Woche" class="btn btn--icon period-stepper__next" data-action="household-step" data-direction="next" type="button">
             <i aria-hidden="true" data-lucide="chevron-right">
             </i>
           </button>
-          <button class="btn btn--secondary is-current period-stepper__reset" data-action="overview-week" data-direction="today" inert type="button">
+          <button class="btn btn--secondary is-current period-stepper__reset" data-action="household-step" data-direction="today" inert type="button">
             Heute
           </button>
         </div>
         <div class="schedule-overview__tools">
-          <div aria-label="Woche/Tag" class="has-seg-indicator schedule-overview__mode segmented" role="group">
+          <div aria-label="Ansicht" class="has-seg-indicator schedule-overview__mode segmented" role="group">
             <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
             </span>
-            <button aria-pressed="true" class="is-active segmented__item" data-action="overview-view-mode" data-mode="week" data-seg-active type="button">
-              Woche
+            <button aria-pressed="true" class="is-active segmented__item" data-action="household-layout" data-layout="grid" data-seg-active type="button">
+              Raster
             </button>
-            <button aria-pressed="false" class="segmented__item" data-action="overview-view-mode" data-mode="day" type="button">
-              Tag
+            <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="lines" type="button">
+              Leisten
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="household-layout" data-layout="today" type="button">
+              Heute
             </button>
           </div>
-          <button aria-haspopup="dialog" aria-label="Personen vergleichen (1)" class="btn btn--secondary schedule-overview__people" data-action="overview-people" title="Personen vergleichen" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
-                A
+          <button aria-haspopup="dialog" aria-label="Personen vergleichen (6)" class="btn btn--secondary schedule-overview__people" data-action="household-people" title="Personen vergleichen" type="button">
+            <span class="schedule-overview__people-faces">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="Admin">
+                  A
+                </span>
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="caregiver">
+                  CA
+                </span>
+                <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(142, 142, 147); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+                <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="3 weitere">
+                  +3
+                </span>
               </span>
+            </span>
+            <span aria-hidden="true" class="schedule-overview__people-count">
+              <i data-lucide="users">
+              </i>
+              6
             </span>
           </button>
         </div>
@@ -61,31 +80,1188 @@
       <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
         <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
         </span>
-        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="overview" id="schedule-tab-overview" role="tab" tabindex="0" type="button">
-          Übersicht
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="-1" type="button">
+          Mein Plan
         </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="shifts" id="schedule-tab-shifts" role="tab" tabindex="-1" type="button">
-          Schichtarten
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="patterns" id="schedule-tab-patterns" role="tab" tabindex="-1" type="button">
-          Planung
+        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="0" type="button">
+          Haushalt
         </button>
         <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="-1" type="button">
-          Auswertung
+          Statistik
+        </button>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="-1" type="button">
+          Einrichten
         </button>
       </div>
     </header>
     <div class="schedule-today-slot">
     </div>
     <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
-      <div class="schedule-content schedule-content--grid">
-        <section class="schedule-overview schedule-overview--grid" style="--schedule-days: 7; --schedule-lanes: 1;">
-          <div class="schedule-overview__head">
-            <div class="schedule-overview__head-row">
-              <div aria-hidden="true" class="schedule-overview__corner">
+      <div class="page-scrollport schedule-content" data-scroll-port="schedule">
+        <section class="schedule-household schedule-household--grid">
+          <div aria-label="Haushaltsplan" class="schedule-household__roster" role="group" style="--days: 14;">
+            <div class="schedule-household__corner">
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-09">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Mo
+                </div>
+                <div class="week-view__day-num">
+                  9
+                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 09.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-09" role="button" tabindex="0">
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-10">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Di
+                </div>
+                <div class="week-view__day-num">
+                  10
+                </div>
+              </div>
+            </div>
+            <div class="is-today schedule-household__day-head" data-date="2026-03-11">
+              <div aria-current="date" class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Mi
+                </div>
+                <div class="week-view__day-num week-view__day-num--today">
+                  11
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-12">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Do
+                </div>
+                <div class="week-view__day-num">
+                  12
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-13">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Fr
+                </div>
+                <div class="week-view__day-num">
+                  13
+                </div>
+              </div>
+            </div>
+            <div class="is-weekend schedule-household__day-head" data-date="2026-03-14">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Sa
+                </div>
+                <div class="week-view__day-num">
+                  14
+                </div>
+              </div>
+            </div>
+            <div class="is-weekend schedule-household__day-head" data-date="2026-03-15">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  So
+                </div>
+                <div class="week-view__day-num">
+                  15
+                </div>
+              </div>
+            </div>
+            <div class="is-week-start schedule-household__day-head" data-date="2026-03-16">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Mo
+                </div>
+                <div class="week-view__day-num">
+                  16
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-17">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Di
+                </div>
+                <div class="week-view__day-num">
+                  17
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-18">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Mi
+                </div>
+                <div class="week-view__day-num">
+                  18
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-19">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Do
+                </div>
+                <div class="week-view__day-num">
+                  19
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__day-head" data-date="2026-03-20">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Fr
+                </div>
+                <div class="week-view__day-num">
+                  20
+                </div>
+              </div>
+            </div>
+            <div class="is-weekend schedule-household__day-head" data-date="2026-03-21">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  Sa
+                </div>
+                <div class="week-view__day-num">
+                  21
+                </div>
+              </div>
+            </div>
+            <div class="is-weekend schedule-household__day-head" data-date="2026-03-22">
+              <div class="week-view__day-header">
+                <div class="week-view__day-name">
+                  So
+                </div>
+                <div class="week-view__day-num">
+                  22
+                </div>
+              </div>
+            </div>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="1" title="Admin">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    A
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    Admin
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 44 h, 16.03. - 22.03.: 0 h">
+                    44 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 44 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="Admin, Mo, 09.03.: E · golden.shift.early 06:00 - 14:00 · aus der Rotation" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--block schedule-shift--plan" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                <span class="schedule-shift__code">
+                  E
+                </span>
+                <span class="schedule-shift__time">
+                  6–14
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, Di, 10.03.: L · golden.schedule.late 14:00 - 22:00 · aus der Rotation" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--block schedule-shift--plan" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                <span class="schedule-shift__code">
+                  L
+                </span>
+                <span class="schedule-shift__time">
+                  14–22
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, Mi, 11.03.: E · golden.shift.early 06:00 - 14:00, B · golden.schedule.oncall 08:00 - 20:00 · Zusatz" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--block" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                <span class="schedule-shift__code">
+                  E
+                </span>
+                <span class="schedule-shift__time">
+                  6–14
+                </span>
+              </span>
+              <span class="schedule-shift schedule-shift--block" style="--shift-color: #EF4444;" title="golden.schedule.oncall · 08:00 - 20:00">
+                <span class="schedule-shift__code">
+                  B
+                </span>
+                <span class="schedule-shift__time">
+                  8–20
+                </span>
+                <span aria-hidden="true" class="schedule-household__extra">
+                  +
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, Do, 12.03.: Freier Tag" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--block schedule-shift--free schedule-shift--plan" title="Freier Tag">
+                <span class="schedule-shift__code">
+                  –
+                </span>
+                <span class="sr-only">
+                  Freier Tag
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, Fr, 13.03.: N · golden.schedule.night, golden.schedule.station.b 22:00 - 06:00 +1 · aus der Rotation" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--block schedule-shift--plan" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.b · 22:00 - 06:00 +1">
+                <span class="schedule-shift__code">
+                  N
+                </span>
+                <span class="schedule-shift__label">
+                  golden.schedule.station.b
+                </span>
+                <span class="schedule-shift__time">
+                  22–6
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, Sa, 14.03.: U · golden.schedule.vacation Ganztägig" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="1" type="button">
+              <span class="schedule-shift schedule-shift--allday schedule-shift--block" style="--shift-color: #10B981;" title="golden.schedule.vacation · Ganztägig">
+                <span class="schedule-shift__code">
+                  U
+                </span>
+                <span class="schedule-shift__time">
+                  Ganztägig
+                </span>
+              </span>
+            </button>
+            <button aria-label="Admin, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="Admin, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="1" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="4" title="caregiver">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    CA
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    caregiver
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h">
+                    0 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="caregiver, Mo, 09.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Di, 10.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Mi, 11.03.: Nichts geplant" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Do, 12.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Fr, 13.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Sa, 14.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="caregiver, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="4" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="3" title="child">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    CH
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    child
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h">
+                    0 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="child, Mo, 09.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Di, 10.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Mi, 11.03.: Nichts geplant" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Do, 12.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Fr, 13.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Sa, 14.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="child, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="3" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="2" title="member">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    ME
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h">
+                    0 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="member, Mo, 09.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Di, 10.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Mi, 11.03.: Nichts geplant" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Do, 12.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Fr, 13.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Sa, 14.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="2" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="5" title="member_none">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    MM
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member_none
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h">
+                    0 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="member_none, Mo, 09.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Di, 10.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Mi, 11.03.: Nichts geplant" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Do, 12.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Fr, 13.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Sa, 14.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_none, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="5" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person">
+              <div class="schedule-household__who" data-user="6" title="member_read">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    MB
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member_read
+                  </span>
+                  <span class="schedule-household__meta" title="09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h">
+                    0 h · 0 h
+                    <span class="sr-only">
+                      . 09.03. - 15.03.: 0 h, 16.03. - 22.03.: 0 h
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <button aria-label="member_read, Mo, 09.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-09" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Di, 10.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-10" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Mi, 11.03.: Nichts geplant" class="is-today schedule-household__cell" data-action="household-open-day" data-date="2026-03-11" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Do, 12.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-12" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Fr, 13.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-13" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Sa, 14.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-14" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, So, 15.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-15" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Mo, 16.03.: Nichts geplant" class="is-week-start schedule-household__cell" data-action="household-open-day" data-date="2026-03-16" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Di, 17.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-17" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Mi, 18.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-18" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Do, 19.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-19" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Fr, 20.03.: Nichts geplant" class="schedule-household__cell" data-action="household-open-day" data-date="2026-03-20" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, Sa, 21.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-21" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <button aria-label="member_read, So, 22.03.: Nichts geplant" class="is-weekend schedule-household__cell" data-action="household-open-day" data-date="2026-03-22" data-user="6" type="button">
+              <span aria-hidden="true" class="schedule-household__empty">
+              </span>
+            </button>
+            <div class="schedule-household__person schedule-household__person--free">
+              <span class="schedule-household__who-text">
+                <span class="schedule-household__name">
+                  Frei
+                </span>
+                <span class="schedule-household__meta">
+                  ohne Schicht mit Uhrzeit
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: caregiver, child, member, member_none und member_read" class="is-today schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: caregiver, child, member, member_none und member_read" class="is-weekend schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="is-weekend schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="is-week-start schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="is-weekend schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+            <div aria-label="Frei: Admin, caregiver, child, member, member_none und member_read" class="is-weekend schedule-household__cell schedule-household__cell--free" role="img">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 22px; height: 22px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+            </div>
+          </div>
+          <div aria-label="Haushaltsplan" class="schedule-household__stack" role="group" style="--people: 6;">
+            <div class="schedule-household__stack-people">
+              <span>
+              </span>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="1" title="Admin">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    A
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    Admin
+                  </span>
+                </span>
+              </div>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="4" title="caregiver">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    CA
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    caregiver
+                  </span>
+                </span>
+              </div>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="3" title="child">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    CH
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    child
+                  </span>
+                </span>
+              </div>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="2" title="member">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    ME
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member
+                  </span>
+                </span>
+              </div>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="5" title="member_none">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    MM
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member_none
+                  </span>
+                </span>
+              </div>
+              <div class="schedule-household__who schedule-household__who--stacked" data-user="6" title="member_read">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 28px; height: 28px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    MB
+                  </span>
+                </span>
+                <span class="schedule-household__who-text">
+                  <span class="schedule-household__name">
+                    member_read
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-09">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     Mo
                   </div>
@@ -93,13 +1269,41 @@
                     9
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 10.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-10" role="button" tabindex="0">
+              <button aria-label="Admin, Mo, 09.03.: E · golden.shift.early 06:00 - 14:00 · aus der Rotation" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                  <span class="schedule-shift__code">
+                    E
+                  </span>
+                  <span class="sr-only">
+                    golden.shift.early
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Mo, 09.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Mo, 09.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Mo, 09.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Mo, 09.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Mo, 09.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-09" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-10">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     Di
                   </div>
@@ -107,13 +1311,41 @@
                     10
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-current="date" aria-label="Tagesansicht für 11.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-11" role="button" tabindex="0">
+              <button aria-label="Admin, Di, 10.03.: L · golden.schedule.late 14:00 - 22:00 · aus der Rotation" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                  <span class="schedule-shift__code">
+                    L
+                  </span>
+                  <span class="sr-only">
+                    golden.schedule.late
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Di, 10.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Di, 10.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Di, 10.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Di, 10.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Di, 10.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-10" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="is-today schedule-household__stack-day" data-date="2026-03-11">
+              <div class="schedule-household__stack-head">
+                <div aria-current="date" class="week-view__day-header">
                   <div class="week-view__day-name">
                     Mi
                   </div>
@@ -121,13 +1353,52 @@
                     11
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 12.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-12" role="button" tabindex="0">
+              <button aria-label="Admin, Mi, 11.03.: E · golden.shift.early 06:00 - 14:00, B · golden.schedule.oncall 08:00 - 20:00 · Zusatz" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                  <span class="schedule-shift__code">
+                    E
+                  </span>
+                  <span class="sr-only">
+                    golden.shift.early
+                  </span>
+                </span>
+                <span class="schedule-shift schedule-shift--tile" style="--shift-color: #EF4444;" title="golden.schedule.oncall · 08:00 - 20:00">
+                  <span class="schedule-shift__code">
+                    B
+                  </span>
+                  <span class="sr-only">
+                    golden.schedule.oncall
+                  </span>
+                  <span aria-hidden="true" class="schedule-household__extra">
+                    +
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Mi, 11.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Mi, 11.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Mi, 11.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Mi, 11.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Mi, 11.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-11" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-12">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     Do
                   </div>
@@ -135,18 +1406,41 @@
                     12
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                    <div aria-label="Freier Tag · Admin" class="schedule-overview__block schedule-overview__block--allday" data-action="view-schedule-entry" data-schedule-key="2026-03-12:1:pattern:p90" role="button" tabindex="0" title="Freier Tag · Admin">
-                      <span class="schedule-overview__block-title">
-                        Freier Tag
-                      </span>
-                    </div>
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 13.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-13" role="button" tabindex="0">
+              <button aria-label="Admin, Do, 12.03.: Freier Tag" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--free schedule-shift--plan schedule-shift--tile" title="Freier Tag">
+                  <span class="schedule-shift__code">
+                    –
+                  </span>
+                  <span class="sr-only">
+                    Freier Tag
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Do, 12.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Do, 12.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Do, 12.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Do, 12.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Do, 12.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-12" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-13">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     Fr
                   </div>
@@ -154,13 +1448,41 @@
                     13
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 14.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-14" role="button" tabindex="0">
+              <button aria-label="Admin, Fr, 13.03.: N · golden.schedule.night, golden.schedule.station.b 22:00 - 06:00 +1 · aus der Rotation" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.b · 22:00 - 06:00 +1">
+                  <span class="schedule-shift__code">
+                    N
+                  </span>
+                  <span class="sr-only">
+                    golden.schedule.night, golden.schedule.station.b
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Fr, 13.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Fr, 13.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Fr, 13.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Fr, 13.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Fr, 13.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-13" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="is-weekend schedule-household__stack-day" data-date="2026-03-14">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     Sa
                   </div>
@@ -168,18 +1490,41 @@
                     14
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
-                    <div aria-label="U · golden.schedule.vacation · Admin · golden.schedule.vacation.note" class="schedule-overview__block schedule-overview__block--allday" data-action="view-schedule-entry" data-schedule-key="2026-03-14:1:override:91" role="button" style="--schedule-color: #10B981;" tabindex="0" title="U · golden.schedule.vacation · Admin · golden.schedule.vacation.note">
-                      <span class="schedule-overview__block-title">
-                        U · golden.schedule.vacation · golden.schedule.vacation.note
-                      </span>
-                    </div>
-                  </div>
-                </div>
               </div>
-              <div class="schedule-overview__day-head">
-                <div aria-label="Tagesansicht für 15.03. öffnen" class="week-view__day-header" data-action="overview-open-day" data-date="2026-03-15" role="button" tabindex="0">
+              <button aria-label="Admin, Sa, 14.03.: U · golden.schedule.vacation Ganztägig" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="1" type="button">
+                <span class="schedule-shift schedule-shift--allday schedule-shift--tile" style="--shift-color: #10B981;" title="golden.schedule.vacation · Ganztägig">
+                  <span class="schedule-shift__code">
+                    U
+                  </span>
+                  <span class="sr-only">
+                    golden.schedule.vacation
+                  </span>
+                </span>
+              </button>
+              <button aria-label="caregiver, Sa, 14.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Sa, 14.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Sa, 14.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Sa, 14.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Sa, 14.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-14" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="is-weekend schedule-household__stack-day" data-date="2026-03-15">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
                   <div class="week-view__day-name">
                     So
                   </div>
@@ -187,578 +1532,369 @@
                     15
                   </div>
                 </div>
-                <div class="schedule-overview__lane-cells">
-                  <div class="schedule-overview__lane-cell" data-user="1">
+              </div>
+              <button aria-label="Admin, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, So, 15.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-15" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-16">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Mo
+                  </div>
+                  <div class="week-view__day-num">
+                    16
                   </div>
                 </div>
               </div>
+              <button aria-label="Admin, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Mo, 16.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-16" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-17">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Di
+                  </div>
+                  <div class="week-view__day-num">
+                    17
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Di, 17.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-17" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-18">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Mi
+                  </div>
+                  <div class="week-view__day-num">
+                    18
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Mi, 18.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-18" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-19">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Do
+                  </div>
+                  <div class="week-view__day-num">
+                    19
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Do, 19.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-19" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="schedule-household__stack-day" data-date="2026-03-20">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Fr
+                  </div>
+                  <div class="week-view__day-num">
+                    20
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Fr, 20.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-20" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="is-weekend schedule-household__stack-day" data-date="2026-03-21">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    Sa
+                  </div>
+                  <div class="week-view__day-num">
+                    21
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, Sa, 21.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-21" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+            </div>
+            <div class="is-weekend schedule-household__stack-day" data-date="2026-03-22">
+              <div class="schedule-household__stack-head">
+                <div class="week-view__day-header">
+                  <div class="week-view__day-name">
+                    So
+                  </div>
+                  <div class="week-view__day-num">
+                    22
+                  </div>
+                </div>
+              </div>
+              <button aria-label="Admin, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="1" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="caregiver, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="4" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="child, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="3" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="2" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_none, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="5" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
+              <button aria-label="member_read, So, 22.03.: Nichts geplant" class="schedule-household__stack-cell" data-action="household-open-day" data-date="2026-03-22" data-user="6" type="button">
+                <span aria-hidden="true" class="schedule-household__empty">
+                </span>
+              </button>
             </div>
           </div>
-          <div class="page-scrollport schedule-overview__scroll u-scroll-fade" data-scroll-port="schedule-overview" id="schedule-week-scroll">
-            <div class="schedule-overview__grid">
-              <div aria-hidden="true" class="schedule-overview__times week-view__times">
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    01:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    02:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    03:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    04:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    05:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    06:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    07:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    08:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    09:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    10:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    11:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    12:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    13:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    14:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    15:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    16:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    17:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    18:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    19:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    20:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    21:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    22:00
-                  </span>
-                </div>
-                <div class="week-view__time-slot">
-                  <span class="week-view__time-label">
-                    23:00
-                  </span>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-09">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                    <div aria-label="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.a" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-08:1:pattern:102" role="button" style="top: calc(var(--cal-hour-height) * 0); height: calc(calc(var(--cal-hour-height) * 6) - 2px); --schedule-color: #6366F1;" tabindex="0" title="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.a">
-                      <span class="schedule-overview__block-title">
-                        N · golden.schedule.night
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        …geht bis 06:00
-                      </small>
-                    </div>
-                    <div aria-label="E · golden.shift.early · Admin" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-09:1:pattern:100" data-start="360" role="button" style="top: calc(var(--cal-hour-height) * 6); height: calc(calc(var(--cal-hour-height) * 8) - 2px); --schedule-color: #0EA5E9;" tabindex="0" title="E · golden.shift.early · Admin">
-                      <span class="schedule-overview__block-title">
-                        E · golden.shift.early
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        06:00 - 14:00
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-10">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                    <div aria-label="L · golden.schedule.late · Admin" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-10:1:pattern:101" data-start="840" role="button" style="top: calc(var(--cal-hour-height) * 14); height: calc(calc(var(--cal-hour-height) * 8) - 2px); --schedule-color: #F59E0B;" tabindex="0" title="L · golden.schedule.late · Admin">
-                      <span class="schedule-overview__block-title">
-                        L · golden.schedule.late
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        14:00 - 22:00
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-11">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                    <div aria-label="E · golden.shift.early · Admin" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-11:1:override:1" data-start="360" role="button" style="top: calc(var(--cal-hour-height) * 6); height: calc(calc(var(--cal-hour-height) * 8) - 2px); --schedule-color: #0EA5E9;" tabindex="0" title="E · golden.shift.early · Admin">
-                      <span class="schedule-overview__block-title">
-                        E · golden.shift.early
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        06:00 - 14:00
-                      </small>
-                    </div>
-                    <div aria-label="B · golden.schedule.oncall · Admin · golden.schedule.oncall.note" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-11:1:extra:92" data-start="480" role="button" style="top: calc(var(--cal-hour-height) * 8); height: calc(calc(var(--cal-hour-height) * 12) - 2px); --schedule-color: #EF4444;" tabindex="0" title="B · golden.schedule.oncall · Admin · golden.schedule.oncall.note">
-                      <span class="schedule-overview__block-title">
-                        B · golden.schedule.oncall
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        08:00 - 20:00 · golden.schedule.oncall.note
-                      </small>
-                    </div>
-                  </div>
-                </div>
-                <div aria-hidden="true" class="week-view__now-line" style="top: calc(var(--cal-hour-height) * 10.5);">
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-12">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                  </div>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-13">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                    <div aria-label="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.b" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-13:1:pattern:102" data-start="1320" role="button" style="top: calc(var(--cal-hour-height) * 22); height: calc(calc(var(--cal-hour-height) * 2) - 2px); --schedule-color: #6366F1;" tabindex="0" title="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.b">
-                      <span class="schedule-overview__block-title">
-                        N · golden.schedule.night
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        22:00 - 06:00 +1 · golden.schedule.field.station: golden.schedule.station.b
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-14">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                    <div aria-label="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.b" class="schedule-overview__block" data-action="view-schedule-entry" data-schedule-key="2026-03-13:1:pattern:102" role="button" style="top: calc(var(--cal-hour-height) * 0); height: calc(calc(var(--cal-hour-height) * 6) - 2px); --schedule-color: #6366F1;" tabindex="0" title="N · golden.schedule.night · Admin · golden.schedule.field.station: golden.schedule.station.b">
-                      <span class="schedule-overview__block-title">
-                        N · golden.schedule.night
-                      </span>
-                      <small class="schedule-overview__block-time">
-                        …geht bis 06:00
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="schedule-overview__day" data-date="2026-03-15">
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 0);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 1);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 2);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 3);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 4);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 5);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 6);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 7);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 8);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 9);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 10);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 11);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 12);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 13);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 14);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 15);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 16);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 17);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 18);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 19);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 20);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 21);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 22);">
-                </div>
-                <div class="week-view__hour-line" style="top: calc(var(--cal-hour-height) * 23);">
-                </div>
-                <div class="schedule-overview__lanes">
-                  <div class="schedule-overview__lane" data-user="1">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p aria-label="Legende" class="schedule-household__legend">
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                <span class="schedule-shift__code">
+                  E
+                </span>
+                <span class="sr-only">
+                  golden.shift.early
+                </span>
+              </span>
+              <span>
+                golden.shift.early
+              </span>
+            </span>
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                <span class="schedule-shift__code">
+                  L
+                </span>
+                <span class="sr-only">
+                  golden.schedule.late
+                </span>
+              </span>
+              <span>
+                golden.schedule.late
+              </span>
+            </span>
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · 22:00 - 06:00 +1">
+                <span class="schedule-shift__code">
+                  N
+                </span>
+                <span class="sr-only">
+                  golden.schedule.night
+                </span>
+              </span>
+              <span>
+                golden.schedule.night
+              </span>
+            </span>
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--allday schedule-shift--tile" style="--shift-color: #10B981;" title="golden.schedule.vacation · Ganztägig">
+                <span class="schedule-shift__code">
+                  U
+                </span>
+                <span class="sr-only">
+                  golden.schedule.vacation
+                </span>
+              </span>
+              <span>
+                golden.schedule.vacation
+              </span>
+            </span>
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--tile" style="--shift-color: #EF4444;" title="golden.schedule.oncall · 08:00 - 20:00">
+                <span class="schedule-shift__code">
+                  B
+                </span>
+                <span class="sr-only">
+                  golden.schedule.oncall
+                </span>
+              </span>
+              <span>
+                golden.schedule.oncall
+              </span>
+            </span>
+            <span class="schedule-household__legend-item">
+              <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                <span class="schedule-shift__code">
+                  E
+                </span>
+                <span class="sr-only">
+                  golden.shift.early
+                </span>
+              </span>
+              <span>
+                aus der Rotation
+              </span>
+            </span>
+          </p>
         </section>
       </div>
     </div>
-    <button aria-label="Schichtplan hinzufügen" class="page-fab" data-dock-label="Schichtplan" id="schedule-fab" type="button">
+    <button aria-label="Eintrag hinzufügen" class="page-fab" data-dock-label="Eintrag" id="schedule-fab" type="button">
       <i aria-hidden="true" data-lucide="plus">
       </i>
     </button>

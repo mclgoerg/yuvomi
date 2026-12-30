@@ -1,0 +1,676 @@
+# GET /api/v1/auth/me 200
+# GET /api/v1/auth/users 200
+# GET /api/v1/preferences 200
+# GET /api/v1/schedule/custom-fields 200
+# GET /api/v1/schedule/entries?from=2026-03-01&to=2026-03-31 200
+# GET /api/v1/schedule/entries?from=2026-03-11&to=2026-03-11 200
+# GET /api/v1/schedule/extras 200
+# GET /api/v1/schedule/household-members 200
+# GET /api/v1/schedule/overrides 200
+# GET /api/v1/schedule/patterns 200
+# GET /api/v1/schedule/patterns/1/days 200
+# GET /api/v1/schedule/patterns/2/days 200
+# GET /api/v1/schedule/preferences 200
+# GET /api/v1/schedule/shift-types 200
+<main data-popover-menus="true" id="component-root">
+  <div class="app-page app-page--full schedule-page" data-composition="full">
+    <header class="page-toolbar page-toolbar--period page-toolbar--period-inline page-toolbar--wrap schedule-toolbar">
+      <h1 class="page-toolbar__title">
+        Schichtplan
+      </h1>
+      <div class="page-toolbar__center schedule-nav" data-period-keys="1">
+      </div>
+      <div class="page-toolbar__actions">
+      </div>
+      <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
+        <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+        </span>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="-1" type="button">
+          Mein Plan
+        </button>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="-1" type="button">
+          Haushalt
+        </button>
+        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="-1" type="button">
+          Statistik
+        </button>
+        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="0" type="button">
+          Einrichten
+        </button>
+      </div>
+    </header>
+    <div class="schedule-today-slot">
+    </div>
+    <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
+      <div class="page-scrollport schedule-content" data-scroll-port="schedule">
+        <section class="schedule-library schedule-library--shifts">
+          <div class="schedule-library__head">
+            <h2 class="u-section-title">
+              Schichtarten
+            </h2>
+          </div>
+          <div class="setup-map">
+            <div aria-hidden="true" class="setup-map__axis">
+              <span>
+              </span>
+              <span>
+              </span>
+              <span class="setup-map__ticks">
+                <span style="left: 0%;">
+                  0
+                </span>
+                <span style="left: 12.5%;">
+                  3
+                </span>
+                <span style="left: 25%;">
+                  6
+                </span>
+                <span style="left: 37.5%;">
+                  9
+                </span>
+                <span style="left: 50%;">
+                  12
+                </span>
+                <span style="left: 62.5%;">
+                  15
+                </span>
+                <span style="left: 75%;">
+                  18
+                </span>
+                <span style="left: 87.5%;">
+                  21
+                </span>
+                <span style="left: 100%;">
+                  24
+                </span>
+              </span>
+              <span>
+              </span>
+            </div>
+            <div class="schedule-type-group" data-type-group="timed">
+              <h3 class="schedule-type-group__title">
+                Mit Uhrzeit
+              </h3>
+              <div class="row-carrier">
+                <div class="list-row schedule-type-row setup-map-row" data-shift-type="1">
+                  <span class="setup-map-row__lead">
+                    <span class="schedule-shift schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                      <span class="schedule-shift__code">
+                        E
+                      </span>
+                      <span class="sr-only">
+                        golden.shift.early
+                      </span>
+                    </span>
+                  </span>
+                  <div class="list-row__main">
+                    <span class="list-row__name">
+                      E · golden.shift.early
+                    </span>
+                    <span class="list-row__meta">
+                      06:00 - 14:00 · 8 h · 1× diesen Monat
+                    </span>
+                  </div>
+                  <span class="setup-map-row__ruler">
+                    <span aria-hidden="true" class="setup-ruler" style="--shift-color: #0EA5E9;">
+                      <span class="setup-ruler__track">
+                        <span class="setup-ruler__seg" style="left: 25%; width: 33.333%;">
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="row-actions schedule-row-actions">
+                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für E · golden.shift.early" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-type-1" title="Weitere Aktionen für E · golden.shift.early" type="button">
+                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                      </i>
+                    </button>
+                    <div class="popover-menu" id="schedule-menu-type-1" popover role="menu">
+                      <button class="popover-menu__item" data-action="edit-shift-type" data-id="1" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                        </i>
+                        <span>
+                          Bearbeiten
+                        </span>
+                      </button>
+                      <button class="popover-menu__item popover-menu__item--danger" data-action="delete-shift" data-id="1" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                        </i>
+                        <span>
+                          Löschen
+                        </span>
+                      </button>
+                    </div>
+                  </span>
+                </div>
+                <div class="list-row schedule-type-row setup-map-row" data-shift-type="5">
+                  <span class="setup-map-row__lead">
+                    <span class="schedule-shift schedule-shift--tile" style="--shift-color: #EF4444;" title="golden.schedule.oncall · 08:00 - 20:00">
+                      <span class="schedule-shift__code">
+                        B
+                      </span>
+                      <span class="sr-only">
+                        golden.schedule.oncall
+                      </span>
+                    </span>
+                  </span>
+                  <div class="list-row__main">
+                    <span class="list-row__name">
+                      B · golden.schedule.oncall
+                    </span>
+                    <span class="list-row__meta">
+                      08:00 - 20:00 · 12 h
+                    </span>
+                  </div>
+                  <span class="setup-map-row__ruler">
+                    <span aria-hidden="true" class="setup-ruler" style="--shift-color: #EF4444;">
+                      <span class="setup-ruler__track">
+                        <span class="setup-ruler__seg" style="left: 33.333%; width: 50%;">
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="row-actions schedule-row-actions">
+                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für B · golden.schedule.oncall" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-type-5" title="Weitere Aktionen für B · golden.schedule.oncall" type="button">
+                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                      </i>
+                    </button>
+                    <div class="popover-menu" id="schedule-menu-type-5" popover role="menu">
+                      <button class="popover-menu__item" data-action="edit-shift-type" data-id="5" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                        </i>
+                        <span>
+                          Bearbeiten
+                        </span>
+                      </button>
+                      <button class="popover-menu__item popover-menu__item--danger" data-action="delete-shift" data-id="5" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                        </i>
+                        <span>
+                          Löschen
+                        </span>
+                      </button>
+                    </div>
+                  </span>
+                </div>
+                <div class="list-row schedule-type-row setup-map-row" data-shift-type="2">
+                  <span class="setup-map-row__lead">
+                    <span class="schedule-shift schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                      <span class="schedule-shift__code">
+                        L
+                      </span>
+                      <span class="sr-only">
+                        golden.schedule.late
+                      </span>
+                    </span>
+                  </span>
+                  <div class="list-row__main">
+                    <span class="list-row__name">
+                      L · golden.schedule.late
+                    </span>
+                    <span class="list-row__meta">
+                      14:00 - 22:00 · 8 h
+                    </span>
+                  </div>
+                  <span class="setup-map-row__ruler">
+                    <span aria-hidden="true" class="setup-ruler" style="--shift-color: #F59E0B;">
+                      <span class="setup-ruler__track">
+                        <span class="setup-ruler__seg" style="left: 58.333%; width: 33.333%;">
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="row-actions schedule-row-actions">
+                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für L · golden.schedule.late" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-type-2" title="Weitere Aktionen für L · golden.schedule.late" type="button">
+                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                      </i>
+                    </button>
+                    <div class="popover-menu" id="schedule-menu-type-2" popover role="menu">
+                      <button class="popover-menu__item" data-action="edit-shift-type" data-id="2" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                        </i>
+                        <span>
+                          Bearbeiten
+                        </span>
+                      </button>
+                      <button class="popover-menu__item popover-menu__item--danger" data-action="delete-shift" data-id="2" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                        </i>
+                        <span>
+                          Löschen
+                        </span>
+                      </button>
+                    </div>
+                  </span>
+                </div>
+                <div class="list-row schedule-type-row setup-map-row" data-shift-type="3">
+                  <span class="setup-map-row__lead">
+                    <span class="schedule-shift schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · 22:00 - 06:00 +1">
+                      <span class="schedule-shift__code">
+                        N
+                      </span>
+                      <span class="sr-only">
+                        golden.schedule.night
+                      </span>
+                    </span>
+                  </span>
+                  <div class="list-row__main">
+                    <span class="list-row__name">
+                      N · golden.schedule.night
+                    </span>
+                    <span class="list-row__meta">
+                      22:00 - 06:00 +1 · 8 h
+                    </span>
+                  </div>
+                  <span class="setup-map-row__ruler">
+                    <span aria-hidden="true" class="setup-ruler" style="--shift-color: #6366F1;">
+                      <span class="setup-ruler__track">
+                        <span class="setup-ruler__seg" style="left: 91.667%; width: 8.333%;">
+                        </span>
+                        <span class="setup-ruler__seg" style="left: 0%; width: 25%;">
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="row-actions schedule-row-actions">
+                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für N · golden.schedule.night" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-type-3" title="Weitere Aktionen für N · golden.schedule.night" type="button">
+                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                      </i>
+                    </button>
+                    <div class="popover-menu" id="schedule-menu-type-3" popover role="menu">
+                      <button class="popover-menu__item" data-action="edit-shift-type" data-id="3" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                        </i>
+                        <span>
+                          Bearbeiten
+                        </span>
+                      </button>
+                      <button class="popover-menu__item popover-menu__item--danger" data-action="delete-shift" data-id="3" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                        </i>
+                        <span>
+                          Löschen
+                        </span>
+                      </button>
+                    </div>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="schedule-type-group" data-type-group="allDay">
+              <h3 class="schedule-type-group__title">
+                Ganztägig
+              </h3>
+              <div class="row-carrier">
+                <div class="list-row schedule-type-row setup-map-row" data-shift-type="4">
+                  <span class="setup-map-row__lead">
+                    <span class="schedule-shift schedule-shift--allday schedule-shift--tile" style="--shift-color: #10B981;" title="golden.schedule.vacation · Ganztägig">
+                      <span class="schedule-shift__code">
+                        U
+                      </span>
+                      <span class="sr-only">
+                        golden.schedule.vacation
+                      </span>
+                    </span>
+                  </span>
+                  <div class="list-row__main">
+                    <span class="list-row__name">
+                      U · golden.schedule.vacation
+                    </span>
+                    <span class="list-row__meta">
+                      Ganztägig
+                    </span>
+                  </div>
+                  <span class="setup-map-row__ruler">
+                    <span aria-hidden="true" class="setup-ruler setup-ruler--allday" style="--shift-color: #10B981;">
+                    </span>
+                  </span>
+                  <span class="row-actions schedule-row-actions">
+                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für U · golden.schedule.vacation" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-type-4" title="Weitere Aktionen für U · golden.schedule.vacation" type="button">
+                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                      </i>
+                    </button>
+                    <div class="popover-menu" id="schedule-menu-type-4" popover role="menu">
+                      <button class="popover-menu__item" data-action="edit-shift-type" data-id="4" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                        </i>
+                        <span>
+                          Bearbeiten
+                        </span>
+                      </button>
+                      <button class="popover-menu__item popover-menu__item--danger" data-action="delete-shift" data-id="4" role="menuitem" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                        </i>
+                        <span>
+                          Löschen
+                        </span>
+                      </button>
+                    </div>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div aria-labelledby="schedule-quickstart-label" class="schedule-quickstart-actions schedule-quickstart-actions--more" role="group">
+            <span class="schedule-quickstart-actions__label u-meta" id="schedule-quickstart-label">
+              Typische Schichtarten anlegen:
+            </span>
+            <button class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="work" type="button">
+              <i aria-hidden="true" data-lucide="sparkles">
+              </i>
+              Arbeit
+            </button>
+            <button class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="school" type="button">
+              <i aria-hidden="true" data-lucide="sparkles">
+              </i>
+              Schule
+            </button>
+            <button class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="university" type="button">
+              <i aria-hidden="true" data-lucide="sparkles">
+              </i>
+              Universität
+            </button>
+          </div>
+        </section>
+        <section class="schedule-library schedule-library--rotations">
+          <div class="schedule-library__head">
+            <h2 class="u-section-title">
+              Rotationen
+            </h2>
+            <button class="btn btn--secondary btn--sm" data-action="setup-create-rotation" type="button">
+              <i aria-hidden="true" data-lucide="plus">
+              </i>
+              Rotation
+            </button>
+          </div>
+          <div class="row-carrier">
+            <div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="1">
+              <span class="setup-rotation-row__lead">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    A
+                  </span>
+                </span>
+              </span>
+              <div class="list-row__main">
+                <span class="list-row__name">
+                  golden.schedule.rotation
+                </span>
+                <span class="list-row__meta">
+                  Admin · Alle 4 Tage · ab 01.06.
+                </span>
+              </div>
+              <span class="setup-cycle" style="--len: 4;">
+                <span class="setup-cycle__day">
+                  <small>
+                    1
+                  </small>
+                  <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
+                    <span class="schedule-shift__code">
+                      E
+                    </span>
+                    <span class="sr-only">
+                      golden.shift.early
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    2
+                  </small>
+                  <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                    <span class="schedule-shift__code">
+                      L
+                    </span>
+                    <span class="sr-only">
+                      golden.schedule.late
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    3
+                  </small>
+                  <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · 22:00 - 06:00 +1">
+                    <span class="schedule-shift__code">
+                      N
+                    </span>
+                    <span class="sr-only">
+                      golden.schedule.night
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    4
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <span class="row-actions schedule-row-actions">
+                <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für golden.schedule.rotation" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-rotation-1" title="Weitere Aktionen für golden.schedule.rotation" type="button">
+                  <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                  </i>
+                </button>
+                <div class="popover-menu" id="schedule-menu-rotation-1" popover role="menu">
+                  <button class="popover-menu__item" data-action="setup-edit-pattern" data-id="1" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                    </i>
+                    <span>
+                      Bearbeiten
+                    </span>
+                  </button>
+                  <button class="popover-menu__item popover-menu__item--danger" data-action="setup-delete-pattern" data-id="1" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                    </i>
+                    <span>
+                      Löschen
+                    </span>
+                  </button>
+                </div>
+              </span>
+            </div>
+            <div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="2">
+              <span class="setup-rotation-row__lead">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    ME
+                  </span>
+                </span>
+              </span>
+              <div class="list-row__main">
+                <span class="list-row__name">
+                  golden.schedule.weekly
+                </span>
+                <span class="list-row__meta">
+                  member · Alle 7 Tage · ab 01.06. · bis 30.06.
+                </span>
+              </div>
+              <span class="setup-cycle" style="--len: 7;">
+                <span class="setup-cycle__day">
+                  <small>
+                    Mo
+                  </small>
+                  <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                    <span class="schedule-shift__code">
+                      L
+                    </span>
+                    <span class="sr-only">
+                      golden.schedule.late
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    Di
+                  </small>
+                  <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
+                    <span class="schedule-shift__code">
+                      L
+                    </span>
+                    <span class="sr-only">
+                      golden.schedule.late
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    Mi
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    Do
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    Fr
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    Sa
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+                <span class="setup-cycle__day">
+                  <small>
+                    So
+                  </small>
+                  <span class="schedule-shift schedule-shift--free schedule-shift--tile" title="Freier Tag">
+                    <span class="schedule-shift__code">
+                      –
+                    </span>
+                    <span class="sr-only">
+                      Freier Tag
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <span class="row-actions schedule-row-actions">
+                <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für golden.schedule.weekly" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-rotation-2" title="Weitere Aktionen für golden.schedule.weekly" type="button">
+                  <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                  </i>
+                </button>
+                <div class="popover-menu" id="schedule-menu-rotation-2" popover role="menu">
+                  <button class="popover-menu__item" data-action="setup-edit-pattern" data-id="2" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                    </i>
+                    <span>
+                      Bearbeiten
+                    </span>
+                  </button>
+                  <button class="popover-menu__item popover-menu__item--danger" data-action="setup-delete-pattern" data-id="2" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                    </i>
+                    <span>
+                      Löschen
+                    </span>
+                  </button>
+                </div>
+              </span>
+            </div>
+          </div>
+        </section>
+        <section class="schedule-library schedule-library--custom-fields">
+          <div class="schedule-library__head">
+            <h2 class="u-section-title">
+              Eigene Felder
+            </h2>
+            <button class="btn btn--secondary btn--sm" data-action="open-create-custom-field" type="button">
+              <i aria-hidden="true" data-lucide="plus">
+              </i>
+              Feld hinzufügen
+            </button>
+          </div>
+          <div class="row-carrier">
+            <div class="list-row schedule-custom-field-row setup-field-row">
+              <div class="list-row__main">
+                <span class="list-row__name">
+                  golden.schedule.field.station
+                </span>
+                <span class="list-row__meta">
+                  N · golden.schedule.night
+                </span>
+              </div>
+              <span class="setup-field-row__types">
+                <span class="schedule-shift schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · 22:00 - 06:00 +1">
+                  <span class="schedule-shift__code">
+                    N
+                  </span>
+                  <span class="sr-only">
+                    golden.schedule.night
+                  </span>
+                </span>
+              </span>
+              <span class="row-actions schedule-row-actions">
+                <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für golden.schedule.field.station" class="popover-menu__trigger row-action row-action--more" popovertarget="schedule-menu-field-1" title="Weitere Aktionen für golden.schedule.field.station" type="button">
+                  <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+                  </i>
+                </button>
+                <div class="popover-menu" id="schedule-menu-field-1" popover role="menu">
+                  <button class="popover-menu__item" data-action="edit-custom-field" data-id="1" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="pencil">
+                    </i>
+                    <span>
+                      Bearbeiten
+                    </span>
+                  </button>
+                  <button class="popover-menu__item popover-menu__item--danger" data-action="delete-custom-field" data-id="1" role="menuitem" type="button">
+                    <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
+                    </i>
+                    <span>
+                      Löschen
+                    </span>
+                  </button>
+                </div>
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <button aria-label="Schichtart hinzufügen" class="page-fab" data-dock-label="Schichtart" id="schedule-fab" type="button">
+      <i aria-hidden="true" data-lucide="plus">
+      </i>
+    </button>
+  </div>
+</main>

@@ -17,7 +17,7 @@ import { daysBetweenDateKeys } from '../utils/timezone.js';
 import { householdMemberSql, memberOrderSql, memberPositionSql, newNonMembers, nonMemberMessage } from '../services/household-members.js';
 import { syncScheduleRemindersForUser } from '../services/schedule-reminders.js';
 import {
-  MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_SCHEDULE_NOTE, MAX_SHORT_CODE, MIN_CYCLE_LENGTH,
+  MAX_BULK_OVERRIDE_DAYS, MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_SCHEDULE_NOTE, MAX_SHORT_CODE, MIN_CYCLE_LENGTH,
 } from '../services/schedule-fields.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
 
@@ -44,6 +44,8 @@ const actorId = (req) => req.authUserId || req.session?.userId;
 export const RANGE_REVERSED_MESSAGE = 'from must be before to.';
 export const SHIFT_TYPE_GONE_MESSAGE = 'shift_type_id does not exist.';
 export const SHIFT_TYPE_REQUIRED_MESSAGE = 'shift_type_id must be a positive number.';
+const BULK_TOO_MANY_MESSAGE = `days and clear together may name at most ${MAX_BULK_OVERRIDE_DAYS} dates.`;
+const BULK_DUPLICATE_MESSAGE = 'A date may appear only once across days and clear.';
 const CUSTOM_FIELD_GONE_MESSAGE = 'custom_field_id does not exist.';
 const CYCLE_LENGTH_CONFLICT_MESSAGE = 'cycle_length cannot exclude existing pattern days.';
 // Weitere Faelle, die ein Nutzer erreicht (#1909), nach demselben Muster: der
@@ -58,6 +60,8 @@ const CASE_REASONS = [
   { message: CUSTOM_FIELD_GONE_MESSAGE, answer: { reason: 'schedule_selected_custom_field_not_found' } },
   { message: SHIFT_TYPE_REQUIRED_MESSAGE, answer: { reason: 'schedule_shift_type_required' } },
   { message: CYCLE_LENGTH_CONFLICT_MESSAGE, answer: { reason: 'schedule_cycle_length_conflict' } },
+  { message: BULK_TOO_MANY_MESSAGE, answer: { reason: 'schedule_bulk_too_many_days' } },
+  { message: BULK_DUPLICATE_MESSAGE, answer: { reason: 'schedule_bulk_duplicate_day' } },
 ];
 export const rangeReason = (errors) => (
   errors.includes('Forbidden.') ? {} : (CASE_REASONS.find(({ message }) => errors.includes(message))?.answer ?? {})
@@ -377,6 +381,74 @@ router.post('/patterns', refuseForeignOwner('body'), validateRequest(), (req, re
   const result = db.get().prepare('INSERT INTO schedule_patterns (user_id, name, anchor_date, cycle_length, valid_from, valid_until, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)').run(user.value, name.value, anchor.value, length, from.value, until.value, Number(active));
   res.status(201).json({ data: db.get().prepare('SELECT * FROM schedule_patterns WHERE id = ?').get(result.lastInsertRowid) });
 });
+/**
+ * Schreibt und loescht viele Tage in EINER Transaktion - der Monats-Editor
+ * speichert einen ganzen Monat unregelmaessiger Schichten mit einem Aufruf statt
+ * einem PUT je Tag. `days` setzt je Tag den Override (`shift_type_id: null` ist
+ * der ausdrueckliche freie Tag), `clear` entfernt ihn wieder (ein Tag ohne
+ * Override wird uebergangen). Anders als `/overrides/fill` und das einzelne PUT
+ * bleibt die Notiz eines bestehenden Overrides stehen, und seine Feldwerte
+ * bleiben, solange die Schichtart dieselbe ist: Felder gehoeren einer Art und
+ * wuerden sonst als Wert ohne Definition zurueckbleiben. Der Handler steht VOR
+ * `/overrides/:dateKey`, sonst nahme dieser "bulk" als Tag. Die Erinnerungen
+ * werden danach einmal abgeglichen, nicht je Tag.
+ */
+router.put('/overrides/bulk', refuseForeignOwner('body'), validateRequest(), (/** @type {any} */ req, /** @type {any} */ res) => {
+  const database = db.get();
+  const user = id(req.body?.user_id ?? actorId(req), 'user_id');
+  // Form und Elementtypen hat das Schema geprueft; hier der Kalendertag, die Ids und die Datenbank.
+  const days = (req.body?.days ?? []).map((/** @type {any} */ item) => ({
+    key: date(item.date_key, 'date_key', true),
+    typeId: item.shift_type_id == null ? null : id(item.shift_type_id, 'shift_type_id'),
+  }));
+  const clear = (req.body?.clear ?? []).map((/** @type {any} */ value) => date(value, 'date_key', true));
+  const errors = collectErrors([user, ...days.flatMap((/** @type {typeof days[number]} */ day) => [day.key, day.typeId]), ...clear].filter((item) => item != null));
+  // Only valid dates: two bad ones are both null and must not read as a duplicate.
+  const keys = [...days.map((/** @type {typeof days[number]} */ day) => day.key.value), ...clear.map((/** @type {typeof clear[number]} */ key) => key.value)].filter((key) => key != null);
+  if (keys.length > MAX_BULK_OVERRIDE_DAYS) errors.push(BULK_TOO_MANY_MESSAGE);
+  if (new Set(keys).size !== keys.length) errors.push(BULK_DUPLICATE_MESSAGE);
+  if (user.value && !userExists(user.value)) errors.push('user_id does not exist.');
+  else if (user.value && rejectedScheduleOwner(database, user.value)) errors.push(nonMemberMessage([user.value]));
+  const typeIds = [...new Set(days.map((/** @type {typeof days[number]} */ day) => day.typeId?.value).filter((/** @type {number | null | undefined} */ value) => value != null))];
+  if (typeIds.length) {
+    const list = sqlInList(typeIds);
+    if (database.prepare(`SELECT COUNT(*) AS n FROM schedule_shift_types WHERE id IN (${list.sql})`).get(list.param).n !== typeIds.length) errors.push(SHIFT_TYPE_GONE_MESSAGE);
+  }
+  // Das Recht haelt refuseForeignOwner() davor (#2810).
+  if (errors.length) return res.status(400).json({ error: [...new Set(errors)].join(' '), code: 400, ...rangeReason(errors) });
+  // entry_id ist polymorph (kein echter Fremdschluessel, siehe Migration 189):
+  // die Werte gehen mit, bevor die Zeile selbst geht oder ihre Art wechselt.
+  const result = withTx(database, () => {
+    const find = database.prepare('SELECT id, shift_type_id FROM schedule_overrides WHERE user_id = ? AND date_key = ?');
+    const dropValues = database.prepare("DELETE FROM schedule_custom_field_values WHERE entry_type = 'override' AND entry_id = ?");
+    const insert = database.prepare('INSERT INTO schedule_overrides (user_id, date_key, shift_type_id) VALUES (?, ?, ?)');
+    const retype = database.prepare('UPDATE schedule_overrides SET shift_type_id = ? WHERE id = ?');
+    const remove = database.prepare('DELETE FROM schedule_overrides WHERE id = ?');
+    for (const day of days) {
+      const typeId = day.typeId?.value ?? null;
+      const existing = find.get(user.value, day.key.value);
+      if (!existing) insert.run(user.value, day.key.value, typeId);
+      else if (existing.shift_type_id !== typeId) {
+        dropValues.run(existing.id);
+        retype.run(typeId, existing.id);
+      }
+    }
+    let cleared = 0;
+    for (const key of clear) {
+      const existing = find.get(user.value, key.value);
+      if (!existing) continue;
+      dropValues.run(existing.id);
+      remove.run(existing.id);
+      cleared += 1;
+    }
+    return { written: days.length, cleared };
+  });
+  if (result.written || result.cleared) {
+    try { syncScheduleRemindersForUser(database, user.value); }
+    catch (err) { log.error('Error resyncing schedule reminders after bulk override write:', err instanceof Error ? err.message : err); }
+  }
+  res.json({ data: result });
+});
 router.put('/overrides/:dateKey', refuseForeignOwner('body'), validateRequest(), (req, res) => {
   const database = db.get();
   const key = date(req.params.dateKey, 'date_key', true); const user = id(req.body?.user_id ?? actorId(req), 'user_id'); const typeId = req.body?.shift_type_id == null ? null : id(req.body.shift_type_id, 'shift_type_id'); const note = str(req.body.note, 'note', { required: false, max: MAX_SCHEDULE_NOTE });
@@ -449,6 +521,11 @@ router.put('/shift-types/:id/fields', validateRequest(), (req, res) => {
     database.prepare('DELETE FROM schedule_shift_type_fields WHERE shift_type_id=?').run(old.id);
     const add = database.prepare('INSERT INTO schedule_shift_type_fields (shift_type_id,custom_field_id,position,show_in_overlay) VALUES (?,?,?,?)');
     rows.forEach((row) => add.run(old.id, ...row));
+    // Werte eines abgehaengten Feldes bleiben sonst stehen (polymorph, kein CASCADE): GET liefert sie weiter, der Client schickt
+    // sie zurueck, und validateFieldValues() lehnt jeden Schreibvorgang mit "field N is not attached" ab.
+    for (const [entryType, table] of [['override', 'schedule_overrides'], ['pattern_day', 'schedule_pattern_days'], ['extra_shift', 'schedule_extra_shifts']]) {
+      database.prepare(`DELETE FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id IN (SELECT id FROM ${table} WHERE shift_type_id = ?) AND custom_field_id NOT IN (SELECT custom_field_id FROM schedule_shift_type_fields WHERE shift_type_id = ?)`).run(entryType, old.id, old.id);
+    }
   });
   return res.json({ data: withFields(database, database.prepare(`SELECT ${typeColumns} FROM schedule_shift_types WHERE id = ?`).get(old.id)) });
 });
