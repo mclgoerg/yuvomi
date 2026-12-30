@@ -651,4 +651,4 @@ export const actions = {
 
 export const readSafeActions = ['mine-open-day', 'mine-month', 'mine-week', 'mine-view', 'mine-retry', 'mine-go-setup'];
 
-export const __test = { rotationCard, mine, weekDays, weekDayHtml, weekListHtml, weekRange, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey };
+export const __test = { rotationCard, mine, weekDays, weekDayHtml, weekListHtml, weekRange, validityText, sameDayInMonth, shiftMonth, monthGridDays, buildMonthModel, dayCellHtml, monthGridHtml, nextShift, rotationFor, changesByWeek, renderMine, onGridKey, saveView };

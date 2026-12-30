@@ -57,6 +57,7 @@ const overlays = /** @type {any} */ (await import('../public/pages/calendar/over
 const { scheduleDoor: schedule } = /** @type {any} */ (await import('./schedule-door.js'));
 const { setCurrentUserId } = /** @type {any} */ (await import('../public/pages/schedule/shared.ts'));
 const { loadSavedOverviewSelection, hasSavedOverviewSelection } = /** @type {any} */ (await import('../public/pages/schedule/household.ts'));
+const { reset: resetMine, __test: myPlan } = /** @type {any} */ (await import('../public/pages/schedule/mine-plan.ts'));
 /** @type {any} */ (globalThis.document).createElement ??= litDocument.createElement.bind(litDocument);
 
 const A = { id: 1 };
@@ -131,6 +132,18 @@ test('schedule: the people of the overview belong to the account', () => {
   setCurrentUserId(B.id);
   schedule.saveOverviewSelection([]);
   assert.deepEqual(read(A.id), [true, [2, 3]]);
+});
+
+test('schedule: month or week on My plan belongs to the account', () => {
+  local.clear();
+  const viewOf = (/** @type {number | null} */ id) => { setCurrentUserId(id); resetMine(); return myPlan.mine.view; };
+  setCurrentUserId(A.id);
+  myPlan.saveView('week');
+  assert.equal(viewOf(A.id), 'week');
+  assert.equal(viewOf(B.id), 'month', "B does not see A's choice");
+  setCurrentUserId(null);
+  myPlan.saveView('week');
+  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:mine:view:${A.id}`], 'without an account nothing is kept');
 });
 
 test('schedule: the layout of the household view belongs to the account', () => {
