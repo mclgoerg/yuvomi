@@ -117,8 +117,10 @@
   transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.month-editor__day:hover:not(.is-outside) {
-  background: color-mix(in srgb, var(--module-schedule) var(--tint-wash), var(--color-surface-work));
+@media (hover: hover) {
+  .month-editor__day:hover:not(.is-outside) {
+    background: color-mix(in srgb, var(--module-schedule) var(--tint-wash), var(--color-surface-work));
+  }
 }
 
 /* Wochenende: die ruhige Mulde des Kalenders, keine Farbe. */
@@ -327,8 +329,10 @@
   cursor: pointer;
 }
 
-.month-editor__brush:hover {
-  background: color-mix(in srgb, var(--shift-color) var(--tint-wash), var(--color-surface-work));
+@media (hover: hover) {
+  .month-editor__brush:hover {
+    background: color-mix(in srgb, var(--shift-color) var(--tint-wash), var(--color-surface-work));
+  }
 }
 
 .month-editor__brush:focus-visible {

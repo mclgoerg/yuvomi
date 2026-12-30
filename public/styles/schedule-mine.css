@@ -165,8 +165,10 @@
   transition: background-color var(--transition-fast);
 }
 
-.mine-day:hover {
-  background-color: var(--color-surface-hover);
+@media (hover: hover) {
+  .mine-day:hover {
+    background-color: var(--color-surface-hover);
+  }
 }
 
 .mine-day--weekend {

@@ -60,8 +60,10 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.rotation-template:hover {
-  border-color: var(--color-text-secondary);
+@media (hover: hover) {
+  .rotation-template:hover {
+    border-color: var(--color-text-secondary);
+  }
 }
 
 .rotation-template[aria-pressed="true"] {
@@ -453,8 +455,10 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.add-choice:hover {
-  border-color: var(--color-text-secondary);
+@media (hover: hover) {
+  .add-choice:hover {
+    border-color: var(--color-text-secondary);
+  }
 }
 
 .add-choice:active {
