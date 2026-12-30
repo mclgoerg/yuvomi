@@ -695,7 +695,8 @@ function overridePuts(source) {
       else if (c === ',' && depth === 1 && comma === -1) comma = i;
     }
     const path = source.slice(start, comma === -1 ? i - 1 : comma);
-    if (!path.includes('/overrides/')) continue;
+    // The month editor's bulk write has its own schema (test:schedule-bulk).
+    if (!path.includes('/overrides/') || path.includes('/overrides/bulk')) continue;
     const body = comma === -1 ? '' : source.slice(comma + 1, i - 1).trim();
     let keys = null;
     if (body.startsWith('{')) {
@@ -726,7 +727,7 @@ test('the own callers: every override PUT of the two pages sends every required 
   };
   const pages = [
     ['waste', '/api/v1/waste/schedules/{id}/overrides/{originalDate}', 2],
-    ['public/pages/schedule.js', '/api/v1/schedule/overrides/{dateKey}', 1],
+    ['public/pages/schedule.js', '/api/v1/schedule/overrides/{dateKey}', 2],
   ];
   for (const [file, path, count] of /** @type {Array<[string, string, number]>} */ (pages)) {
     const calls = overridePuts(file === 'waste' ? pageSource('waste') : file === 'public/pages/schedule.js' ? pageSource('schedule') : readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));

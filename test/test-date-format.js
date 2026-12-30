@@ -120,7 +120,7 @@ test(`TZ=${ZONE}: Schichtspanne folgt der 12-Stunden-Einstellung (vorher roh "22
   await as({ locale: 'de' }, () => {
     assert.equal(fmt.shiftTimeText({ start_time: '06:00', end_time: '14:00' }), '06:00 - 14:00');
     assert.equal(fmt.shiftTimeText({ start_time: '22:00', end_time: '06:00' }), '22:00 - 06:00 +1');
-    assert.equal(fmt.shiftTimeText({ start_time: '07:00', end_time: '07:00' }), '07:00 - 07:00 +1 · 24 h');
+    assert.equal(plain(fmt.shiftTimeText({ start_time: '07:00', end_time: '07:00' })), '07:00 - 07:00 +1 · 24 h');
     assert.equal(fmt.shiftTimeText({ start_time: null, end_time: null }), '');
   });
   await as({ locale: 'en', time: '12h' }, () => {
