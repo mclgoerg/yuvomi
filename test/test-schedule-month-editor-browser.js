@@ -53,7 +53,7 @@ before(async () => {
   app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
   app.get('/__editor-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">${['tokens', 'layout', 'typography', 'panel', 'schedule'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
-<body><main id="c"></main><script type="module">
+<body><main id="c"></main><div id="toast-container-polite" aria-live="polite"></div><div id="toast-container-assertive" aria-live="assertive"></div><script type="module">
   import { initI18n } from '/i18n.js';
   import { setPermissions } from '/permissions.js';
   await initI18n();
@@ -66,6 +66,14 @@ before(async () => {
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
   window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
+  // The page's toast (utils/toast-show.ts) draws itself into the page instead of calling window.yuvomi.showToast: record those too.
+  new MutationObserver((records) => {
+    for (const node of records.flatMap((record) => [...record.addedNodes])) {
+      const toast = node.nodeType === 1 && (node.matches('.toast') ? node : node.querySelector('.toast'));
+      if (!toast) continue;
+      window.__toasts = [[toast.querySelector('span').textContent, /toast--([a-z]+)/.exec(toast.className)?.[1]]];
+    }
+  }).observe(document.body, { childList: true, subtree: true });
   shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; if (window.__failReload) throw new Error('offline'); }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
   window.__open = async (options) => {
     const { openMonthEditor } = await import('/pages/schedule/month-editor.js');

@@ -1594,6 +1594,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
             button.schedule-household__cell
               display: flex
               min-height: 56px
@@ -1661,6 +1662,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
             button.is-today.schedule-household__cell
               display: flex
               min-height: 56px
@@ -1728,6 +1730,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
               span.schedule-shift.schedule-shift--block
                 display: flex
                 box-sizing: border-box
@@ -1773,6 +1776,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
                 span.schedule-household__extra
                   display: block
                   box-sizing: border-box
@@ -1924,6 +1928,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
             button.is-weekend.schedule-household__cell
               display: flex
               min-height: 56px
@@ -1991,6 +1996,7 @@ main#component-root
                   font-variant-numeric: tabular-nums
                   line-height: 11.5px
                   overflow-wrap: anywhere
+                  hyphens: auto
             button.is-weekend.schedule-household__cell
               display: flex
               min-height: 56px
