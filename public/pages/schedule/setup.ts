@@ -15,6 +15,7 @@ import { rowActionHtml } from '/utils/row-action.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName, clockMinutes, MINUTES_PER_DAY } from './shared.ts';
 import { patternDaysByPosition } from './rotation.ts';
+import { memberRankOf, memberRanks } from '/utils/member-order.ts';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
@@ -342,10 +343,11 @@ export function rotationRow(pattern: SchedulePattern) {
   return `<div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="${pattern.id}"><span class="setup-rotation-row__lead">${personDiscHtml(person!)}</span><div class="list-row__main"><span class="list-row__name">${esc(pattern.name)}</span><span class="list-row__meta">${esc(rotationMeta(pattern))}</span></div>${rotationStripHtml(pattern)}${actions}</div>`;
 }
 
-/** Pure: nach Person, dann Name - die Reihenfolge der Rotationen. */
-export function rotationsSorted(patterns = state.patterns) {
-  const byText = (a: unknown, b: unknown) => String(a).localeCompare(String(b));
-  return [...patterns].sort((a, b) => byText(userName(a.user_id), userName(b.user_id)) || byText(a.name, b.name));
+/** Pure: die Reihenfolge der Rotationen - Personen in Haushaltsreihenfolge (#1644), je Person nach Name. */
+export function rotationsSorted(patterns = state.patterns, people = state.users) {
+  const ranks = memberRanks(people);
+  return [...patterns].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
+    || Number(a.user_id) - Number(b.user_id) || String(a.name).localeCompare(String(b.name)));
 }
 
 // Wie "Eigene Felder": EIN voller Leerzustand je Seite, dieser Nebenabschnitt traegt die kompakte Form.
@@ -592,5 +594,5 @@ export const view: ScheduleView = {
   fabIntent: () => 'setup',
   actions,
   readSafeActions,
-  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, countUsage, typeUsage, rotationStripHtml, rotationMeta, rotationRow, rotationsSection, emptyRotationsState, typesCarryingField, setUsageForTest: (counts: Map<number, number>) => { usage = counts; } },
+  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, countUsage, typeUsage, rotationStripHtml, rotationMeta, rotationRow, rotationsSorted, rotationsSection, emptyRotationsState, typesCarryingField, setUsageForTest: (counts: Map<number, number>) => { usage = counts; } },
 };
