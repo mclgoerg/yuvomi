@@ -1813,6 +1813,9 @@ test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im
     assert.match(html, /schedule-household__meta"[^>]*>schedule\.household\.hoursWeeks[^<]*first[^<]*value[^0-9<]*48\b[^<]*second[^<]*value[^0-9<]*0\b/, 'Stunden je Woche, nicht ueber beide');
     assert.equal((html.match(/schedule-household__day-head[^"]*is-weekend/g) || []).length, 4, 'je Woche Samstag und Sonntag');
     assert.match(html, /schedule-household__holiday" style="--holi-color:#ef4444" title="Feiertag X"/, 'der Feiertag steht im Tageskopf');
+    // Mehrere Regionen (#3917): die eine Region steht vor dem Namen, der Titel nennt sie dahinter.
+    __test.setOverviewForTest({ holidays: [{ start_date: '2026-03-11', end_date: '2026-03-11', name: 'Feiertag X', color: '#ef4444', regions: ['DE-BY'] }] });
+    assert.match(__test.renderOverview(), /title="Feiertag X \(DE-BY\)"><span>DE-BY \u00b7 Feiertag X<\/span>/, 'die Region des Feiertags (#3917)');
   });
   await withHousehold({ weeks: 1 }, (/** @type {any} */ { __test, todayKey }) => {
     __test.setOverviewForTest({ weekCursor: todayKey() });
