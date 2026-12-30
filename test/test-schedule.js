@@ -3,7 +3,8 @@ process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import { readFileSync } from './read-source.js';
 import { register } from 'node:module';
 import express from 'express';
 import { get } from '../server/db.js';

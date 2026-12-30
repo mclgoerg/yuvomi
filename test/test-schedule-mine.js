@@ -8,7 +8,7 @@ process.env.DB_PATH = ':memory:';
 import test from 'node:test';
 import { scheduleSource } from './schedule-source.js';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from './read-source.js';
 import { register } from 'node:module';
 
 register('./test-browser-loader.mjs', import.meta.url);
