@@ -33,7 +33,7 @@ export function gridDays(month: string, weekStartsOn = 1) {
   return days;
 }
 
-export function daysOfMonth(month: string) {
+function daysOfMonth(month: string) {
   const days: string[] = [];
   for (let day = monthStart(month); day <= monthEnd(month); day = addLocalDays(day, 1)) days.push(day);
   return days;
@@ -45,7 +45,7 @@ export function nextDayInMonth(dateKey: string, month: string) {
   return monthOf(next) === month ? next : null;
 }
 
-export const blankBase = (): EditorBase => ({ value: null, source: null, rows: 0, rowValues: [], extras: 0, extraValues: [], hasNote: false, hasFields: false });
+const blankBase = (): EditorBase => ({ value: null, source: null, rows: 0, rowValues: [], extras: 0, extraValues: [], hasNote: false, hasFields: false });
 
 const valueOfEntry = (entry: ScheduleEntry) => (entry.shift_type_id == null ? FREE : typeValue(entry.shift_type_id));
 

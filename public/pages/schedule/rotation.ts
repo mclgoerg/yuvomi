@@ -29,7 +29,7 @@ import { hasClockTimes, isFullDayShift, attachedFieldValues, canManageOthers, cu
 // `pattern.days`-Array (ein Eintrag je tatsaechlich in der Tabelle
 // vorhandenen Zyklustag), 1-indexierte Position im Rueckgabewert, weil die
 // Kartenansicht Positionen selbst auch 1-indexiert beschriftet (`position + 1`).
-export function patternDaysExceedingCycleLength(days: { position: number | string }[], cycleLength: number) {
+function patternDaysExceedingCycleLength(days: { position: number | string }[], cycleLength: number) {
   const excludedPositions = (days ?? [])
     .map((day) => Number(day.position))
     .filter((position: number) => position >= cycleLength);
@@ -43,7 +43,7 @@ export function patternDaysExceedingCycleLength(days: { position: number | strin
 // eine Zeitzone mit Sommerzeit-Umstellung zwischen den beiden Tagen liefert
 // sonst 23h/25h-Differenzen, die knapp unter/ueber einem vollen Tag landen -
 // derselbe Rundungs-Kommentar wie overtimeInfo()'s sixDaysMs-Fenster oben.
-export function daysBetweenKeys(fromKey: string, toKey: string) {
+function daysBetweenKeys(fromKey: string, toKey: string) {
   return Math.round((parseLocalDateKey(toKey).getTime() - parseLocalDateKey(fromKey).getTime()) / 86400000);
 }
 
@@ -56,7 +56,7 @@ export function daysBetweenKeys(fromKey: string, toKey: string) {
  * (kein state-Zugriff) mit Vorgabewert fuer `todayKeyValue`, damit ein Test
  * ein festes "heute" hineingeben kann, ohne die Systemuhr zu faelschen.
  */
-export function cycleDayNextDate(anchor: string, cycleLength: number, position: number, todayKeyValue = todayKey()) {
+function cycleDayNextDate(anchor: string, cycleLength: number, position: number, todayKeyValue = todayKey()) {
   const length = Number(cycleLength);
   if (!anchor || !Number.isInteger(length) || length < 1) return anchor;
   const normalize = (value: any) => ((value % length) + length) % length;
@@ -92,7 +92,7 @@ export function cycleDayHeaderLabel(anchor: string, cycleLength: number, validFr
 // Intervall-Vergleich statt Tag-fuer-Tag. String-Vergleich reicht wieder
 // (YYYY-MM-DD sortiert lexikographisch identisch zur Kalenderordnung, siehe
 // rangeDifference() oben).
-export function windowsOverlap(aFrom: string, aUntil: string, bFrom: string, bUntil: string) {
+function windowsOverlap(aFrom: string, aUntil: string, bFrom: string, bUntil: string) {
   const aStart = aFrom || '0000-01-01';
   const aEnd = aUntil || '9999-12-31';
   const bStart = bFrom || '0000-01-01';
@@ -115,7 +115,7 @@ export function findOverlappingActivePattern(patterns: SchedulePattern[], userId
 // scheduleData: "ORDER BY user_id, valid_from DESC, id DESC") - SQLite sortiert
 // NULL in DESC zuletzt, ein unbegrenztes valid_from verliert also gegen jedes
 // gesetzte Datum.
-export function comparePatternPriority(a: SchedulePattern, b: SchedulePattern) {
+function comparePatternPriority(a: SchedulePattern, b: SchedulePattern) {
   const aFrom = a.valid_from ?? null;
   const bFrom = b.valid_from ?? null;
   if (aFrom !== bFrom) {
@@ -131,7 +131,7 @@ export function comparePatternPriority(a: SchedulePattern, b: SchedulePattern) {
  * keine zwei aktiven Muster ueberhaupt ueberschneiden (eine einzelne aktive
  * Karte braucht kein "gewinnt"-Abzeichen, siehe patternCard()).
  */
-export function resolveWinningPatternId(patterns: SchedulePattern[], userId: number, dateKey: string) {
+function resolveWinningPatternId(patterns: SchedulePattern[], userId: number, dateKey: string) {
   const candidates = patterns.filter((pattern: SchedulePattern) => pattern.is_active
     && Number(pattern.user_id) === Number(userId)
     && (!pattern.valid_from || pattern.valid_from <= dateKey)

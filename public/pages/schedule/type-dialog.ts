@@ -28,7 +28,7 @@ import { ALL_PRESETS, presetShortCode, shiftPresetLabel, shiftPresetOptions } fr
 const control = (form: HTMLFormElement | null | undefined, name: string) => (form?.elements.namedItem(name) ?? null) as HTMLInputElement | null;
 
 /** Was die Vorschau und der Hinweis vom Formular wissen muessen. */
-export function readTypeDraft(form: HTMLFormElement) {
+function readTypeDraft(form: HTMLFormElement) {
   const value = (name: string) => String(control(form, name)?.value ?? '').trim();
   return {
     name: value('name'),
@@ -47,7 +47,7 @@ export function readTypeDraft(form: HTMLFormElement) {
  * damit ein Test die Faelle ohne DOM prueft.
  * @returns {{ kind: 'overnight'|'fullDay'|'allDay', text: string }|null}
  */
-export function timeHint(draft: any) {
+function timeHint(draft: any) {
   if (!draft?.start_time && !draft?.end_time) return { kind: 'allDay', text: t('schedule.setup.hintAllDay') };
   if (!draft.start_time || !draft.end_time) return null;
   if (isFullDayShift(draft)) return { kind: 'fullDay', text: t('schedule.setup.hintFullDay') };
@@ -65,7 +65,7 @@ function todayChipHtml(type: ShiftType | null | undefined) {
 }
 
 /** Die Vorschau aus einem Entwurf: Block (Dienstplan), Balken (Kalender), Kapsel (Heute). */
-export function typePreviewHtml(draft: any) {
+function typePreviewHtml(draft: any) {
   const type = { ...draft, id: 0, name: draft.name || t('schedule.shiftType') };
   const item = (key: string, html: string) => '<span class="schedule-type-preview__item"><small>' + esc(t(`schedule.setup.preview${key}`)) + '</small>' + html + '</span>';
   return '<span class="schedule-type-preview__label">' + esc(t('schedule.setup.previewLabel')) + '</span>'
@@ -82,7 +82,7 @@ function setHint(element: HTMLElement, hint: ReturnType<typeof timeHint>) {
 }
 
 /** Zieht Vorschau und Zeithinweis auf den Stand des Formulars nach. */
-export function updateTypePreview(form: HTMLFormElement) {
+function updateTypePreview(form: HTMLFormElement) {
   if (!form?.querySelector) return;
   const draft = readTypeDraft(form);
   const preview = form.querySelector<HTMLElement>('[data-type-preview]');
@@ -130,7 +130,7 @@ async function pickShiftIcon(button: HTMLElement) {
   updateTypePreview(form!);
 }
 
-export function shiftFields(type: Partial<ShiftType> = {}) {
+function shiftFields(type: Partial<ShiftType> = {}) {
   return [
     formField(t('schedule.name'), '<input class="form-input" required name="name" maxlength="200" value="' + esc(type.name ?? '') + '">'),
     // Kurzcode und Symbol als ein Paar: beide klein, beide sagen "wie erkenne ich sie".
@@ -159,7 +159,7 @@ export function shiftFields(type: Partial<ShiftType> = {}) {
 // Eigene Felder der Schichtart
 // ---------------------------------------------------------------------------
 
-export function shiftTypeFieldRow(field: ShiftTypeField) {
+function shiftTypeFieldRow(field: ShiftTypeField) {
   return '<div class="schedule-type-field-row" data-type-field-row data-custom-field-id="' + field.id + '">'
     + '<button type="button" class="schedule-type-field-row__handle" aria-hidden="true" tabindex="-1"><i data-lucide="grip-vertical" aria-hidden="true"></i></button>'
     + '<span class="schedule-type-field-row__name">' + esc(field.name) + '</span>'
@@ -171,7 +171,7 @@ export function shiftTypeFieldRow(field: ShiftTypeField) {
 }
 
 /** Pure: die Felder des Haushalts, die an dieser Schichtart (noch) nicht haengen. */
-export function availableTypeFields(customFields: CustomField[], attachedIds: ReadonlyArray<number | string | undefined>) {
+function availableTypeFields(customFields: CustomField[], attachedIds: ReadonlyArray<number | string | undefined>) {
   const taken = new Set([...attachedIds].map(Number));
   return customFields.filter((field: ShiftTypeField) => !taken.has(Number(field.id)));
 }
@@ -179,7 +179,7 @@ export function availableTypeFields(customFields: CustomField[], attachedIds: Re
 // Der Abschnitt "Eigene Felder": rein lokale Aenderungen (hinzufuegen/
 // entfernen/umsortieren/Overlay-Haken), die das EINE "Speichern" des Dialogs
 // mitschreibt (saveShiftType()).
-export function shiftTypeFieldsEditor(type: ShiftType) {
+function shiftTypeFieldsEditor(type: ShiftType) {
   const available = availableTypeFields(state.customFields, (type.fields ?? []).map((field: ShiftTypeField) => field.id));
   const rows = (type.fields ?? []).map(shiftTypeFieldRow).join('');
   // DIE AUSWAHL STEHT IMMER IM MARKUP (#1775), ohne waehlbares Feld nur
@@ -208,7 +208,7 @@ export function shiftTypeFieldsEditor(type: ShiftType) {
  * entfernte und wieder anhaengte, bekam es ohne den Haken zurueck, und
  * Speichern schrieb das fest - das Feld verschwand still aus Plan, Kalender
  * und ICS. Gemerkt wird je Formular, also je geoeffnetem Dialog. */
-export const removedOverlayState = new WeakMap();
+const removedOverlayState = new WeakMap();
 
 /**
  * Zieht die Feld-Auswahl auf den Stand der Zeilen nach: waehlbar ist jedes
@@ -216,7 +216,7 @@ export const removedOverlayState = new WeakMap();
  * Feldliste. Ein angehaengtes Feld verlaesst die Auswahl, ein entferntes kehrt
  * zurueck (#1775). Ohne waehlbares Feld ist die Auswahl `hidden`.
  */
-export function syncTypeFieldPicker(scope: ParentNode | null) {
+function syncTypeFieldPicker(scope: ParentNode | null) {
   const picker = scope?.querySelector<HTMLSelectElement>('[data-field-picker]');
   if (!picker) return;
   const attached = [...scope!.querySelectorAll<HTMLElement>('[data-type-field-row]')].map((row) => row.dataset.customFieldId);
@@ -253,7 +253,7 @@ function wireShiftTypeFieldSortables(body: HTMLElement) {
  * hinzufuegen, entfernen, umsortieren. Kein API-Aufruf - erst das EINE
  * "Speichern" schreibt.
  */
-export function typeDialogAction(button: HTMLElement) {
+function typeDialogAction(button: HTMLElement) {
   const kind = button.dataset.action;
   if (kind === 'pick-shift-icon') { pickShiftIcon(button); return; }
   if (kind === 'add-type-field') {
@@ -316,7 +316,7 @@ function typeDialogFooter(type: ShiftType | null | undefined) {
 }
 
 /** Das Markup des Dialogs: `type` bearbeitet, ohne `type` legt an. */
-export function typeDialogHtml(type: ShiftType | null = null) {
+function typeDialogHtml(type: ShiftType | null = null) {
   const isEdit = Boolean(type);
   const draft = {
     name: type?.name ?? '', short_code: type?.short_code ?? '', color: type?.color ?? '', icon: type?.icon ?? '',
@@ -370,7 +370,7 @@ export function openTypeDialog(type: ShiftType | null = null) {
  * hinter EINEM Knopf - die Stammdaten und die Felder. Scheitert der zweite (ein
  * gewaehltes Feld wurde inzwischen geloescht), ist der erste schon geschrieben.
  */
-export const saveShiftType = (event: UiEvent) => submitOnce(event, saveShiftTypeNow);
+const saveShiftType = (event: UiEvent) => submitOnce(event, saveShiftTypeNow);
 
 async function saveShiftTypeNow(event: UiEvent) {
   event.preventDefault();
@@ -426,7 +426,7 @@ async function saveShiftTypeNow(event: UiEvent) {
  * ueber dem offenen Dialog - "Abbrechen" laesst die getippten Felder stehen.
  * Ein Typ, der noch benutzt wird, meldet der Server als Satz, der Dialog bleibt.
  */
-export async function deleteTypeInDialog(type: ShiftType | null | undefined) {
+async function deleteTypeInDialog(type: ShiftType | null | undefined) {
   if (readOnly() || !type) return;
   const modalContext = captureModalContext();
   try {

@@ -7,8 +7,8 @@
  */
 
 // Shared with utils/schedule-today.ts and the dashboard tile, which may not reach into a page's folder.
-import type { ShiftTypeField, ShiftType, ScheduleEntry, DayRow } from '/utils/schedule-types.ts';
-export type { ShiftTypeField, ShiftType, ScheduleEntry, DayRow };
+import type { ShiftTypeField, ShiftType, ScheduleEntry } from '/utils/schedule-types.ts';
+export type { ShiftTypeField, ShiftType, ScheduleEntry };
 
 /** A household member as GET /auth/users and GET /schedule/household-members answer. */
 export interface SchedulePerson {
@@ -28,7 +28,7 @@ export interface CustomField {
 }
 
 /** One day of a pattern cycle (GET /schedule/patterns/:id/days). */
-export interface PatternDay {
+interface PatternDay {
   id?: number;
   position: number;
   shift_type_id: number | null;

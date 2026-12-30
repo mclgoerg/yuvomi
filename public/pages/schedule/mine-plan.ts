@@ -73,7 +73,7 @@ const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.s
 // ---------------------------------------------------------------- Modell
 
 /** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts (das Raster des Monats-Editors, month-editor-state.js). */
-export function monthGridDays(month: string, weekStartPref = state.weekStartPref) {
+function monthGridDays(month: string, weekStartPref = state.weekStartPref) {
   return gridDays(month, weekStartIndex(weekStartPref));
 }
 
@@ -82,7 +82,7 @@ export function monthGridDays(month: string, weekStartPref = state.weekStartPref
  * GESTERN in diesen Tag hineinreicht (Nachtschicht und 24-h-Dienst enden erst
  * hier). Ein "frei"-Marker verschwindet, sobald der Tag eine echte Schicht traegt.
  */
-export function buildMonthModel(entries: ScheduleEntry[], days: string[]) {
+function buildMonthModel(entries: ScheduleEntry[], days: string[]) {
   const byDay = new Map<string, DayModel>(days.map((key: string) => [key, { primary: [], extras: [], cont: [] }]));
   const previous = new Map<string, ScheduleEntry[]>();
   for (const entry of entries) {
@@ -104,7 +104,7 @@ export function buildMonthModel(entries: ScheduleEntry[], days: string[]) {
 const startMinutes = (entry: ScheduleEntry) => (entry.shift_type?.start_time ? clockMinutes(entry.shift_type.start_time) : 0);
 
 /** Die naechste Schicht mit Uhrzeit ab jetzt (heute nur, wenn sie noch nicht zu Ende ist). */
-export function nextShift(upcoming: ScheduleEntry[], { today = todayKey(), now = nowFields() } = {}) {
+function nextShift(upcoming: ScheduleEntry[], { today = todayKey(), now = nowFields() } = {}) {
   const minutes = now.hour * 60 + now.minute;
   const over = (entry: ScheduleEntry) => {
     if (entry.date_key !== today) return false;
@@ -120,7 +120,7 @@ export function nextShift(upcoming: ScheduleEntry[], { today = todayKey(), now =
 }
 
 /** Die Rotation, die heute fuer die Person gilt, samt Wochenstreifen (erste Eintraege je Zyklustag). */
-export function rotationFor(userId: number, patterns = state.patterns, today = todayKey()) {
+function rotationFor(userId: number, patterns = state.patterns, today = todayKey()) {
   // Der heute geltende Plan (rotationOn, rotation.js); ohne einen der erste aktive der Person (ein abgelaufener Plan bleibt sichtbar).
   const pattern = rotationOn(userId, today, patterns) ?? patterns.find((item) => item.is_active && Number(item.user_id) === Number(userId)) ?? null;
   if (!pattern) return null;
@@ -160,7 +160,7 @@ function dayLabel(dateKey: string, cell: DayModel) {
 }
 
 /** Eine Zelle des Monatsrasters. */
-export function dayCellHtml(dateKey: string, cell: DayModel, { month, today = todayKey(), focusKey }: { month: string; today?: string; focusKey?: string | null }) {
+function dayCellHtml(dateKey: string, cell: DayModel, { month, today = todayKey(), focusKey }: { month: string; today?: string; focusKey?: string | null }) {
   const date = parseLocalDateKey(dateKey);
   const classes = ['mine-day'];
   if (dateKey.slice(0, 7) !== month) classes.push('mine-day--outside');
@@ -184,7 +184,7 @@ export function dayCellHtml(dateKey: string, cell: DayModel, { month, today = to
 }
 
 /** Das Raster: Wochentagskopf, eine Zeile je Woche. */
-export function monthGridHtml(model: Map<string, DayModel>, days: string[], { month, today = todayKey(), weekStartPref = state.weekStartPref, focusKey }: { month: string; today?: string; weekStartPref?: string | null; focusKey?: string | null }) {
+function monthGridHtml(model: Map<string, DayModel>, days: string[], { month, today = todayKey(), weekStartPref = state.weekStartPref, focusKey }: { month: string; today?: string; weekStartPref?: string | null; focusKey?: string | null }) {
   const order = weekdayOrder(weekStartIndex(weekStartPref));
   const heads = order.map((index) => '<div class="mine-weekday" role="columnheader" aria-label="' + esc(weekdayLongByIndex(index)) + '">' + esc(weekdayShortByIndex(index)) + '</div>').join('');
   const weeks = [];
@@ -206,7 +206,7 @@ function nextShiftCard(entry: ScheduleEntry, today: string) {
 }
 
 /** Gueltigkeit eines Rhythmus: Spanne, nur "ab ..." / nur "bis ...", sonst unbefristet. */
-export function validityText(pattern: SchedulePattern) {
+function validityText(pattern: SchedulePattern) {
   if (pattern.valid_from && pattern.valid_until) return dateRangeText(pattern.valid_from, pattern.valid_until);
   if (pattern.valid_from) return t('schedule.mine.fromDate', { date: dateText(pattern.valid_from) });
   if (pattern.valid_until) return t('schedule.mine.untilDate', { date: dateText(pattern.valid_until) });
@@ -236,7 +236,7 @@ function rotationCard(userId: number) {
 }
 
 /** Die Wochen des Monats, in denen die Person Ausnahmen hat, mit sieben Kacheln je Woche. */
-export function changesByWeek(userId: number, _month: string, days: string[], model: Map<string, DayModel>, overrides = state.overrides) {
+function changesByWeek(userId: number, _month: string, days: string[], model: Map<string, DayModel>, overrides = state.overrides) {
   // Die sieben gezeigten Tage zaehlen, auch die des Nachbarmonats: Beschriftung, Kacheln und
   // "Zurueck zur Rotation" meinen dieselben Tage.
   const changed = new Set(overrides.filter((row) => Number(row.user_id) === Number(userId)).map((row) => row.date_key));
@@ -305,7 +305,7 @@ function legendHtml(userId: number, entries: ScheduleEntry[]) {
 // ---------------------------------------------------------------- Woche (Liste)
 
 /** Die sieben Tage der Woche, die `day` enthaelt (Wochenstart des Haushalts). */
-export function weekDays(day = mine.weekCursor, weekStartPref = state.weekStartPref) {
+function weekDays(day = mine.weekCursor, weekStartPref = state.weekStartPref) {
   const from = startOfLocalWeekKey(day, weekStartIndex(weekStartPref));
   return Array.from({ length: 7 }, (_, i) => addLocalDays(from, i));
 }
@@ -325,7 +325,7 @@ function weekRowHtml(row: any, timetable: boolean) {
 }
 
 /** Ein Tag der Wochenliste: Kopf (Tag, "heute", Zusammenfassung) und die Eintraege; ein freier Tag nur als Zeile. */
-export function weekDayHtml(dateKey: string, cell: DayModel, { today = todayKey(), nowMinutes = null }: { today?: string; nowMinutes?: number | null } = {}) {
+function weekDayHtml(dateKey: string, cell: DayModel, { today = todayKey(), nowMinutes = null }: { today?: string; nowMinutes?: number | null } = {}) {
   const rows = dayRows([...cell.primary, ...cell.extras], cell.cont, { nowMinutes: dateKey === today ? nowMinutes : null });
   const several = rows.length > 1;
   const timetable = isTimetableDay(rows);
@@ -342,7 +342,7 @@ export function weekDayHtml(dateKey: string, cell: DayModel, { today = todayKey(
     + '</button>';
 }
 
-export function weekListHtml(entries: ScheduleEntry[], { today = todayKey(), nowMinutes = null }: { today?: string; nowMinutes?: number | null } = {}) {
+function weekListHtml(entries: ScheduleEntry[], { today = todayKey(), nowMinutes = null }: { today?: string; nowMinutes?: number | null } = {}) {
   const days = weekDays();
   const model = buildMonthModel(entries, days);
   return '<div class="mine-wlist" role="list">' + days.map((key) => '<div role="listitem">' + weekDayHtml(key, model.get(key)!, { today, nowMinutes }) + '</div>').join('') + '</div>';
@@ -355,12 +355,12 @@ function viewSegmentHtml() {
 
 // ---------------------------------------------------------------- Personen
 
-export function members() {
+function members() {
   return overview.people ?? [];
 }
 
 /** Die gewaehlte Person: gemerkt, sonst ich (wenn Haushaltsmitglied), sonst die erste. */
-export function ensureUser(): number {
+function ensureUser(): number {
   const people = members();
   if (people.some((person) => Number(person.id) === Number(mine.userId))) return mine.userId!;
   const own = people.find((person) => Number(person.id) === Number(currentUserId));
@@ -443,14 +443,14 @@ export function renderMineNav() {
 
 // ---------------------------------------------------------------- Laden
 
-export function gridRange(month = mine.month) {
+function gridRange(month = mine.month) {
   const days = monthGridDays(month);
   // Einen Tag davor: eine Nachtschicht vom Vortag des ersten Rasterfelds reicht herein.
   return { from: addLocalDays(days[0], -1), to: days[days.length - 1] };
 }
 
 /** Die Woche plus einen Tag davor (eine Nachtschicht vom Vortag reicht herein). */
-export function weekRange() {
+function weekRange() {
   const days = weekDays();
   return { from: addLocalDays(days[0], -1), to: days[6] };
 }
@@ -527,14 +527,14 @@ function wireChips(host: HTMLElement) {
 const GRID_STEP = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** Derselbe Tag im Nachbarmonat; ein 31. wird zum letzten Tag des kuerzeren Monats. */
-export function sameDayInMonth(dateKey: string, delta: number) {
+function sameDayInMonth(dateKey: string, delta: number) {
   const month = shiftMonth(dateKey.slice(0, 7), delta);
   const last = Number(monthPeriodKeys(month).to.slice(8, 10));
   return month + '-' + String(Math.min(Number(dateKey.slice(8, 10)), last)).padStart(2, '0');
 }
 
 /** Tastatur des Rasters: Pfeile, Pos1/Ende (Woche), Bild auf/ab (Monat), Enter/Leertaste oeffnet den Tag. */
-export function onGridKey(event: UiEvent, { rtl = false, open, focus, step }: { rtl?: boolean; open: (date: string) => unknown; focus: (date: string) => unknown; step: (direction: string, target: any) => unknown }) {
+function onGridKey(event: UiEvent, { rtl = false, open, focus, step }: { rtl?: boolean; open: (date: string) => unknown; focus: (date: string) => unknown; step: (direction: string, target: any) => unknown }) {
   const cell = event.target.closest?.('[role="gridcell"]');
   if (!cell || event.altKey || event.ctrlKey || event.metaKey) return false;
   const key = event.key;
@@ -589,7 +589,7 @@ export function afterRender(body: HTMLElement) {
   if (mine.focusDate && document.activeElement === document.body) body.querySelector<HTMLElement>('.mine-grid [data-date="' + mine.focusDate + '"]')?.focus();
 }
 
-export async function openDay(dateKey: string) {
+async function openDay(dateKey: string) {
   mine.focusDate = dateKey;
   await openDaySheet({ userId: ensureUser(), dateKey });
   const cell = root?.querySelector<HTMLElement>('.mine-grid [data-date="' + dateKey + '"]');

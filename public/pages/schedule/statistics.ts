@@ -55,7 +55,7 @@ const daysIn = (bounds: DayBounds) => Math.round((Number(parseLocalDateKey(bound
 // Urteil - es gibt keine Ablehnung, nur eine Zahl neben einer anderen.
 const DEFAULT_WEEKLY_HOURS = 40;
 
-export function overtimeInfo(entries: ScheduleEntry[], weeklyHours = DEFAULT_WEEKLY_HOURS) {
+function overtimeInfo(entries: ScheduleEntry[], weeklyHours = DEFAULT_WEEKLY_HOURS) {
   const days = entries
     .map((entry: ScheduleEntry) => ({ day: parseLocalDateKey(entry.date_key).getTime(), minutes: entry.shift_type ? (shiftMinutes(entry.shift_type) ?? 0) : 0 }))
     .sort((a, b) => a.day - b.day);
@@ -267,7 +267,7 @@ function trendMonths(bounds: DayBounds) {
 }
 
 /** Je Monat: tally, Soll (falls bekannt) und Differenz. */
-export function trendRows(entries: ScheduleEntry[], bounds: DayBounds, userId: number) {
+function trendRows(entries: ScheduleEntry[], bounds: DayBounds, userId: number) {
   const weekly = weeklyTargetFor(userId);
   const perMonth = new Map(trendMonths(bounds).map((month): [string, ScheduleEntry[]] => [month, []]));
   for (const entry of entries) perMonth.get(String(entry.date_key).slice(0, 7))?.push(entry);
@@ -390,7 +390,7 @@ function trendHtml(entries: ScheduleEntry[], bounds: DayBounds, userId: number) 
 // ---------------------------------------------------------------------------
 
 /** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.js). */
-export function commonFreeDays(entries: ScheduleEntry[], bounds: DayBounds, people: SchedulePerson[], previous: ScheduleEntry[] = []) {
+function commonFreeDays(entries: ScheduleEntry[], bounds: DayBounds, people: SchedulePerson[], previous: ScheduleEntry[] = []) {
   const ids = people.map((person: SchedulePerson) => Number(person.id));
   const byDay = new Map();
   for (const entry of [...previous, ...entries]) {
@@ -466,7 +466,7 @@ function rangeFormHtml(bounds: DayBounds | null) {
     + '</div></form>';
 }
 
-export function renderStatistics() {
+function renderStatistics() {
   const mode = modeOf();
   const bounds = statistics.bounds || statisticBounds();
   const person = selectedPerson();
@@ -500,7 +500,7 @@ export function renderStatistics() {
 // Kommt die Antwort zurueck, nachdem ein juengerer Aufruf den Zaehler
 // weitergedreht hat, ist sie veraltet und darf `statistics` nicht mehr
 // ueberschreiben.
-export async function refreshStatistics() {
+async function refreshStatistics() {
   const requestId = statisticsRequestId;
   const bounds = statisticBounds();
   // S-06: ein ungueltiger Zeitraum ist kein Verbindungsfehler - kein Fetch,
@@ -534,17 +534,17 @@ async function reloadWith(patch: Record<string, any>) {
   if (requestId === statisticsRequestId) renderSchedulePage();
 }
 
-export function setStatisticsMode(range: string) {
+function setStatisticsMode(range: string) {
   if (!MODES.some(([id]) => id === range)) return Promise.resolve();
   return reloadWith({ range });
 }
 
 /** Rechnet mit dem Formular des freien Zeitraums neu (keine Anwenden-Taste). */
-export function applyStatistics() {
+function applyStatistics() {
   root?.querySelector<HTMLFormElement>('form[data-form="statistics"]')?.requestSubmit?.();
 }
 
-export async function submitStatisticsForm(event: UiEvent) {
+async function submitStatisticsForm(event: UiEvent) {
   event.preventDefault();
   const form = event.target;
   // Keine Browser-Blasen: das Formular traegt `novalidate`, die Regeln melden sich am Feld.
@@ -566,7 +566,7 @@ function periodLabel() {
   return formatMonthYear(fy, fm, { month: 'short' }) + ' \u2013 ' + formatMonthYear(year, value, { month: 'short' });
 }
 
-export function statisticsNavHtml() {
+function statisticsNavHtml() {
   const mode = modeOf();
   const away = cursorMonth() !== monthKey();
   const stepper = mode === 'custom' ? '' : '<div class="schedule-stat-stepper" role="group" aria-label="' + esc(periodLabel()) + '">' + periodStepperHtml({

@@ -97,7 +97,7 @@ export const ALL_PRESETS = Object.freeze([...new Map(
 // test:schedule prueft das je Locale); Stunden heissen ueberall 1-4 und die
 // 24-Stunden-Schicht "24" - Ziffern brauchen keine Uebersetzung. Gespeichert
 // wird der Code beim Anlegen; bestehende Schichtarten behalten ihren.
-export const NUMERIC_PRESET_CODES = Object.freeze({ period1: '1', period2: '2', period3: '3', period4: '4', fullDay: '24' });
+const NUMERIC_PRESET_CODES = Object.freeze({ period1: '1', period2: '2', period3: '3', period4: '4', fullDay: '24' });
 
 export function presetShortCode(preset: any) {
   const numeric = (NUMERIC_PRESET_CODES as Record<string, string>)[preset.key];
@@ -118,7 +118,7 @@ export function presetShortCode(preset: any) {
  * und Farbe schreibt die Vorlage in jeder Sprache gleich, und kein Paar steht
  * in zwei Vorlagen (test:schedule).
  */
-export function presetAlreadyThere(preset: any, types = state.types) {
+function presetAlreadyThere(preset: any, types = state.types) {
   const codes = new Set(types.map((type) => type.short_code));
   const names = new Set(types.map((type) => String(type.name ?? '').trim().toLowerCase()));
   const looks = new Set(types.map((type) => `${type.icon ?? ''}|${String(type.color ?? '').toUpperCase()}`));
@@ -202,7 +202,7 @@ const AXIS_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
  * (Beginn = Ende) EINS ueber die volle Breite, eine Schichtart ohne Uhrzeiten
  * keines (sie hat kein Lineal, nur den Ganztags-Balken).
  */
-export function rulerSegments(type: ShiftType | null | undefined) {
+function rulerSegments(type: ShiftType | null | undefined) {
   if (!type?.start_time || !type?.end_time) return [];
   const duration = shiftMinutes(type)!;
   const start = clockMinutes(type.start_time);
@@ -234,10 +234,10 @@ function axisHtml() {
 let usage: Map<number, number> | null = null;
 let usageRequestId = 0;
 
-export const typeUsage = (type: ShiftType | null | undefined) => usage?.get(Number(type?.id)) ?? 0;
+const typeUsage = (type: ShiftType | null | undefined) => usage?.get(Number(type?.id)) ?? 0;
 
 /** Pure: Eintraege (`GET /schedule/entries`) je Schichtart zaehlen. */
-export function countUsage(entries: ScheduleEntry[]) {
+function countUsage(entries: ScheduleEntry[]) {
   const counts = new Map();
   for (const entry of entries ?? []) {
     const id = entry?.shift_type?.id;
@@ -260,7 +260,7 @@ async function loadUsage() {
   }
 }
 
-export function shiftTypeListHtml(types = state.types) {
+function shiftTypeListHtml(types = state.types) {
   const groups = shiftTypeGroups(types);
   // Titel stehen auf der Buehne (die Gruppen "Mit Uhrzeit" / "Ganztaegig"); eine
   // Gruppe allein braucht keinen.
@@ -271,7 +271,7 @@ export function shiftTypeListHtml(types = state.types) {
 }
 
 /** Pure: die Metazeile einer Schichtart - Uhrzeit, Dauer, Nutzung, Besitzer. */
-export function shiftTypeMeta(type: ShiftType | null | undefined, { used = 0, owner = '' } = {}) {
+function shiftTypeMeta(type: ShiftType | null | undefined, { used = 0, owner = '' } = {}) {
   const minutes = shiftMinutes(type);
   return [
     clockLabel(type),
@@ -282,7 +282,7 @@ export function shiftTypeMeta(type: ShiftType | null | undefined, { used = 0, ow
   ].filter(Boolean).join(' · ');
 }
 
-export function shiftTypeRow(type: ShiftType) {
+function shiftTypeRow(type: ShiftType) {
   const editable = canEditType(type);
   const name = shiftTypeLabel(type);
   const owner = editable || readOnly() ? '' : (type?.created_by == null
@@ -304,7 +304,7 @@ export function shiftTypeRow(type: ShiftType) {
  * Eintraege eines Tages UEBEREINANDER. Ein Zyklus in ganzen Wochen traegt die
  * Wochentage als Kopf (ab dem Wochentag des Ankers), jeder andere die Nummer.
  */
-export function rotationStripHtml(pattern: SchedulePattern) {
+function rotationStripHtml(pattern: SchedulePattern) {
   const byPosition = patternDaysByPosition(pattern);
   const weekly = Number(pattern.cycle_length) % 7 === 0;
   const tile = (entry: ScheduleEntry) => {
@@ -324,7 +324,7 @@ export function rotationStripHtml(pattern: SchedulePattern) {
 }
 
 /** Pure: Person, Rhythmus, Gueltigkeit, "inaktiv" - die Metazeile einer Rotation. */
-export function rotationMeta(pattern: SchedulePattern, who = userName(pattern.user_id)) {
+function rotationMeta(pattern: SchedulePattern, who = userName(pattern.user_id)) {
   return [
     who,
     t('common.everyNDays', { count: pattern.cycle_length }),
@@ -334,7 +334,7 @@ export function rotationMeta(pattern: SchedulePattern, who = userName(pattern.us
   ].filter(Boolean).join(' · ');
 }
 
-export function rotationRow(pattern: SchedulePattern) {
+function rotationRow(pattern: SchedulePattern) {
   const writable = canWrite(pattern.user_id);
   const person = state.users.find((user) => Number(user.id) === Number(pattern.user_id));
   const actions = writable
@@ -344,14 +344,14 @@ export function rotationRow(pattern: SchedulePattern) {
 }
 
 /** Pure: die Reihenfolge der Rotationen - Personen in Haushaltsreihenfolge (#1644), je Person nach Name. */
-export function rotationsSorted(patterns = state.patterns, people = state.users) {
+function rotationsSorted(patterns = state.patterns, people = state.users) {
   const ranks = memberRanks(people);
   return [...patterns].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
     || Number(a.user_id) - Number(b.user_id) || String(a.name).localeCompare(String(b.name)));
 }
 
 // Wie "Eigene Felder": EIN voller Leerzustand je Seite, dieser Nebenabschnitt traegt die kompakte Form.
-export function emptyRotationsState() {
+function emptyRotationsState() {
   return emptyStateHTML({
     compact: true,
     description: t('schedule.setup.rotationsEmpty'),
@@ -359,7 +359,7 @@ export function emptyRotationsState() {
   });
 }
 
-export function rotationsSection() {
+function rotationsSection() {
   if (!state.types.length) return '';
   const action = state.patterns.length && !readOnly()
     ? '<button type="button" class="btn btn--secondary btn--sm" data-action="setup-create-rotation"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.setup.addRotation')) + '</button>'
@@ -370,7 +370,7 @@ export function rotationsSection() {
 }
 
 /** Die Schichtarten, an denen ein Feld haengt. */
-export function typesCarryingField(field: ShiftTypeField, types = state.types) {
+function typesCarryingField(field: ShiftTypeField, types = state.types) {
   return types.filter((type) => (type.fields ?? []).some((item: any) => Number(item.id) === Number(field.id)));
 }
 
@@ -396,7 +396,7 @@ function customFieldRow(field: ShiftTypeField) {
 // Nebenabschnitt unter den Schichtarten: sein Kopf nennt den Kontext, also
 // traegt er die kompakte Form (ein Satz, der Anlege-Weg darunter) - nicht ein
 // zweites Zeichen mit zweiter Ueberschrift unter der Liste.
-export function emptyCustomFieldsState() {
+function emptyCustomFieldsState() {
   return emptyStateHTML({
     compact: true,
     description: t('schedule.emptyCustomFieldsDescription'),
@@ -407,7 +407,7 @@ export function emptyCustomFieldsState() {
 // Eigene Felder haengen an Schichtarten - ohne eine gibt es nichts, woran ein
 // Feld stuende, und der Abschnitt war nur ein zweiter Leerzustand mit eigenem
 // Anlege-Knopf unter dem ersten (A2 P2).
-export function customFieldsSection() {
+function customFieldsSection() {
   if (!state.types.length) return '';
   return '<section class="schedule-library schedule-library--custom-fields"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.customFields')) + '</h2>'
     + (state.customFields.length && !readOnly() ? '<button type="button" class="btn btn--secondary btn--sm" data-action="open-create-custom-field"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.createCustomField')) + '</button>' : '') + '</div>'
@@ -422,7 +422,7 @@ export function customFieldsSection() {
 // Bequemlichkeit fuer Schule/Uni genauso gilt wie fuer Arbeit. „Manuell
 // anlegen" bleibt letzte Wahl (Grammatik-Praezedenz), fuer wer lieber sofort
 // einen eigenen Typ benennt.
-export function emptyShiftTypesState() {
+function emptyShiftTypesState() {
   return emptyStateHTML({
     icon: 'calendar-clock',
     title: t('schedule.emptyShiftTypesTitle'),
@@ -445,7 +445,7 @@ export function emptyShiftTypesState() {
  * Traeger stehen zusammen im Abschnitt (ein Traeger mit `overflow: hidden`
  * allein im Raster des Ports kann auf Hoehe 0 schrumpfen).
  */
-export function shiftTypesPanel() {
+function shiftTypesPanel() {
   const locked = readOnly();
   const list = state.types.length ? shiftTypeListHtml() : emptyShiftTypesState();
   // R24 (Critique G1-Schichtplan-P3-2): der Schnellstart SAGT, was er tut -
