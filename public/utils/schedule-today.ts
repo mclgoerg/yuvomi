@@ -1,6 +1,6 @@
 // EINE QUELLE fuer das, was "heute auf einen Blick" und die Schichtarten-Regeln brauchen: Uhrzeiten, Nachtschicht/24-h-Fortsetzung, der
 // Zustand eines Eintrags gegen die Uhr, der Titel. Rein (nur t() und date-format), damit die Startseiten-Kachel es laedt, ohne die
-// Seite des Schichtplans (pages/schedule/shared.js) mitzuziehen; shared.js fuehrt alles unveraendert weiter aus.
+// Seite des Schichtplans (pages/schedule/shared.ts) mitzuziehen; shared.ts fuehrt alles unveraendert weiter aus.
 type ShiftTimes = Partial<ShiftType> | null | undefined;
 /** A shift type that has both clock times. */
 type ShiftClock = Partial<ShiftType> & { start_time: string; end_time: string };

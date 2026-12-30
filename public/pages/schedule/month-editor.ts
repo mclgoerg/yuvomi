@@ -3,7 +3,7 @@
 // ueber mehrere ziehen) - oder "Tag fuer Tag": der Reihe nach antippen, der Cursor
 // rueckt mit jeder Schicht weiter. Gespeichert wird einmal je Person ueber
 // PUT /schedule/overrides/bulk; bis dahin steht alles als "ungespeichert" im Raster.
-// Zustand und Speicherlogik: month-editor-state.js (DOM-frei, getestet).
+// Zustand und Speicherlogik: month-editor-state.ts (DOM-frei, getestet).
 import { showToast } from '/utils/toast-show.ts';
 import type { MonthEditorSession } from './types.ts';
 import type { SchedulePerson, ShiftType, UiEvent } from './types.ts';

@@ -22,7 +22,7 @@ export {
 };
 
 // ---------------------------------------------------------------------------
-// Seitenzustand, den die Huelle (pages/schedule.js) und alle Reiter teilen.
+// Seitenzustand, den die Huelle (pages/schedule/index.ts) und alle Reiter teilen.
 // Ein ES-Modul-Binding ist fuer den Importeur schreibgeschuetzt, deshalb hat
 // jedes `let` hier einen Setter; gelesen wird ueber die lebendige Bindung.
 // ---------------------------------------------------------------------------
@@ -33,7 +33,7 @@ export const setCurrentUserId = (value: any) => { currentUserId = value; };
 export let canManageOthers = false;
 export const setCanManageOthers = (value: any) => { canManageOthers = value; };
 // Der Vorgabewert gilt nur, bevor jemals entschieden wurde (render() in
-// pages/schedule.js entscheidet beim ersten Laden und danach nie wieder).
+// pages/schedule/index.ts entscheidet beim ersten Laden und danach nie wieder).
 export let activeView = 'mine';
 export const setActiveView = (value: any) => { activeView = value; };
 export let state: SchedulePageState = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
@@ -47,7 +47,7 @@ export const setStatistics = (value: any) => { statistics = value; };
 // Ergebnis uebernehmen.
 export let statisticsRequestId = 0;
 export const bumpStatisticsRequestId = () => ++statisticsRequestId;
-// Der naechste fertige Haushalt-Zeichenvorgang rollt auf den heutigen Tag (afterRender() in household.js) -
+// Der naechste fertige Haushalt-Zeichenvorgang rollt auf den heutigen Tag (afterRender() in household.ts) -
 // beim Oeffnen des Reiters und bei "Heute".
 export let overviewAlignPending = false;
 export const setOverviewAlignPending = (value: any) => { overviewAlignPending = value; };
@@ -106,7 +106,7 @@ export const selectedOwner = () => currentUserId ?? state.users[0]?.id ?? '';
  * server/index.js + moduleAccessVerdict()) - diese Abfrage ist die ehrliche
  * UI-Entsprechung dazu, nicht die eigentliche Sperre. Als Funktion statt einer
  * Konstante, weil ein Rechtewechsel ohne Reload ankommt und jedes Re-Render neu
- * fragen soll. Selbes Muster wie readOnly() in public/pages/waste.js.
+ * fragen soll. Selbes Muster wie readOnly() in public/pages/waste/common.ts.
  */
 export function readOnly() {
   return isNavModuleReadOnly('schedule');
@@ -130,14 +130,14 @@ export const canEditType = (type: ShiftType | null | undefined) => !readOnly() &
 
 // Die Spanne im Zeitformat des Nutzers (R23, D11): hier stand sie roh als
 // "22:00-06:00", auch wer 12 Stunden eingestellt hat, und anders als dieselbe
-// Schicht im Kalender. Jetzt fragen beide utils/date-format.js.
+// Schicht im Kalender. Jetzt fragen beide utils/date-format.ts.
 export const clockLabel = (shiftType: ShiftType | null | undefined) => shiftTimeText(shiftType) || t('schedule.allDay');
 
 // DER SATZ DER APP, NIE DER DES SERVERS (#1909). Bis dahin ordnete diese
 // Seite drei Texte des Servers an ihrem WORTLAUT einem Satz zu (S-02) und
 // zeigte jeden anderen unveraendert - englisch, in jeder Sprache. Jetzt nennt
 // der Server den Fall (`reason`, server/routes/schedule.js), und
-// utils/friendly-error.js (CASE_MESSAGES) haelt den Satz dazu: "Von nach Bis"
+// utils/friendly-error.ts (CASE_MESSAGES) haelt den Satz dazu: "Von nach Bis"
 // (#1777), Schichtart noch in Benutzung, Zyklus zu kurz, keine Schichtart
 // gewaehlt, und was es inzwischen nicht mehr gibt. Alles andere bekommt den
 // allgemeinen Satz.
@@ -237,7 +237,7 @@ export function formField(label: string, control: string, className = '', { star
   return '<div class="form-field ' + className + '"><label class="form-label"' + forAttr + '>' + esc(label) + mark + '</label>' + html + '</div>';
 }
 
-// Die Farbe ist der geteilte Waehler (utils/color-picker.js, Critique R24
+// Die Farbe ist der geteilte Waehler (utils/color-picker.ts, Critique R24
 // E6): eine radiogroup, also eine Gruppe mit sichtbarem Namen statt eines
 // `<label for>` - formField() wuerde sonst das "Eigene"-Feld darin benennen.
 export function colorField(value: any) {
@@ -254,7 +254,7 @@ export function colorField(value: any) {
  * Metazeile, wem sie gehoert. */
 /**
  * Bearbeiten und Loeschen einer Listenzeile als EIN Mehr-Knopf (Entscheidung
- * 2026-10-07, utils/row-action.js). Hier standen je Zeile zwei Textkapseln,
+ * 2026-10-07, utils/row-action.ts). Hier standen je Zeile zwei Textkapseln,
  * "Bearbeiten" und ein rot umrandetes "Loeschen" - fuenf Listen, in den
  * Schichtarten sieben rote Rahmen untereinander, und unter 640px eine zweite
  * Zeile nur fuer die zwei Knoepfe. Die Eintraege tragen dieselben
@@ -369,7 +369,7 @@ export function shiftUnitHtml(type: ShiftType | null | undefined, { variant = 'b
   const code = '<span class="schedule-shift__code">' + esc(shiftCode(type)) + '</span>';
   const name = '<span class="schedule-shift__name">' + esc(type.name ?? '') + '</span>';
   // Das Kuerzel steht nur, wo es etwas sagt, was der Name nicht schon sagt ("24" vor
-  // "24-Stunden-Schicht" doppelt ihn, shift-label.js) - Kachel und Block tragen es immer.
+  // "24-Stunden-Schicht" doppelt ihn, shift-label.ts) - Kachel und Block tragen es immer.
   // Ein Wert aus einem "im Kalender zeigen"-Feld (das Fach) ersetzt den Namen; das Kuerzel bleibt dann immer stehen.
   const label = overlayLabel(type, values ?? {});
   const lead = label || shortCodeAddsToName(shiftCode(type), type.name) ? code : '';
@@ -385,7 +385,7 @@ export function shiftUnitHtml(type: ShiftType | null | undefined, { variant = 'b
 
 /**
  * Die Scheibe einer Person: Foto oder Initialen auf ihrer Farbe - dieselbe wie
- * in den Personenfiltern (components/user-multi-select.js). `person` traegt
+ * in den Personenfiltern (components/user-multi-select.ts). `person` traegt
  * `display_name`, `avatar_color`, `avatar_data` (Haushaltsmitglieder) oder
  * `color`.
  */
@@ -396,7 +396,7 @@ export function personDiscHtml(person: SchedulePerson, { size = 24 } = {}) {
 
 /**
  * Der Kopf eines Tages: kurzer Wochentag und Ziffer, heute als Akzentkreis auf
- * der Ziffer (der Tageskopf des Kalenders, utils/time-grid.js). `attrs` wie dort
+ * der Ziffer (der Tageskopf des Kalenders, utils/time-grid.ts). `attrs` wie dort
  * (Rolle, data-action).
  */
 export function dayHeadHtml(dateKey: string, { today = todayKey(), className = '', attrs = {} } = {}) {

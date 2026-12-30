@@ -72,7 +72,7 @@ const upperFirst = (text: string) => text.charAt(0).toLocaleUpperCase() + text.s
 
 // ---------------------------------------------------------------- Modell
 
-/** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts (das Raster des Monats-Editors, month-editor-state.js). */
+/** Die Tage des Monatsrasters: volle Wochen im Wochenstart des Haushalts (das Raster des Monats-Editors, month-editor-state.ts). */
 function monthGridDays(month: string, weekStartPref = state.weekStartPref) {
   return gridDays(month, weekStartIndex(weekStartPref));
 }
@@ -121,7 +121,7 @@ function nextShift(upcoming: ScheduleEntry[], { today = todayKey(), now = nowFie
 
 /** Die Rotation, die heute fuer die Person gilt, samt Wochenstreifen (erste Eintraege je Zyklustag). */
 function rotationFor(userId: number, patterns = state.patterns, today = todayKey()) {
-  // Der heute geltende Plan (rotationOn, rotation.js); ohne einen der erste aktive der Person (ein abgelaufener Plan bleibt sichtbar).
+  // Der heute geltende Plan (rotationOn, rotation.ts); ohne einen der erste aktive der Person (ein abgelaufener Plan bleibt sichtbar).
   const pattern = rotationOn(userId, today, patterns) ?? patterns.find((item) => item.is_active && Number(item.user_id) === Number(userId)) ?? null;
   if (!pattern) return null;
   const length = Math.min(Number(pattern.cycle_length) || 0, STRIP_MAX_DAYS);

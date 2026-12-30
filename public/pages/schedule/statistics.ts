@@ -389,7 +389,7 @@ function trendHtml(entries: ScheduleEntry[], bounds: DayBounds, userId: number) 
 // Alle: eine Karte je Person + gemeinsame freie Tage
 // ---------------------------------------------------------------------------
 
-/** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.js). */
+/** Tage im Zeitraum, an denen jede der Personen frei hat (`isOffDay`, shared.ts). */
 function commonFreeDays(entries: ScheduleEntry[], bounds: DayBounds, people: SchedulePerson[], previous: ScheduleEntry[] = []) {
   const ids = people.map((person: SchedulePerson) => Number(person.id));
   const byDay = new Map();
@@ -651,7 +651,7 @@ function reset() {
   setStatistics({ ...statistics, userId: currentUserId, range: 'month', month: monthKey(), span: 6, from: monthKey() + '-01', to: todayKey(), entries: [], bounds: null, error: false });
 }
 
-/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule/index.ts) schlaegt ihn nur nach. */
 export const view: ScheduleView = {
   id: 'statistics',
   render: renderStatistics,

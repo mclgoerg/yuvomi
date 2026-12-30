@@ -17,7 +17,7 @@ import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDe
 import { patternDaysByPosition } from './rotation.ts';
 import { memberRankOf, memberRanks } from '/utils/member-order.ts';
 
-// ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule.js) - ihre
+// ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule/index.ts) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
 
 // Schichtfarben sind NUTZERFARBEN (freier Waehler im Formular); die Presets
@@ -28,7 +28,7 @@ import { memberRankOf, memberRanks } from '/utils/member-order.ts';
 // Critique 2026-08-27 + Detektor design-system-color). Jetzt Magenta fuer die
 // Abendschicht, und neue Typen starten auf dem Fruehschicht-Cyan.
 // SEIT R14 (Re-Critique 2026-09-28, P9) stammt JEDER Preset-Ton aus der EINEN
-// Startpalette `USER_COLORS` (utils/color.js), die in Light UND Dark >= 3:1 auf
+// Startpalette `USER_COLORS` (utils/color.ts), die in Light UND Dark >= 3:1 auf
 // der Kartenflaeche haelt - die alten 700-900er Toene waren nur gegen Weiss
 // gewaehlt und fielen im Dark unter 2:1 (Nacht, Pruefung, Urlaub und Labor
 // sahen gleich aus). Nur Startwerte: angelegte Schichtarten behalten ihre Farbe.
@@ -114,7 +114,7 @@ export function presetShortCode(preset: any) {
  * nicht, weil die Vorlage beide in der Sprache dessen anlegt, der getippt hat:
  * eine deutsche "Frühschicht" mit Code F traf weder das englische E noch
  * "Early shift", und "Arbeit" legte sie ein zweites Mal an (Codex-Review
- * PR #2053, dasselbe Muster wie die Abfallvorlagen in pages/waste.js). Symbol
+ * PR #2053, dasselbe Muster wie die Abfallvorlagen in pages/waste/). Symbol
  * und Farbe schreibt die Vorlage in jeder Sprache gleich, und kein Paar steht
  * in zwei Vorlagen (test:schedule).
  */
@@ -463,7 +463,7 @@ function shiftTypesPanel() {
     + customFieldsSection();
 }
 
-/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule.js). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
+/** data-action-Handler dieses Reiters (Klick-Delegat in pages/schedule/index.ts). Ein Handler, der `{ reload: true, asked }` liefert, laesst die Huelle neu laden, zeichnen und melden. */
 const actions = {
   // `button.disabled` statt eines `state.types.length`-Torwaechters: der
   // alte Wachposten blockierte JEDE weitere Vorlage, sobald irgendein Typ
@@ -584,7 +584,7 @@ async function activate({ paint }: ViewActivation) {
   if (activeView === 'setup') renderSchedulePage();
 }
 
-/** Der Reiter-Deskriptor: die Huelle (pages/schedule.js) schlaegt ihn nur nach. */
+/** Der Reiter-Deskriptor: die Huelle (pages/schedule/index.ts) schlaegt ihn nur nach. */
 export const view: ScheduleView = {
   id: 'setup',
   render: shiftTypesPanel,

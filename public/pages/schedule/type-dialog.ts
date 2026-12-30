@@ -238,7 +238,7 @@ function collectShiftTypeFields(form: HTMLFormElement) {
   }));
 }
 
-// Drag ist NIE der einzige Weg (siehe utils/sortable.js) - die Auf/Ab-Knoepfe
+// Drag ist NIE der einzige Weg (siehe utils/sortable.ts) - die Auf/Ab-Knoepfe
 // in shiftTypeFieldRow() bedienen dieselbe lokale Umsortierung tastaturbasiert.
 // `onEnd` bleibt bewusst leer: SortableJS hat das DOM bereits physisch
 // umgestellt, und erst der Speichern-Klick schreibt etwas.
@@ -290,7 +290,7 @@ function typeDialogAction(button: HTMLElement) {
     return;
   }
   // Tastaturbedienbarer Reorder-Pfad neben dem Ziehen ueber makeSortable()
-  // (utils/sortable.js verlangt genau das).
+  // (utils/sortable.ts verlangt genau das).
   if (kind === 'move-type-field') {
     const row = button.closest<HTMLElement>('[data-type-field-row]');
     const sibling = button.dataset.direction === 'up' ? row?.previousElementSibling : row?.nextElementSibling;
@@ -338,7 +338,7 @@ function typeDialogHtml(type: ShiftType | null = null) {
 export function openTypeDialog(type: ShiftType | null = null) {
   const isEdit = Boolean(type);
   openModal({
-    // Beim Anlegen zuerst die Buehne, die Felder nach dem ersten Bild (modal.js, R21 a6).
+    // Beim Anlegen zuerst die Buehne, die Felder nach dem ersten Bild (components/modal/, R21 a6).
     staged: !isEdit,
     title: isEdit ? t('schedule.editShiftType') : t('schedule.createShiftType'),
     size: 'md',

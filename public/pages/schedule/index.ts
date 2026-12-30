@@ -33,7 +33,7 @@ import { dayRowFieldsHtml, testApi as rotationTestApi } from './rotation.ts';
 import { openRotationEditor, saveRotation } from './rotation-editor.ts';
 import { openAddDialog } from './add-dialog.ts';
 
-// Die Reiter (je ein Deskriptor `view` in pages/schedule/<tab>.js): die Huelle schlaegt nur nach.
+// Die Reiter (je ein Deskriptor `view` in pages/schedule/<tab>.ts): die Huelle schlaegt nur nach.
 const VIEWS: Record<string, ScheduleView> = { mine: mineView, household: householdView, statistics: statisticsView, setup: setupView };
 
 // Ohne Schichtart zeigt jeder Reiter ausser Einrichten den Leerzustand und laedt nichts.
@@ -198,7 +198,7 @@ async function load() {
 // eine Bereitschaft will vielleicht einen laengeren Vorlauf als die eigene
 // regulaere Schicht (server/services/schedule-reminders.js#syncExtraRemindersForUser).
 // Gleiches Umschalter-plus-Auswahl-Muster wie der eigene Vorlauf im Modulblatt
-// (settings/pages/personal-schedule.js),
+// (settings/pages/personal-schedule.ts),
 // damit sich beide Stellen gleich bedienen, auch wenn diese hier in einem
 // Formular statt einer Karte lebt.
 function reminderOffsetField(selectedMinutes: number | null | undefined) {
@@ -293,7 +293,7 @@ function navigateToView(id: string) {
 
   // S-10: navigate() statt eines blossen activateView() - haengt Adresse UND
   // Verlaufseintrag an. Da /schedule/<tab> bereits als eigene Route
-  // registriert ist (router.js) und dieses Modul schon gerendert ist, nimmt
+  // registriert ist (shell/router/routes.ts) und dieses Modul schon gerendert ist, nimmt
   // der Router den Soft-Nav-Pfad (update() unten fuehrt dieselbe
   // activateView() dann aus) statt eines vollen Neu-Renderns.
   void navigate(scheduleRouteForView(id));
@@ -313,7 +313,7 @@ function navigateToView(id: string) {
  */
 function scheduleHeadHtml(current = activeView) {
   // VIER REITER: Mein Plan (Startreiter), Haushalt, Statistik, Einrichten. Die Adressen der Reiter und die
-  // alten Adressen (overview, shifts, patterns) stehen in utils/schedule-tabs.js.
+  // alten Adressen (overview, shifts, patterns) stehen in utils/schedule-tabs.ts.
   const tabs = [
     ['mine', t('schedule.tabs.mine')],
     ['household', t('schedule.tabs.household')],
@@ -325,7 +325,7 @@ function scheduleHeadHtml(current = activeView) {
   // (`renderNav` des Reiters) - ab 1440px auch die Personenchips, darunter stehen sie in der Inhaltszeile -, wie im Kalender
   // und im Budget, nicht als klebende Inhaltszeile. Die Seite ist gedeckelt (schedule.css),
   // jeder Reiter scrollt in seinem eigenen Port, und der Kopf klappt beim
-  // Scrollen per Klasse ein (`--period`, die Kopf-Mechanik der Shell in utils/ux.js).
+  // Scrollen per Klasse ein (`--period`, die Kopf-Mechanik der Shell in utils/collapsing-header.ts).
   return `<header class="page-toolbar page-toolbar--wrap page-toolbar--period page-toolbar--period-inline schedule-toolbar">
       <h1 class="page-toolbar__title">${esc(t('schedule.title'))}</h1>
       <div class="page-toolbar__center schedule-nav"></div>
@@ -344,7 +344,7 @@ function renderShell() {
     <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0"></div>
   </div>`);
   // Geteilte Tablist-Verhaltensschicht (Klick + Pfeiltasten/Home/End + Roving-
-  // Tabindex + ARIA, utils/tablist.js) statt einer Handnachbildung ohne
+  // Tabindex + ARIA, utils/tablist.ts) statt einer Handnachbildung ohne
   // Tastatursteuerung - dieselbe Grammatik wie Budget/Kalender/Rewards/
   // Haushaltshilfe fuer ihre jeweilige Haupt-Tab-Leiste. wireTablist() malt den
   // aktiven Tab selbst (Klasse/aria-selected/tabindex) und bringt die
@@ -361,11 +361,11 @@ function renderShell() {
     manualActivation: true,
     onChange: (id, { direction = 0 } = {}) => { pendingTabDirection = direction; navigateToView(id); },
   });
-  // Gleitende Auswahl-Kapsel (utils/segment-indicator.js), dieselbe Bewegung
+  // Gleitende Auswahl-Kapsel (utils/segment-indicator.ts), dieselbe Bewegung
   // wie die Gesundheit auf derselben `.sub-tabs-bar` (Kanon, Runde 7 D8). Die
   // Leiste wird hier EINMAL gebaut; die Kapsel folgt sync()/Klick selbst.
   attachSegmentIndicator(root.querySelector<HTMLElement>('.schedule-tabs'));
-  // Links/Rechts blaettern am Stepper im Kopf (utils/period-stepper.js,
+  // Links/Rechts blaettern am Stepper im Kopf (utils/period-stepper.ts,
   // Critique R21) - einmal am Slot, der den Neuaufbau des Steppers ueberlebt.
   wirePeriodArrowKeys(root.querySelector<HTMLElement>('.schedule-nav'));
   root.addEventListener('submit', (event: UiEvent) => VIEWS[activeView]?.onSubmit?.(event));
@@ -378,7 +378,7 @@ function renderShell() {
   root.addEventListener('change', (event: UiEvent) => VIEWS[activeView]?.onChange?.(event));
   // S-17: Tastaturaktivierung der als role="button" ausgezeichneten
   // Zellen und Bloecke (Enter/Space) - dasselbe Muster wie
-  // calendar.js' Agenda-Ansicht fuer ihre eigenen role="button"-Zeilen.
+  // calendar.ts' Agenda-Ansicht fuer ihre eigenen role="button"-Zeilen.
   root.addEventListener('keydown', (event: UiEvent) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     // Der Tageskopf der Woche ist ein Knopf in den Tag (wie im Kalender).
@@ -463,7 +463,7 @@ function updateScheduleFab() {
   // Verbphrase war mit 193px der breiteste Kopfknopf der App, Re-Critique
   // 2026-09-27 A8 P3-3). Nie der Tabname: ein eigenes Kurzwort ("Setup")
   // sah am Docking-Ort aus, als liesse sich der Tab selbst antippen (S-09).
-  // Mein Plan und Haushalt tragen "Eintrag": der FAB oeffnet den Eintragen-Dialog (add-dialog.js),
+  // Mein Plan und Haushalt tragen "Eintrag": der FAB oeffnet den Eintragen-Dialog (add-dialog.ts),
   // der fragt, WAS eingetragen wird (einzelne Tage, Rhythmus, Zusatzschicht, Urlaub).
   const labels = {
     setup: t('schedule.createShiftType'),
@@ -603,7 +603,7 @@ function openCreateEntry(view: string, options: CreateOptions & { month?: string
 }
 
 function openScheduleCreateModal(view: string, { mode = 'replace', userId = null, typeId = null, dateKey = null, fieldValues = {} }: CreateOptions = {}) {
-  // Die Schichtart hat einen eigenen Dialog (pages/schedule/type-dialog.js).
+  // Die Schichtart hat einen eigenen Dialog (pages/schedule/type-dialog.ts).
   if (view === 'setup') {
     openTypeDialog();
     return;
@@ -612,7 +612,7 @@ function openScheduleCreateModal(view: string, { mode = 'replace', userId = null
   let content;
   // EIN Formular fuer zwei Faelle statt zweier getrennter Modale (die
   // wiederkehrende Rotation hat seit dem Umbau ihren eigenen Editor,
-  // rotation-editor.js): eine einmalige ERSETZUNG eines Tages
+  // rotation-editor.ts): eine einmalige ERSETZUNG eines Tages
   // (frueher "Override", ersetzt was das Muster sagt - NULL ist ein
   // ausdruecklich freier Tag) und eine einmalige ZUSAETZLICHE Schicht
   // (Extra, stapelt sich immer, egal was sonst an dem Tag steht). EIN
@@ -630,7 +630,7 @@ function openScheduleCreateModal(view: string, { mode = 'replace', userId = null
     + formField(t('schedule.owner'), '<select class="form-input" required name="user_id">' + userOptions(userId ?? selectedOwner()) + '</select>')
     // data-dirty-ignore (S-14): merely switching the segmented Pattern/
     // Override/Extra control rewrites this hidden value - without the
-    // opt-out, modal.js's dirty guard read that as a real change and
+    // opt-out, the modal's dirty guard read that as a real change and
     // prompted "Discard changes?" on Escape even though nothing was typed.
     + '<input type="hidden" name="mode" value="' + esc(mode) + '" data-dirty-ignore>'
     // Kein zweites sichtbares Label hier - der Modaltitel sagt bereits
@@ -683,7 +683,7 @@ function openScheduleCreateModal(view: string, { mode = 'replace', userId = null
     + '<fieldset data-field="note-shared">' + formField(t('schedule.note'), '<input class="form-input" name="note" maxlength="5000">') + '</fieldset>'
     + '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t('common.cancel')) + '</button><button type="submit" class="btn btn--primary" data-role="save-entry">' + esc(t('common.add')) + '</button></div></form>';
   openModal({
-    staged: true, // Buehne zuerst, Felder nach dem ersten Bild (modal.js, R21 a6)
+    staged: true, // Buehne zuerst, Felder nach dem ersten Bild (components/modal/, R21 a6)
     title,
     size: 'md',
     content,
@@ -938,7 +938,7 @@ async function saveCustomFieldNow(event: UiEvent, fieldId: number | null) {
 // Markup-Unterdrueckung (readOnly()-Abfragen in den render*-Funktionen) ist die
 // erste Verteidigungslinie, dieser Wachposten in action() die zweite (ein
 // veralteter oder per Devtools wiederbelebter Knopf findet denselben Riegel).
-// Selbes Muster wie READ_SAFE_ACTIONS in public/pages/waste.js.
+// Selbes Muster wie READ_SAFE_ACTIONS in public/pages/waste/common.ts.
 const READ_SAFE_ACTIONS = new Set<string>([
   // Reine Navigation zu Einrichten (Leerzustand ohne Schichtart).
   'go-to-shift-types',
@@ -1109,7 +1109,7 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
 
 /**
  * S-10: Soft-Navigation zwischen Schedule-Tabs (vom Router aufgerufen, wenn
- * dieses Modul bereits gerendert ist - siehe router.js' SCHEDULE_PAGE_ROUTES).
+ * dieses Modul bereits gerendert ist - siehe shell/router/routes.ts' SCHEDULE_PAGE_ROUTES).
  * Tauscht nur `.schedule-body` aus (ueber activateView(), dieselbe Funktion
  * wie ein Tab-Klick), kein Full-Reload. Rueckgabe false erzwingt volles
  * Rendern (hier nur, wenn der Container bereits verschwunden ist).
@@ -1123,7 +1123,7 @@ export async function update({ path }: { path?: string } = {}) {
     await activateView(nextView);
     // Den Stand des neuen Reiters hat renderPage() in dessen eigenem Port
     // gesetzt (oben, der Haushalt auf heute) - der Router
-    // fasst den Seitenport nicht noch einmal an (utils/router-navigate.js).
+    // fasst den Seitenport nicht noch einmal an (utils/router-navigate.ts).
     return 'own-scroll';
   }
   return true;

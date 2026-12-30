@@ -268,7 +268,7 @@ function renderPreview(form: HTMLFormElement, ctx: RotationContext) {
   if (!host) return;
   const { anchor, length, validFrom, validUntil } = readWindow(form, ctx);
   const today = todayKey();
-  // Der Monat des Beginns, wenn der in der Zukunft liegt, sonst der naechste Monat (shared helper, utils/date.js).
+  // Der Monat des Beginns, wenn der in der Zukunft liegt, sonst der naechste Monat (shared helper, shared/date.ts).
   const target = anchor > today ? anchor.slice(0, 7) : shiftMonth(today.slice(0, 7), 1);
   const { from: first, to: last } = monthPeriodKeys(target);
   const [year, month] = first.split('-').map(Number);

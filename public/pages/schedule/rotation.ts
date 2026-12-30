@@ -1,5 +1,5 @@
 // Die Rhythmus-Hilfen: Zyklustage-Editor, Zyklus-Datumsrechnung und Plan-Prioritaet.
-// Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.js) und Mein Plan nutzen sie.
+// Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.ts) und Mein Plan nutzen sie.
 import type { RotationCells } from './types.ts';
 import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from './types.ts';
 import { formatDayMonth } from '/i18n.js';
@@ -352,7 +352,7 @@ export function availableTemplates(types = state.types) {
   return ROTATION_TEMPLATES.map((template) => resolveTemplate(template, types)).filter((template) => template !== null);
 }
 
-/** Wer als Person waehlbar ist - dieselbe Regel wie userOptions() (shared.js), als Liste. */
+/** Wer als Person waehlbar ist - dieselbe Regel wie userOptions() (shared.ts), als Liste. */
 export function ownerChoices() {
   const eligible = new Set((overview.people ?? []).map((person) => Number(person.id)));
   for (const row of [...state.patterns, ...state.overrides, ...state.extras]) eligible.add(Number(row.user_id));

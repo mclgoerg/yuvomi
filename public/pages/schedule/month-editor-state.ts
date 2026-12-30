@@ -1,6 +1,6 @@
 // Der Zustand des Monats-Editors, ohne DOM: was gespeichert ist (Grundlage), was
 // ungespeichert dazukam (je Person Tag -> Wert), die Strich-Chronik fuer
-// "Rueckgaengig" und der Aufbau der Speicheranfragen. month-editor.js zeichnet
+// "Rueckgaengig" und der Aufbau der Speicheranfragen. month-editor.ts zeichnet
 // nur, was hier steht - alles, was falsch sein koennte, laesst sich hier testen.
 //
 // Ein Wert ist 'type:<id>' (Schichtart), FREE (freier Tag, Override ohne
@@ -179,7 +179,7 @@ export function valueCounts(st: EditorState, userId: number, month: string) {
 }
 
 /**
- * Alle Eintraege des Monats fuer tally() (shared.js), wie Statistik sie zaehlt:
+ * Alle Eintraege des Monats fuer tally() (shared.ts), wie Statistik sie zaehlt:
  * jede Zeile eines Stundenplan-Tages und jede Zusatzschicht, freie Tage mit
  * shift_type null. Ein ungespeicherter Tag zaehlt als der eine Eintrag, den er
  * ersetzen wird (Zusatzschichten bleiben).
