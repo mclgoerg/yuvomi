@@ -117,7 +117,7 @@ app.use((req, _res, next) => {
   req.authRole = actor.role;
   // cookieSession: a session sent along with an API token - requireAuth then
   // takes authUserId/authRole from the token, req.session stays the session.
-  req.session = actor.cookieSession ?? { userId: actor.id, role: actor.role };
+  req.session = /** @type {any} */ (actor).cookieSession ?? { userId: actor.id, role: actor.role };
   next();
 });
 app.use(express.json());
@@ -130,7 +130,7 @@ const server = app.listen(0, '127.0.0.1');
 const baseUrl = await new Promise((resolveServer) => server.on('listening', () => resolveServer(`http://127.0.0.1:${server.address().port}/api/v1/schedule`)));
 test.after(() => server.close());
 
-async function call(method, path, { as = ALICE, body } = {}) {
+async function call(/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ { as = ALICE, body } = {}) {
   actor = as;
   const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
   const response = await fetch(`${baseUrl}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -1014,7 +1014,7 @@ test('PUT /api/v1/preferences: a non-admin payload mixing schedule_hidden_templa
 // calling DELETE. This test only pins the wiring: an edit reopens with
 // editable bounds instead of a fixed date and confirms before it deletes.
 test('editing an override range reopens with editable bounds and removes what fell outside it', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /function rangeDifference\(oldFrom, oldTo, newFrom, newTo\)/);
   assert.match(schedulePage, /data-form="override-edit"/);
   const editBranch = schedulePage.slice(schedulePage.indexOf("form.dataset.form === 'override-edit'"), schedulePage.indexOf('await reloadAfterSave(() => reloadAfterWrite());', schedulePage.indexOf("form.dataset.form === 'override-edit'")));
@@ -1041,7 +1041,7 @@ test('editing an override range reopens with editable bounds and removes what fe
 // runs after the user confirms, and confirmOverModal's default would already
 // have closed the parked form by then.
 test('saving a multi-day "replace" range parks the form through the confirmation, closing only on success', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const replaceBranch = schedulePage.slice(
     schedulePage.indexOf("if (data.mode === 'replace') {"),
     schedulePage.indexOf('\n      } else {', schedulePage.indexOf("if (data.mode === 'replace') {")),
@@ -1108,20 +1108,20 @@ test('#1775: ein entferntes eigenes Feld kehrt in die Auswahl des Schichtart-Dia
     const picker = {
       html: '', value: '',
       replaceChildren() { this.html = ''; },
-      insertAdjacentHTML(_pos, html) {
+      insertAdjacentHTML(/** @type {any} */ _pos, /** @type {any} */ html) {
         this.html += html;
         const options = [...html.matchAll(/<option value="(\d+)"( selected)?>/g)];
         this.value = (options.find((m) => m[2]) ?? options[0])?.[1] ?? '';
       },
       closest: (sel) => (sel === '[data-field-add]' ? wrapper : null),
     };
-    const rows = [];
+    const /** @type {any[]} */ rows = [];
     const container = {
-      inserted: [],
+      inserted: /** @type {any[]} */ ([]),
       get children() { return rows.length ? rows : this.inserted.filter((html) => html.includes('u-meta')); },
       get lastElementChild() { return rows.at(-1) ?? null; },
       querySelector: () => null,
-      insertAdjacentHTML(_pos, html) {
+      insertAdjacentHTML(/** @type {any} */ _pos, /** @type {any} */ html) {
         this.inserted.push(html);
         const id = /data-custom-field-id="(\d+)"/.exec(html)?.[1];
         if (id) rows.push(makeRow(id, /data-show-in-overlay checked/.test(html)));
@@ -1224,7 +1224,7 @@ const HH_TYPES = [
   { id: 5, name: 'Schwimmen', short_code: 'SW', color: '#0ea5e9', start_time: '15:00', end_time: '16:00', fields: [] },
   { id: 6, name: 'Urlaub', short_code: 'U', color: '#16a34a', start_time: null, end_time: null, fields: [] },
 ];
-const hhType = (id) => HH_TYPES.find((type) => type.id === id);
+const hhType = (/** @type {any} */ id) => HH_TYPES.find((type) => type.id === id);
 const HH_PEOPLE = [
   { id: 7, display_name: 'Ada Lovelace', avatar_color: '#6c3aed' },
   { id: 8, display_name: 'Bo Lovelace', avatar_color: '#ea580c' },
@@ -1234,15 +1234,15 @@ const HH_PEOPLE = [
 // Eine feste Woche weit in der Vergangenheit (kein Heute, keine Jetzt-Linie), Eintraege
 // je Tag des Wochenanfangs an: Ada Frueh (Plan), Frueh (Ausnahme), Nacht, frei (Ausnahme),
 // 24-h-Dienst; Bo Schule + Schwimmen (zwei Eintraege), Urlaub (ganztaegig); Cy nichts.
-function householdFixture(days) {
-  const entry = (user_id, i, type, source = 'pattern') => ({ user_id, date_key: days[i], source, shift_type: type ? hhType(type) : null, shift_type_id: type });
+function householdFixture(/** @type {any} */ days) {
+  const entry = (/** @type {any} */ user_id, /** @type {any} */ i, /** @type {any} */ type, source = 'pattern') => ({ user_id, date_key: days[i], source, shift_type: type ? hhType(type) : null, shift_type_id: type });
   return [
     entry(7, 0, 1), entry(7, 1, 1, 'override'), entry(7, 2, 2), entry(7, 3, null, 'override'), entry(7, 4, 3),
     entry(8, 0, 4), entry(8, 0, 5), entry(8, 1, 6),
   ];
 }
 
-async function withHousehold(options, fn) {
+async function withHousehold(/** @type {any} */ options, /** @type {any} */ fn) {
   const { installMiniDom } = await import('./mini-dom.js');
   installMiniDom();
   const { __test } = await import('../public/pages/schedule/index.ts');
@@ -1252,10 +1252,10 @@ async function withHousehold(options, fn) {
   __test.setOwnerContext({ users: HH_PEOPLE, people: HH_PEOPLE });
   const st = __test.scheduleState();
   const before = { types: st.types };
-  const prior = { stack: globalThis.__renderAvatarStack, surname: globalThis.__sharedSurname, dict: globalThis.__tDict };
-  globalThis.__renderAvatarStack = renderAvatarStack;
-  globalThis.__sharedSurname = (await import('../public/components/user-multi-select.ts')).sharedSurname;
-  globalThis.__tDict = {
+  const prior = { stack: /** @type {any} */ (globalThis).__renderAvatarStack, surname: /** @type {any} */ (globalThis).__sharedSurname, dict: /** @type {any} */ (globalThis).__tDict };
+  /** @type {any} */ (globalThis).__renderAvatarStack = renderAvatarStack;
+  /** @type {any} */ (globalThis).__sharedSurname = (await import('../public/components/user-multi-select.ts')).sharedSurname;
+  /** @type {any} */ (globalThis).__tDict = {
     // Nur Saetze ohne Platzhalter: der t()-Stub des Loaders setzt keine ein, Werte stehen als JSON am Schluessel.
     'schedule.household.free': 'Frei',
     'schedule.allDay': 'ganztägig',
@@ -1269,9 +1269,9 @@ async function withHousehold(options, fn) {
     __test.setOverviewForTest({ people: HH_PEOPLE, selectedIds, weekCursor: cursor, entries: withEntries ? householdFixture(days) : [], holidays: [], loading, error: false });
     await fn({ __test, days, todayKey, sharedSurname });
   } finally {
-    globalThis.__renderAvatarStack = prior.stack;
-    globalThis.__sharedSurname = prior.surname;
-    globalThis.__tDict = prior.dict;
+    /** @type {any} */ (globalThis).__renderAvatarStack = prior.stack;
+    /** @type {any} */ (globalThis).__sharedSurname = prior.surname;
+    /** @type {any} */ (globalThis).__tDict = prior.dict;
     __test.setLayoutForTest('grid');
     __test.setWeeksForTest(null);
     __test.setOverviewForTest({ entries: [], holidays: [], selectedIds: [], loading: false, error: false });
@@ -1281,7 +1281,7 @@ async function withHousehold(options, fn) {
 }
 
 // Die Zelle einer Person an einem Tag (Raster) bzw. die schmale Zelle (Stapel).
-const hhCell = (html, cls, userId, dateKey) => new RegExp(`<button type="button" class="${cls}[^"]*" data-action="household-open-day" data-user="${userId}" data-date="${dateKey}"[^>]*>(.*?)</button>`).exec(html)?.[1] ?? null;
+const hhCell = (/** @type {any} */ html, /** @type {any} */ cls, /** @type {any} */ userId, /** @type {any} */ dateKey) => new RegExp(`<button type="button" class="${cls}[^"]*" data-action="household-open-day" data-user="${userId}" data-date="${dateKey}"[^>]*>(.*?)</button>`).exec(html)?.[1] ?? null;
 
 test('Haushalt: Standardauswahl sind alle Haushaltsmitglieder, eine gespeicherte (auch leere) Wahl gewinnt', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
@@ -1292,7 +1292,7 @@ test('Haushalt: Standardauswahl sind alle Haushaltsmitglieder, eine gespeicherte
   const household = scheduleSource('household');
   const afterLoad = household.slice(household.indexOf('function afterLoad('), household.indexOf('\n}\n', household.indexOf('function afterLoad(')));
   assert.match(afterLoad, /selectedIds: initialOverviewSelection\(\{[\s\S]*?hasSaved: hasSavedOverviewSelection\(currentUserId\),/);
-  assert.match(scheduleSource(), /view\.afterLoad\?\.\(\{ householdMembers/, 'die Huelle laesst jeden Reiter seinen Zustand aus den frischen Daten ableiten');
+  assert.match(/** @type {any} */ (scheduleSource)(), /view\.afterLoad\?\.\(\{ householdMembers/, 'die Huelle laesst jeden Reiter seinen Zustand aus den frischen Daten ableiten');
 });
 
 test('overviewFetchRange(): 14 Tage ab dem Wochenanfang, die Eintraege einen Tag frueher fuer die Fortsetzung (#1022)', async () => {
@@ -1306,18 +1306,18 @@ test('overviewFetchRange(): 14 Tage ab dem Wochenanfang, die Eintraege einen Tag
 
 test('laneBars(): Nachtschicht und 24-h-Dienst enden an 24:00 und setzen sich am Folgetag fort', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const e = (user_id, date_key, type) => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
+  const e = (/** @type {any} */ user_id, /** @type {any} */ date_key, /** @type {any} */ type) => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
   const index = __test.indexEntries([e(7, '2026-03-11', 2), e(7, '2026-03-12', 3), e(8, '2026-03-11', 2)]);
   const night = __test.laneBars(index, '2026-03-11', 7);
-  assert.deepEqual(night.bars.map((b) => [b.start, b.end, b.cont]), [[1320, 1440, false]], 'die Nacht endet am Starttag an Mitternacht');
+  assert.deepEqual(night.bars.map((/** @type {any} */ b) => [b.start, b.end, b.cont]), [[1320, 1440, false]], 'die Nacht endet am Starttag an Mitternacht');
   const next = __test.laneBars(index, '2026-03-12', 7);
-  const cont = next.bars.find((b) => b.cont);
+  const cont = next.bars.find((/** @type {any} */ b) => b.cont);
   assert.deepEqual([cont.start, cont.end, cont.entry.date_key], [0, 360, '2026-03-11'], 'Fortsetzung von 00:00 bis 06:00, sie gehoert zum Starttag');
   // Der 24-h-Dienst (Beginn = Ende) ist keine Nacht, laeuft aber genauso ueber den Tag hinaus.
-  const duty = next.bars.find((b) => !b.cont);
+  const duty = next.bars.find((/** @type {any} */ b) => !b.cont);
   assert.deepEqual([duty.start, duty.end], [480, 1440], '24 h: vom Beginn bis 24:00');
   const after = __test.laneBars(index, '2026-03-13', 7).bars;
-  assert.deepEqual(after.map((b) => [b.start, b.end, b.cont]), [[0, 480, true]], 'und bis 08:00 am Folgetag');
+  assert.deepEqual(after.map((/** @type {any} */ b) => [b.start, b.end, b.cont]), [[0, 480, true]], 'und bis 08:00 am Folgetag');
   assert.equal(__test.laneBars(index, '2026-03-12', 9).bars.length, 0, 'die Fortsetzung einer Person landet nie bei einer anderen');
 });
 
@@ -1325,7 +1325,7 @@ test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappe
   const { __test } = await import('../public/pages/schedule/index.ts');
   const late = { id: 20, name: 'Spaet', short_code: 'S', color: '#a21caf', start_time: '14:00', end_time: '00:00', fields: [] };
   const overlap = { id: 21, name: 'Kurs', short_code: 'K', color: '#0ea5e9', start_time: '07:00', end_time: '09:00', fields: [] };
-  const e = (user_id, date_key, shift_type) => ({ user_id, date_key, shift_type });
+  const e = (/** @type {any} */ user_id, /** @type {any} */ date_key, /** @type {any} */ shift_type) => ({ user_id, date_key, shift_type });
   const index = __test.indexEntries([
     e(7, '2026-03-11', late),
     e(8, '2026-03-11', hhType(6)),
@@ -1339,15 +1339,15 @@ test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappe
   assert.deepEqual([band.band, band.start, band.end], [true, 0, 1440], 'ganztaegig: Band ueber den ganzen Tag');
   const stacked = __test.laneBars(index, '2026-03-11', 9);
   assert.equal(stacked.rows, 2, 'Frueh 6-14 und Kurs 7-9 liegen uebereinander');
-  assert.deepEqual(stacked.bars.map((b) => b.row), [0, 1]);
+  assert.deepEqual(stacked.bars.map((/** @type {any} */ b) => b.row), [0, 1]);
   assert.equal(__test.laneBars(index, '2026-03-11', 10).free, true, 'ein freier Tag ohne Schicht');
 });
 
 test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chronologisch; freePeopleOn() nutzt die eine Frei-Regel', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const e = (user_id, type, date_key = '2026-03-11') => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
+  const e = (/** @type {any} */ user_id, /** @type {any} */ type, date_key = '2026-03-11') => ({ user_id, date_key, shift_type: type ? hhType(type) : null });
   const index = __test.indexEntries([e(7, 5), e(7, null), e(7, 1), e(8, null), e(9, 6)]);
-  assert.deepEqual(index.get('2026-03-11:7').map((x) => x.shift_type.id), [1, 5], 'frei weicht, Frueh 6-14 vor Schwimmen 15-16');
+  assert.deepEqual(index.get('2026-03-11:7').map((/** @type {any} */ x) => x.shift_type.id), [1, 5], 'frei weicht, Frueh 6-14 vor Schwimmen 15-16');
   assert.deepEqual(__test.freePeopleOn(index, '2026-03-11', [7, 8, 9, 10]), [8, 10], 'frei: Frei-Marker und niemand eingetragen; ganztaegig (Urlaub, krank) ist NICHT frei');
 });
 
@@ -1373,7 +1373,7 @@ test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als bloss
 // Endpruefung m7: eine Zusatzschicht sah im Raster und in den Leisten aus wie ein zweiter regulaerer Eintrag.
 test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra" - Raster und Leisten', async () => {
   for (const layout of ['grid', 'lines']) {
-    await withHousehold({ withEntries: false, layout }, ({ __test, days }) => {
+    await withHousehold({ withEntries: false, layout }, (/** @type {any} */ { __test, days }) => {
       __test.setOverviewForTest({ entries: [
         { user_id: 7, date_key: days[0], source: 'override', shift_type: hhType(1) },
         { user_id: 7, date_key: days[0], source: 'extra', shift_type: hhType(5) },
@@ -1387,7 +1387,7 @@ test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra"
 
 // P2: "+ Eintrag" im Haushalt nimmt die angesehene Woche und die Person, wenn genau eine gewaehlt ist.
 test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person, den Monat und einen Tag der angesehenen Woche', async () => {
-  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, ({ __test, todayKey }) => {
+  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, (/** @type {any} */ { __test, todayKey }) => {
     const view = __test.VIEWS.household;
     assert.equal(view.fabUserId(), 8, 'genau eine Person gewaehlt');
     assert.equal(view.fabMonth(), '2031-02');
@@ -1427,8 +1427,8 @@ test('shiftUnitHtml(): the subject names block, pill, bar and tile (sr, title) a
 
 // Entscheidung 2: ab drei Eintraegen an einem Tag EIN Block im Raster.
 test('Haushalt Raster: three or more entries of a day collapse into one block with span and count; two stay single', async () => {
-  await withHousehold({ withEntries: false }, ({ __test, days }) => {
-    const e = (id, patch = {}) => ({ user_id: 7, date_key: days[0], source: 'pattern', shift_type: hhType(id), field_values: {}, ...patch });
+  await withHousehold({ withEntries: false }, (/** @type {any} */ { __test, days }) => {
+    const e = (/** @type {any} */ id, patch = {}) => ({ user_id: 7, date_key: days[0], source: 'pattern', shift_type: hhType(id), field_values: {}, ...patch });
     const blocks = () => (__test.renderOverview().match(/schedule-shift--stack/g) || []).length;
     __test.setOverviewForTest({ entries: [e(4), e(5)] });
     assert.equal(blocks(), 0, 'two entries stay separate');
@@ -1450,7 +1450,7 @@ test('Haushalt Raster: three or more entries of a day collapse into one block wi
 
 // Review T1/T2: das Fach steht im Raster-Block und im Screenreader-Namen; eine Spanne ueber 24 h nennt ihr echtes Ende.
 test('Haushalt Raster: the subject is in the block and in the screen-reader name of the cell', async () => {
-  await withHousehold({ withEntries: false }, ({ __test, days }) => {
+  await withHousehold({ withEntries: false }, (/** @type {any} */ { __test, days }) => {
     const subject = { id: 90, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 5, position: 0, show_in_overlay: 1 }] };
     const e = (patch = {}) => ({ user_id: 7, date_key: days[0], source: 'pattern', shift_type: subject, field_values: { 5: 'Mathe' }, ...patch });
     __test.setOverviewForTest({ entries: [e(), e({ field_values: { 5: 'Deutsch' } })] });
@@ -1465,7 +1465,7 @@ test('Haushalt Raster: the subject is in the block and in the screen-reader name
 
 test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "24 h"', async () => {
   const { compactSpanText } = await import('../public/pages/schedule/household.ts');
-  const at = (start_time, end_time) => ({ shift_type: { start_time, end_time } });
+  const at = (/** @type {any} */ start_time, /** @type {any} */ end_time) => ({ shift_type: { start_time, end_time } });
   assert.match(compactSpanText([at('06:00', '14:00'), at('22:00', '08:00'), at('14:00', '18:00')]), /^6[\u2013-]8 \+1$/, '06-14 plus a 22-08 night: 06:00 to 08:00 the next day, marked +1 so it is not a two-hour morning');
   assert.doesNotMatch(compactSpanText([at('14:00', '18:00'), at('22:00', '08:00'), at('15:00', '16:00')]), /\+1/, 'a night ending before the start reads as a night already (14-8)');
   assert.doesNotMatch(compactSpanText([at('06:00', '14:00'), at('07:00', '10:00'), at('08:00', '12:00')]), /\+1/, 'a same-day span has no marker');
@@ -1475,7 +1475,7 @@ test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "2
 // Review F1: das Bearbeiten einer Ausnahme fragt nur, wenn es ersetzt, was der Nutzer nicht vor sich hat.
 test('overrideEditNeedsConfirm(): same day with a new note, fields or type writes directly; a wider range or a retyped range asks', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const ask = (patch) => __test.overrideEditNeedsConfirm({ originalFrom: '2027-04-05', originalTo: '2027-04-05', from: '2027-04-05', to: '2027-04-05', originalTypeId: '1', typeId: 1, ...patch });
+  const ask = (/** @type {any} */ patch) => __test.overrideEditNeedsConfirm({ originalFrom: '2027-04-05', originalTo: '2027-04-05', from: '2027-04-05', to: '2027-04-05', originalTypeId: '1', typeId: 1, ...patch });
   assert.equal(ask({}), false, 'one day, only note or field values change');
   assert.equal(ask({ typeId: 2 }), false, 'one day, another type: it writes exactly the entry the form shows');
   assert.equal(ask({ to: '2027-04-07' }), true, 'the range grows to new days');
@@ -1503,11 +1503,11 @@ test('Schichtart-Dialog: the fields section says where values are entered; the t
 // ---------------------------------------------------------------------------
 // Runde O: "Heute auf einen Blick" - der Zustand gegen die Uhr, der Titel, Haushalt "Heute", Mein Plan "Woche", Startseiten-Kachel.
 // ---------------------------------------------------------------------------
-const clockOf = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const clockOf = (/** @type {any} */ hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 test('entryClockState(): past, now, next and all-day against the clock; a night from yesterday is "now" until its end; a 24-h duty runs to midnight', async () => {
   const { entryClockState } = await import('../public/pages/schedule/shared.ts');
-  const e = (type) => ({ shift_type: type });
+  const e = (/** @type {any} */ type) => ({ shift_type: type });
   const lesson = { start_time: '09:55', end_time: '10:40' };
   assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('09:54') }), 'next');
   assert.equal(entryClockState(e(lesson), { nowMinutes: clockOf('09:55') }), 'now', 'from the start minute on');
@@ -1526,13 +1526,13 @@ test('entryClockState(): past, now, next and all-day against the clock; a night 
 
 test('dayRows() and personNow(): continuation first, then by start; free markers are no rows; the kinds now, next, done, free, allday', async () => {
   const { dayRows, personNow } = await import('../public/pages/schedule/shared.ts');
-  const T = (id, start_time, end_time) => ({ id, name: `T${id}`, start_time, end_time, fields: [] });
+  const T = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id, name: `T${id}`, start_time, end_time, fields: [] });
   const night = { shift_type: T(1, '22:00', '06:00'), date_key: '2026-11-29' };
   const early = { shift_type: T(2, '06:00', '14:00') };
   const late = { shift_type: T(3, '14:00', '22:00') };
   const free = { shift_type: null };
   const rows = dayRows([late, free, early], [night], { nowMinutes: clockOf('05:00') });
-  assert.deepEqual(rows.map((r) => [r.entry.shift_type.id, r.cont, r.state]), [[1, true, 'now'], [2, false, 'next'], [3, false, 'next']], 'the night from yesterday comes first and still runs');
+  assert.deepEqual(rows.map((/** @type {any} */ r) => [r.entry.shift_type.id, r.cont, r.state]), [[1, true, 'now'], [2, false, 'next'], [3, false, 'next']], 'the night from yesterday comes first and still runs');
   assert.equal(personNow(rows).kind, 'now');
   assert.equal(personNow(rows).next.entry.shift_type.id, 2);
   assert.equal(personNow(dayRows([early, late], [], { nowMinutes: clockOf('05:00') })).kind, 'next');
@@ -1557,7 +1557,7 @@ test('rowTitle() and rowMeta(): the subject names a unit on a several-entry day,
 
 test('personNowText(): "now ... until", "from", "done", "free" and the following entry', async () => {
   const { dayRows, personNowText } = await import('../public/pages/schedule/shared.ts');
-  const lesson = (id, start_time, end_time, subject) => ({ source: 'pattern', shift_type: { id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] }, field_values: { 5: subject, 6: `R${id}` } });
+  const lesson = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time, /** @type {any} */ subject) => ({ source: 'pattern', shift_type: { id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 1 }] }, field_values: { 5: subject, 6: `R${id}` } });
   const list = [lesson(1, '08:00', '08:45', 'Mathe'), lesson(2, '09:55', '10:40', 'Englisch'), lesson(3, '10:45', '11:30', 'Bio')];
   const now = personNowText(dayRows(list, [], { nowMinutes: clockOf('09:58') }));
   assert.equal(now.kind, 'now');
@@ -1578,7 +1578,7 @@ test('isTimetableDay() and the title rule: two rotation entries make a timetable
   const fields = [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 0 }];
   const night = { id: 1, name: 'Nachtdienst', short_code: 'N', start_time: '22:00', end_time: '06:00', fields };
   const training = { id: 2, name: 'Training', short_code: 'T', start_time: '17:00', end_time: '18:00', fields: [] };
-  const lesson = (id, start_time, end_time) => ({ id: 10 + id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields });
+  const lesson = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id: 10 + id, name: `${id}. Stunde`, short_code: String(id), start_time, end_time, fields });
   const alex = dayRows([{ source: 'pattern', shift_type: night, field_values: { 5: 'ICU', 6: 'x' } }, { source: 'extra', shift_type: training, field_values: {} }], [], { nowMinutes: clockOf('17:30') });
   assert.equal(isTimetableDay(alex), false, 'a shift plus an extra is no timetable day');
   assert.equal(rowTitle(alex[0].entry, false), 'Training');
@@ -1610,12 +1610,12 @@ test('personNow(): a running shift wins over an all-day entry for "Jetzt"', asyn
 
 // Haushalt "Heute": ein Tag, Streifen "Jetzt" (nur heute), eine Karte je Person; Standard auf dem Telefon.
 test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the now line, the row list for several entries', async () => {
-  await withHousehold({ withEntries: false, layout: 'today' }, async ({ __test, todayKey }) => {
+  await withHousehold({ withEntries: false, layout: 'today' }, async (/** @type {any} */ { __test, todayKey }) => {
     const today = todayKey();
-    const lesson = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }] });
-    const e = (user_id, type, subject, date_key = today) => ({ user_id, date_key, source: 'pattern', shift_type: type, field_values: subject ? { 5: subject } : {} });
+    const lesson = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }] });
+    const e = (/** @type {any} */ user_id, /** @type {any} */ type, /** @type {any} */ subject, date_key = today) => ({ user_id, date_key, source: 'pattern', shift_type: type, field_values: subject ? { 5: subject } : {} });
     const mia = [e(8, lesson(1, '08:00', '08:45'), 'Mathe'), e(8, lesson(2, '09:55', '10:40'), 'Englisch'), e(8, lesson(3, '10:45', '11:30'), 'Bio')];
-    __test.setOverviewForTest({ weekCursor: today, entries: [...mia, e(7, hhType(1))] });
+    __test.setOverviewForTest({ weekCursor: today, entries: [...mia, /** @type {any} */ (e)(7, hhType(1))] });
     __test.setNowForTest({ hour: 10, minute: 0 });
     try {
       const html = __test.renderOverview();
@@ -1643,7 +1643,7 @@ test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the 
 });
 
 test('Haushalt Heute: a night from yesterday is "now" this morning; the day stepper steps single days', async () => {
-  await withHousehold({ withEntries: false, layout: 'today', cursor: '2031-03-12' }, async ({ __test, todayKey }) => {
+  await withHousehold({ withEntries: false, layout: 'today', cursor: '2031-03-12' }, async (/** @type {any} */ { __test, todayKey }) => {
     const today = todayKey();
     const { addLocalDays } = await import('../public/shared/date.ts');
     const night = { id: 9, name: 'Nacht', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [] };
@@ -1666,8 +1666,8 @@ test('Haushalt Heute: no stored choice on a narrow content defaults to Heute, a 
   const { __test } = await import('../public/pages/schedule/index.ts');
   const prior = globalThis.localStorage;
   const store = new Map();
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-  const body = (width) => ({ querySelector: (sel) => (sel === '.schedule-body' ? { clientWidth: width } : null), querySelectorAll: () => [], addEventListener() {} });
+  /** @type {any} */ (globalThis).localStorage = { getItem: (/** @type {any} */ k) => store.get(k) ?? null, setItem: (/** @type {any} */ k, /** @type {any} */ v) => store.set(k, String(v)), removeItem: (/** @type {any} */ k) => store.delete(k) };
+  const body = (/** @type {any} */ width) => ({ querySelector: (/** @type {any} */ sel) => (sel === '.schedule-body' ? { clientWidth: width } : null), querySelectorAll: () => [], addEventListener() {} });
   try {
     __test.setLayoutForTest(null);
     __test.setRootForTest(body(390));
@@ -1681,7 +1681,7 @@ test('Haushalt Heute: no stored choice on a narrow content defaults to Heute, a 
     __test.setRootForTest(body(1200));
     assert.equal(__test.currentLayout(), 'today', 'and on a desktop');
   } finally {
-    globalThis.localStorage = prior;
+    /** @type {any} */ (globalThis).localStorage = prior;
     __test.setLayoutForTest('grid');
     __test.setRootForTest(null);
   }
@@ -1694,24 +1694,24 @@ test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visi
   const { view } = await import('../public/pages/schedule/household.ts');
   const prior = { storage: globalThis.localStorage, window: globalThis.window };
   const store = new Map([['yuvomi:schedule:household:layout:1', 'grid']]);
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-  globalThis.window = { ...(prior.window ?? {}), location: { search: '?view=today', pathname: '/schedule/household' } };
+  /** @type {any} */ (globalThis).localStorage = { getItem: (/** @type {any} */ k) => store.get(k) ?? null, setItem: (/** @type {any} */ k, /** @type {any} */ v) => store.set(k, String(v)), removeItem: (/** @type {any} */ k) => store.delete(k) };
+  globalThis.window = /** @type {any} */ ({ ...(prior.window ?? {}), location: /** @type {any} */ ({ search: '?view=today', pathname: '/schedule/household' }) });
   try {
     __test.setOwnerContext({ me: 1 });
     __test.setLayoutForTest('grid');
-    view.reset();
+    /** @type {any} */ (view.reset)();
     assert.equal(__test.currentLayout(), 'today', 'the link opens Heute');
     assert.equal(store.get('yuvomi:schedule:household:layout:1'), 'grid', 'the stored choice stays');
     // Der naechste Besuch OHNE den Parameter (die Tabs, spaeter die Navigation): kein Rest des Kachel-Besuchs, auch ohne gespeicherte Wahl.
     store.delete('yuvomi:schedule:household:layout:1');
-    globalThis.window.location = { search: '', pathname: '/schedule/household' };
-    view.reset();
+    globalThis.window.location = /** @type {any} */ ({ search: /** @type {any} */ (''), pathname: '/schedule/household' });
+    /** @type {any} */ (view.reset)();
     assert.equal(__test.currentLayout(), 'grid', 'the tile visit does not stay for the rest of the session');
     store.set('yuvomi:schedule:household:layout:1', 'lines');
-    view.reset();
+    /** @type {any} */ (view.reset)();
     assert.equal(__test.currentLayout(), 'lines', 'a stored choice is what a plain visit shows');
   } finally {
-    globalThis.localStorage = prior.storage;
+    /** @type {any} */ (globalThis).localStorage = prior.storage;
     globalThis.window = prior.window;
     __test.setLayoutForTest('grid');
     __test.setOwnerContext({});
@@ -1720,7 +1720,7 @@ test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visi
 
 // Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
 test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
-  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, async ({ __test, todayKey }) => {
+  await withHousehold({ cursor: '2031-02-12', selectedIds: [8] }, async (/** @type {any} */ { __test, todayKey }) => {
     const { addLocalDays } = await import('../public/shared/date.ts');
     const view = __test.VIEWS.household;
     const st = __test.scheduleState();
@@ -1748,7 +1748,7 @@ test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche 
 // kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
 test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
   const { isOffDay } = await import('../public/pages/schedule/shared.ts');
-  const type = (patch) => ({ shift_type: { id: 1, start_time: '06:00', end_time: '14:00', ...patch } });
+  const type = (/** @type {any} */ patch) => ({ shift_type: { id: 1, start_time: '06:00', end_time: '14:00', ...patch } });
   const night = type({ start_time: '22:00', end_time: '06:00' });
   const duty = type({ start_time: '08:00', end_time: '08:00' });
   const lateToMidnight = type({ start_time: '16:00', end_time: '00:00' });
@@ -1765,7 +1765,7 @@ test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintra
 });
 
 test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
-  await withHousehold({}, ({ __test, days }) => {
+  await withHousehold({}, (/** @type {any} */ { __test, days }) => {
     const html = __test.renderOverview();
     assert.equal((html.match(/<button type="button" class="schedule-household__cell/g) || []).length, 3 * 7, 'Personen x Tage, jede Zelle ein Knopf');
     assert.equal((html.match(/class="schedule-household__day-head/g) || []).length, 7, 'eine Woche im schmalen Inhalt');
@@ -1775,24 +1775,24 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
     assert.match(html, /schedule-household__meta"[^>]*>schedule\.household\.hoursWeek[^<]*value[^0-9<]*6\b/, 'Bo: Schule 5 + Schwimmen 1, ganztaegig zaehlt nicht');
     // Plan zurueckgenommen, Ausnahme voll.
     const plan = hhCell(html, 'schedule-household__cell', 7, days[0]);
-    assert.match(plan, /schedule-shift--block schedule-shift--plan/, 'aus der Rotation: der Plan-Stil');
-    assert.doesNotMatch(hhCell(html, 'schedule-household__cell', 7, days[1]), /schedule-shift--plan/, 'eine Ausnahme steht voll');
+    assert.match(/** @type {any} */ (plan), /schedule-shift--block schedule-shift--plan/, 'aus der Rotation: der Plan-Stil');
+    assert.doesNotMatch(/** @type {any} */ (hhCell(html, 'schedule-household__cell', 7, days[1])), /schedule-shift--plan/, 'eine Ausnahme steht voll');
     // Plan und Aenderung unterscheiden sich auch im Namen der Zelle (nicht nur im Aussehen).
-    const label = (user, date) => new RegExp(`data-user="${user}" data-date="${date}" aria-label="([^"]*)"`).exec(html)?.[1] ?? '';
+    const label = (/** @type {any} */ user, /** @type {any} */ date) => new RegExp(`data-user="${user}" data-date="${date}" aria-label="([^"]*)"`).exec(html)?.[1] ?? '';
     assert.match(label(7, days[0]), /schedule\.household\.fromRotation/, 'Rotation: "aus der Rotation" im Namen');
     assert.doesNotMatch(label(7, days[1]), /fromRotation/, 'eine Ausnahme ist keine Rotation');
     assert.match(html, /schedule-household__meta" title="schedule\.household\.weekHours[^"]*"/, 'die Stundenwerte nennen im title ihre Woche');
     // Mehrere Eintraege eines Tages stapeln sich in EINER Zelle.
-    assert.equal((hhCell(html, 'schedule-household__cell', 8, days[0]).match(/schedule-shift--block/g) || []).length, 2, 'Schule und Schwimmen untereinander');
-    assert.match(hhCell(html, 'schedule-household__cell', 7, days[3]), /schedule-shift--free/, 'ein freier Tag ist ein Frei-Block');
-    assert.match(hhCell(html, 'schedule-household__cell', 7, days[4]), /schedule-shift__time">schedule\.hoursValue[^<]*24/, 'der 24-h-Dienst steht als "24 h" in der Zelle');
-    assert.match(hhCell(html, 'schedule-household__cell', 7, days[5]), /schedule-household__empty/, 'nichts eingetragen: leere Zelle');
+    assert.equal((/** @type {any} */ (hhCell(html, 'schedule-household__cell', 8, days[0])).match(/schedule-shift--block/g) || []).length, 2, 'Schule und Schwimmen untereinander');
+    assert.match(/** @type {any} */ (hhCell(html, 'schedule-household__cell', 7, days[3])), /schedule-shift--free/, 'ein freier Tag ist ein Frei-Block');
+    assert.match(/** @type {any} */ (hhCell(html, 'schedule-household__cell', 7, days[4])), /schedule-shift__time">schedule\.hoursValue[^<]*24/, 'der 24-h-Dienst steht als "24 h" in der Zelle');
+    assert.match(/** @type {any} */ (hhCell(html, 'schedule-household__cell', 7, days[5])), /schedule-household__empty/, 'nichts eingetragen: leere Zelle');
     // Jede Zelle ist ein benannter Knopf, der das Tagesblatt der Person oeffnet.
     assert.match(html, new RegExp(`data-user="9" data-date="${days[2]}"[^>]*aria-label="schedule\\.household\\.cellLabel`), 'Zelle mit Namen im Etikett');
     // "Frei" (isOffDay): kein Eintrag mit Schichtart und keine hineinreichende Nacht oder 24-h-Schicht; Urlaub ist nicht frei.
     const freeCells = [...html.matchAll(/schedule-household__cell schedule-household__cell--free[^"]*"(?: role="img" aria-label="([^"]*)")?>/g)].map((m) => m[1] ?? '');
     assert.equal(freeCells.length, 7);
-    const freeNames = (label) => ['Ada', 'Bo', 'Cy'].filter((n) => label.includes(`${n} Lovelace`));
+    const freeNames = (/** @type {any} */ label) => ['Ada', 'Bo', 'Cy'].filter((n) => label.includes(`${n} Lovelace`));
     assert.match(freeCells[0], /^schedule\.household\.freeNames/, 'die Namen stehen in einem uebersetzbaren Satz, ohne eingebauten Doppelpunkt');
     assert.deepEqual(freeNames(freeCells[0]), ['Cy'], 'Tag 1: Ada und Bo arbeiten, nur Cy ist frei');
     assert.deepEqual(freeNames(freeCells[1]), ['Cy'], 'Tag 2: Bo hat Urlaub (steht im Plan, nicht frei), Ada arbeitet');
@@ -1805,7 +1805,7 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
 });
 
 test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im Tageskopf', async () => {
-  await withHousehold({ weeks: 2 }, ({ __test }) => {
+  await withHousehold({ weeks: 2 }, (/** @type {any} */ { __test }) => {
     __test.setOverviewForTest({ holidays: [{ start_date: '2026-03-11', end_date: '2026-03-11', name: 'Feiertag X', color: '#ef4444' }] });
     const html = __test.renderOverview();
     assert.equal((html.match(/class="schedule-household__day-head/g) || []).length, 14, 'zwei Wochen');
@@ -1814,7 +1814,7 @@ test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im
     assert.equal((html.match(/schedule-household__day-head[^"]*is-weekend/g) || []).length, 4, 'je Woche Samstag und Sonntag');
     assert.match(html, /schedule-household__holiday" style="--holi-color:#ef4444" title="Feiertag X"/, 'der Feiertag steht im Tageskopf');
   });
-  await withHousehold({ weeks: 1 }, ({ __test, todayKey }) => {
+  await withHousehold({ weeks: 1 }, (/** @type {any} */ { __test, todayKey }) => {
     __test.setOverviewForTest({ weekCursor: todayKey() });
     const html = __test.renderOverview();
     assert.equal((html.match(/week-view__day-num--today/g) || []).length, 2, 'der Akzentkreis im Raster und im schmalen Stapel');
@@ -1823,46 +1823,46 @@ test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im
 });
 
 test('Haushalt schmal: Tage untereinander, Personen nebeneinander, Schichten als Kuerzel-Kacheln', async () => {
-  await withHousehold({}, ({ __test, days }) => {
+  await withHousehold({}, (/** @type {any} */ { __test, days }) => {
     const html = __test.renderOverview();
     const stack = html.slice(html.indexOf('class="schedule-household__stack"'));
     assert.match(stack, /style="--people:3"/, 'eine Spalte je Person');
     assert.equal((stack.match(/class="schedule-household__stack-day/g) || []).length, 7, 'eine Zeile je Tag');
     assert.equal((stack.match(/class="schedule-household__who /g) || []).length, 3, 'die Personen stehen oben');
     const cell = hhCell(stack, 'schedule-household__stack-cell', 8, days[0]);
-    assert.equal((cell.match(/schedule-shift--tile/g) || []).length, 2, 'Schule und Schwimmen als zwei Kacheln');
-    assert.match(cell, /schedule-shift__code">SCH</);
-    assert.doesNotMatch(cell, /schedule-shift__time/, 'Kacheln tragen keine Uhrzeit');
-    assert.match(hhCell(stack, 'schedule-household__stack-cell', 7, days[0]), /schedule-shift--plan/, 'der Plan bleibt zurueckgenommen');
+    assert.equal((/** @type {any} */ (cell).match(/schedule-shift--tile/g) || []).length, 2, 'Schule und Schwimmen als zwei Kacheln');
+    assert.match(/** @type {any} */ (cell), /schedule-shift__code">SCH</);
+    assert.doesNotMatch(/** @type {any} */ (cell), /schedule-shift__time/, 'Kacheln tragen keine Uhrzeit');
+    assert.match(/** @type {any} */ (hhCell(stack, 'schedule-household__stack-cell', 7, days[0])), /schedule-shift--plan/, 'der Plan bleibt zurueckgenommen');
     assert.match(stack, /data-action="household-open-day" data-user="9"/, 'auch die schmale Zelle ist ein Knopf');
   });
 });
 
 test('Haushalt Auswahl: nur die gewaehlten Personen haben eine Zeile; Laden zeigt die Zielform ohne Eintraege', async () => {
-  await withHousehold({ selectedIds: [8] }, ({ __test }) => {
+  await withHousehold({ selectedIds: [8] }, (/** @type {any} */ { __test }) => {
     const html = __test.renderOverview();
     assert.doesNotMatch(html, /data-user="7"|data-user="9"/, 'Ada und Cy sind abgewaehlt');
     assert.match(html, /data-user="8"/);
   });
-  await withHousehold({ loading: true }, ({ __test }) => {
+  await withHousehold({ loading: true }, (/** @type {any} */ { __test }) => {
     const html = __test.renderOverview();
     assert.match(html, /aria-busy="true"/);
     assert.match(html, /role="status"/);
     assert.equal((html.match(/<button type="button" class="schedule-household__cell/g) || []).length, 21, 'dieselben Zellen wie danach');
     assert.doesNotMatch(html, /schedule-shift |schedule-household__cell--free|schedule-household__legend/, 'noch keine Schichten, keine Frei-Zeile');
   });
-  await withHousehold({ selectedIds: [] }, ({ __test }) => {
+  await withHousehold({ selectedIds: [] }, (/** @type {any} */ { __test }) => {
     assert.match(__test.renderOverview(), /schedule\.overviewEmptyTitle/, 'ohne Auswahl der Hinweis, nicht ein leeres Raster');
   });
 });
 
 test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 24 h laufen am Folgetag weiter', async () => {
-  await withHousehold({ layout: 'lines' }, ({ __test, days }) => {
+  await withHousehold({ layout: 'lines' }, (/** @type {any} */ { __test, days }) => {
     const html = __test.renderOverview();
     assert.doesNotMatch(html, /schedule-household__roster|schedule-household__stack/, 'Leisten statt Raster');
     assert.equal((html.match(/<article class="schedule-household__day/g) || []).length, 7, 'eine Karte je Tag');
     assert.equal((html.match(/class="schedule-household__lane"/g) || []).length, 7 * 3, 'jede Person hat an jedem Tag eine Spur');
-    const card = (i) => html.split('<article ')[1 + i];
+    const card = (/** @type {any} */ i) => html.split('<article ')[1 + i];
     // Nacht 22:00-06:00: Balken bis 24:00, am Folgetag eine Fortsetzung "bis 06:00".
     assert.match(card(2), /schedule-household__bar"[^>]*inset-inline-start:min\(91\.667%, calc\(100% - var\(--bar-min\)\)\);inline-size:8\.333%/, 'die Nacht beginnt bei 22:00');
     const nightCont = /<button type="button" class="schedule-household__bar is-cont"[^>]*>/.exec(card(3))?.[0] ?? '';
@@ -1883,24 +1883,24 @@ test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 2
     // Jeder Balken ist ein benannter Knopf auf das Tagesblatt.
     assert.match(html, /<button type="button" class="schedule-household__bar"[^>]*data-action="household-open-day" data-user="7" data-date="[^"]+" aria-label="schedule\.household\.cellLabel/);
   });
-  await withHousehold({ layout: 'lines' }, ({ __test, todayKey }) => {
+  await withHousehold({ layout: 'lines' }, (/** @type {any} */ { __test, todayKey }) => {
     __test.setOverviewForTest({ weekCursor: todayKey(), entries: [{ user_id: 7, date_key: todayKey(), source: 'pattern', shift_type: hhType(1) }] });
     const html = __test.renderOverview();
     assert.equal((html.match(/class="schedule-household__now"/g) || []).length, 1, 'die Jetzt-Linie steht auf der Karte von heute');
     assert.match(html, /schedule-household__day is-today|schedule-household__day[^"]*is-today/);
   });
-  await withHousehold({ layout: 'lines', weeks: 2 }, ({ __test }) => {
+  await withHousehold({ layout: 'lines', weeks: 2 }, (/** @type {any} */ { __test }) => {
     assert.equal((__test.renderOverview().match(/<article class="schedule-household__day/g) || []).length, 7, 'Leisten zeigen immer eine Woche');
   });
 });
 
 test('Haushalt Kopf: Zeitraum, Raster | Leisten und die Personenwahl im Center-Slot', async () => {
-  await withHousehold({ layout: 'lines' }, ({ __test }) => {
+  await withHousehold({ layout: 'lines' }, (/** @type {any} */ { __test }) => {
     let nav = '';
-    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(_, h) { nav += h; }, querySelector: () => null };
-    __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-nav' ? slot : null) });
+    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(/** @type {any} */ _, /** @type {any} */ h) { nav += h; }, querySelector: () => null };
+    __test.setRootForTest({ querySelector: (/** @type {any} */ sel) => (sel === '.schedule-nav' ? slot : null) });
     const priorWindow = globalThis.window;
-    globalThis.window ??= {};
+    globalThis.window ??= /** @type {any} */ ({});
     __test.setActiveViewForTest('household');
     try { __test.renderOverviewNav(); } finally { __test.setActiveViewForTest('mine'); __test.setRootForTest(null); globalThis.window = priorWindow; }
     assert.equal((nav.match(/class="schedule-overview__stepper"/g) || []).length, 1, 'EIN Zeitraum im Kopf');
@@ -1920,7 +1920,7 @@ test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und 
   __test.setOwnerContext({ me: 1 });
   const store = new Map();
   const prior = globalThis.localStorage;
-  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+  /** @type {any} */ (globalThis).localStorage = { getItem: (/** @type {any} */ k) => (store.has(k) ? store.get(k) : null), setItem: (/** @type {any} */ k, /** @type {any} */ v) => store.set(k, v) };
   try {
     assert.equal(loadSavedLayout(), 'grid', 'ohne Wahl das Raster');
     store.set('yuvomi:schedule:household:layout:1', 'lines');
@@ -1928,7 +1928,7 @@ test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und 
     store.set('yuvomi:schedule:household:layout:1', 'kaputt');
     assert.equal(loadSavedLayout(), 'grid', 'ein unbekannter Wert faellt auf das Raster zurueck');
   } finally {
-    globalThis.localStorage = prior;
+    /** @type {any} */ (globalThis).localStorage = prior;
     __test.setOwnerContext({});
   }
   const src = scheduleSource('household');
@@ -1942,10 +1942,10 @@ test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und 
 });
 
 test('Haushalt: die Wochenzahl des Rasters folgt der Breite des Inhalts (1023 -> 1, 1024 -> 2) und ein Wechsel ueber die Schwelle zeichnet neu', async () => {
-  await withHousehold({ weeks: null }, async ({ __test }) => {
+  await withHousehold({ weeks: null }, async (/** @type {any} */ { __test }) => {
     const heads = () => (__test.renderOverview().match(/class="schedule-household__day-head/g) || []).length;
     let width = 1023;
-    __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-body' ? { clientWidth: width } : null) });
+    __test.setRootForTest({ querySelector: (/** @type {any} */ sel) => (sel === '.schedule-body' ? { clientWidth: width } : null) });
     try {
       assert.equal(__test.visibleWeeks(), 1);
       assert.equal(heads(), 7, '1023px: eine Woche');
@@ -1954,7 +1954,7 @@ test('Haushalt: die Wochenzahl des Rasters folgt der Breite des Inhalts (1023 ->
       // Das Neuzeichnen: der Beobachter meldet sich, aber nur ueber die Schwelle.
       const priorRO = globalThis.ResizeObserver;
       let notify = null;
-      globalThis.ResizeObserver = class { constructor(cb) { notify = cb; } observe() {} disconnect() {} };
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(/** @type {any} */ cb) { notify = cb; } observe() {} disconnect() {} });
       let redraws = 0;
       __test.setRedrawForTest(() => { redraws += 1; });
       __test.setActiveViewForTest('household');
@@ -1962,13 +1962,13 @@ test('Haushalt: die Wochenzahl des Rasters folgt der Breite des Inhalts (1023 ->
         width = 1023;
         __test.renderOverview();
         __test.watchWidth({});
-        notify();
+        /** @type {any} */ (notify)();
         assert.equal(redraws, 0, 'gleiche Wochenzahl: kein Neuzeichnen');
         width = 1100;
-        notify();
+        /** @type {any} */ (notify)();
         assert.equal(redraws, 1, 'ueber der Schwelle: neu zeichnen');
         __test.setLayoutForTest('lines');
-        notify();
+        /** @type {any} */ (notify)();
         assert.equal(redraws, 1, 'die Leisten zeigen immer eine Woche: nichts zu tun');
       } finally {
         globalThis.ResizeObserver = priorRO;
@@ -1983,17 +1983,17 @@ test('Haushalt: die Wochenzahl des Rasters folgt der Breite des Inhalts (1023 ->
 
 test('Haushalt Leisten: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile, Jetzt-Linie auf der Minute, Balken laufen nicht ueber das Ende', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const e = (date_key, shift_type, user_id = 7) => ({ user_id, date_key, shift_type });
+  const e = (/** @type {any} */ date_key, /** @type {any} */ shift_type, user_id = 7) => ({ user_id, date_key, shift_type });
   const late = { id: 30, name: 'Spaet', short_code: 'S', color: '#a21caf', start_time: '14:00', end_time: '22:00', fields: [] };
   const index = __test.indexEntries([e('2026-03-11', hhType(1)), e('2026-03-11', late)]);
   const lane = __test.laneBars(index, '2026-03-11', 7);
   assert.equal(lane.rows, 1, '06-14 und 14-22 stossen aneinander, sie liegen nicht uebereinander');
-  assert.deepEqual(lane.bars.map((b) => b.row), [0, 0]);
-  await withHousehold({ layout: 'lines' }, ({ __test: t2, todayKey }) => {
+  assert.deepEqual(lane.bars.map((/** @type {any} */ b) => b.row), [0, 0]);
+  await withHousehold({ layout: 'lines' }, (/** @type {any} */ { __test: t2, todayKey }) => {
     const html = t2.renderOverview();
-    const card = (i) => html.split('<article ')[1 + i];
+    const card = (/** @type {any} */ i) => html.split('<article ')[1 + i];
     assert.match(card(0), /schedule-household__bar"[^>]*>(?:(?!<\/button>).)*schedule-shift--plan/, 'Rotation: die gestrichelte Plan-Einheit im Balken');
-    const adaLane = (c) => /data-user="7"[\s\S]*?(?=data-user="8"|$)/.exec(c)[0];
+    const adaLane = (/** @type {any} */ c) => /** @type {any} */ (/data-user="7"[\s\S]*?(?=data-user="8"|$)/.exec(c))[0];
     assert.doesNotMatch(adaLane(card(1)), /schedule-shift--plan/, 'eine Ausnahme steht voll');
     // Ein Balken ab 23:00 bleibt innerhalb der Spur.
     assert.match(card(2), /inset-inline-start:min\(91\.667%, calc\(100% - var\(--bar-min\)\)\)/, 'die Mindestbreite schiebt nie ueber das Ende');
@@ -2014,7 +2014,7 @@ test('Haushalt Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebend
   const css = readFileSync(new URL('../public/styles/schedule-household.css', import.meta.url), 'utf8');
   const shell = readFileSync(new URL('../public/styles/schedule.css', import.meta.url), 'utf8');
   const rules = [...eachRule(css)];
-  const body = (list, sel) => list.filter((r) => r.selector.split(',').some((x) => x.trim() === sel)).map((r) => r.body).join(';');
+  const body = (/** @type {any} */ list, /** @type {any} */ sel) => list.filter((/** @type {any} */ r) => r.selector.split(',').some((/** @type {any} */ x) => x.trim() === sel)).map((/** @type {any} */ r) => r.body).join(';');
   const phone = rules.filter((r) => r.at.some((a) => /max-width:\s*767px/.test(a)));
   const tablet = rules.filter((r) => r.at.some((a) => /min-width:\s*768px\) and \(max-width:\s*1439px/.test(a)));
   // B1: am Telefon war der Zeitraum 0px breit (`contain: inline-size` + `flex: 1 1 0`).
@@ -2030,12 +2030,12 @@ test('Haushalt Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebend
   assert.match(body(compact, '.schedule-overview__people-faces'), /display:\s*none/);
   assert.match(body(compact, '.schedule-overview__people-count'), /display:\s*inline-flex/);
   assert.match(body(rules.filter((r) => !r.at.length), '.schedule-overview__people-count'), /display:\s*none/, 'breit: nur die Gesichter');
-  await withHousehold({}, ({ __test }) => {
+  await withHousehold({}, (/** @type {any} */ { __test }) => {
     let nav = '';
-    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(_, h) { nav += h; }, querySelector: () => null };
-    __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-nav' ? slot : null) });
+    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(/** @type {any} */ _, /** @type {any} */ h) { nav += h; }, querySelector: () => null };
+    __test.setRootForTest({ querySelector: (/** @type {any} */ sel) => (sel === '.schedule-nav' ? slot : null) });
     const priorWindow = globalThis.window;
-    globalThis.window ??= {};
+    globalThis.window ??= /** @type {any} */ ({});
     __test.setActiveViewForTest('household');
     try { __test.renderOverviewNav(); } finally { __test.setActiveViewForTest('mine'); __test.setRootForTest(null); globalThis.window = priorWindow; }
     assert.match(nav, /schedule-overview__people-faces[\s\S]*schedule-overview__people-count" aria-hidden="true"><i data-lucide="users"><\/i>3</, 'Gesichter und die Zahl im Symbol, die Zahl steht im Namen des Knopfs');
@@ -2043,7 +2043,7 @@ test('Haushalt Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebend
   // M1: die klebenden Koepfe sitzen um die Polsterung des Ports hoeher; beide Masse kommen aus dem Schichtplan-Blatt.
   const sticky = [...new Set(['.schedule-household__day-head', '.schedule-household__stack-people'].map((sel) => body(rules.filter((r) => !r.at.length), sel)))].join(';');
   assert.equal((sticky.match(/top:\s*calc\(-1 \* var\(--household-port-pad\)\)/g) || []).length, 2, 'Raster-Kopf und Stapel-Kopf');
-  const portPad = (list) => /padding-block-start:\s*(var\(--space-\d\))/.exec(body(list, '.schedule-content.page-scrollport'))?.[1];
+  const portPad = (/** @type {any} */ list) => /padding-block-start:\s*(var\(--space-\d\))/.exec(body(list, '.schedule-content.page-scrollport'))?.[1];
   const shellRules = [...eachRule(shell)];
   assert.equal(body(rules.filter((r) => !r.at.length), '.schedule-household').match(/--household-port-pad:\s*(var\(--space-\d\))/)?.[1], portPad(shellRules.filter((r) => !r.at.length)), 'dasselbe Mass wie die Polsterung des Ports');
   assert.equal(body(rules.filter((r) => r.at.some((a) => /max-width:\s*639px/.test(a))), '.schedule-household').match(/--household-port-pad:\s*(var\(--space-\d\))/)?.[1], portPad(shellRules.filter((r) => r.at.some((a) => /max-width:\s*639px/.test(a)))), 'und am Telefon');
@@ -2055,7 +2055,7 @@ test('Haushalt CSS: klebender Kopf und klebende Personenspalte, Breite am Reiter
   const { eachRule } = await import('./css-rules.js');
   const css = readFileSync(new URL('../public/styles/schedule-household.css', import.meta.url), 'utf8');
   const rules = [...eachRule(css)];
-  const own = (sel) => rules.filter((r) => !r.at.length && r.selector.split(',').some((s) => s.trim() === sel)).map((r) => r.body).join(';');
+  const own = (/** @type {any} */ sel) => rules.filter((r) => !r.at.length && r.selector.split(',').some((s) => s.trim() === sel)).map((r) => r.body).join(';');
   assert.match(own('.schedule-household__day-head'), /position:\s*sticky/, 'der Tageskopf klebt');
   assert.match(own('.schedule-household__person'), /position:\s*sticky/, 'die Personenspalte klebt');
   assert.match(own('.schedule-household__person'), /inset-inline-start:\s*0/);
@@ -2107,7 +2107,7 @@ test('rangeDifference() finds exactly what fell outside a shrunk range, and noth
 // - it creates fresh rows for the new range first and only deletes the old ids
 // afterwards, so a failed second step leaves a duplicate rather than losing data.
 test('editing an extra shift range creates the new rows before it deletes the old ones', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /data-form="extra-edit-range"/);
   assert.doesNotMatch(schedulePage, /function openExtraEditModal\(/, 'the single-row edit modal is fully replaced by the group modal');
   assert.doesNotMatch(schedulePage, /data-action="edit-extra"/, 'no single-row edit action should remain');
@@ -2143,7 +2143,7 @@ test('quick-start includes Vacation and Sick as timeless presets, not just work 
 // short_code (skip what's already there) rather than blocking outright, and
 // stay reachable after the first type exists, not just from the empty state.
 test('quickstart offers three templates and only skips presets already present, not the whole run', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /const PRESET_TEMPLATES = Object\.freeze\(\{/);
   assert.match(schedulePage, /work: Object\.freeze\(\[/);
   assert.match(schedulePage, /school: Object\.freeze\(\[/);
@@ -2163,7 +2163,7 @@ test('quickstart offers three templates and only skips presets already present, 
 // entry points (empty state and the persistent header) must respect it, and
 // hiding every template must not leave a broken empty wrapper behind.
 test('the quickstart template list is filtered by the household schedule_hidden_templates preference', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /function visibleQuickstartTemplates\(\)/);
   assert.match(schedulePage, /const hidden = new Set\(state\.hiddenTemplates \?\? \[\]\);/);
   assert.match(schedulePage, /QUICKSTART_TEMPLATES\.filter\(\(\[key\]\) => !hidden\.has\(key\)\)/);
@@ -2197,7 +2197,7 @@ test('the shift-type icon picker is wired by the type dialog itself, for create 
 // blocked Save silently - see the git history for the repro). Rotations have
 // their own editor.
 test('the tabs stay four; the create form is a 2-way modal, rotations have their own editor', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const tabsBlock = schedulePage.slice(schedulePage.indexOf('const tabs = ['), schedulePage.indexOf('];', schedulePage.indexOf('const tabs = [')));
   assert.doesNotMatch(tabsBlock, /'overrides'/, 'overrides must not be its own tab anymore');
   assert.match(tabsBlock, /'setup'/);
@@ -2237,15 +2237,15 @@ test('the tabs stay four; the create form is a 2-way modal, rotations have their
 // another icon into the button instead of replacing the old one.
 function makeFakeIconButton() {
   const button = {
-    children: [],
-    querySelectorAll(selector) {
+    children: /** @type {any[]} */ ([]),
+    querySelectorAll(/** @type {any} */ selector) {
       const wantsI = selector.includes('i[data-lucide]');
       const wantsSvg = selector.includes('svg.lucide');
-      return button.children.filter((node) => (wantsI && node.tag === 'i' && 'data-lucide' in node.attrs)
-        || (wantsSvg && node.tag === 'svg' && (node.attrs.class || '').split(' ').includes('lucide')))
+      return button.children.filter((node) => (wantsI && /** @type {any} */ (node).tag === 'i' && 'data-lucide' in /** @type {any} */ (node).attrs)
+        || (wantsSvg && /** @type {any} */ (node).tag === 'svg' && (/** @type {any} */ (node).attrs.class || '').split(' ').includes('lucide')))
         .map((node) => ({ remove: () => { button.children = button.children.filter((other) => other !== node); } }));
     },
-    insertAdjacentHTML(position, html) {
+    insertAdjacentHTML(/** @type {any} */ position, /** @type {any} */ html) {
       const match = html.match(/data-lucide="([^"]+)"/);
       const node = { tag: 'i', attrs: { 'data-lucide': match ? match[1] : '' } };
       if (position === 'afterbegin') button.children.unshift(node);
@@ -2257,15 +2257,15 @@ function makeFakeIconButton() {
 
 test('setShiftIconButtonIcon replaces the previous icon even after lucide has converted it to an <svg>, so repeated picks never stack icons', async () => {
   const originalWindow = globalThis.window;
-  globalThis.window = {
+  globalThis.window = /** @type {any} */ ({
     lucide: {
-      createIcons({ el }) {
-        el.children = el.children.map((node) => ((node.tag === 'i' && 'data-lucide' in node.attrs)
+      createIcons(/** @type {any} */ { el }) {
+        el.children = el.children.map((/** @type {any} */ node) => ((node.tag === 'i' && 'data-lucide' in node.attrs)
           ? { tag: 'svg', attrs: { class: `lucide lucide-${node.attrs['data-lucide']}` } }
           : node));
       },
     },
-  };
+  });
   try {
     const { __test } = await import('../public/pages/schedule/index.ts');
     const button = makeFakeIconButton();
@@ -2274,7 +2274,7 @@ test('setShiftIconButtonIcon replaces the previous icon even after lucide has co
     __test.setShiftIconButtonIcon(button, 'mail');
     __test.setShiftIconButtonIcon(button, 'clock');
     assert.equal(button.children.length, 1, 'only the most recently picked icon should remain, not one per pick');
-    assert.equal(button.children[0].attrs.class, 'lucide lucide-clock');
+    assert.equal(/** @type {any} */ (button.children[0]).attrs.class, 'lucide lucide-clock');
   } finally {
     globalThis.window = originalWindow;
   }
@@ -2288,7 +2288,7 @@ test('setShiftIconButtonIcon replaces the previous icon even after lucide has co
 // .schedule-body), so renderPage() snapshots that port's position before the
 // rebuild and writes it onto the new port after it - for the same tab only.
 test('renderPage() preserves the tab port scroll position across its own DOM rebuild', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const body = schedulePage.slice(schedulePage.indexOf('function renderPage()'), schedulePage.indexOf('function updateScheduleFab()'));
   assert.match(body, /const oldPort = root\?\.querySelector\('\.schedule-body \.page-scrollport'\);/);
   assert.match(body, /const keep = sameView && oldPort \? \{ top: oldPort\.scrollTop, left: oldPort\.scrollLeft \} : null;/, 'the same tab keeps its position, a new tab starts at the top');
@@ -2378,7 +2378,7 @@ test('overtimeInfo() counts a 22:00-06:00 shift as a full 8 hours (480 min), not
 });
 
 test('the weekly-hours target is a per-user preference, fetched and saved through /schedule/preferences', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /api\.get\('\/schedule\/preferences'\)/, 'die Auswertung liest die Wochenstunden weiter');
   // Seit R14 (A2 P2-3) steht das Feld im Modulblatt, nicht mehr im Tab.
   const settingsPage = readFileSync(new URL('../public/settings/pages/personal-schedule.ts', import.meta.url), 'utf8');
@@ -2388,7 +2388,7 @@ test('the weekly-hours target is a per-user preference, fetched and saved throug
 });
 
 test('the Statistics tab offers a print action that leaves nav/tabs/filters off the page', async () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /data-action="print-statistics"/);
   assert.match(schedulePage, /window\.print\(\)/);
   const scheduleCss = readScheduleCss();
@@ -2485,7 +2485,7 @@ test('R22 D6: der Kalender steht abends auf der laufenden Stunde des Haushalts',
 
 
 test('schedule statistics tab uses the computed entries API and includes overnight and 24-hour durations', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /\['statistics', t\('schedule\.tabs\.statistics'\)\]/);
   assert.match(schedulePage, /\/schedule\/entries\?from=/);
   assert.match(schedulePage, /if \(end <= start\) end \+= MINUTES_PER_DAY/);
@@ -2501,14 +2501,14 @@ test('schedule statistics tab uses the computed entries API and includes overnig
 
 
 test('Schedule uses the full desktop module shell and responsive library/statistics grids', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const scheduleCss = readScheduleCss();
   assert.doesNotMatch(schedulePage, /page-measure--narrow schedule-page/);
   // Die Wurzel traegt die Modulklasse; seit dem Kompositionssystem stehen die
   // Layout-Primitives daneben (app-page app-page--full). Geprueft wird die Sache -
   // die Seite ist als schedule-page ausgezeichnet -, nicht die Schreibweise, sonst
   // wird dieser Guard bei jeder korrekten Erweiterung des Wurzelmarkups rot.
-  assert.match(schedulePage, /<div class=\"schedule-page(?:\s[^\"]*)?\"/);
+  assert.match(schedulePage, /<div class="schedule-page(?:\s[^"]*)?"/);
   assert.match(schedulePage, /schedule-library--shifts/);
   assert.match(scheduleCss, /container: schedule-page \/ inline-size/);
   assert.match(scheduleCss, /@container schedule-page \(max-width: 767px\)/);
@@ -2578,7 +2578,7 @@ test('delete-shift now confirms before deleting, naming the type, like the other
 });
 
 test('a mode-only switch in the Add-entry modal is excluded from the dirty comparison (S-14)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /name="mode" value="'\s*\+\s*esc\(mode\)\s*\+\s*'" data-dirty-ignore>/,
     'the mode hidden field must opt out of the dirty comparison, otherwise a bare segment switch reads as unsaved input');
 
@@ -2588,7 +2588,7 @@ test('a mode-only switch in the Add-entry modal is excluded from the dirty compa
 });
 
 test('an inverted or incomplete custom statistics range never fetches and never sets the generic error state (S-06)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const statisticsView = scheduleSource('statistics');
   const fn = statisticsView.slice(statisticsView.indexOf('async function refreshStatistics'), statisticsView.indexOf('async function reloadWith'));
   assert.match(fn, /if \(!bounds\) \{[\s\S]*?return;\s*\}/, 'an invalid range must return early, not throw');
@@ -2611,8 +2611,8 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // regressing independently.
 test('every statistics change (view, person, period, span, range form) outdates any request in flight (S-06/S-14, #1099 finding 5)', () => {
   const statisticsView = scheduleSource('statistics');
-  const strip = (text) => text.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
-  const reload = strip(statisticsView.slice(statisticsView.indexOf('async function reloadWith('), statisticsView.indexOf('export function setStatisticsMode(')));
+  const strip = (/** @type {any} */ text) => text.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*\*[\s\S]*?\*\//g, '');
+  const reload = strip(statisticsView.slice(statisticsView.indexOf('async function reloadWith('), statisticsView.indexOf('function setStatisticsMode(')));
   assert.match(reload, /bumpStatisticsRequestId\(\)/, 'the generation counter is reserved before the fetch, like overview-week does with ++overviewRequestId');
   assert.match(reload, /error:\s*false/, 'a stale error state from before the change must not survive it');
   assert.match(reload, /entries:\s*\[\]/, 'the old numbers must not stay under the new choice');
@@ -2624,7 +2624,7 @@ test('every statistics change (view, person, period, span, range form) outdates 
     const branch = actions.slice(actions.indexOf(`'${name}': async`));
     assert.match(branch.slice(0, 400), /await (?:reloadWith|setStatisticsMode)\(/, `${name} reloads through the guarded path`);
   }
-  assert.match(strip(statisticsView.slice(statisticsView.indexOf('export async function submitStatisticsForm'))), /await reloadWith\(/, 'the range form too');
+  assert.match(strip(statisticsView.slice(statisticsView.indexOf('async function submitStatisticsForm'))), /await reloadWith\(/, 'the range form too');
   const householdView = scheduleSource('household');
   const overviewBranch = householdView.slice(
     householdView.indexOf("'household-step': async"),
@@ -2657,7 +2657,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     __test.setOwnerContext({});
   }
 
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(schedulePage, /<details class="card schedule-details"|data-action="save-days"|data-action="save-shift-fields"/, 'no accordion card and no second save button anywhere');
   const typeDialog = scheduleSource('type-dialog');
   const dialogs = {
@@ -2676,7 +2676,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     assert.match(body, /openModal\(\{/);
   }
   // One save writes both halves.
-  const saveType = typeDialog.slice(typeDialog.indexOf('async function saveShiftTypeNow('), typeDialog.indexOf('export async function deleteTypeInDialog('));
+  const saveType = typeDialog.slice(typeDialog.indexOf('async function saveShiftTypeNow('), typeDialog.indexOf('async function deleteTypeInDialog('));
   assert.match(saveType, /api\.put\(`\/schedule\/shift-types\/\$\{id\}`, formData\(form\)\);[\s\S]*api\.put\(`\/schedule\/shift-types\/\$\{id\}\/fields`, \{ fields \}\)/);
   // Half written (review of #1767): when the fields request fails after the
   // type was saved, the page reloads the server state instead of staying stale.
@@ -2819,7 +2819,7 @@ test('a new ACTIVE pattern creation and re-activating one via the Active toggle 
 // tab now, and a shift type or plan created from there has to appear in its
 // grid without a tab change - reloadAfterWrite() refetches the week as well.
 test('every write reloads through reloadAfterWrite(), which also refreshes the comparison week', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const loads = [...schedulePage.matchAll(/^\s*await load\(\);$/gm)];
   assert.equal(loads.length, 2, 'load() is awaited in reloadAfterWrite() and in render(), nowhere else');
   const start = schedulePage.indexOf('async function reloadAfterWrite() {');
@@ -2834,7 +2834,7 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
 });
 
 test('R17/E1 + D3: the first visit lands on the comparison view - an empty household on "Shift types" (Critique 2026-10-16)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const renderFn = schedulePage.slice(schedulePage.indexOf('export async function render'), schedulePage.indexOf('export async function update'));
   const branchStart = renderFn.indexOf('} else if (!initialViewDecided) {');
   assert.ok(branchStart !== -1, 'the fallback branch must exist for a bare-root visit with no explicit deep link');
@@ -2878,7 +2878,7 @@ test('R17/E1: without anything to compare the start tab leads to the first actio
     // R24 S7b: Zeitraum, Woche/Tag und Personen stehen im Kopf - und nur dort,
     // wo es etwas zu vergleichen gibt.
     let nav = '';
-    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(_, h) { nav += h; }, querySelector: () => null };
+    const slot = { replaceChildren() { nav = ''; }, insertAdjacentHTML(/** @type {any} */ _, /** @type {any} */ h) { nav += h; }, querySelector: () => null };
     __test.setRootForTest({ querySelector: (sel) => (sel === '.schedule-nav' ? slot : null) });
     __test.setActiveViewForTest('household');
     try {
@@ -2902,7 +2902,7 @@ test('R17/E1: without anything to compare the start tab leads to the first actio
 // lag auf der Uebersicht ueber dem Bild (die Seite rollt zur laufenden Stunde).
 // Heute steht im Raster der Uebersicht; die Konfigurations-Reiter sind ruhig.
 test('R24 G1-Schichtplan-P2-2: keine Heute-Zeile ueber den Reitern, der Slot traegt nur die Warnung', async () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(schedulePage, /schedule-today__|function renderToday\(/, 'keine Heute-Zeile mehr');
   const cardFn = schedulePage.slice(schedulePage.indexOf('function renderTodayCard()'), schedulePage.indexOf('function wireShiftTypeFieldSortables('));
   assert.match(cardFn, /slot\.insertAdjacentHTML\('beforeend', renderScheduleWarnings\(\)\)/, 'der Slot traegt die Ueberschneidungs-Warnung');
@@ -2916,7 +2916,7 @@ test('R24 G1-Schichtplan-P2-2: keine Heute-Zeile ueber den Reitern, der Slot tra
 });
 
 test('an explicit tab deep link (URL path) always wins over the remembered tab, but the bare root still falls back to it (S-10)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const renderFn = schedulePage.slice(schedulePage.indexOf('export async function render'), schedulePage.indexOf('export async function update'));
   assert.match(renderFn, /const requestedView = scheduleViewFromPath\(window\.location\.pathname\);\s*\n\s*if \(requestedView\) \{\s*\n\s*setActiveView\(requestedView\);\s*\n\s*initialViewDecided = true;\s*\n\s*\} else if \(!initialViewDecided\)/);
   // The address bar is normalized to the resolved tab's own route afterwards,
@@ -2935,7 +2935,7 @@ test('switching tabs navigates through the router (URL + history entry) (S-10)',
 // Review of #1099, nice-to-have: budget.js's equivalent tab-content container
 // (#budget-body) carries role="tabpanel" - .schedule-body did not.
 test('.schedule-body carries the same tabpanel ARIA wiring as budget.js\'s #budget-body', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   // scheduleHeadHtml() (tabs) + renderShell() (panel): the head is shared
   // with the load error since the re-critique 2026-10-17.
   const shellFn = schedulePage.slice(schedulePage.indexOf('function scheduleHeadHtml('), schedulePage.indexOf('scheduleTablist = wireTablist'));
@@ -2957,15 +2957,15 @@ test('the schedule-tabs helper resolves a path to exactly one of the four known 
   assert.strictEqual(scheduleViewFromPath('/schedule/constructor'), null, 'Object.prototype names are no tabs');
   assert.strictEqual(scheduleViewFromPath('/schedule/nonsense'), null, 'an unknown sub-path is not a known tab');
   assert.strictEqual(scheduleViewFromPath('/other'), null);
-  assert.strictEqual(scheduleViewFromPath(null), null);
+  assert.strictEqual(scheduleViewFromPath(/** @type {any} */ (null)), null);
   assert.strictEqual(scheduleRouteForView('statistics'), '/schedule/statistics');
   const legacy = ['/schedule/overview', '/schedule/shifts', '/schedule/patterns'];
   for (const route of SCHEDULE_ROUTES.filter((r) => r !== '/schedule' && !legacy.includes(r))) {
-    assert.strictEqual(scheduleRouteForView(scheduleViewFromPath(route)), route, `${route} must round-trip through scheduleViewFromPath/scheduleRouteForView`);
+    assert.strictEqual(scheduleRouteForView(/** @type {any} */ (scheduleViewFromPath(route))), route, `${route} must round-trip through scheduleViewFromPath/scheduleRouteForView`);
   }
   for (const route of legacy) {
     assert.ok(SCHEDULE_ROUTES.includes(route), `${route} stays a route so old links keep working`);
-    assert.notStrictEqual(scheduleRouteForView(scheduleViewFromPath(route)), route, `${route} resolves to a different, new address`);
+    assert.notStrictEqual(scheduleRouteForView(/** @type {any} */ (scheduleViewFromPath(route))), route, `${route} resolves to a different, new address`);
   }
 });
 
@@ -2976,7 +2976,7 @@ test('a shift reminder deep-links into the My plan tab, not the bare module root
 });
 
 test('the empty Planning state points to creating shift types first when the household has none, reusing the existing hint key (S-07)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const start = schedulePage.indexOf('function emptyPatternState');
   const body = schedulePage.slice(start, schedulePage.indexOf('\n}\n', start));
   assert.match(body, /state\.types\.length/);
@@ -3058,7 +3058,7 @@ test('the reminder-offset select accepts a custom value beyond the fixed presets
 });
 
 test('an "overtime tracking" toggle exists separate from the weekly-hours number, and turning it off suppresses the overtime card entirely (S-24)', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
 
   assert.match(schedulePage, /if \(!isOwn\(userId\) \|\| !state\.overtimeEnabled\) return null;/, 'target and overtime share ONE rule that does not compute at all when the toggle is off');
   assert.match(schedulePage, /const weekly = weeklyTargetFor\(userId\);\s*if \(weekly == null\) return '';/, 'the overtime card asks that rule');
@@ -3110,7 +3110,7 @@ test('weeklyHours: 0 stays rejected server-side - S-24 was answered with a separ
 // App-weite UX-Durchsicht 2026-09-12 (Batch 4): "Schedule: hierarchy + actions".
 
 test('the warnings slot lives above `.schedule-body` and no longer depends on the active tab', () => {
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   // renderShell() builds the slot exactly once, as a sibling of `.schedule-body`
   // - never inside it, so a tab switch (which only rebuilds `.schedule-body`)
   // cannot make it appear/disappear inside the tab content.
@@ -3124,7 +3124,7 @@ test('the warnings slot lives above `.schedule-body` and no longer depends on th
 
 test('Shift types quick-start: plain buttons replace the misused `.segmented` control (one-shot actions, not exclusive state)', () => {
   const schedulePage = scheduleSource('setup');
-  const shiftsPanel = schedulePage.slice(schedulePage.indexOf('export function shiftTypesPanel'));
+  const shiftsPanel = schedulePage.slice(schedulePage.indexOf('function shiftTypesPanel'));
   assert.doesNotMatch(shiftsPanel, /class="segmented"/, 'the quick-start template triggers must not be styled as a segmented/exclusive-state control');
   assert.match(shiftsPanel, /class="schedule-quickstart-actions schedule-quickstart-actions--more"/, 'a plain button row replaces it');
   // R20: below the list once types exist; the empty state keeps them as its action.
@@ -3150,13 +3150,13 @@ test('Household tab: Werkzeuge im Kopf, Tageskoepfe kleben am Port des Reiters; 
   assert.ok(!all.some((r) => /schedule-overview__dock|--schedule-dock-top|schedule-toolbar--held/.test(r.selector + r.body)), 'keine klebende Inhaltszeile, keine Klebekante, kein gehaltener Kopf');
   const page = all.find((r) => r.selector.trim() === '.schedule-page' && !r.at.length);
   assert.match(page?.body ?? '', /overflow:\s*hidden/, 'die Seite ist gedeckelt wie Kalender und Budget - der Kopf klappt per Klasse ein');
-  assert.match(page.body, /block-size:\s*100%/);
+  assert.match(/** @type {any} */ (page).body, /block-size:\s*100%/);
   const port = all.find((r) => r.selector.trim() === '.schedule-content.page-scrollport' && !r.at.length);
   assert.match(port?.body ?? '', /overflow-y:\s*auto/, 'jeder andere Reiter scrollt in seinem eigenen Port');
   const sticky = all.find((r) => !r.at.length && r.selector.split(',').some((part) => part.trim() === '.schedule-household__day-head'));
   assert.match(sticky?.body ?? '', /position:\s*sticky/, 'die Tageskoepfe kleben am Port des Reiters, wie die Kopfzeile des Kalenders');
 
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   assert.match(schedulePage, /<header class="page-toolbar page-toolbar--wrap page-toolbar--period page-toolbar--period-inline schedule-toolbar">\s*<h1 class="page-toolbar__title">[^\n]*\n\s*<div class="page-toolbar__center schedule-nav"><\/div>/, 'der Zeitraum steht im Center-Slot des Kopfs, wie im Budget');
   assert.match(schedulePage, /const item = \(value, label\) => `<button type="button" class="segmented__item\$\{currentLayout\(\) === value \? ' is-active' : ''\}" data-action="household-layout"/, 'Raster | Leisten is legitimate mutually-exclusive state and must remain a segmented control');
   assert.match(schedulePage, /<div class="segmented schedule-overview__mode" role="group"/);
@@ -3211,8 +3211,8 @@ test('Einrichten: the ruler axis labels come from date-format.js (12-hour mode),
 
 test('Einrichten: the 0-24 h ruler wraps over midnight, fills for a 24-hour duty and is empty without times', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const pct = (n) => Math.round(n * 1000) / 1000;
-  const shape = (type) => __test.rulerSegments(type).map((seg) => ({ left: pct(seg.left), width: pct(seg.width) }));
+  const pct = (/** @type {any} */ n) => Math.round(n * 1000) / 1000;
+  const shape = (/** @type {any} */ type) => __test.rulerSegments(type).map((/** @type {any} */ seg) => ({ left: pct(seg.left), width: pct(seg.width) }));
   assert.deepEqual(shape({ start_time: '06:00', end_time: '14:00' }), [{ left: 25, width: pct(100 / 3) }], 'early shift: one bar');
   assert.deepEqual(shape({ start_time: '22:00', end_time: '06:00' }), [{ left: pct((22 / 24) * 100), width: pct((2 / 24) * 100) }, { left: 0, width: 25 }], 'night shift: 22-24 and 0-6');
   assert.equal(__test.rulerSegments({ start_time: '22:00', end_time: '06:00' }).length, 2, 'a night shift is split in two bars');
@@ -3265,7 +3265,7 @@ test('Einrichten: the type list keeps its groups and order, with a ruler and a t
   try {
     state.types = types;
     __test.setOwnerContext({ users: [{ id: 1, display_name: 'Ada' }], me: 1, mayManageOthers: true });
-    assert.deepEqual(__test.shiftTypeGroups(types).map((group) => [group.key, group.types.map((type) => type.id)]), [['timed', [3, 1]], ['allDay', [2]]]);
+    assert.deepEqual(__test.shiftTypeGroups(types).map((/** @type {any} */ group) => [group.key, group.types.map((/** @type {any} */ type) => type.id)]), [['timed', [3, 1]], ['allDay', [2]]]);
     const html = __test.shiftTypeListHtml(types);
     assert.ok(html.indexOf('data-type-group="timed"') < html.indexOf('data-type-group="allDay"'), 'with times first');
     assert.ok(html.indexOf('data-shift-type="3"') < html.indexOf('data-shift-type="1"'), 'by start time inside the group');
@@ -3374,7 +3374,7 @@ test('Einrichten: a custom field shows which shift types carry it', async () => 
       { id: 5, name: 'Nacht', short_code: 'N', color: '#3b82f6', start_time: '22:00', end_time: '06:00', fields: [] },
     ];
     state.customFields = [{ id: 11, name: 'Station', created_by: 1 }, { id: 12, name: 'Fahrzeug', created_by: 1 }, { id: 13, name: 'Raum', created_by: 1 }];
-    assert.deepEqual(__test.typesCarryingField({ id: 11 }).map((type) => type.id), [3, 4]);
+    assert.deepEqual(__test.typesCarryingField({ id: 11 }).map((/** @type {any} */ type) => type.id), [3, 4]);
     assert.deepEqual(__test.typesCarryingField({ id: 13 }), []);
     const html = __test.customFieldsSection();
     const rows = html.split('<div class="list-row schedule-custom-field-row setup-field-row">').slice(1);
@@ -3411,13 +3411,13 @@ test('Schichtart-Dialog: the live preview (roster block, calendar bar, today chi
   assert.match(__test.typePreviewHtml({ name: '<img onerror=x>', color: '#3b82f6' }), /&lt;img onerror=x&gt;/, 'the name is escaped');
 
   // Gegen ein Formular aus Attrappen: jede Eingabe zeichnet Vorschau und Hinweis neu.
-  const values = { name: 'Frueh', short_code: 'F', color: '#0891b2', icon: '', start_time: '06:00', end_time: '14:00' };
-  const elements = { namedItem: (name) => ({ value: values[name] }) };
-  const preview = { html: '', replaceChildren() { this.html = ''; }, insertAdjacentHTML(_pos, markup) { this.html += markup; } };
+  const /** @type {Record<string, string>} */ values = { name: 'Frueh', short_code: 'F', color: '#0891b2', icon: '', start_time: '06:00', end_time: '14:00' };
+  const elements = { namedItem: (/** @type {any} */ name) => ({ value: values[name] }) };
+  const preview = { html: '', replaceChildren() { this.html = ''; }, insertAdjacentHTML(/** @type {any} */ _pos, /** @type {any} */ markup) { this.html += markup; } };
   const hint = { hidden: true, dataset: {}, textContent: '' };
-  const form = { elements, querySelector: (sel) => (sel === '[data-type-preview]' ? preview : sel === '[data-time-hint]' ? hint : null) };
+  const form = { elements, querySelector: (/** @type {any} */ sel) => (sel === '[data-type-preview]' ? preview : sel === '[data-time-hint]' ? hint : null) };
   const savedWindow = globalThis.window;
-  globalThis.window = { ...(savedWindow ?? {}), lucide: undefined };
+  globalThis.window = /** @type {any} */ ({ ...(savedWindow ?? {}), lucide: undefined });
   try {
     __test.updateTypePreview(form);
     assert.match(preview.html, /<b>Frueh<\/b>/);
@@ -3428,13 +3428,13 @@ test('Schichtart-Dialog: the live preview (roster block, calendar bar, today chi
     assert.match(preview.html, /data-lucide="moon"/);
     assert.match(preview.html, /--shift-color:#3b82f6/);
     assert.equal(hint.hidden, false);
-    assert.equal(hint.dataset.hintKind, 'overnight');
+    assert.equal(/** @type {any} */ (hint.dataset).hintKind, 'overnight');
     Object.assign(values, { start_time: '10:00', end_time: '10:00' });
     __test.updateTypePreview(form);
-    assert.equal(hint.dataset.hintKind, 'fullDay');
+    assert.equal(/** @type {any} */ (hint.dataset).hintKind, 'fullDay');
     Object.assign(values, { start_time: '', end_time: '' });
     __test.updateTypePreview(form);
-    assert.equal(hint.dataset.hintKind, 'allDay');
+    assert.equal(/** @type {any} */ (hint.dataset).hintKind, 'allDay');
   } finally {
     globalThis.window = savedWindow;
   }
@@ -3475,28 +3475,28 @@ test('Schichtart-Dialog: create and edit are one dialog - preset only on create,
 
 test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after the answer and keeps the dialog on a refusal', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const saved = { confirm: globalThis.__confirmOverModal, close: globalThis.__closeModal, api: globalThis.__apiStub, context: globalThis.__modalContextId, window: globalThis.window };
+  const saved = { confirm: /** @type {any} */ (globalThis).__confirmOverModal, close: /** @type {any} */ (globalThis).__closeModal, api: /** @type {any} */ (globalThis).__apiStub, context: /** @type {any} */ (globalThis).__modalContextId, window: globalThis.window };
   const { installMiniDom } = await import('./mini-dom.js');
   const deinstalliere = installMiniDom();
-  const toasts = [];
-  globalThis.window = { ...(saved.window ?? {}), location: { pathname: '/schedule', search: '', hash: '' }, yuvomi: { showToast: (text, kind) => toasts.push([text, kind]) } };
+  const /** @type {any[]} */ toasts = [];
+  globalThis.window = /** @type {any} */ ({ ...(saved.window ?? {}), location: /** @type {any} */ ({ pathname: '/schedule', search: '', hash: '' }), yuvomi: /** @type {any} */ ({ showToast: (/** @type {any} */ text, /** @type {any} */ kind) => toasts.push([text, kind]) }) });
   const inhalt = document.createElement('div');
-  __test.setRootForTest({ isConnected: true, querySelector: (selector) => (selector === '.schedule-body' ? inhalt : null), querySelectorAll: () => [], addEventListener() {} });
+  __test.setRootForTest({ isConnected: true, querySelector: (/** @type {any} */ selector) => (selector === '.schedule-body' ? inhalt : null), querySelectorAll: () => [], addEventListener() {} });
   __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
   try {
-    const calls = [];
-    const closed = [];
-    globalThis.__modalContextId = () => 'dialog-1';
-    globalThis.__closeModal = async (opts) => { closed.push(opts); return true; };
-    globalThis.__apiStub = { get: async () => ({ data: [] }), delete: async (path) => { calls.push(`DELETE ${path}`); return { data: {} }; }, post: async () => ({ data: {} }), put: async () => ({ data: {} }) };
+    const /** @type {any[]} */ calls = [];
+    const /** @type {any[]} */ closed = [];
+    /** @type {any} */ (globalThis).__modalContextId = () => 'dialog-1';
+    /** @type {any} */ (globalThis).__closeModal = async (/** @type {any} */ opts) => { closed.push(opts); return true; };
+    /** @type {any} */ (globalThis).__apiStub = /** @type {any} */ ({ get: async () => ({ data: [] }), delete: async (/** @type {any} */ path) => { calls.push(`DELETE ${path}`); return { data: {} }; }, post: async () => ({ data: {} }), put: async () => ({ data: {} }) });
     // Abbrechen: nichts geschrieben, nichts geschlossen.
-    globalThis.__confirmOverModal = async (_title, opts) => { calls.push(`ASK closeOnConfirm=${opts.closeOnConfirm} danger=${opts.danger}`); return false; };
+    ;/** @type {any} */ (globalThis).__confirmOverModal = async (/** @type {any} */ _title, /** @type {any} */ opts) => { calls.push(`ASK closeOnConfirm=${opts.closeOnConfirm} danger=${opts.danger}`); return false; };
     await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
     assert.deepEqual(calls, ['ASK closeOnConfirm=false danger=true'], 'asks over the dialog, keeps its fields on Cancel');
     assert.equal(closed.length, 0);
     // Bestaetigt: erst fragen, dann loeschen, dann genau ein Schliessen mit dem Kontext von vorher.
     calls.length = 0;
-    globalThis.__confirmOverModal = async (_title, opts) => { calls.push('ASK'); assert.equal(opts.closeOnConfirm, false); return true; };
+    /** @type {any} */ (globalThis).__confirmOverModal = async (/** @type {any} */ _title, /** @type {any} */ opts) => { calls.push('ASK'); assert.equal(opts.closeOnConfirm, false); return true; };
     await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
     assert.equal(calls[0], 'ASK');
     assert.ok(calls.some((call) => call === 'DELETE /schedule/shift-types/5'), calls.join(' | '));
@@ -3507,7 +3507,7 @@ test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after
     // Der Server verweigert (Schichtart noch benutzt): Satz, Dialog bleibt.
     closed.length = 0;
     toasts.length = 0;
-    globalThis.__apiStub.delete = async () => { throw Object.assign(new Error('in use'), { status: 409, data: { reason: 'schedule_shift_type_in_use' } }); };
+    /** @type {any} */ (/** @type {any} */ (globalThis).__apiStub).delete = async () => { throw Object.assign(new Error('in use'), { status: 409, data: { reason: 'schedule_shift_type_in_use' } }); };
     await __test.deleteTypeInDialog({ id: 5, name: 'Nacht' });
     assert.equal(closed.length, 0, 'the dialog stays open on a refusal');
     assert.equal(toasts.at(-1)?.[1], 'danger');
@@ -3515,10 +3515,10 @@ test('Schichtart-Dialog: "Loeschen" asks over the open dialog, writes only after
     deinstalliere();
     __test.setRootForTest(undefined);
     __test.setOwnerContext({});
-    globalThis.__confirmOverModal = saved.confirm;
-    globalThis.__closeModal = saved.close;
-    globalThis.__apiStub = saved.api;
-    globalThis.__modalContextId = saved.context;
+    /** @type {any} */ (globalThis).__confirmOverModal = saved.confirm;
+    /** @type {any} */ (globalThis).__closeModal = saved.close;
+    /** @type {any} */ (globalThis).__apiStub = saved.api;
+    /** @type {any} */ (globalThis).__modalContextId = saved.context;
     globalThis.window = saved.window;
   }
 });
@@ -3527,7 +3527,7 @@ test('Household tab on phones: the section track and the week nav may shrink bel
   const { eachRule } = await import('./css-rules.js');
   const scheduleCss = readScheduleCss();
   const rules = [...eachRule(scheduleCss)].filter((rule) => rule.at.length === 0);
-  const bodyOf = (selector) => rules
+  const bodyOf = (/** @type {any} */ selector) => rules
     .filter((rule) => rule.selector.split(',').map((s) => s.trim()).includes(selector))
     .map((rule) => rule.body).join('\n');
   // `.schedule-content > section` makes every tab section a grid; without an
@@ -3609,7 +3609,7 @@ test('ein Anlege-Verb im Schichtplan: jedes Anlegen heisst "hinzufuegen"', () =>
 // R23 (Critique G1 P2): ein Reiterwechsel klappte den Kopf auf und zu. Der
 // Reiterwechsel setzt seinen Stand selbst, der Router nicht noch einmal.
 test('Reiterwechsel haelt seinen Stand: die Huelle meldet den eigenen Scroll, ein neuer Reiter beginnt oben', async () => {
-  const js = scheduleSource();
+  const js = /** @type {any} */ (scheduleSource)();
   const router = readFileSync(new URL('../public/utils/router-navigate.ts', import.meta.url), 'utf8');
   assert.match(js, /return 'own-scroll';/, 'update() meldet den eigenen Stand');
   assert.match(router, /if \(main && !\(handled === 'own-scroll' && pushState\)\) main\.scrollTop = scrollTarget;/, 'der Router laesst ihn stehen, Zurueck stellt weiter her');
@@ -3623,7 +3623,7 @@ test('Reiterwechsel haelt seinen Stand: die Huelle meldet den eigenen Scroll, ei
 // betraefe, und der Nachlauf entfaellt mitsamt seiner Messung.
 test('R24 S7b: ein kurzer Reiter braucht keinen Nachlauf - der Kopf liegt ausserhalb des Ports', async () => {
   const { eachRule } = await import('./css-rules.js');
-  const js = scheduleSource();
+  const js = /** @type {any} */ (scheduleSource)();
   const css = readScheduleCss();
   assert.doesNotMatch(js, /--schedule-tail/, 'kein gemessener Nachlauf');
   assert.ok(![...eachRule(css)].some((r) => /--schedule-tail/.test(r.body)), 'keine Regel liest ihn');
@@ -3640,11 +3640,11 @@ test('das Gueltigkeitsfenster eines Musters steht hinter "Weitere Einstellungen"
   const { openRotationEditor } = await import('../public/pages/schedule/rotation-editor.ts');
   const { __test } = await import('../public/pages/schedule/index.ts');
   __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
-  const vorher = globalThis.__advancedSection;
-  const openModalBefore = globalThis.__openModal;
+  const vorher = /** @type {any} */ (globalThis).__advancedSection;
+  const openModalBefore = /** @type {any} */ (globalThis).__openModal;
   let content = '';
-  globalThis.__openModal = (options) => { content = options.content; };
-  globalThis.__advancedSection = (inner, options) => `<ADV open=${Boolean(options.open)}>${inner}</ADV>`;
+  /** @type {any} */ (globalThis).__openModal = /** @type {any} */ ((/** @type {any} */ options) => { content = options.content; });
+  /** @type {any} */ (globalThis).__advancedSection = (/** @type {any} */ inner, /** @type {any} */ options) => `<ADV open=${Boolean(options.open)}>${inner}</ADV>`;
   try {
     openRotationEditor({ userId: 7 });
     const leer = content;
@@ -3660,8 +3660,8 @@ test('das Gueltigkeitsfenster eines Musters steht hinter "Weitere Einstellungen"
     assert.match(gesetzt, /<ADV open=true>/, 'eine gesetzte Grenze bleibt sichtbar');
     assert.match(gesetzt, /name="valid_until"[^>]*value="2027-06-30"/);
   } finally {
-    globalThis.__openModal = openModalBefore;
-    if (vorher === undefined) delete globalThis.__advancedSection; else globalThis.__advancedSection = vorher;
+    /** @type {any} */ (globalThis).__openModal = openModalBefore;
+    if (vorher === undefined) delete /** @type {any} */ (globalThis).__advancedSection; else /** @type {any} */ (globalThis).__advancedSection = vorher;
   }
 });
 
@@ -3674,11 +3674,11 @@ test('jedes Feld der Schichtplan-Dialoge hat einen zugaenglichen Namen (A2 P1-1)
   // aria-labelledby auf eine vorhandene id; die Datumsauswahl ihr label-Attribut.
   const { __test } = await import('../public/pages/schedule/index.ts');
   const { openRotationEditor } = await import('../public/pages/schedule/rotation-editor.ts');
-  const vorher = globalThis.__advancedSection;
-  const openModalBefore = globalThis.__openModal;
-  globalThis.__advancedSection = (inner) => inner;
+  const vorher = /** @type {any} */ (globalThis).__advancedSection;
+  const openModalBefore = /** @type {any} */ (globalThis).__openModal;
+  /** @type {any} */ (globalThis).__advancedSection = (/** @type {any} */ inner) => inner;
   let editor = '';
-  globalThis.__openModal = (options) => { editor = options.content; };
+  /** @type {any} */ (globalThis).__openModal = /** @type {any} */ ((/** @type {any} */ options) => { editor = options.content; });
   __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
   const typesBefore = __test.scheduleState().types;
   __test.scheduleState().types = [{ id: 1, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
@@ -3715,9 +3715,9 @@ test('jedes Feld der Schichtplan-Dialoge hat einen zugaenglichen Namen (A2 P1-1)
     }
     assert.equal(ids.size, [...html.matchAll(/\sid="([^"]+)"/g)].length, 'keine id doppelt');
   } finally {
-    globalThis.__openModal = openModalBefore;
+    /** @type {any} */ (globalThis).__openModal = openModalBefore;
     __test.scheduleState().types = typesBefore;
-    if (vorher === undefined) delete globalThis.__advancedSection; else globalThis.__advancedSection = vorher;
+    if (vorher === undefined) delete /** @type {any} */ (globalThis).__advancedSection; else /** @type {any} */ (globalThis).__advancedSection = vorher;
   }
 });
 
@@ -3730,7 +3730,7 @@ test('jedes Feld der Schichtplan-Dialoge hat einen zugaenglichen Namen (A2 P1-1)
 test('P9: every shift preset colour comes from the shared user palette, none in the brand voice', async () => {
   const { USER_COLORS, USER_COLOR_DEFAULT } = await import('../public/utils/color.ts');
   const palette = new Set(USER_COLORS.map((hex) => hex.toUpperCase()));
-  const schedulePage = scheduleSource();
+  const schedulePage = /** @type {any} */ (scheduleSource)();
   const literals = [...schedulePage.matchAll(/color:\s*'(#[0-9A-Fa-f]{6})'/g)].map((m) => m[1].toUpperCase());
   assert.ok(literals.length >= 10, 'die Presets tragen weiter ihre Startfarben');
   for (const hex of literals) {
@@ -3816,7 +3816,7 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
   assert.doesNotMatch(leer, /schedule-stat-metrics|schedule-stat-card/, 'leer: keine Null-Kacheln und keine leeren Karten');
   assert.match(leer, /class="empty-state/, 'leer: ein Leerzustand');
   assert.doesNotMatch(leer, /schedule\.applyStatistics|<button class="btn btn--primary">/, 'kein Anwenden-Knopf');
-  const src = scheduleSource();
+  const src = /** @type {any} */ (scheduleSource)();
   assert.match(src, /function applyStatistics\(\) \{\s*root\?\.querySelector\('form\[data-form="statistics"\]'\)\?\.requestSubmit\?\.\(\);/);
   assert.match(src, /event\.target\.closest\('form\[data-form="statistics"\]'\)\) applyStatistics\(\);/, 'die Tage des freien Zeitraums ebenso');
   const css = readScheduleCss();
@@ -3832,11 +3832,11 @@ test('R19: die Auswertung rechnet ohne Anwenden-Knopf, leer ist ein Zustand, Kar
 test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Kopf', async () => {
   const { eachRule } = await import('./css-rules.js');
   const css = readScheduleCss();
-  const src = scheduleSource();
+  const src = /** @type {any} */ (scheduleSource)();
   const all = [...eachRule(css)].map((r) => ({ ...r, selector: r.selector.trim() }));
-  const at = (re) => all.filter((r) => r.at.some((a) => re.test(a)));
+  const at = (/** @type {any} */ re) => all.filter((r) => r.at.some((a) => re.test(a)));
   const phone = at(/max-width:\s*767px/);
-  const body = (list, sel) => list.filter((r) => r.selector === sel).map((r) => r.body).join(';');
+  const body = (/** @type {any} */ list, /** @type {any} */ sel) => list.filter((/** @type {any} */ r) => r.selector === sel).map((/** @type {any} */ r) => r.body).join(';');
 
   // Seit R22 (D6) EINE Werkzeugzeile: Zeitraum, Woche/Tag, Personen. Die
   // Reihenfolge des Zeitraum-Kopfs steht im Markup (zurueck, Wert, vor, dahinter
@@ -3844,7 +3844,7 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   // sehen ist, und liegt mobil AUF dem Wert wie im Kalender.
   assert.match(src, /<div class="schedule-overview__stepper" role="group"[^>]*>\$\{periodStepperHtml\(\{[\s\S]*?'data-direction': 'prev'[\s\S]*?schedule-overview__week-label[\s\S]*?'data-direction': 'next'[\s\S]*?current: showsToday[\s\S]*?'data-direction': 'today'[\s\S]*?<\/div>/);
   assert.match(src, /const showsToday = days\.includes\(todayKey\(\)\);/);
-  const stepper = src.match(/<div class="schedule-overview__stepper"[\s\S]*?<\/div>/)[0];
+  const stepper = /** @type {any} */ (src.match(/<div class="schedule-overview__stepper"[\s\S]*?<\/div>/))[0];
   assert.doesNotMatch(stepper, /calendar\.back|calendar\.forward/, 'die Pfeile nennen ihr Objekt (Woche/Tag), nicht nur die Richtung');
   assert.match(stepper, /calendar\.prevWeek[\s\S]*calendar\.nextWeek/);
   assert.match(body(phone, '.schedule-overview__stepper > .period-stepper__reset'), /position:\s*absolute/, 'Heute liegt auf dem Wert');
@@ -3894,7 +3894,7 @@ test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Li
 test('Personenchips von Mein Plan und Statistik stehen ab 1440px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(readScheduleCss())];
-  const inHead = (selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a)));
+  const inHead = (/** @type {any} */ selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a)));
   assert.match(inHead('.mine-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Mein Plan: Chips im Kopf');
   assert.match(inHead('.mine-people--row')[0]?.body ?? '', /display:\s*none/, 'Mein Plan: die Chipzeile im Inhalt weicht');
   assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
@@ -3996,7 +3996,7 @@ test('#1777: "Bis" folgt "Von", sobald "Von" daran vorbeizieht - in beiden Feldp
 test('#1777: jeder Dialog mit Von und Bis verdrahtet das Mitziehen', () => {
   // Die Funktion oben misst das Verhalten; hier steht, dass die drei Dialoge
   // sie auch RUFEN - je einmal, direkt vor dem Verdrahten des Sendens.
-  const page = scheduleSource();
+  const page = /** @type {any} */ (scheduleSource)();
   const forms = page.split("form?.addEventListener('submit', saveCreatedSchedule);").length - 1;
   const wired = page.split("wireRangeFollow(form);\n      form?.addEventListener('submit', saveCreatedSchedule);").length - 1;
   assert.equal(forms, 3, 'drei Dialoge senden ueber saveCreatedSchedule()');
@@ -4153,13 +4153,13 @@ test('#1777: die Meldung an "Bis" faellt, wenn "Von" den Zeitraum richtigstellt'
 test('R19: ein Ladefehler (429) bleibt in der Seite - Ladefehler mit Wiederholen, kein Wurf', async () => {
   const { installMiniDom } = await import('./mini-dom.js');
   const restore = installMiniDom();
-  const prevStub = globalThis.__apiStub;
+  const prevStub = /** @type {any} */ (globalThis).__apiStub;
   let calls = 0;
-  globalThis.__apiStub = {
+  /** @type {any} */ (globalThis).__apiStub = {
     get: async () => {
       calls += 1;
       const err = new Error('Too many requests');
-      err.status = 429;
+      /** @type {any} */ (err).status = 429;
       throw err;
     },
   };
@@ -4179,14 +4179,14 @@ test('R19: ein Ladefehler (429) bleibt in der Seite - Ladefehler mit Wiederholen
     assert.match(out, /class="page-toolbar page-toolbar--wrap page-toolbar--period page-toolbar--period-inline schedule-toolbar"[\s\S]*class="schedule-body"/,
       'der Kopf mit Titel und Reitern steht ueber dem Inhalt');
     assert.equal((out.match(/role="tab"/g) ?? []).length, 4, 'alle vier Reiter');
-    const src = scheduleSource();
+    const src = /** @type {any} */ (scheduleSource)();
     const catchBlock = src.slice(src.indexOf('loadFailed = true;'), src.indexOf('return;', src.indexOf('loadFailed = true;')));
     assert.match(catchBlock, /mountLoadError\(container\.querySelector\('\.schedule-body'\)/,
       'der Ladefehler steht im Inhalt, nicht anstelle der Seite');
     assert.equal(await page.update({ path: '/schedule/shifts' }), false,
       'nach einem Ladefehler rendert ein Reiterwechsel die Seite neu (laedt erneut), statt leere Daten zu zeigen');
   } finally {
-    if (prevStub === undefined) delete globalThis.__apiStub; else globalThis.__apiStub = prevStub;
+    if (prevStub === undefined) delete /** @type {any} */ (globalThis).__apiStub; else /** @type {any} */ (globalThis).__apiStub = prevStub;
     restore();
   }
 });
@@ -4223,7 +4223,7 @@ test('R20: jede Sprache hat eigene Kurzcodes, eindeutig in jeder Vorlage', async
   // Ziffern brauchen keine Uebersetzung; ohne Locale bleibt der alte Code.
   const period = __test.PRESET_TEMPLATES.school.find((p) => p.key === 'period1');
   assert.equal(__test.presetShortCode(period), '1');
-  const src = scheduleSource();
+  const src = /** @type {any} */ (scheduleSource)();
   assert.match(src, /short_code: code,/, 'der Quickstart speichert den lokalisierten Code');
   assert.match(src, /control\(form, 'short_code'\) ?\.value = presetShortCode\(selected\);/, 'die Einzelvorlage im Formular ebenso');
 });
@@ -4254,7 +4254,7 @@ test('schedule.css traegt keine Regeln fuer das Einstellungsblatt, das sie nie l
   const css = readScheduleCss()
     .replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /\.schedule-reminder-settings/);
-  const page = scheduleSource();
+  const page = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(page, /schedule-reminder-settings/, 'die Leseansicht rendert die Einstellungen wieder - dann gehoeren die Regeln zurueck');
 });
 
@@ -4322,7 +4322,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
     querySelectorAll: () => [], addEventListener() {},
   });
   const field = (name, value) => rangeFieldStub(name, value);
-  const form = (kind, fields, extra = {}) => rangeFormStub(fields, {
+  const form = (/** @type {any} */ kind, /** @type {any} */ fields, /** @type {any} */ extra = {}) => rangeFormStub(fields, {
     dataset: { form: kind, ...(extra.dataset ?? {}) },
     elements: { reminder_enabled: { checked: false }, is_active: { checked: true } },
   });
@@ -4399,7 +4399,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
 // wenn es etwas zu ueberblicken gibt. Der Abschnittstitel "Schichtarten"
 // unter dem Reiter "Schichtarten" steht nur noch im Baum.
 test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter', () => {
-  const src = scheduleSource();
+  const src = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(src, /Tab\.hidden = /, 'no tab is hidden - the tab row keeps its shape');
   // Der Reiter heisst seit dem Umbau "Einrichten": "Schichtarten" ist ein Abschnitt unter ihm und steht sichtbar auf der Buehne.
   assert.match(src, /<h2 class="u-section-title">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Abschnittstitel steht sichtbar unter dem Reiter "Einrichten"');
@@ -4418,7 +4418,7 @@ test('R22 D5: das Kuerzel doppelt den Namen nicht, und kein Ort schreibt das Eti
   const st = __test.scheduleState();
   const before = { entries: st.entries };
   try {
-    const type = (short_code, name) => ({ id: 9, name, short_code, color: '#d97706', start_time: '10:00', end_time: '10:00', fields: [] });
+    const type = (/** @type {any} */ short_code, /** @type {any} */ name) => ({ id: 9, name, short_code, color: '#d97706', start_time: '10:00', end_time: '10:00', fields: [] });
     st.entries = [
       { user_id: 7, date_key: '2026-10-07', source: 'pattern', shift_type: type('24', '24-Stunden-Schicht') },
       { user_id: 7, date_key: '2026-10-07', source: 'pattern', shift_type: type('1', '1. Stunde') },
@@ -4427,7 +4427,7 @@ test('R22 D5: das Kuerzel doppelt den Namen nicht, und kein Ort schreibt das Eti
     ];
     // Die Schichteinheit (shared.js) traegt das Kuerzel nur, wo es etwas sagt.
     const { shiftUnitHtml } = await import('../public/pages/schedule/shared.ts');
-    const [h24, hour1, early, same] = st.entries.map((entry) => shiftUnitHtml(entry.shift_type, { variant: 'pill' }));
+    const [h24, hour1, early, same] = st.entries.map((/** @type {any} */ entry) => shiftUnitHtml(entry.shift_type, { variant: 'pill' }));
     assert.doesNotMatch(h24, /schedule-shift__code/, 'die 24-Stunden-Schicht nennt ihre 24 einmal');
     assert.match(h24, /schedule-shift__name">24-Stunden-Schicht</);
     assert.doesNotMatch(hour1, /schedule-shift__code/, 'die erste Stunde ebenso');
@@ -4438,7 +4438,7 @@ test('R22 D5: das Kuerzel doppelt den Namen nicht, und kein Ort schreibt das Eti
     __test.setOwnerContext({});
   }
   // Kalender, Heute-Blatt und Kacheln misst der naechste Fall am gezeichneten Ergebnis.
-  assert.doesNotMatch(scheduleSource(), /short_code\}? ?(?:\+ ' · ' \+|· \$\{)/, 'Schichtplan: das Etikett kommt aus shiftTypeLabel()');
+  assert.doesNotMatch(/** @type {any} */ (scheduleSource)(), /short_code\}? ?(?:\+ ' · ' \+|· \$\{)/, 'Schichtplan: das Etikett kommt aus shiftTypeLabel()');
 });
 
 test('R22 D5: Kalender-Detail, Heute-Blatt, Tageszeile, Schichtplan- und Familien-Kachel doppeln das Kuerzel nicht', async () => {
@@ -4484,7 +4484,7 @@ test('R24 G1-Schichtplan-P3-2: das Gruppenlabel der Schichtarten ist klein', asy
   const typo = [...eachRule(readFileSync(new URL('../public/styles/typography.css', import.meta.url), 'utf8'))];
   const group = typo.find((r) => r.selector.split(',').map((x) => x.trim()).includes('.schedule-type-group__title'));
   assert.match(group?.body ?? '', /font-size:\s*var\(--text-xs\)/, '„Mit Uhrzeit" ist ein Gruppenlabel, keine zweite Abschnittsstufe');
-  assert.doesNotMatch(scheduleSource(), /schedule-type-group__title u-meta/);
+  assert.doesNotMatch(/** @type {any} */ (scheduleSource)(), /schedule-type-group__title u-meta/);
 });
 
 // R24, Critique G1-Schichtplan-P2-1: die Uebersicht rollte die Seite beim
@@ -4507,14 +4507,14 @@ test('R24 G1-Schichtplan-P2-1: das Ausrichten rollt nur den Port, der Kopf bleib
   assert.ok(!css.some((r) => /schedule-toolbar--held/.test(r.selector)), 'kein gehaltener Kopf mehr');
   const label = css.find((r) => r.at.length === 0 && r.selector.trim() === '.schedule-overview__week-label');
   assert.match(label?.body ?? '', /font-size:\s*var\(--text-base\)/, 'der Zeitraum 16 wie im Budget (G1-Schichtplan-P3-3)');
-  assert.match(label.body, /font-weight:\s*var\(--font-weight-semibold\)/);
+  assert.match(/** @type {any} */ (label).body, /font-weight:\s*var\(--font-weight-semibold\)/);
 
 });
 
 // R23 S10 (Critique G1 P3, D14): der FAB nennt den Plan, nicht "Eintrag", und
 // steht auch auf der Uebersicht; freie Tage sind kein Balken unter den Schichten.
 test('FAB nennt den Eintrag (Mein Plan, Haushalt) und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', () => {
-  const js = scheduleSource();
+  const js = /** @type {any} */ (scheduleSource)();
   const fab = js.slice(js.indexOf('function updateScheduleFab()'), js.indexOf('function updateScheduleFab()') + 2600);
   assert.match(fab, /mine: t\('schedule\.addEntry'\)/, 'der FAB-Name auf Mein Plan und Haushalt ist "Eintrag hinzufuegen"');
   assert.match(fab, /mine: t\('newLabel\.scheduleEntry'\)/, 'das angedockte Wort ist "Eintrag", nicht "Schichtplan"');
@@ -4532,28 +4532,28 @@ test('FAB nennt den Eintrag (Mein Plan, Haushalt) und fehlt nur in der Auswertun
 // Stelle der Typ-Auswahl zur Meldung (role=alert, Fokus) und sendet nichts.
 test('R24 S12: Extra ohne Schichttyp meldet sich beim Absenden am Hinweis, statt den Knopf zu sperren', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const src = scheduleSource();
+  const src = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(src, /saveButton\.disabled\s*=/, 'kein gesperrter Speichern-Knopf');
   assert.match(src, /if \(reportFieldErrors\(constraintErrors\(form\)\)\) return;\s*if \(reportMissingShiftTypes\(form\)\) return;/,
     'saveCreatedSchedule fragt vor dem Senden');
   const typesBefore = __test.scheduleState().types;
-  const attrs = {};
+  const /** @type {Record<string, any>} */ attrs = {};
   const classes = new Set();
   let focused = false;
   const hint = {
-    classList: { add: (c) => classes.add(c) },
-    setAttribute: (k, v) => { attrs[k] = v; },
+    classList: { add: (/** @type {any} */ c) => classes.add(c) },
+    setAttribute: (/** @type {any} */ k, /** @type {any} */ v) => { attrs[k] = v; },
     focus: () => { focused = true; },
   };
   let mode = 'add';
   const form = {
     dataset: { form: 'pattern-create' },
-    querySelector: (sel) => (sel === '[name="mode"]' ? { value: mode } : sel === '.schedule-no-types-hint' ? hint : null),
+    querySelector: (/** @type {any} */ sel) => (sel === '[name="mode"]' ? { value: mode } : sel === '.schedule-no-types-hint' ? hint : null),
   };
   try {
     __test.scheduleState().types = [];
     assert.equal(__test.reportMissingShiftTypes(form), true, 'nichts senden');
-    assert.ok(classes.has('form-hint--danger') && attrs.role === 'alert' && focused, 'der Hinweis wird zur Meldung und nimmt den Fokus');
+    assert.ok(classes.has('form-hint--danger') && /** @type {any} */ (attrs).role === 'alert' && focused, 'der Hinweis wird zur Meldung und nimmt den Fokus');
     mode = 'replace';
     assert.equal(__test.reportMissingShiftTypes(form), false, 'andere Modi brauchen keinen Typ an dieser Stelle');
     mode = 'add';
@@ -4565,8 +4565,8 @@ test('R24 S12: Extra ohne Schichttyp meldet sich beim Absenden am Hinweis, statt
 });
 
 // The body of one view action: from `'name': async` to the closing of its entry.
-function actionBody(name) {
-  const src = scheduleSource();
+function actionBody(/** @type {any} */ name) {
+  const src = /** @type {any} */ (scheduleSource)();
   const start = src.indexOf(`'${name}': async`);
   assert.ok(start > -1, `the view action ${name} exists`);
   return src.slice(start, src.indexOf('\n  },\n', start));
@@ -4700,7 +4700,7 @@ test('the shell holds no tab-specific code: tabs are descriptors, action names n
 
 test('extraGroups() merges consecutive identical days but never same-day duplicates, offset or field-value changes', async () => {
   const __test = await import('../public/pages/schedule/day-sheet.ts');
-  const row = (id, dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'Bereitschaft', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
+  const row = (/** @type {any} */ id, /** @type {any} */ dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'Bereitschaft', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
 
   const consecutive = __test.extraGroups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]);
   assert.equal(consecutive.length, 1);

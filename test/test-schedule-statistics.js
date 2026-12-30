@@ -18,16 +18,16 @@ const shared = await import('../public/pages/schedule/shared.ts');
 const { __test } = await import('../public/pages/schedule/index.ts');
 const { view } = await import('../public/pages/schedule/statistics.ts');
 let repaints = 0;
-shared.registerScheduleHost({ renderPage: () => { repaints += 1; }, activateView: async () => {}, dialogs: {} });
+shared.registerScheduleHost(/** @type {any} */ ({ renderPage: () => { repaints += 1; }, activateView: async () => {}, dialogs: {} }));
 
 // Der Loader-Stub von t() liefert Schluessel plus JSON der Parameter.
-const H = (n) => `schedule.hoursValue{&quot;value&quot;:&quot;${n}&quot;}`;
-const type = (id, name, code, start, end, color = '#0E7490') => ({ id, name, short_code: code, color, start_time: start, end_time: end });
+const H = (/** @type {any} */ n) => `schedule.hoursValue{&quot;value&quot;:&quot;${n}&quot;}`;
+const type = (/** @type {any} */ id, /** @type {any} */ name, /** @type {any} */ code, /** @type {any} */ start, /** @type {any} */ end, color = '#0E7490') => ({ id, name, short_code: code, color, start_time: start, end_time: end });
 const EARLY = type(1, 'Frueh', 'F', '06:00', '14:00');
 const NIGHT = type(2, 'Nacht', 'N', '22:00', '06:00', '#7C3AED');
 const FULL24 = type(3, 'Dienst', 'D', '08:00', '08:00', '#D97706');
 const VACATION = { id: 4, name: 'Urlaub', short_code: 'U', color: '#16A34A', start_time: null, end_time: null };
-const entry = (date_key, shift_type, user_id = 1) => ({ user_id, date_key, shift_type });
+const entry = (/** @type {any} */ date_key, /** @type {any} */ shift_type, user_id = 1) => ({ user_id, date_key, shift_type });
 
 const PEOPLE = [{ id: 1, display_name: 'Ada' }, { id: 2, display_name: 'Ben' }, { id: 3, display_name: 'Cem' }];
 
@@ -40,7 +40,7 @@ function setup({ me = 1, admin = true, weeklyHours = null, overtimeEnabled = tru
 }
 
 /** label -> value je Kennzahl-Kachel. */
-function metrics(html) {
+function metrics(/** @type {any} */ html) {
   const out = new Map();
   for (const m of html.matchAll(/<span class="metric-card__label">([^<]+)<\/span><\/div><div class="metric-card__body"><span class="metric-card__value">([^<]*)<\/span>/g)) out.set(m[1], m[2]);
   return out;
@@ -91,7 +91,7 @@ test('die Stundenleiste spricht im Ton des Moduls, nicht im Markenakzent', async
 });
 
 test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst der Hinweis statt einer erfundenen Zahl', () => {
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsEntries(NOVEMBER);
   let html = __test.renderStatistics();
   // 40 h x 30 Tage / 7 = 171,4 h
@@ -107,13 +107,13 @@ test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst 
   assert.doesNotMatch(html, /targetUnset/);
 
   // Verfolgung aus: aus heisst aus - kein Meter, keine Notiz, keine Kachel
-  setup({ weeklyHours: 40, overtimeEnabled: false });
+  setup({ weeklyHours: /** @type {any} */ (40), overtimeEnabled: false });
   __test.setStatisticsEntries(NOVEMBER);
   html = __test.renderStatistics();
   assert.doesNotMatch(html, /metric-card__progress"|ofTarget|targetOwnOnly/, 'kein Soll bei ausgeschalteter Verfolgung');
   assert.ok(!metrics(html).has('schedule.overtime'));
 
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsForTest({ userId: 2 });
   __test.setStatisticsEntries(NOVEMBER.map((e) => ({ ...e, user_id: 2 })));
   html = __test.renderStatistics();
@@ -125,19 +125,19 @@ test('Monat: Wochensoll nur fuer die angemeldete Person - Meter mit Soll, sonst 
 test('Ueberstunden: dieselbe Regel (7 Tage am Stueck gegen das eigene Wochensoll), Kachel nur fuer mich und nur wenn eingeschaltet', () => {
   const ten = type(5, 'Lang', 'L', '08:00', '18:00');
   const week = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'].map((d) => entry(d, ten));
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsEntries(week);
   let html = __test.renderStatistics();
   assert.equal(metrics(html).get('schedule.overtime'), '+' + H(20), '60 h in 6 Tagen gegen 40 h');
   assert.match(html, /metric-card metric-card--warning">[^]*?schedule\.overtime/);
 
-  setup({ weeklyHours: 80 });
+  setup({ weeklyHours: /** @type {any} */ (80) });
   __test.setStatisticsEntries(week);
   html = __test.renderStatistics();
   assert.equal(metrics(html).get('schedule.overtime'), H(0), 'unter dem Soll: Kachel ohne Warnton');
   assert.doesNotMatch(html, /metric-card--warning/);
 
-  setup({ weeklyHours: 40, overtimeEnabled: false });
+  setup({ weeklyHours: /** @type {any} */ (40), overtimeEnabled: false });
   __test.setStatisticsEntries(week);
   assert.ok(!metrics(__test.renderStatistics()).has('schedule.overtime'), 'ausgeschaltet: keine Kachel');
 });
@@ -147,7 +147,7 @@ test('Tag fuer Tag: ein Feld je Tag des Monats, Kante und Stufe nach Stunden, 24
   __test.setStatisticsEntries(NOVEMBER);
   const html = __test.renderStatistics();
   const days = html.match(/<li class="schedule-stat-day[^"]*"/g) ?? [];
-  const real = days.filter((d) => !d.includes('--blank'));
+  const real = days.filter((/** @type {any} */ d) => !d.includes('--blank'));
   assert.equal(real.length, 30, 'November hat 30 Tage');
   assert.match(html, /data-heat="2"[^>]*style="--shift-color:#0E7490"/, '8 h Frueh: mittlere Stufe, Farbe der Art');
   assert.ok(html.includes(`data-heat="4" style="--shift-color:#D97706"`) && html.includes(`schedule-stat-day__hours">${H(24)}<`), '24-h-Dienst: Spitzenstufe, 24 h');
@@ -166,13 +166,13 @@ test('Nach Schichtart: Stunden je Art auf neutraler Bahn, groesste zuerst, mit D
 });
 
 test('Verlauf: Aggregation je Monat (Stunden, Schichten, Naechte, Wochenenden, Soll, Differenz), auch fuer Monate ohne Eintrag', () => {
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   const bounds = { from: '2026-09-01', to: '2026-11-30' };
   const rows = __test.trendRows([
     entry('2026-09-05', EARLY), entry('2026-09-06', NIGHT), entry('2026-09-08', FULL24),
     entry('2026-11-02', EARLY), entry('2026-11-07', EARLY),
   ], bounds, 1);
-  assert.deepEqual(rows.map((r) => r.month), ['2026-09', '2026-10', '2026-11']);
+  assert.deepEqual(rows.map((/** @type {any} */ r) => r.month), ['2026-09', '2026-10', '2026-11']);
   const [sep, oct, nov] = rows;
   assert.equal(sep.counts.minutes, (8 + 8 + 24) * 60);
   assert.equal(sep.counts.shifts, 3);
@@ -185,11 +185,11 @@ test('Verlauf: Aggregation je Monat (Stunden, Schichten, Naechte, Wochenenden, S
   assert.equal(oct.target, Math.round((40 * 60 * 31) / 7), 'Oktober: 31 Tage');
   assert.equal(nov.diff, nov.counts.minutes - nov.target);
   const other = __test.trendRows([entry('2026-09-05', EARLY, 2)], bounds, 2);
-  assert.ok(other.every((r) => r.target === null && r.diff === null), 'fuer andere kein Soll');
+  assert.ok(other.every((/** @type {any} */ r) => r.target === null && r.diff === null), 'fuer andere kein Soll');
 });
 
 test('Verlauf: Balken gegen die Soll-Linie, hoechstens drei Gitterlinien, Achse im SVG, und dieselben Zahlen als Tabelle', () => {
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
   __test.setStatisticsEntries([
     entry('2026-06-02', EARLY), entry('2026-07-02', EARLY), entry('2026-07-03', NIGHT), entry('2026-11-02', FULL24),
@@ -212,7 +212,7 @@ test('Verlauf: Balken gegen die Soll-Linie, hoechstens drei Gitterlinien, Achse 
 });
 
 test('Verlauf: bei ausgeschalteter Verfolgung keine Soll-Spalten, keine Soll-Linie, keine Ueberstunden', () => {
-  setup({ weeklyHours: 40, overtimeEnabled: false });
+  setup({ weeklyHours: /** @type {any} */ (40), overtimeEnabled: false });
   __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
   __test.setStatisticsEntries([entry('2026-11-02', EARLY)]);
   const html = __test.renderStatistics();
@@ -223,12 +223,12 @@ test('Verlauf: bei ausgeschalteter Verfolgung keine Soll-Spalten, keine Soll-Lin
 test('Verlauf: die Ueberstunden-Kachel ueber die ganze Spanne, nur fuer mich', () => {
   const ten = type(5, 'Lang', 'L', '08:00', '18:00');
   const run = ['2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'].map((d) => entry(d, ten));
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
   __test.setStatisticsEntries(run);
   const html = __test.renderStatistics();
   assert.equal(metrics(html).get('schedule.overtime'), '+' + H(20), 'der Ueberschuss liegt im August, die Spanne reicht bis November');
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6, userId: 2 });
   __test.setStatisticsEntries(run.map((e) => ({ ...e, user_id: 2 })));
   assert.ok(!metrics(__test.renderStatistics()).has('schedule.overtime'));
@@ -243,8 +243,8 @@ test('Verlauf: eine Nachtschicht am Monatsletzten zaehlt in ihrem Startmonat', (
 });
 
 test('Verlauf: Monatsnamen gregorianisch auch in fa, in Achse, Zusammenfassung und Tabelle gleich', () => {
-  setup({ weeklyHours: 40 });
-  globalThis.__locale = 'fa';
+  setup({ weeklyHours: /** @type {any} */ (40) });
+  /** @type {any} */ (globalThis).__locale = 'fa';
   try {
     __test.setStatisticsForTest({ range: 'trend', month: '2026-11', span: 6 });
     __test.setStatisticsEntries([entry('2026-06-02', EARLY), entry('2026-11-02', EARLY)]);
@@ -257,7 +257,7 @@ test('Verlauf: Monatsnamen gregorianisch auch in fa, in Achse, Zusammenfassung u
     assert.ok(!axis.includes(persian));
     assert.ok(html.includes(gregorian + ' ' + H(8).replace(/&quot;/g, '&quot;')) || html.includes(gregorian), 'die Zusammenfassung nennt dieselben Monate');
   } finally {
-    delete globalThis.__locale;
+    delete /** @type {any} */ (globalThis).__locale;
   }
 });
 
@@ -282,7 +282,7 @@ test('Verlauf: Balken oben gerundet, als ein Pfad', () => {
 // Endpruefung M4: der Morgen nach einer Nacht oder einem 24-h-Dienst ist kein gemeinsam freier Tag.
 test('Alle: die Fortsetzung einer Nacht und eines 24-h-Dienstes macht den Folgetag nicht frei', () => {
   const bounds = { from: '2026-11-10', to: '2026-11-14' };
-  const free = (entries) => __test.commonFreeDays(entries, bounds, PEOPLE).join();
+  const free = (/** @type {any} */ entries) => __test.commonFreeDays(entries, bounds, PEOPLE).join();
   assert.equal(free([entry('2026-11-10', NIGHT, 1)]), '2026-11-12,2026-11-13,2026-11-14', 'die Nacht vom 10. reicht in den 11.');
   assert.equal(free([entry('2026-11-10', FULL24, 1)]), '2026-11-12,2026-11-13,2026-11-14', 'ebenso der 24-h-Dienst');
   assert.equal(free([entry('2026-11-10', VACATION, 1)]), '2026-11-11,2026-11-12,2026-11-13,2026-11-14', 'Urlaub steht nur am eigenen Tag im Plan');
@@ -351,7 +351,7 @@ test('Personen-Chips: gleiche Vornamen zeigen den vollen Namen', () => {
 });
 
 test('Alle: das Wochensoll anderer wird nicht erfunden, die Karte zeigt nur Gezaehltes', () => {
-  setup({ weeklyHours: 40 });
+  setup({ weeklyHours: /** @type {any} */ (40) });
   __test.setStatisticsForTest({ userId: 'all' });
   __test.setStatisticsEntries([entry('2026-11-02', EARLY, 1)]);
   assert.doesNotMatch(__test.renderStatistics(), /ofTarget|targetUnset|progress/);
@@ -386,12 +386,12 @@ test('Kopf: Zeitraum-Stepper (Monat / Spanne), Ansichtswahl, im freien Zeitraum 
 
 test('Zeitraum: das Formular mit Von/Bis ist erhalten, laedt mit user_id und den eingegebenen Tagen', async () => {
   setup();
-  const calls = [];
-  const prev = globalThis.__apiStub;
-  globalThis.__apiStub = { get: async (path) => { calls.push(path); return { data: { entries: [entry('2026-10-05', EARLY)] } }; } };
+  const /** @type {any[]} */ calls = [];
+  const prev = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {any} */ (globalThis).__apiStub = { get: /** @type {any} */ (async (/** @type {any} */ path) => { calls.push(path); return { data: { entries: [entry('2026-10-05', EARLY)] } }; }) };
   try {
     __test.setStatisticsForTest({ from: '2026-10-05', to: '2026-10-12' });
-    await view.actions['stats-mode']({ dataset: { mode: 'custom' } });
+    await view.actions['stats-mode'](/** @type {any} */ ({ dataset: { mode: 'custom' } }));
     assert.deepEqual(calls, ['/schedule/entries?from=2026-10-05&to=2026-10-12&user_id=1']);
     const html = __test.renderStatistics();
     assert.match(html, /<form class="card card--padded schedule-stat-filters" novalidate data-form="statistics">/);
@@ -402,43 +402,43 @@ test('Zeitraum: das Formular mit Von/Bis ist erhalten, laedt mit user_id und den
     // Umgekehrter Zeitraum: kein Abruf, der Hinweis statt eines Fehlers
     calls.length = 0;
     __test.setStatisticsForTest({ from: '2026-10-12', to: '2026-10-05' });
-    await view.actions['stats-mode']({ dataset: { mode: 'custom' } });
+    await view.actions['stats-mode'](/** @type {any} */ ({ dataset: { mode: 'custom' } }));
     assert.deepEqual(calls, []);
     assert.equal(shared.statistics.error, false);
     assert.match(__test.renderStatistics(), /schedule\.invalidRange/);
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
 });
 
 // R3-m2: der erste Tag eines Zeitraums prueft die Fortsetzung vom Vortag wie jeder andere, ohne dass der Vortag in die Summen geht.
 test('Alle: der Vortag des Zeitraums zaehlt fuer die freien Tage des ersten Tages, nie fuer die Summen', async () => {
   setup();
-  const prev = globalThis.__apiStub;
-  globalThis.__apiStub = { get: async () => ({ data: { entries: [entry('2026-10-31', FULL24, 1), entry('2026-11-05', EARLY, 2)] } }) };
+  const prev = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {any} */ (globalThis).__apiStub = { get: async () => /** @type {any} */ (({ data: { entries: [entry('2026-10-31', FULL24, 1), entry('2026-11-05', EARLY, 2)] } })) };
   try {
-    await view.actions['stats-person']({ dataset: { person: 'all' } });
+    await view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: 'all' } }));
     const state = shared.statistics;
     assert.deepEqual(state.entries.map((e) => e.date_key), ['2026-11-05'], 'die Summen sehen den Vortag nicht');
     assert.deepEqual(state.previous.map((e) => e.date_key), ['2026-10-31']);
     const free = __test.commonFreeDays(state.entries, state.bounds, PEOPLE, state.previous).slice(0, 3);
     assert.deepEqual(free, ['2026-11-02', '2026-11-03', '2026-11-04'], 'der 1. ist nach dem 24-h-Dienst vom 31. nicht frei');
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
 });
 
 test('Alle laedt ohne user_id, ein Verlauf mit der Spanne bis zum Monatsende, Personenwahl mit user_id', async () => {
   setup();
-  const calls = [];
-  const prev = globalThis.__apiStub;
-  globalThis.__apiStub = { get: async (path) => { calls.push(path); return { data: { entries: [] } }; } };
+  const /** @type {any[]} */ calls = [];
+  const prev = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {any} */ (globalThis).__apiStub = { get: /** @type {any} */ (async (/** @type {any} */ path) => { calls.push(path); return { data: { entries: [] } }; }) };
   try {
-    await view.actions['stats-person']({ dataset: { person: 'all' } });
-    await view.actions['stats-mode']({ dataset: { mode: 'trend' } });
-    await view.actions['stats-person']({ dataset: { person: '2' } });
-    await view.actions['stats-span']({ dataset: { span: '12' } });
-    await view.actions['stats-period']({ dataset: { direction: 'prev' } });
+    await view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: 'all' } }));
+    await view.actions['stats-mode'](/** @type {any} */ ({ dataset: { mode: 'trend' } }));
+    await view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '2' } }));
+    await view.actions['stats-span'](/** @type {any} */ ({ dataset: { span: '12' } }));
+    await view.actions['stats-period'](/** @type {any} */ ({ dataset: { direction: 'prev' } }));
     assert.deepEqual(calls, [
       '/schedule/entries?from=2026-10-31&to=2026-11-30',
       '/schedule/entries?from=2026-05-31&to=2026-11-30',
@@ -447,18 +447,18 @@ test('Alle laedt ohne user_id, ein Verlauf mit der Spanne bis zum Monatsende, Pe
       '/schedule/entries?from=2025-11-01&to=2026-10-31&user_id=2',
     ]);
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
 });
 
 test('Anfragen-Zaehler: die aeltere, spaeter eintreffende Antwort ueberschreibt die juengere nicht', async () => {
   setup();
-  const pending = [];
-  const prev = globalThis.__apiStub;
-  globalThis.__apiStub = { get: (path) => new Promise((resolve) => pending.push({ path, resolve })) };
+  const /** @type {any[]} */ pending = [];
+  const prev = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {any} */ (globalThis).__apiStub = { get: /** @type {any} */ ((/** @type {any} */ path) => new Promise((resolve) => pending.push({ path, resolve }))) };
   try {
-    const first = view.actions['stats-person']({ dataset: { person: '2' } });
-    const second = view.actions['stats-person']({ dataset: { person: '3' } });
+    const first = view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '2' } }));
+    const second = view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '3' } }));
     assert.equal(pending.length, 2);
     pending[1].resolve({ data: { entries: [entry('2026-11-02', EARLY, 3)] } });
     await second;
@@ -468,28 +468,28 @@ test('Anfragen-Zaehler: die aeltere, spaeter eintreffende Antwort ueberschreibt 
     assert.equal(shared.statistics.entries.length, 1, 'und ihre Daten bleiben stehen');
     assert.equal(shared.statistics.loading, false);
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
 });
 
 test('Fehler und Laden: ein fehlgeschlagener Abruf wird nie zu "0 Schichten", eine veraltete Absage schweigt', async () => {
   setup();
-  const prev = globalThis.__apiStub;
+  const prev = /** @type {any} */ (globalThis).__apiStub;
   try {
-    globalThis.__apiStub = { get: async () => { throw new Error('offline'); } };
-    await view.actions['stats-period']({ dataset: { direction: 'prev' } });
+    /** @type {any} */ (globalThis).__apiStub = { get: async () => { throw new Error('offline'); } };
+    await view.actions['stats-period'](/** @type {any} */ ({ dataset: { direction: 'prev' } }));
     assert.ok(shared.statistics.error);
     const html = __test.renderStatistics();
     assert.match(html, /data-action="retry-statistics"/);
     assert.doesNotMatch(html, /schedule-stat-metrics/);
     assert.doesNotMatch(html, /print-statistics/);
     // der naechste Wechsel raeumt den Fehler weg
-    globalThis.__apiStub = { get: async () => ({ data: { entries: [] } }) };
-    await view.actions['stats-period']({ dataset: { direction: 'next' } });
+    ;/** @type {any} */ (globalThis).__apiStub = { get: async () => /** @type {any} */ (({ data: { entries: [] } })) };
+    await view.actions['stats-period'](/** @type {any} */ ({ dataset: { direction: 'next' } }));
     assert.equal(shared.statistics.error, false);
     assert.equal(shared.statistics.month, '2026-11');
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
   setup();
   __test.setStatisticsForTest({ loading: true });
@@ -498,12 +498,12 @@ test('Fehler und Laden: ein fehlgeschlagener Abruf wird nie zu "0 Schichten", ei
 
 test('Fehler: eine veraltete, spaeter scheiternde Anfrage setzt keinen Fehler ueber die juengere', async () => {
   setup();
-  const pending = [];
-  const prev = globalThis.__apiStub;
-  globalThis.__apiStub = { get: (path) => new Promise((resolve, reject) => pending.push({ path, resolve, reject })) };
+  const /** @type {any[]} */ pending = [];
+  const prev = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {any} */ (globalThis).__apiStub = { get: /** @type {any} */ ((/** @type {any} */ path) => new Promise((resolve, reject) => pending.push({ path, resolve, reject }))) };
   try {
-    const first = view.actions['stats-person']({ dataset: { person: '2' } });
-    const second = view.actions['stats-person']({ dataset: { person: '3' } });
+    const first = view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '2' } }));
+    const second = view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '3' } }));
     pending[1].resolve({ data: { entries: [entry('2026-11-02', EARLY, 3)] } });
     await second;
     pending[0].reject(new Error('offline'));
@@ -511,7 +511,7 @@ test('Fehler: eine veraltete, spaeter scheiternde Anfrage setzt keinen Fehler ue
     assert.equal(shared.statistics.error, false, 'die juengere Anfrage entscheidet');
     assert.equal(shared.statistics.entries.length, 1);
   } finally {
-    globalThis.__apiStub = prev;
+    /** @type {any} */ (globalThis).__apiStub = prev;
   }
 });
 
@@ -528,7 +528,7 @@ test('Drucken: nur mit Eintraegen angeboten, in jeder Ansicht, und die Aktion dr
   const before = globalThis.window.print;
   globalThis.window.print = () => { printed += 1; };
   try {
-    await view.actions['print-statistics']();
+    await /** @type {any} */ (view.actions['print-statistics'])();
     assert.equal(printed, 1);
   } finally {
     globalThis.window.print = before;

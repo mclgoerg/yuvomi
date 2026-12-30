@@ -8,10 +8,11 @@
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import express from 'express';
 import puppeteer from 'puppeteer';
 import { launchBrowser } from '../scripts/lib/chrome-executable.js';
 import { fileURLToPath } from 'node:url';
+
+const { default: express } = await import(/** @type {string} */ ('express'));
 
 const PUBLIC = fileURLToPath(new URL('../dist', import.meta.url));
 const TYPES = [
@@ -19,23 +20,23 @@ const TYPES = [
   { id: 2, name: 'On call', short_code: 'B', start_time: '18:00', end_time: '22:00', color: '#D97706', fields: [] },
 ];
 // Drei aufeinanderfolgende Tage Bereitschaft = EINE Gruppe (ids 11-13); der 20. ist eine eigene.
-const EXTRAS = [11, 12, 13].map((id, i) => ({ id, user_id: 1, date_key: `2026-12-0${i + 2}`, shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }))
+const EXTRAS = /** @type {any[]} */ ([11, 12, 13].map((id, i) => ({ id, user_id: 1, date_key: `2026-12-0${i + 2}`, shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} })))
   .concat([{ id: 20, user_id: 1, date_key: '2026-12-20', shift_type_id: 2, note: 'Pager', reminder_offset_minutes: null, field_values: {} }])
   .concat([{ id: 30, user_id: 1, date_key: '2026-12-25', shift_type_id: 1, note: null, reminder_offset_minutes: null, field_values: {} }]);
-const calls = [];
+const /** @type {any[]} */ calls = [];
 const loads = { extras: 0 };
-let failDelete = null;
+let /** @type {any} */ failDelete = null;
 let failLoad = false;
 let raceLoads = false;
-let timetable = false;
-let server;
-let baseUrl;
-let browser;
+let /** @type {any} */ timetable = false;
+let /** @type {any} */ server;
+let /** @type {any} */ baseUrl;
+let /** @type {any} */ browser;
 
 before(async () => {
   const app = express();
   app.use(express.json());
-  app.get('/api/v1/schedule/entries', (req, res) => {
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
     // Runde O ("Heute"): Sam hat an jedem Tag sechs Stunden mit Fach und Raum, Alex die Fruehschicht; nach user_id gefiltert wie die echte Route.
     if (timetable === 'today' && req.query.from !== req.query.to) {
@@ -52,38 +53,38 @@ before(async () => {
     // Ein Stundenplan: Sam hat an jedem Tag der Spanne sechs Stunden (8-13:20), Alex einen Tag mit zwei Eintraegen.
     if (timetable && req.query.from !== req.query.to) {
       const hours = [['08:00', '08:45'], ['08:50', '09:35'], ['09:55', '10:40'], ['10:45', '11:30'], ['11:50', '12:35'], ['12:35', '13:20']];
-      const out = [];
+      const /** @type {any[]} */ out = [];
       for (let t = new Date(`${req.query.from}T12:00:00Z`); t <= new Date(`${req.query.to}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1)) {
         const date_key = [t.getUTCFullYear(), String(t.getUTCMonth() + 1).padStart(2, '0'), String(t.getUTCDate()).padStart(2, '0')].join('-');
         hours.forEach(([start_time, end_time], i) => out.push({ user_id: 2, date_key, source: 'pattern', pattern_id: 3, shift_type_id: 50 + i, shift_type: { id: 50 + i, name: `${i + 1}. Stunde`, short_code: String(i + 1), start_time, end_time, color: '#0E7490', fields: [{ id: 70, position: 0, show_in_overlay: 1 }] }, note: null, field_values: { 70: 'Mathe' } }));
       }
       return res.json({ data: { entries: out, warnings: [] } });
     }
-    const plan = (dateKey, ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: type.id === 1 ? { 9: 'R3' } : {} }));
+    const plan = (/** @type {any} */ dateKey, /** @type {any[]} */ ...types) => types.map((type) => ({ user_id: 1, date_key: dateKey, source: 'pattern', pattern_id: 3, shift_type_id: type.id, shift_type: type, note: null, field_values: type.id === 1 ? { 9: 'R3' } : {} }));
     if (day === '2026-12-07') return res.json({ data: { entries: plan(day, TYPES[0]), warnings: [] } });
     if (day === '2026-12-08') return res.json({ data: { entries: plan(day, TYPES[0], TYPES[1]), warnings: [] } });
     res.json({ data: { entries: EXTRAS.filter((e) => e.date_key >= req.query.from && e.date_key <= day).map((e) => ({ user_id: e.user_id, date_key: e.date_key, source: 'extra', extra_id: e.id, shift_type_id: e.shift_type_id, note: e.note, field_values: {} })), warnings: [] } });
   });
-  app.get('/api/v1/schedule/extras', async (_req, res) => { loads.extras += 1; if (raceLoads) { const first = loads.extras === 1; if (first) await new Promise((r) => setTimeout(r, 500)); return res.json({ data: first ? [] : EXTRAS }); } if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
-  app.get('/api/v1/schedule/household-members', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
-  app.get('/api/v1/schedule/shift-types', (_req, res) => res.json({ data: TYPES }));
-  app.get('/api/v1/auth/users', (_req, res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
-  app.post('/api/v1/schedule/overrides/fill', (req, res) => { calls.push(['POST', '/overrides/fill', req.body]); res.json({ data: { written: 1 } }); });
-  app.put('/api/v1/schedule/overrides/bulk', (req, res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
-  app.put('/api/v1/schedule/overrides/:date', (req, res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
-  app.post('/api/v1/schedule/extras', async (req, res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
-  app.post('/api/v1/schedule/patterns', async (req, res) => { calls.push(['POST', '/patterns', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 77, ...req.body } }); });
-  app.put('/api/v1/schedule/patterns/:id/days', (req, res) => { calls.push(['PUT', `/patterns/${req.params.id}/days`, req.body]); res.json({ data: [] }); });
-  app.post('/api/v1/schedule/custom-fields', async (req, res) => { calls.push(['POST', '/custom-fields', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 66, ...req.body } }); });
-  app.post('/api/v1/schedule/shift-types', async (req, res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
-  app.post('/api/v1/schedule/extras/fill', (req, res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
-  app.delete('/api/v1/schedule/extras/:id', (req, res) => {
+  app.get('/api/v1/schedule/extras', async (/** @type {any} */ _req, /** @type {any} */ res) => { loads.extras += 1; if (raceLoads) { const first = loads.extras === 1; if (first) await new Promise((r) => setTimeout(r, 500)); return res.json({ data: first ? [] : EXTRAS }); } if (failLoad) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: EXTRAS }); });
+  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.get('/api/v1/schedule/shift-types', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: TYPES }));
+  app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.post('/api/v1/schedule/overrides/fill', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/overrides/fill', req.body]); res.json({ data: { written: 1 } }); });
+  app.put('/api/v1/schedule/overrides/bulk', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
+  app.put('/api/v1/schedule/overrides/:date', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
+  app.post('/api/v1/schedule/extras', async (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
+  app.post('/api/v1/schedule/patterns', async (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/patterns', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 77, ...req.body } }); });
+  app.put('/api/v1/schedule/patterns/:id/days', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', `/patterns/${req.params.id}/days`, req.body]); res.json({ data: [] }); });
+  app.post('/api/v1/schedule/custom-fields', async (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/custom-fields', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 66, ...req.body } }); });
+  app.post('/api/v1/schedule/shift-types', async (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/shift-types', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 98, ...req.body } }); });
+  app.post('/api/v1/schedule/extras/fill', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/extras/fill', req.body]); res.json({ data: { written: 3 } }); });
+  app.delete('/api/v1/schedule/extras/:id', (/** @type {any} */ req, /** @type {any} */ res) => {
     calls.push(['DELETE', `/extras/${req.params.id}`]);
     if (failDelete === Number(req.params.id)) return res.status(500).json({ error: 'boom', code: 500 });
     res.json({ data: {} });
   });
-  app.use('/api/v1', (_req, res) => res.json({ data: [] }));
-  app.get('/__sheet-probe.html', (_req, res) => res.type('html').send(`<!doctype html>
+  app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
+  app.get('/__sheet-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">${['tokens', 'layout', 'typography', 'panel', 'schedule'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
 <body><main id="c"></main><div id="toast-container-polite" aria-live="polite"></div><div id="toast-container-assertive" aria-live="assertive"></div><script type="module">
   import { initI18n } from '/i18n.js';
@@ -132,7 +133,7 @@ after(async () => {
   server?.close();
 });
 
-async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en', clock = null, layout = null } = {}) {
+async function withSheet(/** @type {any} */ dateKey, /** @type {any} */ probe, { readOnly = false, width = 1280, twelveHour = false, locale = 'en', clock = null, layout = null } = {}) {
   calls.length = 0;
   loads.extras = 0;
   failDelete = null;
@@ -142,27 +143,27 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelv
   const page = await browser.newPage();
   await page.setViewport({ width, height: 900 });
   await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
-  if (locale !== 'en') await page.evaluateOnNewDocument((l) => localStorage.setItem('yuvomi-locale', l), locale);
+  if (locale !== 'en') await page.evaluateOnNewDocument((/** @type {any} */ l) => localStorage.setItem('yuvomi-locale', l), locale);
   // Eine feste Uhr (Mo 30.11.2026 um 09:58, UTC): kein Test haengt an der echten Tageszeit.
   if (clock) {
     await page.emulateTimezone('UTC');
-    await page.evaluateOnNewDocument((fixed) => {
+    await page.evaluateOnNewDocument((/** @type {any} */ fixed) => {
       const Real = Date;
       const at = new Real(fixed).getTime();
-      globalThis.Date = class extends Real { constructor(...args) { super(...(args.length ? args : [at])); } static now() { return at; } };
+      globalThis.Date = /** @type {any} */ (class extends Real { constructor(/** @type {any[]} */ ...args) { super(...(/** @type {[any]} */ (args.length ? args : [at]))); } static now() { return at; } });
     }, clock);
   }
   // Der Speicher gehoert dem ganzen Browser: jeder Test beginnt ohne gemerkte Ansicht (Haushalt, Mein Plan), ausser er nennt eine.
   await page.evaluateOnNewDocument(() => { localStorage.removeItem('yuvomi:schedule:household:layout:1'); localStorage.removeItem('yuvomi:schedule:mine:view:1'); });
-  if (layout) await page.evaluateOnNewDocument((value) => localStorage.setItem('yuvomi:schedule:household:layout:1', value), layout);
+  if (layout) await page.evaluateOnNewDocument((/** @type {any} */ value) => localStorage.setItem('yuvomi:schedule:household:layout:1', value), layout);
   if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
-  const errors = [];
-  page.on('pageerror', (err) => errors.push(err.message));
+  const /** @type {any[]} */ errors = [];
+  page.on('pageerror', (/** @type {any} */ err) => errors.push(err.message));
   try {
     await page.goto(`${baseUrl}/__sheet-probe.html${readOnly ? '?ro=1' : ''}`);
-    await page.waitForFunction(() => window.__ready === true);
+    await page.waitForFunction(() => /** @type {any} */ (window).__ready === true);
     loads.extras = 0;
-    await page.evaluate((key) => window.__open(key), dateKey);
+    await page.evaluate((/** @type {any} */ key) => /** @type {any} */ (window).__open(key), dateKey);
     await page.waitForSelector('.day-sheet');
     await probe(page);
     assert.deepEqual(errors, []);
@@ -172,36 +173,36 @@ async function withSheet(dateKey, probe, { readOnly = false, width = 1280, twelv
 }
 
 // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
-const answer = async (page, label) => {
+const answer = async (/** @type {any} */ page, /** @type {any} */ label) => {
   await page.waitForFunction(() => document.querySelector('.modal-panel--confirm, .confirm-modal, .modal-panel [data-confirm], .modal-panel') !== null);
   await new Promise((resolve) => setTimeout(resolve, 500));
-  const clicked = await page.evaluate((text) => {
-    const button = [...[...document.querySelectorAll('.modal-panel')].at(-1).querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+  const clicked = await page.evaluate((/** @type {any} */ text) => {
+    const button = [.../** @type {any} */ ([...document.querySelectorAll('.modal-panel')].at(-1)).querySelectorAll('button')].find((b) => b.textContent.trim() === text);
     button?.click();
     return Boolean(button);
   }, label);
   assert.equal(clicked, true, `Knopf "${label}"`);
 };
-const extraButtons = (page) => page.$$eval('.day-sheet__extras [data-day-action]', (list) => list.map((b) => b.dataset.dayAction));
+const extraButtons = (/** @type {any} */ page) => page.$$eval('.day-sheet__extras [data-day-action]', (/** @type {any} */ list) => list.map((/** @type {any} */ b) => b.dataset.dayAction));
 
-test('Bearbeiten oeffnet den Gruppen-Dialog mit dem ganzen Bereich und speichert: neue Zeilen zuerst, dann die alten loeschen, Seite neu', () => withSheet('2026-12-03', async (page) => {
+test('Bearbeiten oeffnet den Gruppen-Dialog mit dem ganzen Bereich und speichert: neue Zeilen zuerst, dann die alten loeschen, Seite neu', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   assert.deepEqual(await extraButtons(page), ['extra-edit', 'extra-delete']);
   await page.click('[data-day-action="extra-edit"]');
   await page.waitForSelector('form[data-form="extra-edit-range"]');
-  assert.equal(await page.$eval('[name="ids"]', (el) => el.value), '11,12,13', 'der ganze Bereich, nicht nur der Tag des Blatts');
-  assert.equal(await page.$eval('[name="from"]', (el) => el.value), '2026-12-02');
-  assert.equal(await page.$eval('[name="to"]', (el) => el.value), '2026-12-04');
-  await page.$eval('[name="note"]', (el) => { el.value = 'Pager 2'; });
-  await page.evaluate(() => document.querySelector('form[data-form="extra-edit-range"]').requestSubmit());
-  await page.waitForFunction(() => window.__toasts.length === 1);
+  assert.equal(await page.$eval('[name="ids"]', (/** @type {any} */ el) => el.value), '11,12,13', 'der ganze Bereich, nicht nur der Tag des Blatts');
+  assert.equal(await page.$eval('[name="from"]', (/** @type {any} */ el) => el.value), '2026-12-02');
+  assert.equal(await page.$eval('[name="to"]', (/** @type {any} */ el) => el.value), '2026-12-04');
+  await page.$eval('[name="note"]', (/** @type {any} */ el) => { el.value = 'Pager 2'; });
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('form[data-form="extra-edit-range"]')).requestSubmit());
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
   assert.deepEqual(calls.map((c) => c.slice(0, 2).join(' ')), ['POST /extras/fill', 'DELETE /extras/11', 'DELETE /extras/12', 'DELETE /extras/13']);
   assert.equal(calls[0][2].note, 'Pager 2');
   assert.deepEqual({ from: calls[0][2].from, to: calls[0][2].to, shift_type_id: calls[0][2].shift_type_id }, { from: '2026-12-02', to: '2026-12-04', shift_type_id: 2 });
   assert.equal(loads.extras, 1, 'die Seite darunter wurde neu geladen');
-  assert.equal((await page.evaluate(() => window.__toasts))[0][1], 'success');
+  assert.equal((await page.evaluate(() => /** @type {any} */ (window).__toasts))[0][1], 'success');
 }));
 
-test('Loeschen fragt zuerst; Abbrechen loescht nichts', () => withSheet('2026-12-03', async (page) => {
+test('Loeschen fragt zuerst; Abbrechen loescht nichts', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.click('[data-day-action="extra-delete"]');
   await answer(page, 'Cancel');
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -210,50 +211,50 @@ test('Loeschen fragt zuerst; Abbrechen loescht nichts', () => withSheet('2026-12
 }));
 
 test('x5: eine einzelne Zusatzschicht fragt "Diese Zusatzschicht loeschen?", ein Bereich "Diesen Zeitraum?"', async () => {
-  await withSheet('2026-12-20', async (page) => {
+  await withSheet('2026-12-20', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="extra-delete"]');
     await page.waitForFunction(() => document.querySelectorAll('.modal-panel').length > 1 || [...document.querySelectorAll('.modal-panel')].some((p) => /extra shift/i.test(p.textContent)));
-    assert.match(await page.evaluate(() => [...document.querySelectorAll('.modal-panel')].at(-1).textContent), /Delete this extra shift\?/);
+    assert.match(await page.evaluate(() => /** @type {any} */ ([...document.querySelectorAll('.modal-panel')].at(-1)).textContent), /Delete this extra shift\?/);
   });
-  await withSheet('2026-12-03', async (page) => {
+  await withSheet('2026-12-03', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="extra-delete"]');
     await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Delete this range\?/.test(p.textContent)));
   });
 });
 
-test('x3: Abbrechen im Bearbeiten-Dialog bringt das Tagesblatt zurueck', () => withSheet('2026-12-03', async (page) => {
+test('x3: Abbrechen im Bearbeiten-Dialog bringt das Tagesblatt zurueck', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.click('[data-day-action="extra-edit"]');
   await page.waitForSelector('form[data-form="extra-edit-range"]');
-  await page.evaluate(() => document.querySelector('.modal-panel [data-action="close-modal"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('.modal-panel [data-action="close-modal"]')).click());
   await page.waitForSelector('.day-sheet');
   assert.deepEqual(calls, [], 'nichts geschrieben');
 }));
 
-test('Loeschen nimmt jede Zeile der Gruppe, laedt neu und zeigt EINEN Erfolgs-Toast', () => withSheet('2026-12-03', async (page) => {
+test('Loeschen nimmt jede Zeile der Gruppe, laedt neu und zeigt EINEN Erfolgs-Toast', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.click('[data-day-action="extra-delete"]');
   await answer(page, 'Delete');
-  await page.waitForFunction(() => window.__toasts.length === 1);
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
   assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/11', 'DELETE /extras/12', 'DELETE /extras/13']);
   assert.equal(loads.extras, 1, 'die Seite darunter wurde neu geladen');
-  assert.equal((await page.evaluate(() => window.__toasts))[0][1], 'success');
+  assert.equal((await page.evaluate(() => /** @type {any} */ (window).__toasts))[0][1], 'success');
 }));
 
-test('Eine Zusatzschicht allein steht fuer sich: der 20. loescht nur seine Zeile', () => withSheet('2026-12-20', async (page) => {
+test('Eine Zusatzschicht allein steht fuer sich: der 20. loescht nur seine Zeile', () => withSheet('2026-12-20', async (/** @type {any} */ page) => {
   await page.click('[data-day-action="extra-delete"]');
   await answer(page, 'Delete');
-  await page.waitForFunction(() => window.__toasts.length === 1);
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
   assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/20']);
 }));
 
-test('Scheitert eine Zeile mitten im Loeschen und das Neuladen auch, bleibt EIN Fehler-Toast (Muster 13)', () => withSheet('2026-12-03', async (page) => {
+test('Scheitert eine Zeile mitten im Loeschen und das Neuladen auch, bleibt EIN Fehler-Toast (Muster 13)', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   failDelete = 12;
   failLoad = true;
   await page.click('[data-day-action="extra-delete"]');
   await answer(page, 'Delete');
-  await page.waitForFunction(() => window.__toasts.length === 1);
-  await page.waitForFunction(() => window.__toasts[0][1] === 'danger');
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts[0][1] === 'danger');
   assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/11', 'DELETE /extras/12'], 'nach dem Fehler wird nicht weiter geloescht');
-  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  const [[message, tone]] = await page.evaluate(() => /** @type {any} */ (window).__toasts);
   assert.equal(tone, 'danger', 'zuletzt steht der Fehler, nicht ein Erfolg');
   // x1: die Meldung nennt den Fehler des Loeschens (der Satz zum 500 "boom") UND das gescheiterte Neuladen - nicht nur das eine.
   assert.match(message, /^An error occurred\./, 'zuerst der Fehler des Loeschens');
@@ -261,31 +262,31 @@ test('Scheitert eine Zeile mitten im Loeschen und das Neuladen auch, bleibt EIN 
   assert.equal(loads.extras, 1, 'trotzdem wurde neu geladen');
 }));
 
-test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12-03', async (page) => {
-  assert.equal(await page.$$eval('.day-sheet__extras .day-sheet__shift', (l) => l.length), 1, 'die Karte steht');
+test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  assert.equal(await page.$$eval('.day-sheet__extras .day-sheet__shift', (/** @type {any} */ l) => l.length), 1, 'die Karte steht');
   assert.deepEqual(await extraButtons(page), []);
 }, { readOnly: true }));
 
 // Endpruefung B1: die Personenchips standen auf dem Desktop NIRGENDS (Kopf-Chips hinter einer Container-Abfrage, die den Kopf
 // nie trifft, Zeilen-Chips ausgeblendet). Mindestens ein Satz Chips muss in jeder Breite sichtbar sein.
 for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
-  test(`Personenchips sind bei ${width}px auf Mein Plan und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (page) => {
+  test(`Personenchips sind bei ${width}px auf Mein Plan und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
     // "Sichtbar" heisst: im ersten Viewport und oberhalb des Monatsrasters bzw. der Kennzahlen - nicht bloss eine Groesse ungleich 0
     // (bei 1280px lag die Chipzeile in einer Gitterzeile UNTER dem Kalender, y = 1129 bei 900px Hoehe).
-    const place = (below) => page.evaluate((belowSelector) => {
+    const place = (/** @type {any} */ below) => page.evaluate((/** @type {any} */ belowSelector) => {
       const chips = [...document.querySelectorAll('[data-person-chips] button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0);
       const anchor = document.querySelector(belowSelector);
       const top = Math.min(...chips.map((el) => el.getBoundingClientRect().top));
       return { count: chips.length, top, anchorTop: anchor?.getBoundingClientRect().top ?? null, height: window.innerHeight };
     }, below);
     await page.keyboard.press('Escape');
-    await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+    await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/mine' }));
     await page.waitForSelector('.mine-grid');
     let found = await place('.mine-grid');
     assert.ok(found.count >= 2, `Mein Plan: Chips da bei ${width}px`);
     assert.ok(found.top < found.height, `Mein Plan: Chips im ersten Bild (${found.top} < ${found.height})`);
     assert.ok(found.top < found.anchorTop, `Mein Plan: Chips ueber dem Monatsraster (${found.top} < ${found.anchorTop})`);
-    await page.evaluate(() => window.__page.update({ path: '/schedule/statistics' }));
+    await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/statistics' }));
     await page.waitForFunction(() => document.querySelector('.schedule-statistics, .schedule-stat-people'));
     found = await place('.schedule-stat-metrics, .schedule-stat-people-cards, .schedule-stat-card');
     assert.ok(found.count >= 2, `Statistik: Chips da bei ${width}px`);
@@ -296,17 +297,17 @@ for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
 
 // Endpruefung M1: "Notiz" auf einem Rotationstag oeffnete das Formular auf "Freier Tag"; Speichern loeschte die Schicht.
 test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eintraegen bietet keine Notiz an', async () => {
-  await withSheet('2026-12-07', async (page) => {
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="note"]');
     await page.waitForSelector('#schedule-create-form [name="shift_type_id"]');
-    assert.equal(await page.$eval('#schedule-create-form [name="shift_type_id"]', (el) => el.value), '1', 'die Schicht des Tages ist vorgewaehlt, nicht "Freier Tag"');
+    assert.equal(await page.$eval('#schedule-create-form [name="shift_type_id"]', (/** @type {any} */ el) => el.value), '1', 'die Schicht des Tages ist vorgewaehlt, nicht "Freier Tag"');
     // R3-m10 / P1b: auch der Feldwert des Rotationstages steht im Formular UND im gespeicherten Body.
-    assert.equal(await page.$eval('#schedule-create-form [data-field-value="9"]', (el) => el.value), 'R3', 'der Feldwert steht im Formular');
-    await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    assert.equal(await page.$eval('#schedule-create-form [data-field-value="9"]', (/** @type {any} */ el) => el.value), 'R3', 'der Feldwert steht im Formular');
+    await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-create-form')).requestSubmit());
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.deepEqual(calls.find((c) => c[0] === 'PUT' && c[1] === '/overrides/2026-12-07')?.[2].field_values, { 9: 'R3' }, 'der Feldwert wird mitgespeichert');
   });
-  await withSheet('2026-12-08', async (page) => {
+  await withSheet('2026-12-08', async (/** @type {any} */ page) => {
     assert.equal(await page.$('[data-day-action="note"]'), null, 'eine Ausnahme kann nicht beide Eintraege halten');
     assert.ok(await page.$('[data-day-action="extra"]'), 'die uebrigen Aktionen bleiben');
   });
@@ -315,41 +316,41 @@ test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eint
 // Endpruefung M3: Enter ruft den Absenden-Knopf per click() an der Modal-Sperre vorbei, ein Doppelklick ebenso - zwei Zusatzschichten
 // oder Schichtarten waren die Folge. Hier wird zweimal in Folge abgesendet, waehrend die erste Anfrage noch laeuft.
 test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', async () => {
-  await withSheet('2026-12-07', async (page) => {
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="extra"]');
     await page.waitForSelector('#schedule-create-form');
-    await page.evaluate(() => { const form = document.getElementById('schedule-create-form'); form.requestSubmit(); form.requestSubmit(); });
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    await page.evaluate(() => { const form = document.getElementById('schedule-create-form'); /** @type {any} */ (form).requestSubmit(); /** @type {any} */ (form).requestSubmit(); });
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/extras').length, 1, 'eine Zusatzschicht, nicht zwei');
   });
-  await withSheet('2026-12-07', async (page) => {
-    await page.evaluate(() => window.__page.__test.openTypeDialogForTest?.() ?? import('/pages/schedule/type-dialog.js').then((m) => m.openTypeDialog()));
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
+    await page.evaluate(() => /** @type {any} */ (window).__page.__test.openTypeDialogForTest?.() ?? import(/** @type {string} */ ('/pages/schedule/type-dialog.js')).then((m) => m.openTypeDialog()));
     await page.waitForSelector('form[data-form="shift-create"]');
-    await page.$eval('form[data-form="shift-create"] [name="name"]', (el) => { el.value = 'Spaet'; });
-    await page.evaluate(() => { const form = document.querySelector('form[data-form="shift-create"]'); form.requestSubmit(); form.requestSubmit(); });
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    await page.$eval('form[data-form="shift-create"] [name="name"]', (/** @type {any} */ el) => { el.value = 'Spaet'; });
+    await page.evaluate(() => { const form = document.querySelector('form[data-form="shift-create"]'); /** @type {any} */ (form).requestSubmit(); /** @type {any} */ (form).requestSubmit(); });
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/shift-types').length, 1, 'eine Schichtart, nicht zwei');
   });
 });
 
 // M3 (Rotation und eigenes Feld): derselbe Doppelabsender fuer die beiden uebrigen Speicherwege.
 test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async () => {
-  await withSheet('2026-12-07', async (page) => {
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.keyboard.press('Escape');
-    await page.evaluate(() => window.__shared.openDialog('pattern-edit', null, { userId: 1 }));
+    await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('pattern-edit', null, { userId: 1 }));
     await page.waitForSelector('.rotation-form');
-    await page.$eval('.rotation-form [name="name"]', (el) => { el.value = 'Doppelt'; });
-    await page.evaluate(() => { const form = document.querySelector('.rotation-form'); form.requestSubmit(); form.requestSubmit(); });
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    await page.$eval('.rotation-form [name="name"]', (/** @type {any} */ el) => { el.value = 'Doppelt'; });
+    await page.evaluate(() => { const form = document.querySelector('.rotation-form'); /** @type {any} */ (form).requestSubmit(); /** @type {any} */ (form).requestSubmit(); });
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.equal(calls.filter((c) => c[0] === 'POST' && c[1] === '/patterns').length, 1, 'eine Rotation, nicht zwei');
   });
-  await withSheet('2026-12-07', async (page) => {
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.keyboard.press('Escape');
-    await page.evaluate(() => window.__shared.openDialog('custom-field'));
+    await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('custom-field'));
     await page.waitForSelector('#schedule-custom-field-form');
-    await page.$eval('#schedule-custom-field-form [name="name"]', (el) => { el.value = 'Station'; });
-    await page.evaluate(() => { const form = document.getElementById('schedule-custom-field-form'); form.requestSubmit(); form.requestSubmit(); });
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    await page.$eval('#schedule-custom-field-form [name="name"]', (/** @type {any} */ el) => { el.value = 'Station'; });
+    await page.evaluate(() => { const form = document.getElementById('schedule-custom-field-form'); /** @type {any} */ (form).requestSubmit(); /** @type {any} */ (form).requestSubmit(); });
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/custom-fields').length, 1, 'ein Feld, nicht zwei');
   });
 });
@@ -357,7 +358,7 @@ test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async (
 // Stundenplan, Entscheidung 3: ein Tipp auf einen Typ ersetzt ALLE Eintraege des Tages - bei zwei oder mehr fragt er vorher, nennt die
 // Zahl und schreibt erst nach der Bestaetigung; ein Tag mit einem Eintrag aendert sich sofort.
 test('quick change on a multi-entry day asks first (cancel writes nothing, confirm writes once, Undo clears the override)', async () => {
-  await withSheet('2026-12-08', async (page) => {
+  await withSheet('2026-12-08', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="change"][data-type-id="2"]');
     await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all 2 entries of this day with/.test(p.textContent)));
     await answer(page, 'Cancel');
@@ -366,73 +367,73 @@ test('quick change on a multi-entry day asks first (cancel writes nothing, confi
     assert.ok(await page.$('.day-sheet'), 'das Blatt kommt zurueck');
     await page.click('[data-day-action="change"][data-type-id="2"]');
     await answer(page, 'Replace');
-    await page.waitForFunction(() => window.__toasts.length === 1 && typeof window.__undo === 'function');
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1 && typeof /** @type {any} */ (window).__undo === 'function');
     assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').map((c) => c[2].days), [[{ date_key: '2026-12-08', shift_type_id: 2 }]], 'nach der Bestaetigung ein Schreibvorgang');
-    await page.evaluate(() => window.__undo());
+    await page.evaluate(() => /** @type {any} */ (window).__undo());
     await page.waitForFunction(() => true);
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').at(-1)[2].clear, ['2026-12-08'], 'Rueckgaengig nimmt die Ausnahme weg: alle Eintraege der Rotation sind wieder da');
   });
-  await withSheet('2026-12-07', async (page) => {
+  await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.click('[data-day-action="change"][data-type-id="2"]');
-    await page.waitForFunction(() => window.__toasts.length === 1);
+    await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
     assert.equal(calls.filter((c) => c[1] === '/overrides/bulk').length, 1, 'ein Tag mit einem Eintrag: sofort, ohne Rueckfrage');
   });
 });
 
 // Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend "Monat ausfuellen" auf demselben Bildschirm Sam nahm.
-test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (page) => {
+test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/mine' }));
   await page.waitForSelector('[data-person-chips="mine-person"] [data-value="2"]');
-  await page.evaluate(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-person-chips="mine-person"] [data-value="2"]')).click());
   await page.waitForFunction(() => document.querySelector('[data-person-chips="mine-person"] [data-value="2"]')?.getAttribute('aria-pressed') === 'true');
-  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-fab')).click());
   await page.waitForSelector('.add-dialog [role="radio"][aria-checked="true"]');
-  assert.equal(await page.$eval('.add-dialog [role="radio"][aria-checked="true"]', (el) => el.getAttribute('data-add-user')), '2');
+  assert.equal(await page.$eval('.add-dialog [role="radio"][aria-checked="true"]', (/** @type {any} */ el) => el.getAttribute('data-add-user')), '2');
 }, { width: 1440 }));
 
 // Endpruefung m11: ein Eintrag fuer einen einzelnen Tag ersetzte einen Override samt Notiz und Feldwerten ohne Rueckfrage.
-test('m11: ein Tageseintrag ueber einen Override mit Notiz fragt vorher, Abbrechen schreibt nichts', () => withSheet('2026-12-07', async (page) => {
+test('m11: ein Tageseintrag ueber einen Override mit Notiz fragt vorher, Abbrechen schreibt nichts', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   await page.evaluate(() => {
-    const state = window.__shared.state;
-    window.__shared.setState({ ...state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] });
-    window.__shared.openDialog('create', 'mine', { mode: 'replace', userId: 1, dateKey: '2026-12-07', typeId: 1 });
+    const state = /** @type {any} */ (window).__shared.state;
+    /** @type {any} */ (window).__shared.setState({ ...state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] });
+    /** @type {any} */ (window).__shared.openDialog('create', 'mine', { mode: 'replace', userId: 1, dateKey: '2026-12-07', typeId: 1 });
   });
   await page.waitForSelector('#schedule-create-form [name="note"]');
-  await page.$eval('#schedule-create-form [name="note"]', (el) => { el.value = ''; });
-  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await page.$eval('#schedule-create-form [name="note"]', (/** @type {any} */ el) => { el.value = ''; });
+  await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-create-form')).requestSubmit());
   await answer(page, 'Cancel');
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.deepEqual(calls.filter((c) => c[0] === 'PUT'), [], 'Abbrechen schreibt nichts');
-  await page.evaluate(() => document.getElementById('schedule-create-form').requestSubmit());
+  await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-create-form')).requestSubmit());
   await answer(page, 'Save');
-  await page.waitForFunction(() => window.__toasts.length === 1);
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
   assert.equal(calls.filter((c) => c[0] === 'PUT').length, 1, 'nach der Bestaetigung genau ein Schreibvorgang');
 }));
 
 // Endpruefung m15: ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
-test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (page) => {
+test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   raceLoads = true;
   loads.extras = 0;
   await page.evaluate(async () => {
-    const first = window.__shared.requestReload(); // langsam, alter Stand
+    const first = /** @type {any} */ (window).__shared.requestReload(); // langsam, alter Stand
     await new Promise((r) => setTimeout(r, 50));
-    const second = window.__shared.requestReload(); // schnell, neuer Stand
+    const second = /** @type {any} */ (window).__shared.requestReload(); // schnell, neuer Stand
     await Promise.all([first, second]);
   });
-  assert.equal(await page.evaluate(() => window.__shared.state.extras.length), EXTRAS.length, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__shared.state.extras.length), EXTRAS.length, 'der neue Stand steht, der alte hat ihn nicht ueberschrieben');
 }));
 
 // x4: gelang das Loeschen und scheiterte danach nur das Neuladen, stand "Geloescht." da, waehrend die Zusatzschicht noch in der Liste stand.
-test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansicht nicht aktuell ist', () => withSheet('2026-12-20', async (page) => {
+test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansicht nicht aktuell ist', () => withSheet('2026-12-20', async (/** @type {any} */ page) => {
   failLoad = true;
   await page.click('[data-day-action="extra-delete"]');
   await answer(page, 'Delete');
-  await page.waitForFunction(() => window.__toasts.length === 1);
-  const [[message, tone]] = await page.evaluate(() => window.__toasts);
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
+  const [[message, tone]] = await page.evaluate(() => /** @type {any} */ (window).__toasts);
   assert.deepEqual(calls.map((c) => c.join(' ')), ['DELETE /extras/20']);
   assert.notEqual(message, 'Deleted.', 'nicht das nackte "Geloescht."');
   assert.match(message, /view could not be refreshed/);
@@ -440,132 +441,132 @@ test('x4: Loeschen gelungen, Neuladen gescheitert: EIN Toast sagt, dass die Ansi
 }));
 
 // R3-m9: "+ Eintrag" oeffnete den laufenden Monat und heute, auch wenn ein anderer Monat offen steht.
-test('R3-m9: "+ Eintrag" nimmt den angesehenen Monat', () => withSheet('2026-12-03', async (page) => {
+test('R3-m9: "+ Eintrag" nimmt den angesehenen Monat', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/mine' }));
   await page.waitForSelector('.mine-grid');
   const month = await page.evaluate(async () => {
-    document.querySelector('[data-action="mine-month"][data-direction="next"]').click();
+    /** @type {any} */ (document.querySelector('[data-action="mine-month"][data-direction="next"]')).click();
     await new Promise((r) => setTimeout(r, 600));
-    document.querySelector('[data-action="mine-month"][data-direction="next"]').click();
+    /** @type {any} */ (document.querySelector('[data-action="mine-month"][data-direction="next"]')).click();
     await new Promise((r) => setTimeout(r, 600));
-    return window.__shared.mine?.month ?? null;
+    return /** @type {any} */ (window).__shared.mine?.month ?? null;
   });
   void month;
-  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-fab')).click());
   await page.waitForSelector('[data-add-choice="extra"]');
-  await page.evaluate(() => document.querySelector('[data-add-choice="extra"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-add-choice="extra"]')).click());
   await page.waitForSelector('#schedule-create-form [name="range_from"]');
-  const from = await page.$eval('#schedule-create-form [name="range_from"]', (el) => el.value);
-  const expected = await page.evaluate(async () => { const { todayKey, shiftMonth } = await import('/shared/date.js'); return shiftMonth(todayKey().slice(0, 7), 2) + '-01'; });
+  const from = await page.$eval('#schedule-create-form [name="range_from"]', (/** @type {any} */ el) => el.value);
+  const expected = await page.evaluate(async () => { const { todayKey, shiftMonth } = await import(/** @type {string} */ ('/shared/date.js')); return shiftMonth(todayKey().slice(0, 7), 2) + '-01'; });
   assert.equal(from, expected, 'der erste Tag des angesehenen Monats, nicht heute');
 }, { width: 1440 }));
 
 // Stundenplan-Runde: "+ Eintrag -> Zusatzschicht" im Haushalt belegt ein Datum innerhalb der angesehenen Woche vor (nicht heute).
-test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angesehenen Woche', () => withSheet('2026-12-03', async (page) => {
+test('"+ Eintrag" im Haushalt: die Zusatzschicht nimmt den ersten Tag der angesehenen Woche', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/household' }));
   await page.waitForSelector('[data-action="household-step"][data-direction="next"]');
   for (let i = 0; i < 3; i += 1) {
-    await page.evaluate(() => document.querySelector('[data-action="household-step"][data-direction="next"]').click());
+    await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="household-step"][data-direction="next"]')).click());
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  await page.evaluate(() => document.getElementById('schedule-fab').click());
+  await page.evaluate(() => /** @type {any} */ (document.getElementById('schedule-fab')).click());
   await page.waitForSelector('[data-add-choice="extra"]');
-  await page.evaluate(() => document.querySelector('[data-add-choice="extra"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-add-choice="extra"]')).click());
   await page.waitForSelector('#schedule-create-form [name="range_from"]');
   const [from, expected] = await Promise.all([
-    page.$eval('#schedule-create-form [name="range_from"]', (el) => el.value),
-    page.evaluate(async () => { const { todayKey, addLocalDays, startOfLocalWeekKey, weekStartIndex } = await import('/shared/date.js'); return startOfLocalWeekKey(addLocalDays(todayKey(), 21), weekStartIndex(window.__shared.state.weekStartPref)); }),
+    page.$eval('#schedule-create-form [name="range_from"]', (/** @type {any} */ el) => el.value),
+    page.evaluate(async () => { const { todayKey, addLocalDays, startOfLocalWeekKey, weekStartIndex } = await import(/** @type {string} */ ('/shared/date.js')); return startOfLocalWeekKey(addLocalDays(todayKey(), 21), weekStartIndex(/** @type {any} */ (window).__shared.state.weekStartPref)); }),
   ]);
   assert.equal(from, expected, 'der erste Tag der Woche, die drei Schritte weiter steht');
 }, { width: 1440 }));
 
 // Review: die Spanne des Sammelblocks wird nie gekuerzt - die Zeit ist der Zweck des Blocks. Sie darf umbrechen, nicht ueberlaufen.
-for (const [width, weeks, twelveHour] of [[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2], [1024, 2, true], [1280, 2, true]]) {
-  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)${twelveHour ? ' in 12-hour time' : ''}`, () => withSheet('2026-12-03', async (page) => {
+for (const [width, weeks, twelveHour] of /** @type {[number, number, boolean?][]} */ ([[390, 1], [1024, 1], [1024, 2], [1280, 1], [1280, 2], [1440, 1], [1440, 2], [1024, 2, true], [1280, 2, true]])) {
+  test(`Haushalt Raster: the span of a compact block is not clipped at ${width}px with ${weeks} week(s)${twelveHour ? ' in 12-hour time' : ''}`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
     timetable = true;
     await page.keyboard.press('Escape');
     // Die Seitenleiste der App nimmt dem Inhalt 240 px: nur so ist die Zelle so schmal wie in der echten Seite.
-    if (width >= 1024) await page.evaluate(() => { document.getElementById('c').style.marginInlineStart = '240px'; });
-    await page.evaluate((n) => { window.__page.__test.setWeeksForTest(n); return window.__page.update({ path: '/schedule/household' }); }, weeks);
+    if (width >= 1024) await page.evaluate(() => { /** @type {any} */ (document.getElementById('c')).style.marginInlineStart = '240px'; });
+    await page.evaluate((/** @type {any} */ n) => { /** @type {any} */ (window).__page.__test.setWeeksForTest(n); return /** @type {any} */ (window).__page.update({ path: '/schedule/household' }); }, weeks);
     await page.waitForSelector('.schedule-shift--stack .schedule-shift__span');
     // Nur die sichtbaren (am Telefon steht der Stapel, das Raster ist ausgeblendet).
     const result = await page.evaluate(() => [...document.querySelectorAll('.schedule-shift--stack .schedule-shift__span')].filter((span) => span.getClientRects().length).map((span) => {
-      const cell = span.closest('button').getBoundingClientRect();
+      const cell = /** @type {any} */ (span.closest('button')).getBoundingClientRect();
       const rect = span.getBoundingClientRect();
       return { text: span.textContent, clipped: span.scrollWidth > span.clientWidth + 0.5 || rect.right > cell.right + 0.5 || rect.left < cell.left - 0.5 || rect.bottom > cell.bottom + 0.5 };
     }));
     assert.ok(result.length >= 5, 'the timetable days render as compact blocks');
-    assert.deepEqual(result.filter((r) => r.clipped), [], `no span is clipped (${result[0].text})`);
+    assert.deepEqual(result.filter((/** @type {any} */ r) => r.clipped), [], `no span is clipped (${result[0].text})`);
     assert.match(result[0].text, twelveHour ? /^8 AM[\u2013-]1:20 PM$/ : /^8[\u2013-]13:20$/, 'the whole span stands there');
-  }, { width, twelveHour, layout: 'grid' }));
+  }, { width, twelveHour, layout: /** @type {any} */ ('grid') }));
 }
 
 // Review T3: schmale 45-Minuten-Balken stossen nicht aneinander; das Fach weicht, der Screenreader-Name behaelt es.
-test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subject and keep it in the screen-reader name', () => withSheet('2026-12-03', async (page) => {
+test('Haushalt Leisten: at 390px narrow 45-minute bars keep a gap, hide the subject and keep it in the screen-reader name', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   timetable = true;
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/household' }));
   await page.waitForSelector('[data-action="household-layout"][data-layout="lines"]');
-  await page.evaluate(() => document.querySelector('[data-action="household-layout"][data-layout="lines"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="household-layout"][data-layout="lines"]')).click());
   await page.waitForSelector('.schedule-household__track.is-dense');
-  const bars = await page.evaluate(() => [...document.querySelector('.schedule-household__track.is-dense').querySelectorAll('.schedule-household__bar')].map((bar) => {
+  const bars = await page.evaluate(() => [.../** @type {any} */ (document.querySelector('.schedule-household__track.is-dense')).querySelectorAll('.schedule-household__bar')].map((bar) => {
     const rect = bar.getBoundingClientRect();
-    const inner = bar.firstElementChild.getBoundingClientRect();
+    const inner = /** @type {any} */ (bar.firstElementChild).getBoundingClientRect();
     const subject = bar.querySelector('.schedule-shift__name--subject');
     return { left: rect.left, right: rect.right, innerLeft: inner.left, innerRight: inner.right, subjectShown: Boolean(subject && getComputedStyle(subject).display !== 'none'), label: bar.getAttribute('aria-label') };
   }));
   assert.ok(bars.length >= 6, 'six lessons');
   for (let i = 1; i < bars.length; i += 1) assert.ok(bars[i].innerLeft - bars[i - 1].innerRight >= 2, `bar ${i} keeps a visible gap to the one before (${bars[i - 1].innerRight} / ${bars[i].innerLeft})`);
-  assert.ok(bars.every((bar) => !bar.subjectShown), 'the subject yields where it does not fit');
-  assert.ok(bars.every((bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
+  assert.ok(bars.every((/** @type {any} */ bar) => !bar.subjectShown), 'the subject yields where it does not fit');
+  assert.ok(bars.every((/** @type {any} */ bar) => /Mathe/.test(bar.label)), 'the screen-reader name keeps the subject');
 }, { width: 390 }));
 
 // Runde N: die Feldzeile im Schichtart-Dialog - der Name wird nie gekuerzt oder vom Schalter ueberdeckt, schmal hat er eine eigene Zeile.
 for (const locale of ['de', 'pt']) {
   for (const width of [390, 768, 1440]) {
-    test(`Schichtart-Dialog: the field row keeps its name whole and clear of the toggle at ${width}px in ${locale}`, () => withSheet('2026-12-03', async (page) => {
+    test(`Schichtart-Dialog: the field row keeps its name whole and clear of the toggle at ${width}px in ${locale}`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
       await page.keyboard.press('Escape');
       await page.evaluate(async () => {
-        const { openTypeDialog } = await import('/pages/schedule/type-dialog.js');
-        window.__shared.state.customFields = [{ id: 70, name: 'Raum' }, { id: 71, name: 'Klassenarbeit am Nachmittag' }];
+        const { openTypeDialog } = await import(/** @type {string} */ ('/pages/schedule/type-dialog.js'));
+        /** @type {any} */ (window).__shared.state.customFields = [{ id: 70, name: 'Raum' }, { id: 71, name: 'Klassenarbeit am Nachmittag' }];
         openTypeDialog({ id: 50, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 70, name: 'Raum', position: 0, show_in_overlay: 1 }, { id: 71, name: 'Klassenarbeit am Nachmittag', position: 1, show_in_overlay: 0 }] });
       });
       await page.waitForSelector('.schedule-type-field-row');
       const rows = await page.evaluate(() => [...document.querySelectorAll('.schedule-type-field-row')].map((row) => {
-        const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+        const box = (/** @type {any} */ el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
         const name = row.querySelector('.schedule-type-field-row__name');
-        return { text: name.textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), buttons: [...row.querySelectorAll(':scope > .btn, :scope > .row-action, :scope > [data-action]')].map(box), clipped: name.scrollWidth > name.clientWidth + 0.5 || name.scrollHeight > name.clientHeight + 0.5, ellipsis: getComputedStyle(name).textOverflow };
+        return { text: /** @type {any} */ (name).textContent, name: box(name), row: box(row), overlay: box(row.querySelector('.schedule-type-field-row__overlay')), buttons: [...row.querySelectorAll(':scope > .btn, :scope > .row-action, :scope > [data-action]')].map(box), clipped: /** @type {any} */ (name).scrollWidth > /** @type {any} */ (name).clientWidth + 0.5 || /** @type {any} */ (name).scrollHeight > /** @type {any} */ (name).clientHeight + 0.5, ellipsis: getComputedStyle(/** @type {any} */ (name)).textOverflow };
       }));
-      const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
+      const apart = (/** @type {any} */ a, /** @type {any} */ b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
       for (const row of rows) {
         assert.equal(row.clipped, false, `${row.text} is not clipped`);
         assert.notEqual(row.ellipsis, 'ellipsis');
         assert.ok(apart(row.name, row.overlay), `${row.text}: the toggle does not overlap the name`);
         assert.equal(row.buttons.length, 3, `${row.text}: up, down, remove`);
-        assert.ok(row.buttons.every((button) => apart(row.name, button)), `${row.text}: the buttons do not overlap the name`);
+        assert.ok(row.buttons.every((/** @type {any} */ button) => apart(row.name, button)), `${row.text}: the buttons do not overlap the name`);
         // Upstream's #3314 layout (kept by the port) has no fixed minimum width, so a short name may sit below 100px.
         assert.ok(row.name.w >= 70, `${row.text}: the name keeps a usable width (${row.name.w})`);
-        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.buttons.every((button) => button.t >= row.name.b - 0.5), `${row.text}: toggle and buttons sit below the name on a phone`);
+        if (width === 390) assert.ok(row.overlay.t >= row.name.b - 0.5 && row.buttons.every((/** @type {any} */ button) => button.t >= row.name.b - 0.5), `${row.text}: toggle and buttons sit below the name on a phone`);
       }
     }, { width, locale }));
   }
 }
 
 // Review F1/F2: "Notiz & Felder" schreibt einen Wert OHNE die Rueckfrage "Diesen Zeitraum fuellen?" - und die Felder stehen vor der Notiz.
-const fieldsBeforeNote = (page, formSelector) => page.$eval(formSelector, (form) => {
+const fieldsBeforeNote = (/** @type {any} */ page, /** @type {any} */ formSelector) => page.$eval(formSelector, (/** @type {any} */ form) => {
   const fields = form.querySelector('[data-day-row-fields]');
   const note = form.querySelector('[name="note"]');
   return Boolean(fields && note && (fields.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING));
 });
 
-test('F1/F2: Notiz & Felder on a one-day override saves a field value without a confirm; the fields come before the note', () => withSheet('2026-12-07', async (page) => {
+test('F1/F2: Notiz & Felder on a one-day override saves a field value without a confirm; the fields come before the note', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.day-sheet'));
   await page.evaluate(() => {
-    window.__shared.setState({ ...window.__shared.state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: null, field_values: {} }] });
-    return window.__open('2026-12-07');
+    /** @type {any} */ (window).__shared.setState({ .../** @type {any} */ (window).__shared.state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: null, field_values: {} }] });
+    return /** @type {any} */ (window).__open('2026-12-07');
   });
   await page.waitForSelector('.day-sheet [data-day-action="note"]');
   await page.click('.day-sheet [data-day-action="note"]');
@@ -573,19 +574,19 @@ test('F1/F2: Notiz & Felder on a one-day override saves a field value without a 
   assert.equal(await fieldsBeforeNote(page, 'form[data-form="override-edit"]'), true, 'override edit: fields before the note');
   await page.evaluate(async () => {
     const title = (await (await fetch('/locales/en.json')).json()).schedule.fillRangeConfirmTitle;
-    window.__confirmSeen = false;
-    new MutationObserver(() => { if (document.body.textContent.includes(title)) window.__confirmSeen = true; }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    /** @type {any} */ (window).__confirmSeen = false;
+    new MutationObserver(() => { if (document.body.textContent.includes(title)) /** @type {any} */ (window).__confirmSeen = true; }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   await page.type('form[data-form="override-edit"] [data-field-value="9"]', 'R7');
-  await page.evaluate(() => document.querySelector('form[data-form="override-edit"]').requestSubmit());
-  await page.waitForFunction(() => window.__toasts.length === 1, { timeout: 4000 });
-  assert.equal(await page.evaluate(() => window.__confirmSeen), false, 'no "fill this range?" confirm was shown');
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('form[data-form="override-edit"]')).requestSubmit());
+  await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1, { timeout: 4000 });
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__confirmSeen), false, 'no "fill this range?" confirm was shown');
   const fill = calls.find((c) => c[1] === '/overrides/fill');
   assert.ok(fill, 'the value was written');
   assert.deepEqual({ from: fill[2].from, to: fill[2].to, field_values: fill[2].field_values }, { from: '2026-12-07', to: '2026-12-07', field_values: { 9: 'R7' } });
 }));
 
-test('F2: the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (page) => {
+test('F2: the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (/** @type {any} */ page) => {
   await page.click('[data-day-action="extra-edit"]');
   await page.waitForSelector('form[data-form="extra-edit-range"] [data-day-row-fields]');
   assert.equal(await fieldsBeforeNote(page, 'form[data-form="extra-edit-range"]'), true, 'extra edit: fields before the note');
@@ -595,84 +596,84 @@ test('F2: the extra edit form puts the fields before the note', () => withSheet(
 // Runde O: "Heute auf einen Blick" auf dem Telefon - feste Uhr Mo 30.11.2026 09:58.
 // ---------------------------------------------------------------------------
 const NOW_FIXED = '2026-11-30T09:58:00Z';
-const toHousehold = async (page) => {
+const toHousehold = async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/household' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/household' }));
 };
 
-test('Heute: on a phone without a stored choice the Haushalt opens at Heute, with the strip, a card per person and the running lesson', () => withSheet('2026-12-03', async (page) => {
-  timetable = 'today';
+test('Heute: on a phone without a stored choice the Haushalt opens at Heute, with the strip, a card per person and the running lesson', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  timetable = /** @type {any} */ ('today');
   await toHousehold(page);
   await page.waitForSelector('.today-card');
-  assert.equal(await page.$$eval('.today-card', (list) => list.length), 2, 'one card per person');
-  assert.equal(await page.$eval('.schedule-overview__mode .is-active', (el) => el.dataset.layout), 'today', 'the Heute segment is active');
-  const strip = await page.$$eval('.today-chip', (list) => list.map((el) => el.textContent.replace(/\s+/g, ' ').trim()));
+  assert.equal(await page.$$eval('.today-card', (/** @type {any} */ list) => list.length), 2, 'one card per person');
+  assert.equal(await page.$eval('.schedule-overview__mode .is-active', (/** @type {any} */ el) => el.dataset.layout), 'today', 'the Heute segment is active');
+  const strip = await page.$$eval('.today-chip', (/** @type {any} */ list) => list.map((/** @type {any} */ el) => el.textContent.replace(/\s+/g, ' ').trim()));
   assert.equal(strip.length, 2, 'a chip per person');
-  assert.ok(strip.some((text) => /Englisch/.test(text)), 'Sam: the running lesson');
-  const sam = await page.$$eval('.today-card', (list) => list.find((el) => /Sam/.test(el.textContent)).textContent.replace(/\s+/g, ' '));
+  assert.ok(strip.some((/** @type {any} */ text) => /Englisch/.test(text)), 'Sam: the running lesson');
+  const sam = await page.$$eval('.today-card', (/** @type {any} */ list) => list.find((/** @type {any} */ el) => /Sam/.test(el.textContent)).textContent.replace(/\s+/g, ' '));
   assert.match(sam, /Now[^]*Englisch[^]*R7/, 'Sam: now Englisch, room R7');
-  assert.equal(await page.$$eval('.today-row', (list) => list.length), 6, 'six lessons in the list');
-  assert.equal(await page.$$eval('.today-row--now .today-badge', (list) => list.length), 1, 'one badge: the running lesson');
-  assert.equal(await page.$$eval('.today-row--past', (list) => list.length), 2, 'two lessons are over');
+  assert.equal(await page.$$eval('.today-row', (/** @type {any} */ list) => list.length), 6, 'six lessons in the list');
+  assert.equal(await page.$$eval('.today-row--now .today-badge', (/** @type {any} */ list) => list.length), 1, 'one badge: the running lesson');
+  assert.equal(await page.$$eval('.today-row--past', (/** @type {any} */ list) => list.length), 2, 'two lessons are over');
   // Nichts abgeschnitten und nichts ueberdeckt: Titel und Meta stehen in ihren Zeilen.
-  assert.equal(await page.$$eval('.today-row__title', (list) => list.some((el) => el.scrollWidth > el.clientWidth + 0.5)), false, 'no title is clipped');
+  assert.equal(await page.$$eval('.today-row__title', (/** @type {any} */ list) => list.some((/** @type {any} */ el) => el.scrollWidth > el.clientWidth + 0.5)), false, 'no title is clipped');
   await page.click('.today-card__main');
   await page.waitForSelector('.day-sheet');
-}, { width: 390, clock: NOW_FIXED }));
+}, { width: 390, clock: /** @type {any} */ (NOW_FIXED) }));
 
-test('Heute: a stored choice wins on a phone; the stepper steps days and away from today the strip and now line are gone', () => withSheet('2026-12-03', async (page) => {
-  timetable = 'today';
+test('Heute: a stored choice wins on a phone; the stepper steps days and away from today the strip and now line are gone', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  timetable = /** @type {any} */ ('today');
   await toHousehold(page);
   await page.waitForSelector('.schedule-household--grid');
   assert.equal(await page.$('.today-card'), null, 'the stored Raster is not overridden by the phone default');
-  await page.evaluate(() => document.querySelector('[data-action="household-layout"][data-layout="today"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="household-layout"][data-layout="today"]')).click());
   await page.waitForSelector('.today-card');
-  const label = () => page.$eval('.schedule-overview__week-label', (el) => el.textContent.trim());
+  const label = () => page.$eval('.schedule-overview__week-label', (/** @type {any} */ el) => el.textContent.trim());
   assert.match(await label(), /Today, /, 'the header names today');
-  await page.evaluate(() => document.querySelector('[data-action="household-step"][data-direction="next"]').click());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="household-step"][data-direction="next"]')).click());
   await page.waitForFunction(() => !document.querySelector('.today-strip'));
   assert.doesNotMatch(await label(), /Today/, 'tomorrow is a plain date');
   assert.equal(await page.$('.today-now'), null, 'no now line on another day');
-  assert.equal(await page.$$eval('.today-row--plain', (list) => list.length), 6, 'the rows carry no clock state');
+  assert.equal(await page.$$eval('.today-row--plain', (/** @type {any} */ list) => list.length), 6, 'the rows carry no clock state');
   assert.equal(await page.evaluate(() => localStorage.getItem('yuvomi:schedule:household:layout:1')), 'today', 'the choice is remembered');
-}, { width: 390, clock: NOW_FIXED, layout: 'grid' }));
+}, { width: 390, clock: /** @type {any} */ (NOW_FIXED), layout: /** @type {any} */ ('grid') }));
 
-test('Mein Plan Woche: the segment Monat | Woche, the week as a list with today highlighted and the running lesson, tap opens the day sheet', () => withSheet('2026-12-03', async (page) => {
-  timetable = 'today';
+test('Mein Plan Woche: the segment Monat | Woche, the week as a list with today highlighted and the running lesson, tap opens the day sheet', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  timetable = /** @type {any} */ ('today');
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/mine' }));
   await page.waitForSelector('[data-filter="mine-person"][data-value="2"]');
-  await page.evaluate(() => [...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => el.offsetParent)?.click());
+  await page.evaluate(() => /** @type {any} */ ([...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => /** @type {any} */ (el).offsetParent))?.click());
   await page.waitForSelector('.mine-view');
-  assert.equal(await page.$eval('.mine-view .is-active', (el) => el.dataset.view), 'month', 'Monat is the default');
-  await page.evaluate(() => document.querySelector('[data-action="mine-view"][data-view="week"]').click());
+  assert.equal(await page.$eval('.mine-view .is-active', (/** @type {any} */ el) => el.dataset.view), 'month', 'Monat is the default');
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="mine-view"][data-view="week"]')).click());
   await page.waitForSelector('.mine-wrow--now');
-  assert.equal(await page.$$eval('.mine-wday', (list) => list.length), 7, 'seven day cards');
-  assert.equal(await page.$eval('.mine-wday.is-today', (el) => el.dataset.date), '2026-11-30', 'Monday, the fixed today, is highlighted');
-  assert.equal(await page.$$eval('.mine-wrow--now', (list) => list.length), 1, 'one running lesson');
-  assert.match(await page.$eval('.mine-wrow--now', (el) => el.textContent), /Englisch/);
+  assert.equal(await page.$$eval('.mine-wday', (/** @type {any} */ list) => list.length), 7, 'seven day cards');
+  assert.equal(await page.$eval('.mine-wday.is-today', (/** @type {any} */ el) => el.dataset.date), '2026-11-30', 'Monday, the fixed today, is highlighted');
+  assert.equal(await page.$$eval('.mine-wrow--now', (/** @type {any} */ list) => list.length), 1, 'one running lesson');
+  assert.match(await page.$eval('.mine-wrow--now', (/** @type {any} */ el) => el.textContent), /Englisch/);
   assert.equal(await page.evaluate(() => localStorage.getItem('yuvomi:schedule:mine:view:1')), 'week', 'the choice is remembered');
-  const label = await page.$eval('.mine-stepper__label', (el) => el.textContent.trim());
-  await page.evaluate(() => document.querySelector('[data-action="mine-week"][data-direction="next"]').click());
-  await page.waitForFunction((before) => document.querySelector('.mine-stepper__label')?.textContent.trim() !== before, {}, label);
+  const label = await page.$eval('.mine-stepper__label', (/** @type {any} */ el) => el.textContent.trim());
+  await page.evaluate(() => /** @type {any} */ (document.querySelector('[data-action="mine-week"][data-direction="next"]')).click());
+  await page.waitForFunction((/** @type {any} */ before) => document.querySelector('.mine-stepper__label')?.textContent.trim() !== before, {}, label);
   assert.equal(await page.$('.mine-wday.is-today'), null, 'next week has no today');
   await page.click('.mine-wday');
   await page.waitForSelector('.day-sheet');
-}, { width: 390, clock: NOW_FIXED }));
+}, { width: 390, clock: /** @type {any} */ (NOW_FIXED) }));
 
-test('Mein Plan Monat at 390px: the cell shows the code only, the subject stays in the screen-reader name', () => withSheet('2026-12-03', async (page) => {
-  timetable = 'today';
+test('Mein Plan Monat at 390px: the cell shows the code only, the subject stays in the screen-reader name', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  timetable = /** @type {any} */ ('today');
   await page.keyboard.press('Escape');
-  await page.evaluate(() => window.__page.update({ path: '/schedule/mine' }));
+  await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/mine' }));
   await page.waitForSelector('[data-filter="mine-person"][data-value="2"]');
-  await page.evaluate(() => [...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => el.offsetParent)?.click());
+  await page.evaluate(() => /** @type {any} */ ([...document.querySelectorAll('[data-filter="mine-person"][data-value="2"]')].find((el) => /** @type {any} */ (el).offsetParent))?.click());
   await page.waitForSelector('.mine-day .schedule-shift__label');
   const result = await page.evaluate(() => {
     const cell = [...document.querySelectorAll('.mine-day')].find((el) => el.querySelector('.schedule-shift__label'));
-    const label = cell.querySelector('.schedule-shift__label');
-    return { shown: getComputedStyle(label).display !== 'none', name: cell.querySelector('.sr-only').textContent, codeShown: getComputedStyle(cell.querySelector('.schedule-shift__code')).display !== 'none' };
+    const label = /** @type {any} */ (cell).querySelector('.schedule-shift__label');
+    return { shown: getComputedStyle(/** @type {any} */ (label)).display !== 'none', name: /** @type {any} */ (/** @type {any} */ (cell).querySelector('.sr-only')).textContent, codeShown: getComputedStyle(/** @type {any} */ (/** @type {any} */ (cell).querySelector('.schedule-shift__code'))).display !== 'none' };
   });
   assert.equal(result.shown, false, 'no clipped "1M." label');
   assert.equal(result.codeShown, true, 'the code stays');
   assert.match(result.name, /Mathe|Deutsch|Englisch/, 'the screen-reader name keeps the subject');
-}, { width: 390, clock: NOW_FIXED }));
+}, { width: 390, clock: /** @type {any} */ (NOW_FIXED) }));

@@ -24,17 +24,17 @@ const DUTY = { id: 4, name: '24-h duty', short_code: '24', color: '#b45309', sta
 const VACATION = { id: 5, name: 'Vacation', short_code: 'V', color: '#64748b', start_time: null, end_time: null, fields: [] };
 const TYPES = [EARLY, LATE, NIGHT, DUTY, VACATION];
 
-const entry = (date_key, type, source = 'override', extra = {}) => ({ user_id: 1, date_key, source, shift_type: type, shift_type_id: type?.id ?? null, is_free: !type, note: null, field_values: {}, ...extra });
+const entry = (/** @type {any} */ date_key, /** @type {any} */ type, source = 'override', extra = {}) => ({ user_id: 1, date_key, source, shift_type: type, shift_type_id: type?.id ?? null, is_free: !type, note: null, field_values: {}, ...extra });
 
-function setUp({ patterns = [], overrides = [], extras = [], me = 1, admin = false } = {}) {
+function setUp(/** @type {any} */ { patterns = [], overrides = [], extras = [], me = 1, admin = false } = {}) {
   shell.setOwnerContext({ users: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Mia' }], people: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Mia' }], patterns, overrides, extras, me, mayManageOthers: admin });
   Object.assign(shell.scheduleState(), { types: TYPES, weekStartPref: 'monday' });
 }
 
-const plain = (html) => html.replaceAll('&quot;', '"');
-const cellOf = (key, entries) => {
+const plain = (/** @type {any} */ html) => html.replaceAll('&quot;', '"');
+const cellOf = (/** @type {any} */ key, /** @type {any} */ entries) => {
   const days = plan.__test.monthGridDays('2026-11');
-  return plain(plan.__test.dayCellHtml(key, plan.__test.buildMonthModel(entries, days).get(key), { month: '2026-11', today: '2026-11-28', focusKey: '2026-11-01' }));
+  return plain(plan.__test.dayCellHtml(key, /** @type {any} */ (plan.__test.buildMonthModel(entries, days).get(key)), { month: '2026-11', today: '2026-11-28', focusKey: '2026-11-01' }));
 };
 
 test('the month grid is full weeks in the household week start', () => {
@@ -76,7 +76,7 @@ test('a timetable subject is the label of the cell and part of the day\'s screen
 // Runde N: wo der Wert eingetragen wird - die Aktion heisst "Notiz & Felder", die Karte zeigt das Feld auch ohne Wert.
 test('the day sheet: "Note & fields" when the type has fields, "Note" otherwise; an attached field without a value shows as "Ward: -"', () => {
   setUp();
-  const sheetFor = (entries, key = '2026-11-04') => sheet.daySheetHtml({ userId: 1, dateKey: key, entries });
+  const sheetFor = (/** @type {any} */ entries, key = '2026-11-04') => sheet.daySheetHtml({ userId: 1, dateKey: key, entries });
   const withFields = sheetFor([entry('2026-11-04', NIGHT, 'override')]);
   assert.match(withFields, /data-day-action="note">[^]*?schedule\.day\.noteAndFields/, 'a type with fields: Notiz & Felder');
   assert.match(sheetFor([entry('2026-11-04', EARLY, 'override')]), /data-day-action="note">[^]*?schedule\.note</, 'no fields: Notiz');
@@ -95,8 +95,8 @@ test('the week list: seven day cards, today highlighted with the now badge, free
   setUp();
   plan.__test.mine.weekCursor = '2026-11-25'; // Mittwoch
   assert.deepEqual(plan.__test.weekDays().map((d) => d.slice(8)), ['23', '24', '25', '26', '27', '28', '29'], 'the week of the household week start');
-  const subject = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }, { id: 12, name: 'Raum', position: 1, show_in_overlay: 1 }] });
-  const lesson = (day, id, start, end, fach, raum) => entry(day, subject(id, start, end), 'pattern', { field_values: { 11: fach, 12: raum } });
+  const subject = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }, { id: 12, name: 'Raum', position: 1, show_in_overlay: 1 }] });
+  const lesson = (/** @type {any} */ day, /** @type {any} */ id, /** @type {any} */ start, /** @type {any} */ end, /** @type {any} */ fach, /** @type {any} */ raum) => entry(day, subject(id, start, end), 'pattern', { field_values: { 11: fach, 12: raum } });
   const entries = [
     lesson('2026-11-25', 1, '08:00', '08:45', 'Mathe', 'R12'), lesson('2026-11-25', 2, '09:55', '10:40', 'Englisch', 'R7'), lesson('2026-11-25', 3, '10:45', '11:30', 'Bio', 'R12'),
     entry('2026-11-26', EARLY, 'override'),
@@ -121,14 +121,14 @@ test('the week list: entries are inline chips - times on a non-timetable day ("E
   setUp();
   plan.__test.mine.weekCursor = '2026-11-25';
   const ward = { ...EARLY, fields: [{ id: 21, name: 'Ward', position: 0, show_in_overlay: 1 }] };
-  const subject = (id, start_time, end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }] });
+  const subject = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }] });
   const entries = [
     entry('2026-11-25', ward, 'pattern', { field_values: { 21: '3B' } }),
     entry('2026-11-26', subject(1, '08:00', '08:45'), 'pattern', { field_values: { 11: 'Mathe' } }),
     entry('2026-11-26', subject(2, '08:50', '09:35'), 'pattern', { field_values: { 11: 'Deutsch' } }),
   ];
   const html = plain(plan.__test.weekListHtml(entries, { today: '2026-12-31', nowMinutes: null }));
-  const day = (key) => html.split('<button').find((chunk) => chunk.includes('data-date="' + key + '"'));
+  const day = (/** @type {any} */ key) => html.split('<button').find((/** @type {any} */ chunk) => chunk.includes('data-date="' + key + '"'));
   assert.match(day('2026-11-25'), /mine-wrow__title">Early<\/span><span class="mine-wrow__time">6[\u2013-]14<\/span><span class="mine-wrow__meta">3B</, 'chip: title, compact time, meta');
   assert.match(day('2026-11-25'), /aria-label="[^"]*Early[^"]*schedule\.day\.|aria-label="[^"]*Early /, 'the spoken name has the type name');
   assert.doesNotMatch(day('2026-11-26'), /mine-wrow__time/, 'timetable day: no time on the chips');
@@ -139,7 +139,7 @@ test('the week list: entries are inline chips - times on a non-timetable day ("E
 test('the week chips wrap and the view segment keeps its natural width', async () => {
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(readFileSync(new URL('../public/styles/schedule-mine.css', import.meta.url), 'utf8'))].filter((r) => !r.at.length);
-  const body = (sel) => rules.filter((r) => r.selector.split(',').some((p) => p.trim() === sel)).map((r) => r.body).join(';');
+  const body = (/** @type {any} */ sel) => rules.filter((r) => r.selector.split(',').some((p) => p.trim() === sel)).map((r) => r.body).join(';');
   assert.match(body('.mine-wday__rows'), /flex-wrap:\s*wrap/, 'the chips wrap');
   assert.match(body('.mine-wrow'), /display:\s*inline-flex/, 'a chip is one inline unit');
   assert.match(body('.mine-view'), /justify-self:\s*start/, 'the segment is not stretched across the column');
@@ -207,11 +207,11 @@ test('today is the accent circle, outside days recede, weekends get the well, ev
 
 test('grid keys: arrows move by day and week, Home/End by week, Enter opens, PageDown steps the month', () => {
   setUp();
-  const moves = [];
-  const calls = { open: [], step: [] };
-  const press = (key, date = '2026-11-11') => {
+  const /** @type {any[]} */ moves = [];
+  const /** @type {Record<string, any[]>} */ calls = { open: [], step: [] };
+  const press = (/** @type {any} */ key, date = '2026-11-11') => {
     let prevented = false;
-    const handled = plan.__test.onGridKey({ key, target: { closest: () => ({ dataset: { date } }) }, preventDefault: () => { prevented = true; } }, { open: (d) => calls.open.push(d), focus: (d) => moves.push(d), step: (d, target) => calls.step.push([d, target]) });
+    const handled = plan.__test.onGridKey(/** @type {any} */ ({ key, target: { closest: () => ({ dataset: { date } }) }, preventDefault: () => { prevented = true; } }), { open: (d) => calls.open.push(d), focus: (d) => moves.push(d), step: (d, target) => calls.step.push([d, target]) });
     return { handled, prevented };
   };
   press('ArrowRight'); press('ArrowLeft'); press('ArrowDown'); press('ArrowUp'); press('Home'); press('End');
@@ -244,21 +244,21 @@ test('the next shift skips what is over today, absences and the past, and keeps 
 
 test('the rotation is the one active plan valid today; its strip lists the cycle days', () => {
   const pattern = { id: 9, user_id: 1, name: 'Early week', cycle_length: 7, is_active: 1, valid_from: null, valid_until: null, days: [0, 1, 2].map((position) => ({ position, shift_type_id: 1 })) };
-  setUp({ patterns: [pattern, { ...pattern, id: 10, is_active: 0, name: 'old' }] });
+  setUp({ patterns: [pattern, /** @type {any} */ ({ ...pattern, id: 10, is_active: 0, name: 'old' })] });
   const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
-  assert.equal(rotation.pattern.id, 9);
-  assert.equal(rotation.strip.length, 7);
-  assert.deepEqual(rotation.strip.map((type) => type?.id ?? null), [1, 1, 1, null, null, null, null]);
+  assert.equal(/** @type {any} */ (rotation).pattern.id, 9);
+  assert.equal(/** @type {any} */ (rotation).strip.length, 7);
+  assert.deepEqual(/** @type {any} */ (rotation).strip.map((/** @type {any} */ type) => type?.id ?? null), [1, 1, 1, null, null, null, null]);
   assert.equal(plan.__test.rotationFor(2, shell.scheduleState().patterns, '2026-11-28'), null);
-  const expired = plan.__test.rotationFor(1, [{ ...pattern, valid_until: '2026-11-01' }], '2026-11-28');
-  assert.equal(expired.pattern.id, 9, 'an expired plan is still the one to set up, rather than "no rhythm"');
+  const expired = plan.__test.rotationFor(1, [/** @type {any} */ ({ ...pattern, valid_until: '2026-11-01' })], '2026-11-28');
+  assert.equal(/** @type {any} */ (expired).pattern.id, 9, 'an expired plan is still the one to set up, rather than "no rhythm"');
 });
 
 test('a rotation with only a start or only an end date says "ab ..." / "bis ..."', () => {
-  assert.match(plan.__test.validityText({ valid_from: '2026-11-02', valid_until: null }), /^schedule\.mine\.fromDate/);
-  assert.match(plan.__test.validityText({ valid_from: null, valid_until: '2026-12-31' }), /^schedule\.mine\.untilDate/);
-  assert.match(plan.__test.validityText({ valid_from: '2026-11-02', valid_until: '2026-12-31' }), /^calendar|2026|\d/);
-  assert.equal(plan.__test.validityText({}), 'schedule.mine.unlimited');
+  assert.match(plan.__test.validityText(/** @type {any} */ ({ valid_from: '2026-11-02', valid_until: null })), /^schedule\.mine\.fromDate/);
+  assert.match(plan.__test.validityText(/** @type {any} */ ({ valid_from: null, valid_until: '2026-12-31' })), /^schedule\.mine\.untilDate/);
+  assert.match(plan.__test.validityText(/** @type {any} */ ({ valid_from: '2026-11-02', valid_until: '2026-12-31' })), /^calendar|2026|\d/);
+  assert.equal(plan.__test.validityText(/** @type {any} */ ({})), 'schedule.mine.unlimited');
 });
 
 test('changes are grouped by calendar week and only weeks with overrides appear', () => {
@@ -268,7 +268,7 @@ test('changes are grouped by calendar week and only weeks with overrides appear'
     { user_id: 1, date_key: '2026-11-03' }, { user_id: 1, date_key: '2026-11-05' },
     { user_id: 1, date_key: '2026-11-17' }, { user_id: 2, date_key: '2026-11-10' }, { user_id: 1, date_key: '2026-12-01' },
   ];
-  const weeks = plan.__test.changesByWeek(1, '2026-11', days, model, overrides);
+  const weeks = plan.__test.changesByWeek(1, '2026-11', days, model, /** @type {any} */ (overrides));
   assert.deepEqual(weeks.map((week) => [week.from, week.to, week.changed.length]), [['2026-11-02', '2026-11-08', 2], ['2026-11-16', '2026-11-22', 1], ['2026-11-30', '2026-12-06', 1]], 'the week of Nov 30 shows Dec 1: label, tiles and revert cover the same seven days');
   assert.equal(weeks[0].days.length, 7);
 });
@@ -279,21 +279,21 @@ test('the quick row offers the pattern types, then recent ones, then every absen
     { user_id: 1, date_key: '2026-11-01', shift_type_id: 2, updated_at: '2026-11-20T10:00:00Z' }, { user_id: 1, date_key: '2026-11-09', shift_type_id: 3, updated_at: '2026-11-10T10:00:00Z' },
     { user_id: 2, date_key: '2026-11-10', shift_type_id: 4, updated_at: '2026-11-25T10:00:00Z' }, { user_id: 1, date_key: '2026-11-05', shift_type_id: null },
   ];
-  assert.deepEqual(sheet.quickTypes(1, { types: TYPES, patterns, overrides }).map((type) => type.id), [1, 2, 3, 5], '"recently used" is by when the day was entered, not by its date');
-  assert.deepEqual(sheet.quickTypes(7, { types: TYPES, patterns, overrides }).map((type) => type.id), [1, 2, 3, 4, 5], 'a new person gets the first types of the household');
+  assert.deepEqual(sheet.quickTypes(1, /** @type {any} */ ({ types: TYPES, patterns, overrides })).map((type) => type.id), [1, 2, 3, 5], '"recently used" is by when the day was entered, not by its date');
+  assert.deepEqual(sheet.quickTypes(7, /** @type {any} */ ({ types: TYPES, patterns, overrides })).map((type) => type.id), [1, 2, 3, 4, 5], 'a new person gets the first types of the household');
 });
 
 test('the day sheet names the origin and offers the right footer action', () => {
   const pattern = { id: 9, user_id: 1, name: 'Early week', cycle_length: 7, is_active: 1, days: [] };
-  setUp({ patterns: [pattern], overrides: [{ id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 2 }] });
-  const html = (entries, date = '2026-11-03') => plain(sheet.daySheetHtml({ userId: 1, dateKey: date, entries }));
+  setUp({ patterns: [pattern], overrides: [/** @type {any} */ ({ id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 2 })] });
+  const html = (/** @type {any} */ entries, date = '2026-11-03') => plain(sheet.daySheetHtml({ userId: 1, dateKey: date, entries }));
   const fromRotation = html([entry('2026-11-03', EARLY, 'pattern', { pattern_id: 9 })]);
   assert.match(fromRotation, /schedule\.day\.originRotation\{"name":"Early week"\}/);
   assert.doesNotMatch(fromRotation, /data-day-action="revert"/, 'nothing to revert on a rotation day');
   const changed = html([entry('2026-11-04', LATE)], '2026-11-04');
   assert.match(changed, /schedule\.day\.originChanged/);
   assert.match(changed, /data-day-action="revert"[^>]*>.*schedule\.mine\.backToRotation/s);
-  setUp({ patterns: [], overrides: [{ id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 2 }] });
+  setUp({ patterns: [], overrides: [/** @type {any} */ ({ id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 2 })] });
   const entered = html([entry('2026-11-04', LATE)], '2026-11-04');
   assert.match(entered, /schedule\.day\.originEntered/);
   assert.match(entered, /data-day-action="revert"[^>]*>.*schedule\.day\.clearDay/s, 'no rotation: "Tag leeren"');
@@ -311,7 +311,7 @@ test('the day sheet shows the end day of a night / 24-h shift and the custom fie
 
 test('the read-only sheet is the detail view: origin, shift with times, note, field values and extras - and nothing to change', () => {
   const pattern = { id: 9, user_id: 2, name: 'Early week', cycle_length: 7, is_active: 1, days: [] };
-  setUp({ patterns: [pattern], overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 1 }], me: 1 });
+  setUp({ patterns: [pattern], overrides: [/** @type {any} */ ({ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 1 })], me: 1 });
   const type = { ...EARLY, fields: [{ id: 7, name: 'Ward' }] };
   const html = plain(sheet.daySheetHtml({
     userId: 2,
@@ -345,8 +345,8 @@ test('the shift card names the shift without repeating the code its tile already
 // Endpruefung M5: die Zelle sagte "bis 08:00", das Blatt "Freier Tag". Das Blatt zeigt die Fortsetzung von gestern nach derselben Regel.
 test('the day sheet shows what continues from yesterday: night and 24-h duty yes, a shift ending at midnight no', () => {
   setUp();
-  const fromYesterday = (type) => [entry('2026-11-13', type)];
-  const html = (previous) => sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-14', entries: [], previous });
+  const fromYesterday = (/** @type {any} */ type) => [entry('2026-11-13', type)];
+  const html = (/** @type {any} */ previous) => sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-14', entries: [], previous });
   assert.match(html(fromYesterday(DUTY)), /day-sheet__shift--cont/, '24-h duty continues');
   assert.match(html(fromYesterday(DUTY)), /schedule\.day\.continuesFrom/);
   assert.match(html(fromYesterday(DUTY)), /schedule\.mine\.until\{[^}]*08:00/, 'with its end');
@@ -362,7 +362,7 @@ test('the rotation strip keeps every entry of a timetable day; rotation shifts a
   const pattern = { id: 9, user_id: 1, name: 'School', cycle_length: 7, is_active: 1, days: [{ position: 1, shift_type_id: 1 }, { position: 1, shift_type_id: 2 }] };
   setUp({ patterns: [pattern] });
   const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
-  assert.deepEqual(rotation.also[1].map((type) => type.id), [2], 'the second entry of day 2 is kept');
+  assert.deepEqual(/** @type {any} */ (rotation).also[1].map((/** @type {any} */ type) => type.id), [2], 'the second entry of day 2 is kept');
   assert.match(plan.__test.rotationCard(1), /mine-multi__plus">\+1</, 'the strip marks the extra entry');
   assert.match(plan.__test.rotationCard(1), /aria-label="[^"]*Early \+ [^"]*Late/, 'and names both');
   const fromPlan = sheet.daySheetHtml({ userId: 1, dateKey: '2026-11-04', entries: [entry('2026-11-04', EARLY, 'pattern')] });
@@ -374,8 +374,8 @@ test('the rotation strip keeps every entry of a timetable day; rotation shifts a
 
 // x2: die Gruppierung entscheidet, wie viele Zeilen Bearbeiten und Loeschen treffen - ein falscher Verbund loescht fremde Tage.
 test('extraGroups(): consecutive identical days merge; a different note, type, offset, field value or a gap splits; same-day extras never merge', () => {
-  const row = (id, dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'On call', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
-  const groups = (rows) => sheet.__test.extraGroups(rows, []);
+  const row = (/** @type {any} */ id, /** @type {any} */ dateKey, patch = {}) => ({ id, user_id: 7, date_key: dateKey, shift_type_id: 3, note: 'On call', reminder_offset_minutes: 60, field_values: { 1: 'R101' }, ...patch });
+  const groups = (/** @type {any} */ rows) => sheet.__test.extraGroups(rows, []);
   assert.deepEqual(groups([row(1, '2027-03-01'), row(2, '2027-03-02'), row(3, '2027-03-03')]).map((g) => [g.from, g.to, g.ids]), [['2027-03-01', '2027-03-03', [1, 2, 3]]]);
   assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-01')]).length, 2, 'two extras on one day are a split shift');
   assert.equal(groups([row(1, '2027-03-01'), row(2, '2027-03-02', { note: 'Other' })]).length, 2, 'a different note splits (it would delete the other note\'s days)');
@@ -397,12 +397,12 @@ test('the rotation card follows the shared lookup: of two valid plans the newer 
   const plan2 = { ...plan1, id: 2, name: 'New', valid_from: '2026-11-01', days: [{ position: 0, shift_type_id: 2 }] };
   setUp({ patterns: [plan1, plan2] });
   const rotation = plan.__test.rotationFor(1, shell.scheduleState().patterns, '2026-11-28');
-  assert.equal(rotation.pattern.id, 2);
-  assert.equal(rotation.strip[0].id, 2);
+  assert.equal(/** @type {any} */ (rotation).pattern.id, 2);
+  assert.equal(/** @type {any} */ (rotation).strip[0].id, 2);
 });
 
 test('a foreign person is read-only: no quick row, no revert, only Close', () => {
-  setUp({ overrides: [{ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 }], me: 1 });
+  setUp({ overrides: [/** @type {any} */ ({ id: 5, user_id: 2, date_key: '2026-11-04', shift_type_id: 2 })], me: 1 });
   const html = sheet.daySheetHtml({ userId: 2, dateKey: '2026-11-04', entries: [entry('2026-11-04', LATE, 'override', { user_id: 2 })] });
   assert.doesNotMatch(html, /data-day-action/);
   assert.match(html, /data-action="close-modal"/);
@@ -416,20 +416,20 @@ test('a foreign person is read-only: no quick row, no revert, only Close', () =>
 // ---------------------------------------------------------------- Schreiben
 
 function stubWrites({ failPut = null } = {}) {
-  const writes = [];
-  let undo = null;
-  globalThis.__apiStub = {
-    put: async (path, body) => {
+  const /** @type {any[]} */ writes = [];
+  let /** @type {any} */ undo = null;
+  /** @type {any} */ (globalThis).__apiStub = /** @type {any} */ ({
+    put: async (/** @type {any} */ path, /** @type {any} */ body) => {
       writes.push({ path, body });
-      if (failPut?.(path, body)) throw new Error('boom');
+      if (/** @type {any} */ (failPut)?.(path, body)) throw new Error('boom');
       return { data: { written: 1, cleared: 0 } };
     },
-  };
-  globalThis.window = { yuvomi: { showToast: (message, type, duration, action) => { undo = typeof action === 'function' ? action : action?.onClick; return true; } } };
+  });
+  globalThis.window = /** @type {any} */ ({ yuvomi: /** @type {any} */ ({ showToast: (/** @type {any} */ message, /** @type {any} */ type, /** @type {any} */ duration, /** @type {any} */ action) => { undo = typeof action === 'function' ? action : action?.onClick; return true; } }) });
   return { writes, undo: () => undo };
 }
-const done = () => { delete globalThis.__apiStub; delete globalThis.window; };
-const refreshed = () => { const calls = { n: 0 }; calls.fn = async () => { calls.n += 1; }; return calls; };
+const done = () => { delete /** @type {any} */ (globalThis).__apiStub; delete /** @type {any} */ (globalThis).window; };
+const refreshed = () => { const calls = { n: 0 }; /** @type {any} */ (calls).fn = async () => { calls.n += 1; }; return calls; };
 
 // Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, ein gescheiterter Tag bricht den Rest
 // nicht ab, und "x von y" steht in EINEM Toast zusammen mit dem Fehler und einem gescheiterten Neuladen.
@@ -439,9 +439,9 @@ test('Undo drops values of detached fields, restores the other days after a fail
     { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {} },
     { id: 7, user_id: 1, date_key: '2026-11-06', shift_type_id: 3, note: null, field_values: {} },
   ];
-  setUp({ overrides: rows });
-  const { writes, undo } = stubWrites({ failPut: (path) => path.endsWith('2026-11-05') });
-  const toasts = [];
+  setUp({ overrides: /** @type {any} */ (rows) });
+  const { writes, undo } = stubWrites({ failPut: /** @type {any} */ ((/** @type {any} */ path) => path.endsWith('2026-11-05')) });
+  const /** @type {any[]} */ toasts = [];
   try {
     await sheet.revertDays({ userId: 1, rows, refresh: async () => { throw new Error('offline'); }, ask: async () => true });
     const showToast = globalThis.window.yuvomi.showToast;
@@ -470,7 +470,7 @@ test('one tap on a rotation day writes one bulk day; Undo clears it again (the r
 });
 
 test('Undo on a day that had an override restores it EXACTLY: type, note and field values, via the single-day write', async () => {
-  setUp({ overrides: [PREVIOUS, { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: null, note: null, field_values: {} }] });
+  setUp({ overrides: [PREVIOUS, /** @type {any} */ ({ id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: null, note: null, field_values: {} })] });
   const { writes, undo } = stubWrites();
   try {
     await sheet.changeDay({ userId: 1, dateKey: '2026-11-04', typeId: null, refresh: async () => {} });
@@ -492,17 +492,17 @@ test('a failed reload keeps Undo: the app shows ONE feedback toast, so the error
   globalThis.window.yuvomi.showToast = (message, type, duration, action, { handle } = {}) => {
     current = { message, type, undo: typeof action === 'function' ? action : action?.onClick };
     const shown = current;
-    if (handle) handle.setMessage = (text) => { shown.message = text; };
+    if (handle) handle.setMessage = (/** @type {any} */ text) => { shown.message = text; };
     return true;
   };
   try {
     await sheet.changeDay({ userId: 1, dateKey: '2026-11-03', typeId: 2, refresh: async () => { throw new Error('reload failed'); } });
     assert.equal(writes.length, 1);
-    assert.equal(typeof current?.undo, 'function', 'the toast that stands still carries Undo');
-    assert.notEqual(current.type, 'danger', 'no error toast replaced it');
-    assert.match(current.message, /schedule\.day\.changed/, 'the Undo text is still the action');
-    assert.ok(current.message.length > current.message.indexOf('}') + 1, 'and carries the error sentence after it');
-    await current.undo();
+    assert.equal(typeof /** @type {any} */ (current)?.undo, 'function', 'the toast that stands still carries Undo');
+    assert.notEqual(/** @type {any} */ (current).type, 'danger', 'no error toast replaced it');
+    assert.match(/** @type {any} */ (current).message, /schedule\.day\.changed/, 'the Undo text is still the action');
+    assert.ok(/** @type {any} */ (current).message.length > /** @type {any} */ (current).message.indexOf('}') + 1, 'and carries the error sentence after it');
+    await /** @type {any} */ (current).undo();
     assert.equal(writes.length, 2, 'Undo still works after the failed reload');
   } finally { done(); }
 });
@@ -510,8 +510,8 @@ test('a failed reload keeps Undo: the app shows ONE feedback toast, so the error
 test('a failed write shows nothing as saved and offers no Undo', async () => {
   setUp();
   let offered = false;
-  globalThis.__apiStub = { put: async () => { throw new Error('boom'); } };
-  globalThis.window = { yuvomi: { showToast: () => { offered = true; return true; } } };
+  /** @type {any} */ (globalThis).__apiStub = /** @type {any} */ ({ put: async () => { throw new Error('boom'); } });
+  globalThis.window = /** @type {any} */ ({ yuvomi: /** @type {any} */ ({ showToast: () => { offered = true; return true; } }) });
   try {
     await assert.rejects(sheet.changeDay({ userId: 1, dateKey: '2026-11-03', typeId: 2, refresh: async () => {} }), /boom/);
     assert.equal(offered, false);
@@ -526,20 +526,20 @@ test('"Back to rotation" on one day asks nothing and Undo restores note and fiel
   const reload = refreshed();
   try {
     let asked = 0;
-    const ask = async (title, options) => { asked += 1; ask.last = options; return ask.answer; };
-    assert.equal(await sheet.revertDays({ userId: 1, rows: [PREVIOUS], refresh: reload.fn, ask }), true);
+    const ask = async (/** @type {any} */ title, /** @type {any} */ options) => { asked += 1; /** @type {any} */ (ask).last = options; return ask.answer; };
+    assert.equal(await sheet.revertDays({ userId: 1, rows: [PREVIOUS], refresh: /** @type {any} */ (reload).fn, ask }), true);
     assert.equal(asked, 0, 'a single day: Undo instead of a question');
     assert.deepEqual(writes[0], { path: '/schedule/overrides/bulk', body: { user_id: 1, days: [], clear: ['2026-11-04'] } });
     await undo()();
     assert.deepEqual(writes[1], { path: '/schedule/overrides/2026-11-04', body: { user_id: 1, shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } } });
 
     ask.answer = false;
-    assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, detail: 'two days', refresh: reload.fn, ask }), false);
+    assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, detail: 'two days', refresh: /** @type {any} */ (reload).fn, ask }), false);
     assert.equal(asked, 1);
-    assert.equal(ask.last.detail, 'two days', 'the question names how many days it touches');
+    assert.equal(/** @type {any} */ (ask).last.detail, 'two days', 'the question names how many days it touches');
     assert.equal(writes.length, 2, 'declined: nothing written');
     ask.answer = true;
-    assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, refresh: reload.fn, ask }), true);
+    assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, refresh: /** @type {any} */ (reload).fn, ask }), true);
     assert.deepEqual(writes[2].body, { user_id: 1, days: [], clear: ['2026-11-04', '2026-11-05'] });
     await undo()();
     assert.deepEqual(writes.slice(3).map((write) => write.path), ['/schedule/overrides/2026-11-04', '/schedule/overrides/2026-11-05']);

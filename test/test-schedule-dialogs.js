@@ -30,13 +30,6 @@ const at = (root, selector) => {
   assert.ok(Boolean(el), `${selector} steht`);
   return el;
 };
-/** Hakt einen Schalter an oder ab. */
-function check(/** @type {any} */ form, /** @type {string} */ name, on = true) {
-  const el = form.querySelector(`[name="${name}"]`);
-  assert.ok(el, `Schalter ${name} fehlt`);
-  el.checked = on;
-  el.dispatchEvent(new (/** @type {any} */ (globalThis).Event)('change', { bubbles: true }));
-}
 /** Sendet das Formular ab, wie Enter oder der Speichern-Knopf. */
 async function submit(/** @type {any} */ form) {
   form.dispatchEvent(new (/** @type {any} */ (globalThis).Event)('submit', { cancelable: true, bubbles: true }));

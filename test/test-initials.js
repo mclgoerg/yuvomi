@@ -473,10 +473,10 @@ test('Dienstplan: die Kopfzeile einer Person (Haushalt)', async () => {
   state.users = [{ id: 5, display_name: MINSU }];
   try {
     // Die Scheibe ist die geteilte Komponente (der Loader stubbt sie, ein Haken holt das Original).
-    globalThis.__renderAvatarStack = (await import('../public/components/user-multi-select.ts')).renderAvatarStack;
+    ;/** @type {any} */ (globalThis).__renderAvatarStack = (await import('../public/components/user-multi-select.ts')).renderAvatarStack;
     assertShows(schedule.personHeadHtml(5), '민수', 'Spur');
   } finally {
-    delete globalThis.__renderAvatarStack;
+    delete /** @type {any} */ (globalThis).__renderAvatarStack;
     state.users = before;
   }
 });
@@ -699,8 +699,8 @@ test('mit Haushalt: JEDER Aufrufer zeigt fuer Linda LI und fuer Leo LE', async (
     'Kalender Filterblatt': (name) => calendar.personFilterChipsHtml([person(name)]),
     'Dienstplan Spur': (name) => withState(schedule.scheduleState(), { users: [{ id: 5, display_name: name }] },
       () => {
-        globalThis.__renderAvatarStack = ums.renderAvatarStack;
-        try { return schedule.personHeadHtml(5); } finally { delete globalThis.__renderAvatarStack; }
+        /** @type {any} */ (globalThis).__renderAvatarStack = ums.renderAvatarStack;
+        try { return schedule.personHeadHtml(5); } finally { delete /** @type {any} */ (globalThis).__renderAvatarStack; }
       }),
     Kontaktzeile: (name) => markupOf(contacts.renderContactItem({
       id: 1, name, category: 'family', family_user_id: 5, family_display_name: name, family_avatar_color: '#34C759',

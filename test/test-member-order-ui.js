@@ -77,5 +77,5 @@ test('timetable: the rotations are listed in the household order, not by name or
   // Person 9 steht im Haushalt vor Person 2 - nach Name und id waere es umgekehrt.
   const people = [{ id: 9, display_name: 'Zoe', sort_order: 1 }, { id: 2, display_name: 'Anna', sort_order: 2 }];
   const patterns = [{ id: 1, user_id: 2, name: 'A' }, { id: 2, user_id: 9, name: 'C' }, { id: 3, user_id: 9, name: 'B' }];
-  assert.deepEqual(schedule.rotationsSorted(patterns, people).map((p) => p.id), [3, 2, 1], 'Zoe zuerst, je Person nach Name');
+  assert.deepEqual(schedule.rotationsSorted(patterns, people).map((/** @type {any} */ p) => p.id), [3, 2, 1], 'Zoe zuerst, je Person nach Name');
 });

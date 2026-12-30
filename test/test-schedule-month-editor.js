@@ -35,7 +35,7 @@ function editor() {
   ], days));
   return st;
 }
-const paint = (st, userId, dateKey, value) => { S.beginStroke(st); const changed = S.applyValue(st, userId, dateKey, value); S.endStroke(st); return changed; };
+const paint = (/** @type {any} */ st, /** @type {any} */ userId, /** @type {any} */ dateKey, /** @type {any} */ value) => { S.beginStroke(st); const changed = S.applyValue(st, userId, dateKey, value); S.endStroke(st); return changed; };
 
 test('Raster: volle Wochen ab dem Wochenstart des Haushalts', () => {
   const monday = S.gridDays(MONTH, 1);
@@ -56,7 +56,7 @@ test('Monatsrechnung: Ende, Schritt ueber das Jahr, Folgetag nur im Monat', () =
 
 test('Grundstand: erste Zeile steht fuer den Tag, alle Zeilen und Zusatzschichten zaehlen mit', () => {
   const st = editor();
-  const base = (day) => S.baseOf(st, 7, day);
+  const base = (/** @type {any} */ day) => S.baseOf(st, 7, day);
   assert.deepEqual([base('2026-12-02').value, base('2026-12-02').source, base('2026-12-02').hasNote, base('2026-12-02').hasFields], ['type:1', 'override', true, false]);
   assert.deepEqual([base('2026-12-03').value, base('2026-12-03').source, base('2026-12-03').hasNote], ['type:2', 'pattern', false]);
   assert.deepEqual([base('2026-12-04').value, base('2026-12-04').extras, base('2026-12-04').extraValues], ['free', 1, ['type:1']]);
@@ -138,7 +138,7 @@ test('Strich: ein Zug ueber mehrere Tage ist EIN Rueckgaengig', () => {
   assert.equal(S.pendingCount(st), 3);
   assert.equal(st.history.length, 1);
   const touched = S.undoStroke(st);
-  assert.equal(touched.length, 3);
+  assert.equal(/** @type {any} */ (touched).length, 3);
   assert.equal(S.pendingCount(st), 0);
   assert.equal(S.undoStroke(st), null, 'nichts mehr zurueckzunehmen');
 });
@@ -229,10 +229,10 @@ test('Speichern: ein PUT je Person auf /schedule/overrides/bulk, danach ist nich
   paint(st, 7, '2026-12-09', 'type:2');
   paint(st, 7, '2026-12-02', S.CLEAR);
   paint(st, 8, '2026-12-11', 'type:1');
-  const calls = [];
+  const /** @type {any[]} */ calls = [];
   const total = await S.savePending(st, async (path, body) => {
     calls.push([path, body]);
-    return { data: { written: body.days.length, cleared: body.clear.length } };
+    return { data: { written: /** @type {any} */ (body).days.length, cleared: /** @type {any} */ (body).clear.length } };
   });
   assert.equal(total, 3);
   assert.deepEqual(calls.map(([path, body]) => [path, body.user_id]), [['/schedule/overrides/bulk', 7], ['/schedule/overrides/bulk', 8]]);
@@ -246,15 +246,15 @@ test('Speichern: scheitert die zweite Person, bleibt nur ihr Rest ungespeichert 
   paint(st, 7, '2026-12-09', 'type:2');
   paint(st, 8, '2026-12-11', 'type:1');
   const boom = new Error('nope');
-  await assert.rejects(S.savePending(st, async (_path, body) => { if (body.user_id === 8) throw boom; return { data: {} }; }), (error) => {
+  await assert.rejects(S.savePending(st, async (_path, body) => { if (/** @type {any} */ (body).user_id === 8) throw boom; return { data: {} }; }), (error) => {
     assert.equal(error, boom);
-    assert.deepEqual(error.savedUserIds, [7]);
-    assert.equal(error.savedCount, 1);
+    assert.deepEqual(/** @type {any} */ (error).savedUserIds, [7]);
+    assert.equal(/** @type {any} */ (error).savedCount, 1);
     return true;
   });
   assert.deepEqual(S.pendingByUser(st), [{ userId: 8, count: 1 }]);
-  const retry = [];
-  await S.savePending(st, async (_path, body) => { retry.push(body.user_id); return { data: {} }; });
+  const /** @type {any[]} */ retry = [];
+  await S.savePending(st, async (_path, body) => { retry.push(/** @type {any} */ (body).user_id); return { data: {} }; });
   assert.deepEqual(retry, [8]);
 });
 
@@ -264,7 +264,7 @@ test('Speichern: nach einem Teilfehler hat Undo keine Striche der schon gespeich
   paint(st, 7, '2026-12-09', 'type:2');
   paint(st, 8, '2026-12-11', 'type:1');
   paint(st, 7, '2026-12-12', 'type:1');
-  await assert.rejects(S.savePending(st, async (_path, body) => { if (body.user_id === 8) throw new Error('x'); return { data: {} }; }));
+  await assert.rejects(S.savePending(st, async (_path, body) => { if (/** @type {any} */ (body).user_id === 8) throw new Error('x'); return { data: {} }; }));
   assert.equal(st.history.length, 1, 'nur der Strich der Person 8 bleibt');
   assert.deepEqual(S.undoStroke(st), [{ userId: 8, dateKey: '2026-12-11' }]);
   assert.equal(S.undoStroke(st), null);

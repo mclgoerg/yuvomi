@@ -9,7 +9,7 @@ import { readFileSync } from './read-source.js';
 // The page is TypeScript; the assertions are about what it does, so they read it without its
 // annotations. stripTypeScriptTypes() blanks each type in place (same offsets): drop every blank
 // run that stands for removed syntax, keeping one space where the source had one before the next token.
-const code = (url) => {
+const code = (/** @type {any} */ url) => {
   const text = readFileSync(url, 'utf8');
   if (!url.pathname.endsWith('.ts')) return text;
   return stripTypeScriptTypes(text).replace(/[ \t]+/g, (run, at) => {
@@ -30,7 +30,7 @@ export function scheduleSourceFiles() {
 // `scheduleSource()` is every file as one text; `scheduleSource('setup')` is one
 // view (`'shell'` is pages/schedule/index.ts), for assertions that slice between two
 // markers and therefore must stay inside one file.
-export function scheduleSource(part) {
+export function scheduleSource(part = /** @type {any} */ (undefined)) {
   const files = part ? [part === 'shell' ? 'schedule/index.ts' : `schedule/${part}.ts`] : scheduleSourceFiles();
   return files.map((file) => code(new URL(file, PAGES))).join('\n');
 }
