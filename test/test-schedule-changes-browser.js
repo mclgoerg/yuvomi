@@ -442,19 +442,21 @@ test('in the column an open, filled form asks before another view, module or dat
   assert.equal(await may(), true);
 }, { width: 1280, lesson: 11 }));
 
-test('the dashboard tile keeps its lines about cancelled and changed lessons on a wide screen', () => onPage(0, async (page) => {
-  const shown = await page.evaluate(async () => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = '/styles/dashboard.css';
-    const loaded = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
-    document.head.append(link);
-    await loaded;
-    return ['schedule-widget-row__sub', 'schedule-widget-row__sub schedule-widget-row__change'].map((names) => {
-      const line = document.body.appendChild(document.createElement('span'));
-      line.className = names;
-      return getComputedStyle(line).display;
+for (const [width, expected] of /** @type {const} */ ([[1280, ['inline', 'none']], [390, ['none', 'inline']]])) {
+  test(`the dashboard tile says what changed at ${width}px: beside the name on a wide screen, as lines on a phone`, () => onPage(0, async (page) => {
+    const shown = await page.evaluate(async () => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/styles/dashboard.css';
+      const loaded = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
+      document.head.append(link);
+      await loaded;
+      return ['schedule-widget-row__aside', 'schedule-widget-row__sub schedule-widget-row__change'].map((names) => {
+        const line = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('span'));
+        line.className = names;
+        return getComputedStyle(line).display;
+      });
     });
-  });
-  assert.deepEqual(shown, ['none', 'block']);
-}, { width: 1280 }));
+    assert.deepEqual(shown, expected);
+  }, { width }));
+}

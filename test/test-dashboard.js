@@ -6902,6 +6902,7 @@ test('Schedule-Widget: eine ausgefallene Stunde steht durchgestrichen mit Wort d
   nodeAssert.match(one, /<s>(<!--[^>]*-->)?Sport(<!--[^>]*-->)?<\/s>/, 'durchgestrichen');
   nodeAssert.match(one, /schedule\.plans\.cancelled|fällt aus|cancelled/, 'und mit Wort, nicht nur als Stil');
   nodeAssert.match(one, /Deutsch: [^<]*C3/, 'die geaenderte Stunde mit dem neuen Raum');
+  nodeAssert.match(one, /schedule-widget-row__name">Mia(<!--[^>]*-->)*<span class="schedule-widget-row__aside">/, 'auf der breiten Buehne neben dem Namen, in der Zeile selbst');
   const all = tile([lesson('Mathe', { cancelled: true }), lesson('Sport', { cancelled: true })]);
   nodeAssert.match(all, /schedule\.lesson\.allCancelled|Everything is cancelled|Alles fällt aus/, 'die Person bleibt auf der Kachel');
 });

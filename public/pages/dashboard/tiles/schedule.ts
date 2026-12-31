@@ -138,6 +138,9 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
     const line1 = !personRows.length && changes.cancelled ? t('schedule.lesson.allCancelled') : text.kind === 'free' ? t('schedule.freeDay')
       : text.kind === 'done' ? text.lead
         : html`${text.lead ? html`<b>${text.lead}</b> ` : nothing}${detail}${text.trail ? html` <span class="schedule-widget-row__muted">${text.trail}</span>` : nothing}`;
+    // On the wide stage a row is two lines high: what changed stands beside the name there, not as further lines.
+    const aside = changes.cancelled || changes.changed
+      ? html`<span class="schedule-widget-row__aside">${changes.cancelled ?? nothing}${changes.cancelled && changes.changed ? ' \u00b7 ' : ''}${changes.changed}</span>` : nothing;
     const ownEntries = personRows.filter((row) => !row.cont).map((row) => row.entry);
     const longSpan = longSpanText(ownEntries);
     // A day of lessons of one plan is named ("Schule"), not counted.
@@ -150,7 +153,7 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
       <div class="list-row schedule-widget-row" data-route="/schedule/day?visit=1" role="button" tabindex="0" ?data-fill-row=${index >= cap}>
         <span class="list-row__lead schedule-widget-row__avatar" style="background:${accent};color:${getReadableTextColor(accent)}">${avatarInner}</span>
         <span class="list-row__main">
-          <span class="list-row__name schedule-widget-row__name">${user?.display_name ?? ''}</span>
+          <span class="list-row__name schedule-widget-row__name">${user?.display_name ?? ''}${aside}</span>
           <span class="list-row__meta schedule-widget-row__shift"><span class="schedule-widget-row__dot" style="--schedule-color:${swatchColor}"></span>${icon}${line1}${badge}</span>
           ${line2 ? html`<span class="list-row__meta schedule-widget-row__sub">${line2}</span>` : nothing}
           ${changes.cancelled ? html`<span class="list-row__meta schedule-widget-row__sub schedule-widget-row__change">${changes.cancelled}</span>` : nothing}
