@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Plans, subjects and single-lesson changes for the Schedule, over the API.** A person can have
+  dated timetables or fixed times beside their rotations (week rotations, block periods, holiday
+  pauses, "from this Monday on"), cancel or change one lesson on one day, give one shift its own
+  times, and turn a rotation used as a timetable into a plan. There is no screen for it yet; the
+  Schedule looks and answers as before until someone creates such data.
 - **Today at a glance on a phone.** The Schedule answers "what is on today?" without tapping:
   Household has a third view, **Heute** (a "Jetzt" strip with one chip per person, a card per person with the running and
   next entry, and the day's lessons as a list; the default on a phone until you choose another view), My plan has a

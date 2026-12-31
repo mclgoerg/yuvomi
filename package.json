@@ -934,7 +934,7 @@
     "pretest:schedule-rotation-browser": "npm run build:browser-tests",
     "test:schedule-rotation-browser": "node --test --test-concurrency=1 test/test-schedule-rotation-browser.js",
     "test:schedule-compat": "node scripts/with-env.mjs DB_PATH=:memory: node --test test/test-schedule-compat.js",
-    "test:schedule-plans": "node scripts/with-env.mjs DB_PATH=:memory: node --test test/test-schedule-plans.js && node --test test/test-schedule-plans-gate.js",
+    "test:schedule-plans": "node scripts/with-env.mjs DB_PATH=:memory: node --test test/test-schedule-plans.js && node --test test/test-schedule-plans-gate.js && node --test test/test-schedule-plans-db.js",
     "test:schedule-bulk": "node scripts/with-env.mjs DB_PATH=:memory: node --test test/test-schedule-bulk.js",
     "test:schedule-dialogs": "node --loader ./test/test-browser-loader.mjs --test test/test-schedule-dialogs.js",
     "test:schedule-page": "node --loader ./test/test-browser-loader.mjs --test test/test-schedule-page.js",
