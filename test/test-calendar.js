@@ -6,6 +6,7 @@
  */
 
 import { readdirSync } from 'node:fs';
+import strict from 'node:assert/strict';
 import { openSchemaDb } from './helpers/schema-db.js';
 import { DESKTOP, PHONE, at, elementOf, parseHtml, px, select, splitTop } from './css-cascade.js';
 import { contrastRatio } from '../public/utils/contrast.ts';
@@ -7831,7 +7832,6 @@ test('#3786: holiday labels stay unchanged for a single region and show the regi
 
 // --- A school day is one entry of the calendar ---------------------------------------------------------------------
 
-const strict = (await import('node:assert/strict')).default;
 const lessonsOfDay = async () => {
   const { scheduleForRange } = await import('../public/pages/calendar/data.ts');
   const plan = (/** @type {string} */ category, /** @type {number} */ id) => ({ plan_id: id, plan: { name: `${category} plan`, category, kind: category === 'school' ? 'timetable' : 'own' } });

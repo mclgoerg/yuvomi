@@ -217,7 +217,7 @@
   "test-schedule-plan-editor.js": {"class":"V","sBlocks":0,"targets":["public/styles/layout.css","public/styles/tokens.css"],"fate":"stays:cascade"},
   "test-schedule-rotation.js": {"class":"V","sBlocks":0,"targets":["public/pages/"],"fate":"stays:executed"},
   "test-schedule-statistics.js": {"class":"V","sBlocks":0,"targets":["public/styles/"],"fate":"stays:cascade"},
-  "test-schedule-views.js": {"class":"V","sBlocks":0,"targets":["public/styles/schedule-views.css","public/styles/tokens.css"],"fate":"stays:cascade"},
+  "test-schedule-views.js": {"class":"V","sBlocks":0,"targets":["public/styles/schedule-views.css","public/styles/schedule-views/views.css","public/styles/tokens.css"],"fate":"stays:cascade"},
   "test-schedule.js": {"class":"V","sBlocks":0,"targets":["public/components/modal/dirty.ts","public/pages/","public/settings/pages/personal-schedule.ts","public/styles/","public/styles/schedule.css","public/styles/typography.css","public/utils/router-navigate.ts","public/utils/schedule-tabs.ts","public/utils/tablist.ts","server/services/notifications.js"],"fate":"stays:executed"},
   "test-schema-baseline.js": {"class":"V","sBlocks":0,"targets":["server/migrations/baseline.json","server/migrations/baseline.sql"],"fate":"stays:executed"},
   "test-screensaver-device.js": {"class":"V","sBlocks":0,"targets":["public/styles/","public/styles/layout.css","public/styles/screensaver.css","public/styles/tokens.css","public/theme-init.js"],"fate":"stays:cascade"},

@@ -390,99 +390,16 @@ main#component-root
             color: rgb(99, 97, 91)
             text-align: center
             cursor: pointer
-            span.avatar-stack
-              display: flex
+            span.sv-people__all
+              display: block
               box-sizing: border-box
               min-width: auto
               min-height: auto
-              align-items: center
-              row-gap: 2px
-              column-gap: 2px
               user-select: none
-              span.avatar-stack__item
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(219, 39, 119)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(255, 255, 255)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
-              span.avatar-stack__item
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(124, 58, 237)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(255, 255, 255)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
-              span.avatar-stack__item.avatar-stack__overflow
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(99, 97, 91)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(255, 255, 255)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
+              color: rgb(29, 27, 23)
+              font-size: 14px
+              font-weight: 600
+              line-height: 20.58px
             i
               display: block
               box-sizing: border-box
@@ -1684,6 +1601,373 @@ main#component-root
                   background-color: rgb(207, 201, 188)
                   flex-grow: 1
                   flex-basis: 0px
+          div.sv-freeline.sv-freeline--loose
+            display: flex
+            box-sizing: border-box
+            min-width: auto
+            min-height: auto
+            padding-right: 4px
+            padding-left: 4px
+            flex-wrap: wrap
+            flex-shrink: 0
+            align-items: center
+            column-gap: 12px
+            color: rgb(99, 97, 91)
+            font-size: 14px
+            line-height: 20.58px
+            span.sv-freeline__label
+              display: block
+              box-sizing: border-box
+              min-width: auto
+              min-height: auto
+              font-weight: 600
+            button.sv-freeline__one
+              display: flex
+              min-width: 48px
+              min-height: 48px
+              padding-top: 0px
+              padding-right: 0px
+              padding-bottom: 0px
+              padding-left: 0px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 10px
+              border-top-right-radius: 10px
+              border-bottom-right-radius: 10px
+              border-bottom-left-radius: 10px
+              background-color: rgba(0, 0, 0, 0)
+              align-items: center
+              row-gap: 6px
+              column-gap: 6px
+              color: rgb(29, 27, 23)
+              text-align: center
+              cursor: pointer
+              span.avatar-stack
+                display: flex
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                align-items: center
+                row-gap: 2px
+                column-gap: 2px
+                span.avatar-stack__item
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  border-top-width: 2px
+                  border-right-width: 2px
+                  border-bottom-width: 2px
+                  border-left-width: 2px
+                  border-top-style: solid
+                  border-right-style: solid
+                  border-bottom-style: solid
+                  border-left-style: solid
+                  border-top-left-radius: 9999px
+                  border-top-right-radius: 9999px
+                  border-bottom-right-radius: 9999px
+                  border-bottom-left-radius: 9999px
+                  background-color: rgb(124, 58, 237)
+                  overflow-x: hidden
+                  overflow-y: hidden
+                  flex-shrink: 0
+                  justify-content: center
+                  align-items: center
+                  color: rgb(255, 255, 255)
+                  font-size: 11px
+                  font-weight: 700
+                  line-height: 16.17px
+              span.sv-freeline__name
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+            button.sv-freeline__one
+              display: flex
+              min-width: 48px
+              min-height: 48px
+              padding-top: 0px
+              padding-right: 0px
+              padding-bottom: 0px
+              padding-left: 0px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 10px
+              border-top-right-radius: 10px
+              border-bottom-right-radius: 10px
+              border-bottom-left-radius: 10px
+              background-color: rgba(0, 0, 0, 0)
+              align-items: center
+              row-gap: 6px
+              column-gap: 6px
+              color: rgb(29, 27, 23)
+              text-align: center
+              cursor: pointer
+              span.avatar-stack
+                display: flex
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                align-items: center
+                row-gap: 2px
+                column-gap: 2px
+                span.avatar-stack__item
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  border-top-width: 2px
+                  border-right-width: 2px
+                  border-bottom-width: 2px
+                  border-left-width: 2px
+                  border-top-style: solid
+                  border-right-style: solid
+                  border-bottom-style: solid
+                  border-left-style: solid
+                  border-top-color: rgb(255, 255, 255)
+                  border-right-color: rgb(255, 255, 255)
+                  border-bottom-color: rgb(255, 255, 255)
+                  border-left-color: rgb(255, 255, 255)
+                  border-top-left-radius: 9999px
+                  border-top-right-radius: 9999px
+                  border-bottom-right-radius: 9999px
+                  border-bottom-left-radius: 9999px
+                  background-color: rgb(217, 119, 6)
+                  overflow-x: hidden
+                  overflow-y: hidden
+                  flex-shrink: 0
+                  justify-content: center
+                  align-items: center
+                  color: rgb(0, 0, 0)
+                  font-size: 11px
+                  font-weight: 700
+                  line-height: 16.17px
+              span.sv-freeline__name
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+            button.sv-freeline__one
+              display: flex
+              min-width: 48px
+              min-height: 48px
+              padding-top: 0px
+              padding-right: 0px
+              padding-bottom: 0px
+              padding-left: 0px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 10px
+              border-top-right-radius: 10px
+              border-bottom-right-radius: 10px
+              border-bottom-left-radius: 10px
+              background-color: rgba(0, 0, 0, 0)
+              align-items: center
+              row-gap: 6px
+              column-gap: 6px
+              color: rgb(29, 27, 23)
+              text-align: center
+              cursor: pointer
+              span.avatar-stack
+                display: flex
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                align-items: center
+                row-gap: 2px
+                column-gap: 2px
+                span.avatar-stack__item
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  border-top-width: 2px
+                  border-right-width: 2px
+                  border-bottom-width: 2px
+                  border-left-width: 2px
+                  border-top-style: solid
+                  border-right-style: solid
+                  border-bottom-style: solid
+                  border-left-style: solid
+                  border-top-color: rgb(255, 255, 255)
+                  border-right-color: rgb(255, 255, 255)
+                  border-bottom-color: rgb(255, 255, 255)
+                  border-left-color: rgb(255, 255, 255)
+                  border-top-left-radius: 9999px
+                  border-top-right-radius: 9999px
+                  border-bottom-right-radius: 9999px
+                  border-bottom-left-radius: 9999px
+                  background-color: rgb(5, 150, 105)
+                  overflow-x: hidden
+                  overflow-y: hidden
+                  flex-shrink: 0
+                  justify-content: center
+                  align-items: center
+                  color: rgb(0, 0, 0)
+                  font-size: 11px
+                  font-weight: 700
+                  line-height: 16.17px
+              span.sv-freeline__name
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+            button.sv-freeline__one
+              display: flex
+              min-width: 48px
+              min-height: 48px
+              padding-top: 0px
+              padding-right: 0px
+              padding-bottom: 0px
+              padding-left: 0px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 10px
+              border-top-right-radius: 10px
+              border-bottom-right-radius: 10px
+              border-bottom-left-radius: 10px
+              background-color: rgba(0, 0, 0, 0)
+              align-items: center
+              row-gap: 6px
+              column-gap: 6px
+              color: rgb(29, 27, 23)
+              text-align: center
+              cursor: pointer
+              span.avatar-stack
+                display: flex
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                align-items: center
+                row-gap: 2px
+                column-gap: 2px
+                span.avatar-stack__item
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  border-top-width: 2px
+                  border-right-width: 2px
+                  border-bottom-width: 2px
+                  border-left-width: 2px
+                  border-top-style: solid
+                  border-right-style: solid
+                  border-bottom-style: solid
+                  border-left-style: solid
+                  border-top-color: rgb(255, 255, 255)
+                  border-right-color: rgb(255, 255, 255)
+                  border-bottom-color: rgb(255, 255, 255)
+                  border-left-color: rgb(255, 255, 255)
+                  border-top-left-radius: 9999px
+                  border-top-right-radius: 9999px
+                  border-bottom-right-radius: 9999px
+                  border-bottom-left-radius: 9999px
+                  background-color: rgb(8, 145, 178)
+                  overflow-x: hidden
+                  overflow-y: hidden
+                  flex-shrink: 0
+                  justify-content: center
+                  align-items: center
+                  color: rgb(0, 0, 0)
+                  font-size: 11px
+                  font-weight: 700
+                  line-height: 16.17px
+              span.sv-freeline__name
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+            button.sv-freeline__one
+              display: flex
+              min-width: 48px
+              min-height: 48px
+              padding-top: 0px
+              padding-right: 0px
+              padding-bottom: 0px
+              padding-left: 0px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 10px
+              border-top-right-radius: 10px
+              border-bottom-right-radius: 10px
+              border-bottom-left-radius: 10px
+              background-color: rgba(0, 0, 0, 0)
+              align-items: center
+              row-gap: 6px
+              column-gap: 6px
+              color: rgb(29, 27, 23)
+              text-align: center
+              cursor: pointer
+              span.avatar-stack
+                display: flex
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                align-items: center
+                row-gap: 2px
+                column-gap: 2px
+                span.avatar-stack__item
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  border-top-width: 2px
+                  border-right-width: 2px
+                  border-bottom-width: 2px
+                  border-left-width: 2px
+                  border-top-style: solid
+                  border-right-style: solid
+                  border-bottom-style: solid
+                  border-left-style: solid
+                  border-top-left-radius: 9999px
+                  border-top-right-radius: 9999px
+                  border-bottom-right-radius: 9999px
+                  border-bottom-left-radius: 9999px
+                  background-color: rgb(220, 38, 38)
+                  overflow-x: hidden
+                  overflow-y: hidden
+                  flex-shrink: 0
+                  justify-content: center
+                  align-items: center
+                  color: rgb(255, 255, 255)
+                  font-size: 11px
+                  font-weight: 700
+                  line-height: 16.17px
+              span.sv-freeline__name
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
           div.sv-card.sv-timeline
             display: grid
             box-sizing: border-box
@@ -1701,7 +1985,7 @@ main#component-root
             overflow-y: auto
             flex-shrink: 0
             column-gap: 4px
-            grid-template-columns: 48px repeat(6, minmax(88px, 1fr))
+            grid-template-columns: 48px repeat(1, minmax(88px, 1fr))
             grid-template-rows: auto auto 612px
             div.sv-axis
               box-sizing: border-box
@@ -1945,423 +2229,6 @@ main#component-root
                       font-variant-numeric: tabular-nums
                       line-height: 12.5px
                       white-space: nowrap
-              div.sv-col
-                display: grid
-                box-sizing: border-box
-                min-height: auto
-                grid-template-rows: subgrid
-                grid-row-start: 1
-                grid-row-end: span 3
-                div.sv-col__head
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  padding-bottom: 8px
-                  justify-content: center
-                  align-items: center
-                  row-gap: 4px
-                  column-gap: 4px
-                  font-size: 14px
-                  font-weight: 600
-                  line-height: 20.58px
-                  span.avatar-stack
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    align-items: center
-                    row-gap: 2px
-                    column-gap: 2px
-                    span.avatar-stack__item
-                      display: flex
-                      box-sizing: border-box
-                      min-width: auto
-                      min-height: auto
-                      border-top-width: 2px
-                      border-right-width: 2px
-                      border-bottom-width: 2px
-                      border-left-width: 2px
-                      border-top-style: solid
-                      border-right-style: solid
-                      border-bottom-style: solid
-                      border-left-style: solid
-                      border-top-left-radius: 9999px
-                      border-top-right-radius: 9999px
-                      border-bottom-right-radius: 9999px
-                      border-bottom-left-radius: 9999px
-                      background-color: rgb(124, 58, 237)
-                      overflow-x: hidden
-                      overflow-y: hidden
-                      flex-shrink: 0
-                      justify-content: center
-                      align-items: center
-                      color: rgb(255, 255, 255)
-                      font-size: 11px
-                      font-weight: 700
-                      line-height: 16.17px
-                  span.sv-col__name
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    white-space: nowrap
-                div.sv-col__allday
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-direction: column
-                  row-gap: 2px
-                  column-gap: 2px
-                div.sv-col__body
-                  position: relative
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-left-radius: 10px
-                  border-top-right-radius: 10px
-                  border-bottom-right-radius: 10px
-                  border-bottom-left-radius: 10px
-                  background-image: repeating-linear-gradient(rgb(237, 234, 227) 0px, rgb(237, 234, 227) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 72px)
-              div.sv-col
-                display: grid
-                box-sizing: border-box
-                min-height: auto
-                grid-template-rows: subgrid
-                grid-row-start: 1
-                grid-row-end: span 3
-                div.sv-col__head
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  padding-bottom: 8px
-                  justify-content: center
-                  align-items: center
-                  row-gap: 4px
-                  column-gap: 4px
-                  font-size: 14px
-                  font-weight: 600
-                  line-height: 20.58px
-                  span.avatar-stack
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    align-items: center
-                    row-gap: 2px
-                    column-gap: 2px
-                    span.avatar-stack__item
-                      display: flex
-                      box-sizing: border-box
-                      min-width: auto
-                      min-height: auto
-                      border-top-width: 2px
-                      border-right-width: 2px
-                      border-bottom-width: 2px
-                      border-left-width: 2px
-                      border-top-style: solid
-                      border-right-style: solid
-                      border-bottom-style: solid
-                      border-left-style: solid
-                      border-top-color: rgb(255, 255, 255)
-                      border-right-color: rgb(255, 255, 255)
-                      border-bottom-color: rgb(255, 255, 255)
-                      border-left-color: rgb(255, 255, 255)
-                      border-top-left-radius: 9999px
-                      border-top-right-radius: 9999px
-                      border-bottom-right-radius: 9999px
-                      border-bottom-left-radius: 9999px
-                      background-color: rgb(217, 119, 6)
-                      overflow-x: hidden
-                      overflow-y: hidden
-                      flex-shrink: 0
-                      justify-content: center
-                      align-items: center
-                      color: rgb(0, 0, 0)
-                      font-size: 11px
-                      font-weight: 700
-                      line-height: 16.17px
-                  span.sv-col__name
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    white-space: nowrap
-                div.sv-col__allday
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-direction: column
-                  row-gap: 2px
-                  column-gap: 2px
-                div.sv-col__body
-                  position: relative
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-left-radius: 10px
-                  border-top-right-radius: 10px
-                  border-bottom-right-radius: 10px
-                  border-bottom-left-radius: 10px
-                  background-image: repeating-linear-gradient(rgb(237, 234, 227) 0px, rgb(237, 234, 227) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 72px)
-              div.sv-col
-                display: grid
-                box-sizing: border-box
-                min-height: auto
-                grid-template-rows: subgrid
-                grid-row-start: 1
-                grid-row-end: span 3
-                div.sv-col__head
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  padding-bottom: 8px
-                  justify-content: center
-                  align-items: center
-                  row-gap: 4px
-                  column-gap: 4px
-                  font-size: 14px
-                  font-weight: 600
-                  line-height: 20.58px
-                  span.avatar-stack
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    align-items: center
-                    row-gap: 2px
-                    column-gap: 2px
-                    span.avatar-stack__item
-                      display: flex
-                      box-sizing: border-box
-                      min-width: auto
-                      min-height: auto
-                      border-top-width: 2px
-                      border-right-width: 2px
-                      border-bottom-width: 2px
-                      border-left-width: 2px
-                      border-top-style: solid
-                      border-right-style: solid
-                      border-bottom-style: solid
-                      border-left-style: solid
-                      border-top-color: rgb(255, 255, 255)
-                      border-right-color: rgb(255, 255, 255)
-                      border-bottom-color: rgb(255, 255, 255)
-                      border-left-color: rgb(255, 255, 255)
-                      border-top-left-radius: 9999px
-                      border-top-right-radius: 9999px
-                      border-bottom-right-radius: 9999px
-                      border-bottom-left-radius: 9999px
-                      background-color: rgb(5, 150, 105)
-                      overflow-x: hidden
-                      overflow-y: hidden
-                      flex-shrink: 0
-                      justify-content: center
-                      align-items: center
-                      color: rgb(0, 0, 0)
-                      font-size: 11px
-                      font-weight: 700
-                      line-height: 16.17px
-                  span.sv-col__name
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    white-space: nowrap
-                div.sv-col__allday
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-direction: column
-                  row-gap: 2px
-                  column-gap: 2px
-                div.sv-col__body
-                  position: relative
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-left-radius: 10px
-                  border-top-right-radius: 10px
-                  border-bottom-right-radius: 10px
-                  border-bottom-left-radius: 10px
-                  background-image: repeating-linear-gradient(rgb(237, 234, 227) 0px, rgb(237, 234, 227) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 72px)
-              div.sv-col
-                display: grid
-                box-sizing: border-box
-                min-height: auto
-                grid-template-rows: subgrid
-                grid-row-start: 1
-                grid-row-end: span 3
-                div.sv-col__head
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  padding-bottom: 8px
-                  justify-content: center
-                  align-items: center
-                  row-gap: 4px
-                  column-gap: 4px
-                  font-size: 14px
-                  font-weight: 600
-                  line-height: 20.58px
-                  span.avatar-stack
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    align-items: center
-                    row-gap: 2px
-                    column-gap: 2px
-                    span.avatar-stack__item
-                      display: flex
-                      box-sizing: border-box
-                      min-width: auto
-                      min-height: auto
-                      border-top-width: 2px
-                      border-right-width: 2px
-                      border-bottom-width: 2px
-                      border-left-width: 2px
-                      border-top-style: solid
-                      border-right-style: solid
-                      border-bottom-style: solid
-                      border-left-style: solid
-                      border-top-color: rgb(255, 255, 255)
-                      border-right-color: rgb(255, 255, 255)
-                      border-bottom-color: rgb(255, 255, 255)
-                      border-left-color: rgb(255, 255, 255)
-                      border-top-left-radius: 9999px
-                      border-top-right-radius: 9999px
-                      border-bottom-right-radius: 9999px
-                      border-bottom-left-radius: 9999px
-                      background-color: rgb(8, 145, 178)
-                      overflow-x: hidden
-                      overflow-y: hidden
-                      flex-shrink: 0
-                      justify-content: center
-                      align-items: center
-                      color: rgb(0, 0, 0)
-                      font-size: 11px
-                      font-weight: 700
-                      line-height: 16.17px
-                  span.sv-col__name
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    white-space: nowrap
-                div.sv-col__allday
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-direction: column
-                  row-gap: 2px
-                  column-gap: 2px
-                div.sv-col__body
-                  position: relative
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-left-radius: 10px
-                  border-top-right-radius: 10px
-                  border-bottom-right-radius: 10px
-                  border-bottom-left-radius: 10px
-                  background-image: repeating-linear-gradient(rgb(237, 234, 227) 0px, rgb(237, 234, 227) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 72px)
-              div.sv-col
-                display: grid
-                box-sizing: border-box
-                min-height: auto
-                grid-template-rows: subgrid
-                grid-row-start: 1
-                grid-row-end: span 3
-                div.sv-col__head
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  padding-bottom: 8px
-                  justify-content: center
-                  align-items: center
-                  row-gap: 4px
-                  column-gap: 4px
-                  font-size: 14px
-                  font-weight: 600
-                  line-height: 20.58px
-                  span.avatar-stack
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    align-items: center
-                    row-gap: 2px
-                    column-gap: 2px
-                    span.avatar-stack__item
-                      display: flex
-                      box-sizing: border-box
-                      min-width: auto
-                      min-height: auto
-                      border-top-width: 2px
-                      border-right-width: 2px
-                      border-bottom-width: 2px
-                      border-left-width: 2px
-                      border-top-style: solid
-                      border-right-style: solid
-                      border-bottom-style: solid
-                      border-left-style: solid
-                      border-top-left-radius: 9999px
-                      border-top-right-radius: 9999px
-                      border-bottom-right-radius: 9999px
-                      border-bottom-left-radius: 9999px
-                      background-color: rgb(220, 38, 38)
-                      overflow-x: hidden
-                      overflow-y: hidden
-                      flex-shrink: 0
-                      justify-content: center
-                      align-items: center
-                      color: rgb(255, 255, 255)
-                      font-size: 11px
-                      font-weight: 700
-                      line-height: 16.17px
-                  span.sv-col__name
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    white-space: nowrap
-                div.sv-col__allday
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-direction: column
-                  row-gap: 2px
-                  column-gap: 2px
-                div.sv-col__body
-                  position: relative
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-left-radius: 10px
-                  border-top-right-radius: 10px
-                  border-bottom-right-radius: 10px
-                  border-bottom-left-radius: 10px
-                  background-image: repeating-linear-gradient(rgb(237, 234, 227) 0px, rgb(237, 234, 227) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 72px)
         aside.sv-rail
           display: flex
           box-sizing: border-box
@@ -2426,6 +2293,373 @@ main#component-root
             overflow-x: hidden
             overflow-y: hidden
             flex-shrink: 0
+            div.sv-freeline
+              display: flex
+              box-sizing: border-box
+              padding-right: 16px
+              padding-left: 16px
+              border-bottom-width: 1px
+              border-bottom-style: solid
+              border-bottom-color: rgb(237, 234, 227)
+              flex-wrap: wrap
+              align-items: center
+              column-gap: 12px
+              color: rgb(99, 97, 91)
+              font-size: 14px
+              line-height: 20.58px
+              span.sv-freeline__label
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                font-weight: 600
+              button.sv-freeline__one
+                display: flex
+                min-width: 48px
+                min-height: 48px
+                padding-top: 0px
+                padding-right: 0px
+                padding-bottom: 0px
+                padding-left: 0px
+                border-top-width: 0px
+                border-right-width: 0px
+                border-bottom-width: 0px
+                border-left-width: 0px
+                border-top-style: none
+                border-right-style: none
+                border-bottom-style: none
+                border-left-style: none
+                border-top-left-radius: 10px
+                border-top-right-radius: 10px
+                border-bottom-right-radius: 10px
+                border-bottom-left-radius: 10px
+                background-color: rgba(0, 0, 0, 0)
+                align-items: center
+                row-gap: 6px
+                column-gap: 6px
+                color: rgb(29, 27, 23)
+                text-align: center
+                cursor: pointer
+                span.avatar-stack
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  align-items: center
+                  row-gap: 2px
+                  column-gap: 2px
+                  span.avatar-stack__item
+                    display: flex
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-width: 2px
+                    border-right-width: 2px
+                    border-bottom-width: 2px
+                    border-left-width: 2px
+                    border-top-style: solid
+                    border-right-style: solid
+                    border-bottom-style: solid
+                    border-left-style: solid
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgb(124, 58, 237)
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    flex-shrink: 0
+                    justify-content: center
+                    align-items: center
+                    color: rgb(255, 255, 255)
+                    font-size: 11px
+                    font-weight: 700
+                    line-height: 16.17px
+                span.sv-freeline__name
+                  display: block
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+              button.sv-freeline__one
+                display: flex
+                min-width: 48px
+                min-height: 48px
+                padding-top: 0px
+                padding-right: 0px
+                padding-bottom: 0px
+                padding-left: 0px
+                border-top-width: 0px
+                border-right-width: 0px
+                border-bottom-width: 0px
+                border-left-width: 0px
+                border-top-style: none
+                border-right-style: none
+                border-bottom-style: none
+                border-left-style: none
+                border-top-left-radius: 10px
+                border-top-right-radius: 10px
+                border-bottom-right-radius: 10px
+                border-bottom-left-radius: 10px
+                background-color: rgba(0, 0, 0, 0)
+                align-items: center
+                row-gap: 6px
+                column-gap: 6px
+                color: rgb(29, 27, 23)
+                text-align: center
+                cursor: pointer
+                span.avatar-stack
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  align-items: center
+                  row-gap: 2px
+                  column-gap: 2px
+                  span.avatar-stack__item
+                    display: flex
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-width: 2px
+                    border-right-width: 2px
+                    border-bottom-width: 2px
+                    border-left-width: 2px
+                    border-top-style: solid
+                    border-right-style: solid
+                    border-bottom-style: solid
+                    border-left-style: solid
+                    border-top-color: rgb(255, 255, 255)
+                    border-right-color: rgb(255, 255, 255)
+                    border-bottom-color: rgb(255, 255, 255)
+                    border-left-color: rgb(255, 255, 255)
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgb(217, 119, 6)
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    flex-shrink: 0
+                    justify-content: center
+                    align-items: center
+                    color: rgb(0, 0, 0)
+                    font-size: 11px
+                    font-weight: 700
+                    line-height: 16.17px
+                span.sv-freeline__name
+                  display: block
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+              button.sv-freeline__one
+                display: flex
+                min-width: 48px
+                min-height: 48px
+                padding-top: 0px
+                padding-right: 0px
+                padding-bottom: 0px
+                padding-left: 0px
+                border-top-width: 0px
+                border-right-width: 0px
+                border-bottom-width: 0px
+                border-left-width: 0px
+                border-top-style: none
+                border-right-style: none
+                border-bottom-style: none
+                border-left-style: none
+                border-top-left-radius: 10px
+                border-top-right-radius: 10px
+                border-bottom-right-radius: 10px
+                border-bottom-left-radius: 10px
+                background-color: rgba(0, 0, 0, 0)
+                align-items: center
+                row-gap: 6px
+                column-gap: 6px
+                color: rgb(29, 27, 23)
+                text-align: center
+                cursor: pointer
+                span.avatar-stack
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  align-items: center
+                  row-gap: 2px
+                  column-gap: 2px
+                  span.avatar-stack__item
+                    display: flex
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-width: 2px
+                    border-right-width: 2px
+                    border-bottom-width: 2px
+                    border-left-width: 2px
+                    border-top-style: solid
+                    border-right-style: solid
+                    border-bottom-style: solid
+                    border-left-style: solid
+                    border-top-color: rgb(255, 255, 255)
+                    border-right-color: rgb(255, 255, 255)
+                    border-bottom-color: rgb(255, 255, 255)
+                    border-left-color: rgb(255, 255, 255)
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgb(5, 150, 105)
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    flex-shrink: 0
+                    justify-content: center
+                    align-items: center
+                    color: rgb(0, 0, 0)
+                    font-size: 11px
+                    font-weight: 700
+                    line-height: 16.17px
+                span.sv-freeline__name
+                  display: block
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+              button.sv-freeline__one
+                display: flex
+                min-width: 48px
+                min-height: 48px
+                padding-top: 0px
+                padding-right: 0px
+                padding-bottom: 0px
+                padding-left: 0px
+                border-top-width: 0px
+                border-right-width: 0px
+                border-bottom-width: 0px
+                border-left-width: 0px
+                border-top-style: none
+                border-right-style: none
+                border-bottom-style: none
+                border-left-style: none
+                border-top-left-radius: 10px
+                border-top-right-radius: 10px
+                border-bottom-right-radius: 10px
+                border-bottom-left-radius: 10px
+                background-color: rgba(0, 0, 0, 0)
+                align-items: center
+                row-gap: 6px
+                column-gap: 6px
+                color: rgb(29, 27, 23)
+                text-align: center
+                cursor: pointer
+                span.avatar-stack
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  align-items: center
+                  row-gap: 2px
+                  column-gap: 2px
+                  span.avatar-stack__item
+                    display: flex
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-width: 2px
+                    border-right-width: 2px
+                    border-bottom-width: 2px
+                    border-left-width: 2px
+                    border-top-style: solid
+                    border-right-style: solid
+                    border-bottom-style: solid
+                    border-left-style: solid
+                    border-top-color: rgb(255, 255, 255)
+                    border-right-color: rgb(255, 255, 255)
+                    border-bottom-color: rgb(255, 255, 255)
+                    border-left-color: rgb(255, 255, 255)
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgb(8, 145, 178)
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    flex-shrink: 0
+                    justify-content: center
+                    align-items: center
+                    color: rgb(0, 0, 0)
+                    font-size: 11px
+                    font-weight: 700
+                    line-height: 16.17px
+                span.sv-freeline__name
+                  display: block
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+              button.sv-freeline__one
+                display: flex
+                min-width: 48px
+                min-height: 48px
+                padding-top: 0px
+                padding-right: 0px
+                padding-bottom: 0px
+                padding-left: 0px
+                border-top-width: 0px
+                border-right-width: 0px
+                border-bottom-width: 0px
+                border-left-width: 0px
+                border-top-style: none
+                border-right-style: none
+                border-bottom-style: none
+                border-left-style: none
+                border-top-left-radius: 10px
+                border-top-right-radius: 10px
+                border-bottom-right-radius: 10px
+                border-bottom-left-radius: 10px
+                background-color: rgba(0, 0, 0, 0)
+                align-items: center
+                row-gap: 6px
+                column-gap: 6px
+                color: rgb(29, 27, 23)
+                text-align: center
+                cursor: pointer
+                span.avatar-stack
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  align-items: center
+                  row-gap: 2px
+                  column-gap: 2px
+                  span.avatar-stack__item
+                    display: flex
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-width: 2px
+                    border-right-width: 2px
+                    border-bottom-width: 2px
+                    border-left-width: 2px
+                    border-top-style: solid
+                    border-right-style: solid
+                    border-bottom-style: solid
+                    border-left-style: solid
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgb(220, 38, 38)
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    flex-shrink: 0
+                    justify-content: center
+                    align-items: center
+                    color: rgb(255, 255, 255)
+                    font-size: 11px
+                    font-weight: 700
+                    line-height: 16.17px
+                span.sv-freeline__name
+                  display: block
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
             button.sv-row
               display: grid
               padding-top: 12px
@@ -2559,513 +2793,6 @@ main#component-root
                   position: absolute
                   box-sizing: border-box
                   background-color: rgb(215, 0, 21)
-            button.sv-row.sv-row--free
-              display: grid
-              padding-top: 12px
-              padding-right: 12px
-              padding-bottom: 12px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: solid
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-color: rgb(237, 234, 227)
-              background-color: rgba(0, 0, 0, 0)
-              align-items: center
-              row-gap: 4px
-              column-gap: 12px
-              grid-template-columns: auto minmax(0px, 1fr) auto
-              cursor: pointer
-              span.sv-row__disc
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-self: start
-                grid-row-start: span 2
-                span.avatar-stack
-                  display: inline-flex
-                  box-sizing: border-box
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
-                    border-top-left-radius: 9999px
-                    border-top-right-radius: 9999px
-                    border-bottom-right-radius: 9999px
-                    border-bottom-left-radius: 9999px
-                    background-color: rgb(124, 58, 237)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
-                    justify-content: center
-                    align-items: center
-                    color: rgb(255, 255, 255)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-              span.sv-row__main
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                span.sv-row__title
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-weight: 500
-                  overflow-wrap: anywhere
-                  hyphens: auto
-                span.sv-row__sub
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-size: 12px
-                  line-height: 17.64px
-                  overflow-wrap: anywhere
-                  hyphens: auto
-              span.sv-row__end
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                align-items: flex-end
-                text-align: end
-                span.sv-row__time
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  font-weight: 600
-                  font-variant-numeric: tabular-nums
-            button.sv-row.sv-row--free
-              display: grid
-              padding-top: 12px
-              padding-right: 12px
-              padding-bottom: 12px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: solid
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-color: rgb(237, 234, 227)
-              background-color: rgba(0, 0, 0, 0)
-              align-items: center
-              row-gap: 4px
-              column-gap: 12px
-              grid-template-columns: auto minmax(0px, 1fr) auto
-              cursor: pointer
-              span.sv-row__disc
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-self: start
-                grid-row-start: span 2
-                span.avatar-stack
-                  display: inline-flex
-                  box-sizing: border-box
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
-                    border-top-color: rgb(255, 255, 255)
-                    border-right-color: rgb(255, 255, 255)
-                    border-bottom-color: rgb(255, 255, 255)
-                    border-left-color: rgb(255, 255, 255)
-                    border-top-left-radius: 9999px
-                    border-top-right-radius: 9999px
-                    border-bottom-right-radius: 9999px
-                    border-bottom-left-radius: 9999px
-                    background-color: rgb(217, 119, 6)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
-                    justify-content: center
-                    align-items: center
-                    color: rgb(0, 0, 0)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-              span.sv-row__main
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                span.sv-row__title
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-weight: 500
-                  overflow-wrap: anywhere
-                  hyphens: auto
-                span.sv-row__sub
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-size: 12px
-                  line-height: 17.64px
-                  overflow-wrap: anywhere
-                  hyphens: auto
-              span.sv-row__end
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                align-items: flex-end
-                text-align: end
-                span.sv-row__time
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  font-weight: 600
-                  font-variant-numeric: tabular-nums
-            button.sv-row.sv-row--free
-              display: grid
-              padding-top: 12px
-              padding-right: 12px
-              padding-bottom: 12px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: solid
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-color: rgb(237, 234, 227)
-              background-color: rgba(0, 0, 0, 0)
-              align-items: center
-              row-gap: 4px
-              column-gap: 12px
-              grid-template-columns: auto minmax(0px, 1fr) auto
-              cursor: pointer
-              span.sv-row__disc
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-self: start
-                grid-row-start: span 2
-                span.avatar-stack
-                  display: inline-flex
-                  box-sizing: border-box
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
-                    border-top-color: rgb(255, 255, 255)
-                    border-right-color: rgb(255, 255, 255)
-                    border-bottom-color: rgb(255, 255, 255)
-                    border-left-color: rgb(255, 255, 255)
-                    border-top-left-radius: 9999px
-                    border-top-right-radius: 9999px
-                    border-bottom-right-radius: 9999px
-                    border-bottom-left-radius: 9999px
-                    background-color: rgb(5, 150, 105)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
-                    justify-content: center
-                    align-items: center
-                    color: rgb(0, 0, 0)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-              span.sv-row__main
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                span.sv-row__title
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-weight: 500
-                  overflow-wrap: anywhere
-                  hyphens: auto
-                span.sv-row__sub
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-size: 12px
-                  line-height: 17.64px
-                  overflow-wrap: anywhere
-                  hyphens: auto
-              span.sv-row__end
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                align-items: flex-end
-                text-align: end
-                span.sv-row__time
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  font-weight: 600
-                  font-variant-numeric: tabular-nums
-            button.sv-row.sv-row--free
-              display: grid
-              padding-top: 12px
-              padding-right: 12px
-              padding-bottom: 12px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: solid
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-color: rgb(237, 234, 227)
-              background-color: rgba(0, 0, 0, 0)
-              align-items: center
-              row-gap: 4px
-              column-gap: 12px
-              grid-template-columns: auto minmax(0px, 1fr) auto
-              cursor: pointer
-              span.sv-row__disc
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-self: start
-                grid-row-start: span 2
-                span.avatar-stack
-                  display: inline-flex
-                  box-sizing: border-box
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
-                    border-top-color: rgb(255, 255, 255)
-                    border-right-color: rgb(255, 255, 255)
-                    border-bottom-color: rgb(255, 255, 255)
-                    border-left-color: rgb(255, 255, 255)
-                    border-top-left-radius: 9999px
-                    border-top-right-radius: 9999px
-                    border-bottom-right-radius: 9999px
-                    border-bottom-left-radius: 9999px
-                    background-color: rgb(8, 145, 178)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
-                    justify-content: center
-                    align-items: center
-                    color: rgb(0, 0, 0)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-              span.sv-row__main
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                span.sv-row__title
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-weight: 500
-                  overflow-wrap: anywhere
-                  hyphens: auto
-                span.sv-row__sub
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-size: 12px
-                  line-height: 17.64px
-                  overflow-wrap: anywhere
-                  hyphens: auto
-              span.sv-row__end
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                align-items: flex-end
-                text-align: end
-                span.sv-row__time
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  font-weight: 600
-                  font-variant-numeric: tabular-nums
-            button.sv-row.sv-row--free
-              display: grid
-              padding-top: 12px
-              padding-right: 12px
-              padding-bottom: 12px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: solid
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-color: rgb(237, 234, 227)
-              background-color: rgba(0, 0, 0, 0)
-              align-items: center
-              row-gap: 4px
-              column-gap: 12px
-              grid-template-columns: auto minmax(0px, 1fr) auto
-              cursor: pointer
-              span.sv-row__disc
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-self: start
-                grid-row-start: span 2
-                span.avatar-stack
-                  display: inline-flex
-                  box-sizing: border-box
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
-                    display: flex
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
-                    border-top-left-radius: 9999px
-                    border-top-right-radius: 9999px
-                    border-bottom-right-radius: 9999px
-                    border-bottom-left-radius: 9999px
-                    background-color: rgb(220, 38, 38)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
-                    justify-content: center
-                    align-items: center
-                    color: rgb(255, 255, 255)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-              span.sv-row__main
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                span.sv-row__title
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-weight: 500
-                  overflow-wrap: anywhere
-                  hyphens: auto
-                span.sv-row__sub
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  color: rgb(99, 97, 91)
-                  font-size: 12px
-                  line-height: 17.64px
-                  overflow-wrap: anywhere
-                  hyphens: auto
-              span.sv-row__end
-                display: flex
-                box-sizing: border-box
-                min-height: auto
-                flex-direction: column
-                align-items: flex-end
-                text-align: end
-                span.sv-row__time
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  font-weight: 600
-                  font-variant-numeric: tabular-nums
           p.sv-rail__hint
             box-sizing: border-box
             min-width: auto

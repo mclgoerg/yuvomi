@@ -41,7 +41,6 @@ import { isBirthdayKind, yearlyDayIcon } from '/shared/yearly-day-kinds.ts';
 import { zonedDateKey, zonedTimeKey } from '/shared/timezone.ts';
 import { housekeepingSinceLabel } from '/utils/day-label.ts';
 import { pantryExpiryPhrase } from '/utils/pantry-status.ts';
-import { shiftTypeLabel } from '/utils/shift-label.ts';
 
 interface SheetPerson {
   id: number;
@@ -458,7 +457,8 @@ export const TODAY_SHEET_SOURCES: TodaySheetSource[] = [
           objectId: type.id ?? null,
           sortKey: start ?? SORT_ALL_DAY,
           timeLabel: start && end ? `${formatTime(start)} - ${formatTime(end)}` : '',
-          title: shiftTypeLabel(type),
+          // The name alone, as in the bar: with the short code in front the name itself was cut off.
+          title: String(type.name || type.short_code || ''),
           sub: t('nav.schedule'),
           icon: MODULE_ICON.schedule,
           tone: 'schedule',

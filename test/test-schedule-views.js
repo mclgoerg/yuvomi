@@ -456,7 +456,7 @@ test('the wide week draws a holiday as one bar over its days and names a further
 
 test('a room stands at the right edge of its lesson and the holiday key is as wide as a mark', async () => {
   const { sheet, elementOf } = await import('./css-cascade.js');
-  const css = sheet('schedule-views/views.css');
+  const css = sheet('schedule-views.css');
   assert.equal(css.value(elementOf('<span class="sv-lesson__meta">R3</span>', '.sv-lesson__meta'), 'margin-inline-start'), 'auto');
   assert.ok(css.value(elementOf('<span class="sv-legend__key sv-legend__key--holiday"></span>', '.sv-legend__key--holiday'), 'inline-size'));
 });

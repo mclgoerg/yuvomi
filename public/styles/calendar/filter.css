@@ -420,7 +420,14 @@
 }
 
 .lesson-day__time { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.lesson-day__name { min-width: 0; overflow-wrap: anywhere; }
+.lesson-day__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+}
 .lesson-day__room { color: var(--color-text-secondary); text-align: end; }
 .lesson-day__note { grid-column: 2 / -1; color: var(--color-text-secondary); font-size: var(--type-caption); }
 

@@ -669,8 +669,9 @@ test('die Woche oeffnet mit allen Mitgliedern, ausser es wurde gewaehlt', async 
   ]);
   for (const [local, people, label] of cases) {
     await withSchedule({ local, types: [shiftTypeRow()], path: '/schedule/week', width: 390, answers: { ...PLAN, ...bothPeople } }, async (page) => {
-      const columns = new Set([...page.container.querySelectorAll('.sv-week [data-action="sv-open"]')].map((c) => c.getAttribute('data-user')));
-      assert.deepEqual([...columns], people, label);
+      // Who is free all week stands in the line above the table instead of a column.
+      const shown = new Set([...page.container.querySelectorAll('.sv-week [data-action="sv-open"], .sv-freeline__one')].map((c) => c.getAttribute('data-user')));
+      assert.deepEqual([...shown].sort(), people, label);
     });
   }
 });
