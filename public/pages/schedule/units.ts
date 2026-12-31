@@ -75,4 +75,7 @@ export function unitCountText(unit: DayUnit) {
   return parts.join(' \u00b7 ');
 }
 
-export const unitTime = (unit: DayUnit) => (unit.cancelled ? t('schedule.plans.cancelled') : compactSpanText(unit.lines ?? [unit.entry]));
+export function unitTime(unit: DayUnit) {
+  if (!unit.cancelled) return compactSpanText(unit.lines ?? [unit.entry]);
+  return t((unit.lines?.length ?? 1) > 1 ? 'schedule.lesson.allCancelled' : 'schedule.plans.cancelled');
+}

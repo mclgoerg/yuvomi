@@ -553,7 +553,7 @@
 ["paths /api/v1/schedule/subjects/{id}","54b012bb20fed91d55f1de2d108ae8c32e758a241614e45d560342974573c4c5"],
 ["paths /api/v1/schedule/plans","400853bbfaac36df69b474a410e8577152b45a42552935f8a4c25df3c8519dc9"],
 ["paths /api/v1/schedule/plans/{id}","393c46cd4a82099a169b20b21700117fe82ca608657d2a3c7e96623fcb2db0cb"],
-["paths /api/v1/schedule/day-changes","4a3f4646bd7248602287a61aa328e023781034861625344478b64ec838239bb0"],
+["paths /api/v1/schedule/day-changes","bbfb085cbaa8caa156b58eba52e4ba82bc4c83840f4b4128ec4b328ee9a75ed9"],
 ["paths /api/v1/schedule/patterns/{id}/convert","b44c74c44688d640852be5ead9bdc77bdc1757f4ba391b56951fe7c3fed8b8ee"],
 ["paths /api/v1/schedule/days/{dateKey}","173a6f88472cc59ec6375e27f3a167f605556a0ababebf850268f34f653ec12b"],
 ["paths /api/v1/quick-links","97bc92c1c9d5edfca1975a75d67b1c14bfe9f43a3cdac7ecdb213dea93d9368f"],

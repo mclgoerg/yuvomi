@@ -279,6 +279,10 @@
   color: var(--color-text-secondary);
 }
 
+.schedule-widget-row__aside {
+  display: none;
+}
+
 /* Am Telefon steht jede Kachel in ihrer eigenen Hoehe: beide Zeilen umbrechen, nichts wird gekuerzt. Auf der breiten Buehne hat die Zeile eine
  * feste Hoehe (der Takt der Kacheln, contentSpanRows): dort steht Zeile 1 (jetzt/danach), Zeile 2 (Spanne und Zahl) steht im Haushalt. */
 @media (max-width: 767px) {
@@ -291,6 +295,15 @@
 @media (min-width: 768px) {
   .schedule-widget-row__sub {
     display: none;
+  }
+
+  /* Was ausfaellt oder sich geaendert hat, steht dort neben dem Namen: die Zeile behaelt ihre Hoehe. */
+  .schedule-widget-row__aside {
+    display: inline;
+    margin-inline-start: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-secondary);
   }
 }
 

@@ -9,7 +9,7 @@ import { overlayLabel, rowMeta, hasClockTimes } from '/utils/schedule-today.ts';
 import { personDiscHtml, state, userName } from './shared.ts';
 import type { PersonDay } from './model.ts';
 import { dayUnits, unitTime } from './units.ts';
-import { categoryName, isCancelled, isPlanEntry } from '/utils/schedule-plan.ts';
+import { categoryName, changeCounts, changeWords, isCancelled, isPlanEntry, lessonRoom } from '/utils/schedule-plan.ts';
 import { people } from './view-state.ts';
 
 const personOf = (userId: number): SchedulePerson =>
@@ -110,6 +110,10 @@ export function daySummary(day: PersonDay) {
     meta: first && !lines ? rowMeta(first, false) : '',
     more: [...units.slice(1).map((item) => item.entry), ...extras],
     cont: day.cont,
+    /** Nothing of the leading entry takes place. */
+    cancelled: Boolean(unit?.cancelled),
+    /** Of the leading entry; further entries stand on lines of their own. */
+    changes: changeCounts(lines ?? (first ? [first] : [])),
   };
 }
 
@@ -119,8 +123,10 @@ export function dayText(day: PersonDay) {
     const entry = row.entry;
     const name = [entry.shift_type?.name, overlayLabel(entry.shift_type, entry.field_values)].filter(Boolean).join(', ');
     if (row.cont) return `${name} ${untilShort(entry)}`;
-    const note = isCancelled(entry) ? t('schedule.plans.cancelled') : entry.source === 'extra' ? t('schedule.extraBadgeLabel') : '';
-    return `${name} ${timeText(entry)}${note ? ` (${note})` : ''}`;
+    const note = entry.source === 'extra' ? t('schedule.extraBadgeLabel')
+      : [...changeWords(entry), isCancelled(entry) ? '' : lessonRoom(entry)].filter(Boolean).join(', ');
+    // A lesson is heard with its note ("class test").
+    return `${name} ${timeText(entry)}${note ? ` (${note})` : ''}${isPlanEntry(entry) && entry.note ? `, ${entry.note}` : ''}`;
   });
   return parts.length ? parts.join(', ') : t('schedule.views.free');
 }

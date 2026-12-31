@@ -6890,6 +6890,23 @@ test('#2063: the budget tile names the days it sums when the month is not the ca
   nodeAssert.equal(plain.includes('monthlyBalance</span>'), true, 'the headline stands alone');
 });
 
+test('Schedule-Widget: eine ausgefallene Stunde steht durchgestrichen mit Wort da, ein Tag voller Ausfaelle sagt es', async () => {
+  const { __test } = await import('../public/pages/dashboard/index.ts');
+  const users = [{ id: 1, display_name: 'Mia' }];
+  const lesson = (/** @type {string} */ name, more = {}) => ({
+    user_id: 1, source: 'plan', plan_id: 4, plan: { name: 'Schule', category: 'school', kind: 'timetable' }, cancelled: false, change: null,
+    lesson: { room: 'A1', teacher: null }, shift_type: { id: null, name, color: '#2563EB', start_time: '08:00', end_time: '08:45' }, ...more,
+  });
+  const tile = (/** @type {any[]} */ entries) => markupOf(__test.renderScheduleWidget({ hasTypes: true, entries }, users, '1x1'));
+  const one = tile([lesson('Mathe'), lesson('Sport', { cancelled: true }), lesson('Deutsch', { change: { room: 'C3' }, original: { room: 'N2' }, lesson: { room: 'C3', teacher: null } })]);
+  nodeAssert.match(one, /<s>(<!--[^>]*-->)?Sport(<!--[^>]*-->)?<\/s>/, 'durchgestrichen');
+  nodeAssert.match(one, /schedule\.plans\.cancelled|fällt aus|cancelled/, 'und mit Wort, nicht nur als Stil');
+  nodeAssert.match(one, /Deutsch: [^<]*C3/, 'die geaenderte Stunde mit dem neuen Raum');
+  nodeAssert.match(one, /schedule-widget-row__name">Mia(<!--[^>]*-->)*<span class="schedule-widget-row__aside">/, 'auf der breiten Buehne neben dem Namen, in der Zeile selbst');
+  const all = tile([lesson('Mathe', { cancelled: true }), lesson('Sport', { cancelled: true })]);
+  nodeAssert.match(all, /schedule\.lesson\.allCancelled|Everything is cancelled|Alles fällt aus/, 'die Person bleibt auf der Kachel');
+});
+
 await Promise.all(pendingTests);
 
 console.log(`\n[Dashboard-Test] Ergebnis: ${passed} bestanden, ${failed} fehlgeschlagen\n`);

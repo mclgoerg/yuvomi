@@ -66,8 +66,9 @@ function holidayTest(db: Database, from: string, to: string, plans: Row[]): (typ
 }
 
 /**
- * What the lesson of a stored day change shows now, or null where it has no
- * times. For the routes that must leave it looking the same.
+ * What the lesson of a stored day change shows when it takes place, or null where
+ * it has no times. A cancelled one is read as taking place: what it keeps must
+ * come back looking the same.
  */
 export function lessonShown(db: Database, changeId: number): { room: string | null; color: string } | null {
   const change = db.prepare('SELECT * FROM schedule_x_day_changes WHERE id = ?').get(changeId) as Row;
@@ -75,7 +76,7 @@ export function lessonShown(db: Database, changeId: number): { room: string | nu
   const plan = db.prepare('SELECT * FROM schedule_x_plans WHERE id = ?').get(item.plan_id) as Row;
   const periods = new Map((db.prepare('SELECT * FROM schedule_x_plan_periods WHERE plan_id = ?').all(plan.id) as Row[]).map((row) => [row.number, row]));
   const subjects = byId(db.prepare('SELECT * FROM schedule_x_subjects WHERE user_id = ?').all(plan.user_id) as Row[]);
-  const entry = lessonEntry({ plan, item, dateKey: change.date_key, change, periods, subjects });
+  const entry = lessonEntry({ plan, item, dateKey: change.date_key, change: { ...change, cancelled: 0 }, periods, subjects });
   return entry && { room: entry.lesson.room, color: entry.shift_type.color };
 }
 

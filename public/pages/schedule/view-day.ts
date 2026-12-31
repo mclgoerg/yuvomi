@@ -14,7 +14,7 @@ import {
   shortDate, timeText, untilShort, wordHtml,
 } from './parts.ts';
 import { unitCountText, unitTime } from './units.ts';
-import { isCancelled } from '/utils/schedule-plan.ts';
+import { changeWords, isCancelled } from '/utils/schedule-plan.ts';
 import { ui, shownIds, weekDaysOf, nowMinutes, FOLLOWING_DAYS } from './view-state.ts';
 
 const daysOf = (dateKey: string, ids: number[], now: number | null) => ids.map((id) => personDay(ui.index, dateKey, id, { nowMinutes: now }));
@@ -85,6 +85,8 @@ function barHtml(day: PersonDay, now: number | null) {
   return `<span class="sv-bar" aria-hidden="true">${segments}${marker}</span>`;
 }
 
+const lessonAttr = (entry: ScheduleEntry) => (entry.source === 'plan' ? ` data-lesson="${entry.plan_item_id}"` : '');
+
 const pct = (minutes: number) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(2)}%`;
 const segStyle = (entry: ScheduleEntry, [start, end]: Span) => `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-inline-start:${pct(start)};inline-size:${pct(end - start)}"`;
 
@@ -97,8 +99,9 @@ function extraLine(entry: ScheduleEntry, cont: boolean) {
 
 function lessonLine(row: DayRow) {
   const entry = row.entry;
-  const meta = [isCancelled(entry) ? t('schedule.plans.cancelled') : '', rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
-  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
+  const meta = [...changeWords(entry), rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
+  // A tap on the line opens this lesson; the row around it opens the day.
+  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}" data-action="sv-open" data-user="${entry.user_id}" data-date="${entry.date_key}" data-lesson="${entry.plan_item_id}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
     + `<span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
     + `<span class="sv-lesson__name">${esc(entryWord(entry, true))}</span><span class="sv-lesson__meta">${esc(meta)}</span></span>`;
 }
@@ -147,7 +150,7 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
   const rows = own.length ? own : day.rows;
   const current = rows.find((row) => row.state === 'now') ?? rows.find((row) => row.state === 'next') ?? rows.filter((row) => row.state !== 'cancelled').at(-1);
   const status = stateText(current, now);
-  return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
+  return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}${unit?.cancelled ? ' is-cancelled' : ''}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
     + `<span class="sv-row__disc" aria-hidden="true">${disc(day.userId)}</span>`
     + `<span class="sv-row__main"><span class="sv-row__title">${esc(title)}</span><span class="sv-row__sub">${esc([...new Set(sub.filter(Boolean))].join(' \u00b7 '))}</span></span>`
     + `<span class="sv-row__end"><span class="sv-row__time">${esc(time)}</span>${status.text ? `<span class="sv-row__state sv-row__state--${status.kind}">${esc(status.text)}</span>` : ''}</span>`
@@ -199,7 +202,8 @@ function timelineHtml() {
   const hours = [];
   for (let hour = fromHour; hour < toHour; hour += 2) hours.push(`<span class="sv-axis__hour" style="inset-block-start:${at(hour * 60)}">${esc(hourAxisText(hour))}</span>`);
   const columns = persons.map((day) => {
-    const spans = day.rows.map((row) => ({ row, span: clockSpan(row.entry, row.cont) })).filter((item) => item.span);
+    // A cancelled lesson keeps its place, struck through.
+    const spans = day.rows.map((row) => ({ row, span: clockSpan(isCancelled(row.entry) ? { ...row.entry, cancelled: false } : row.entry, row.cont) })).filter((item) => item.span);
     // A night that ended before the axis starts stands above it, with the whole-day entries.
     const over = spans.filter((item) => item.span![1] <= from);
     const timed = spans.filter((item) => item.span![1] > from).map(({ row, span }) => ({ row, span: [Math.max(span![0], from), span![1]] as [number, number] })).sort((a, b) => a.span[0] - b.span[0]);
@@ -209,12 +213,17 @@ function timelineHtml() {
       const [start, end] = span!;
       const word = entryWord(entry, day.timetable);
       const time = row.cont ? untilShort(entry) : timeText(entry);
-      const meta = rowMeta(entry, day.timetable);
+      const changed = changeWords(entry);
+      const meta = [...changed, rowMeta(entry, day.timetable)].filter(Boolean).join(' \u00b7 ');
       const style = `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-block-start:${at(start)};block-size:${((Math.max(end - start, 30) / length) * 100).toFixed(2)}%;inset-inline-start:${(placed[i].lane * 100) / placed[i].of}%;inline-size:${100 / placed[i].of}%"`;
-      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${word} ${time}`)}">`
+      // A lesson is too low for a second line: there the sign of the month stands for the words.
+      const low = end - start < 75;
+      const sign = changed.length && low ? `<i data-lucide="${isCancelled(entry) ? 'ban' : 'repeat'}" class="sv-month__sign sv-block__sign" aria-hidden="true"></i>` : '';
+      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${row.cont && entry.source === 'plan' ? entry.date_key : day.dateKey}"${lessonAttr(entry)} aria-label="${esc([`${personName(day.userId)}: ${word} ${time}`, ...changed].join(', '))}">`
         + wordHtml(word, entryShort(entry, day.timetable))
         + (end - start >= 100 ? `<span class="sv-block__time">${esc(time)}</span>` : '')
-        + (end - start >= 180 && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
+        + sign
+        + ((end - start >= 180 || (changed.length && !low)) && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
         + '</button>';
     }).join('');
     const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type) && !isCancelled(row.entry)).map((row) =>

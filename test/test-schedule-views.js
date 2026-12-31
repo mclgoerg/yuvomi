@@ -269,7 +269,7 @@ test('holiday or sick: nothing is preselected, fast taps all count and a late an
 });
 
 test('filling the month leaves the finger free to scroll over the day cells', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync } = await import('./read-source.js');
   const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
   assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
 });
@@ -314,6 +314,21 @@ test('the timeline starts at six or an hour before the earliest start; a night f
   assert.deepEqual(model.timelineHours(days([night, entry('2026-10-14', 2, times('08:00', '16:00'))], [1, 2])), [6, 22]);
   assert.deepEqual(model.timelineHours(days([night, early5], [1, 2])), [4, 22]);
   assert.deepEqual(model.timelineHours(days([night], [1]), 2 * 60), [2, 22], 'the current time is always on it');
+});
+
+test('on the timeline a lesson that runs in from the night before opens on the day it belongs to', async () => {
+  const lesson = { ...entry('2026-10-13', 1, times('23:00', '08:00')), source: 'plan', plan_id: 4, plan_item_id: 9 };
+  await withSchedule({ width: 1280, types: [early], path: '/schedule/day', answers: { '/schedule/entries': answerEntries([lesson, entry('2026-10-14', 1, early)]) } }, async (page) => {
+    await page.tap('[data-action="sv-step"][data-direction="next"]');
+    await page.tap('[data-action="sv-step"][data-direction="prev"]');
+    viewState.ui.date = '2026-10-14';
+    const { update } = await import('../public/pages/schedule/index.ts');
+    const { renderDay } = await import('../public/pages/schedule/view-day.ts');
+    await update({ path: '/schedule/day' });
+    const html = renderDay(true);
+    assert.match(html, /data-date="2026-10-13" data-lesson="9"/);
+    assert.doesNotMatch(html, /data-date="2026-10-14" data-lesson="9"/);
+  });
 });
 
 test('below the month everyone stands for the chosen day, the filtered person first', async () => {

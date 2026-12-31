@@ -719,6 +719,123 @@
 
 .day-sheet__revert { align-self: flex-start; }
 
+/* ------------------------------------------------------------------ one lesson */
+
+:where(.day-sheet__shift--tap) {
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.day-sheet__shift--tap {
+  inline-size: 100%;
+  min-block-size: var(--target-lg);
+  text-align: start;
+  cursor: pointer;
+}
+
+.day-lesson__back {
+  align-self: flex-start;
+  min-block-size: var(--target-lg);
+}
+
+.day-lesson__card h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.day-lesson__state { font-size: var(--text-sm); font-weight: var(--font-weight-bold); }
+
+.day-lesson__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.day-lesson__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-0h);
+  min-block-size: 4rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.day-lesson__action svg {
+  inline-size: var(--icon-lg);
+  block-size: var(--icon-lg);
+}
+
+.day-lesson__action[aria-expanded="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.day-lesson__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day-lesson__input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.day-lesson__input .form-input { inline-size: 100%; min-inline-size: 0; }
+
+.day-lesson__times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2);
+}
+
+.day-lesson__rest {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.day-lesson__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-lg);
+  padding-inline: var(--space-1);
+  cursor: pointer;
+}
+
+.day-lesson__submit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.day-lesson__off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.day-lesson__off p { margin: 0; font-size: var(--text-sm); }
+
 .rotation-brush-extras p,
 .rotation-summary {
   color: var(--color-text-secondary);
