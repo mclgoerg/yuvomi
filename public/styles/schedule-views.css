@@ -1380,13 +1380,19 @@
   inline-size: 100%;
 }
 
+/* A long plan name wraps in the head. */
 .sp-head .sv-head__heading {
+  display: -webkit-box;
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: 1.2;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .sp-people, .sp-days {
@@ -1609,6 +1615,16 @@
 }
 
 .sp-cell.is-selected { outline: 2px solid var(--color-accent); }
+
+/* The subject in full while it fits on one or two lines, else its short name (fitWords). */
+.sp-cell__name {
+  display: -webkit-box;
+  flex: none;
+  white-space: normal;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .sp-cell__room {
   overflow: hidden;
