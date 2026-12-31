@@ -22,6 +22,7 @@ import { restExtras, type LessonPatch } from './lesson-change.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, members, personDiscHtml, renderSchedulePage, requestReload, requestDaysReload, scheduleErrorMessage, shiftTimeLine, shiftTypeGroups, state, userName } from './shared.ts';
 import { colorStyle, wordHtml, fitWords, timeText } from './parts.ts';
+import { keepOffer } from './kept-offer.ts';
 
 export { freshOverrides };
 
@@ -435,26 +436,87 @@ async function arrived(userId: number, days: ReturnType<typeof restoredDay>[], c
 
 /**
  * Stellt Ausnahmen EXAKT wieder her und leert die Tage in `clear`: EIN Sammel-Aufruf, also alles oder nichts, auch
- * wenn die Seite dabei geschlossen wird. Ueber 366 Tage sind es mehrere, gleichzeitig abgeschickt; `restored` zaehlt
- * nur, was angekommen ist.
+ * wenn die Seite dabei geschlossen wird. Ueber 366 Tage sind es mehrere, gleichzeitig abgeschickt. Lehnt der Server
+ * einen ab (400, etwa eine inzwischen geloeschte Schichtart), gehen seine Tage einzeln, damit die anderen
+ * zurueckkommen; `refused` nennt die, die auch dann abgelehnt werden. `restored` zaehlt nur, was angekommen ist.
  */
 export async function restoreOverrides(userId: number, rows: any[], clear: string[] = []) {
   const all = [...rows.map((row) => ({ day: restoredDay(row) })), ...clear.map((date) => ({ date }))];
   const chunks = Array.from({ length: Math.ceil(all.length / BULK_MAX) }, (_, index) => all.slice(index * BULK_MAX, (index + 1) * BULK_MAX));
   const failures: { error: unknown }[] = [];
+  const refused: string[] = [];
   let restored = 0;
-  await Promise.all(chunks.map(async (chunk) => {
-    const days = chunk.flatMap((item) => ('day' in item ? [item.day] : []));
-    const emptied = chunk.flatMap((item) => ('date' in item ? [item.date] : []));
+  type Day = ReturnType<typeof restoredDay>;
+  const statusOf = (error: unknown) => (error as { status?: number }).status ?? 0;
+  const send = async (days: Day[], emptied: string[]) => {
     try {
       await api.put('/schedule/overrides/bulk', { user_id: Number(userId), days, clear: emptied });
     } catch (error) {
-      const status = (error as { status?: number }).status ?? 0;
-      if ((status >= 400 && status < 500) || !(await arrived(userId, days, emptied))) { failures.push({ error }); return; }
+      const status = statusOf(error);
+      if ((status >= 400 && status < 500) || !(await arrived(userId, days, emptied))) throw error;
     }
-    restored += chunk.length;
+    restored += days.length + emptied.length;
+  };
+  /** One part of the single writes; a refused one names its days and the rest goes on. */
+  const single = async (days: Day[], emptied: string[]) => {
+    try { await send(days, emptied); } catch (error) {
+      failures.push({ error });
+      if (statusOf(error) === 400) refused.push(...days.map((day) => day.date_key), ...emptied);
+    }
+  };
+  await Promise.all(chunks.map(async (chunk) => {
+    const days = chunk.flatMap((item) => ('day' in item ? [item.day] : []));
+    const emptied = chunk.flatMap((item) => ('date' in item ? [item.date] : []));
+    try { await send(days, emptied); } catch (error) {
+      if (statusOf(error) !== 400) { failures.push({ error }); return; }
+      if (emptied.length) await single([], emptied);
+      for (const day of days) await single([day], []);
+    }
   }));
-  return { restored, total: all.length, failures };
+  return { restored, total: all.length, failures, refused: refused.sort() };
+}
+
+/** A failure that another try can get past: no answer, the server's own, or too many requests. A refusal stays one. */
+const retryable = ({ error }: { error: unknown }) => {
+  const status = (error as { status?: number }).status ?? 0;
+  return !(status >= 400 && status < 500) || status === 429;
+};
+
+/** The overrides of these days as one string each, "" for a day without. */
+async function daysNow(userId: number, dates: string[]) {
+  const rows = new Map((await freshOverrides(userId, dates)).map((row: any) => [row.date_key, JSON.stringify(restoredDay(row))]));
+  return new Map(dates.map((date) => [date, rows.get(date) ?? '']));
+}
+
+/** "1 Jan – 5 Jan, 8 Jan" */
+function daysText(dates: string[]) {
+  const runs: string[][] = [];
+  for (const date of dates) {
+    const run = runs.at(-1);
+    if (run && addLocalDays(run[run.length - 1], 1) === date) run.push(date);
+    else runs.push([date]);
+  }
+  return runs.map((run) => [...new Set([run[0], run[run.length - 1]])].map((date) => dateText(date)).join(' \u2013 ')).join(', ');
+}
+
+/**
+ * Keeps a failed undo of one person in the message that stays. `after` is what the days held right after the write:
+ * a day written since then stays as it is.
+ */
+function keepDays({ userId, previous, clear = [] }: Before, after: Promise<Map<string, string> | null>) {
+  const rows = new Map(previous.map((row) => [row.date_key, row]));
+  const dates = [...rows.keys(), ...clear].sort();
+  return keepOffer({ userId, dates, rest: async () => {
+    const [now, left] = [await daysNow(userId, dates), await after];
+    const wanted = (date: string) => (rows.has(date) ? JSON.stringify(restoredDay(rows.get(date))) : '');
+    const open = dates.filter((date) => now.get(date) !== wanted(date) && (!left || now.get(date) === left.get(date)));
+    const again = await restoreOverrides(userId, open.filter((date) => rows.has(date)).map((date) => rows.get(date)), open.filter((date) => !rows.has(date)));
+    const still = again.failures.find(retryable);
+    if (still) throw still.error;
+    // Not waited for: the days are written, and the message must not stand until a slow page has loaded.
+    void requestReload().then(renderSchedulePage).catch(() => {});
+    if (again.refused.length) showToast([t('schedule.day.notRestoredDays', { days: `${userName(userId)}: ${daysText(again.refused)}` }), scheduleErrorMessage(again.failures[0].error)].join(' '), 'danger', 12000);
+  } });
 }
 
 // Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
@@ -469,13 +531,18 @@ async function reloadAfterWrite(refresh: Refresh, offer: any = null) {
 
 // EIN Toast: ein Fehler beim Zurueckschreiben, ein Fehler beim Neuladen und die Zahl der wiederhergestellten Tage stehen in einem
 // Satz (ein zweiter Toast ersetzte den ersten).
-function undoReport({ failure, reloadError, restored = null, missed = [] }: { failure: unknown; reloadError: unknown; restored?: Awaited<ReturnType<typeof restoreOverrides>> | null; missed?: number[] }) {
+type Restored = Awaited<ReturnType<typeof restoreOverrides>> & { userId: number };
+function undoReport({ failure, reloadError, done = [] }: { failure: unknown; reloadError: unknown; done?: Restored[] }) {
   const parts: string[] = [];
-  if (restored && restored.failures.length) parts.push(t('schedule.day.restoredPartial', { restored: restored.restored, total: restored.total }));
-  if (missed.length) parts.push(t('schedule.day.notRestoredFor', { names: missed.map(userName).join(', ') }));
+  const short = done.filter((one) => one.failures.length);
+  if (short.length) parts.push(t('schedule.day.restoredPartial', { restored: done.reduce((sum, one) => sum + one.restored, 0), total: done.reduce((sum, one) => sum + one.total, 0) }));
+  const named = short.filter((one) => one.refused.length);
+  if (named.length) parts.push(t('schedule.day.notRestoredDays', { days: named.map((one) => (done.length > 1 ? `${userName(one.userId)}: ` : '') + daysText(one.refused)).join('; ') }));
+  const whole = done.length > 1 ? short.filter((one) => !one.refused.length) : [];
+  if (whole.length) parts.push(t('schedule.day.notRestoredFor', { names: whole.map((one) => userName(one.userId)).join(', ') }));
   if (failure) parts.push(scheduleErrorMessage(failure));
   if (reloadError) parts.push(t('common.savedReloadFailed'));
-  if (parts.length) showToast(parts.join(' '), 'danger');
+  if (parts.length) showToast(parts.join(' '), 'danger', named.length ? 12000 : undefined);
 }
 
 /** What one person's days held before a write: overrides to restore, days to clear. */
@@ -487,20 +554,19 @@ function undoOffer({ message, refresh, ...first }: { message: string; refresh: R
 
 /** One undo toast for days written for one or several persons. */
 export function offerDaysUndo(message: string, parts: Before[], refresh: Refresh) {
+  // What the days hold now, right after the write: a later try must tell it from something written since.
+  const after = parts.map(({ userId, previous, clear = [] }) => daysNow(userId, [...previous.map((row) => row.date_key), ...clear].sort()).catch(() => null));
   const offer = offerUndo({
     message,
     undo: async () => {
       // All persons at once: closing the page then finds every request sent.
-      const done = await Promise.all(parts.map(async ({ userId, previous, clear = [] }) => ({ userId, ...(await restoreOverrides(userId, previous, clear)) })));
-      const restored: Awaited<ReturnType<typeof restoreOverrides>> = {
-        restored: done.reduce((sum, one) => sum + one.restored, 0),
-        total: done.reduce((sum, one) => sum + one.total, 0),
-        failures: done.flatMap((one) => one.failures),
-      };
-      const missed = parts.length > 1 ? done.filter((one) => one.failures.length).map((one) => one.userId) : [];
+      const all = await Promise.all(parts.map(async ({ userId, previous, clear = [] }) => ({ userId, ...(await restoreOverrides(userId, previous, clear)) })));
+      // What did not arrive stays offered in its own message, and is not reported a second time.
+      const kept = all.map((one, index) => one.failures.some(retryable) && keepDays(parts[index], after[index]));
+      const done = all.filter((_, index) => !kept[index]);
       let reloadError: unknown = null;
-      try { await refresh!(); } catch (error) { reloadError = error; }
-      undoReport({ failure: restored.failures[0]?.error, reloadError, restored, missed });
+      try { await refresh!(); } catch (error) { if (all.some((one) => one.restored)) reloadError = error; }
+      undoReport({ failure: done.flatMap((one) => one.failures)[0]?.error, reloadError, done });
     },
     onError: async (error) => {
       let reloadError: unknown = null;

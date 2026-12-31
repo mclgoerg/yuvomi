@@ -7741,7 +7741,8 @@
             "replaceAll": "Papalitan nito ang lahat ng {{count}} entry ng araw na ito ng {{type}}.",
             "replaceAll_one": "Papalitan nito ang {{count}} entry ng araw na ito ng {{type}}.",
             "replaceConfirm": "Palitan",
-            "notRestoredFor": "Hindi naibalik para kay {{names}}."
+            "notRestoredFor": "Hindi naibalik para kay {{names}}.",
+            "notRestoredDays": "Hindi naibalik: {{days}}."
         },
         "rotation": {
             "titleNew": "Bagong rotasyon ng shift",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "Sa mensaheng ito na lang nakatago ang mga inalis na entry. Kapag isinara mo ito, hindi na sila maibabalik.",
             "undoDropConfirm": "Isuko",
             "hiddenShow": "Piliin kung ano ang ipapakita",
-            "undoLost": "Hindi naibalik ang mga inalisang araw. Mag-sign in muli at tingnan ang iskedyul."
+            "undoLost": "May pag-undo na hindi nakarating at hindi na mauulit. Mag-sign in muli at tingnan ang iskedyul."
         },
         "lesson": {
             "back": "Buong araw",

@@ -7742,7 +7742,8 @@
             "replaceAll_one": "Sostituisce la {{count}} voce di questo giorno con {{type}}.",
             "replaceConfirm": "Sostituisci",
             "replaceAll_many": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
-            "notRestoredFor": "Non ripristinato per {{names}}."
+            "notRestoredFor": "Non ripristinato per {{names}}.",
+            "notRestoredDays": "Non ripristinato: {{days}}."
         },
         "rotation": {
             "titleNew": "Nuova rotazione dei turni",
@@ -8126,7 +8127,7 @@
             "undoDropDetail": "Le voci rimosse sono conservate solo in questo messaggio. Se lo chiudi, non potranno più essere recuperate.",
             "undoDropConfirm": "Rinuncia",
             "hiddenShow": "Scegli cosa mostrare",
-            "undoLost": "I giorni svuotati non sono stati ripristinati. Accedi di nuovo e controlla il piano."
+            "undoLost": "Un annullamento non è arrivato e non può più essere ripetuto. Accedi di nuovo e controlla il piano."
         },
         "lesson": {
             "back": "Tutto il giorno",

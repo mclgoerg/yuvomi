@@ -7741,7 +7741,8 @@
             "replaceAll": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceAll_one": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceConfirm": "置き換える",
-            "notRestoredFor": "{{names}} の分は元に戻せませんでした。"
+            "notRestoredFor": "{{names}} の分は元に戻せませんでした。",
+            "notRestoredDays": "元に戻せなかった日: {{days}}。"
         },
         "rotation": {
             "titleNew": "新しいシフトローテーション",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "削除した予定はこのメッセージの中にだけ保持されています。このメッセージを閉じると、元に戻すことはできなくなります。閉じる前にもう一度お確かめください。",
             "undoDropConfirm": "あきらめる",
             "hiddenShow": "表示する内容を選ぶ",
-            "undoLost": "空にした日は元に戻っていません。もう一度ログインして予定を確認してください。"
+            "undoLost": "「元に戻す」が届かず、もう再実行できません。もう一度ログインして予定を確認してください。"
         },
         "lesson": {
             "back": "1日全体",

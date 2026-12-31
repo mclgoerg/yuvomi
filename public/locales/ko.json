@@ -7741,7 +7741,8 @@
             "replaceAll": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
             "replaceAll_one": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
             "replaceConfirm": "바꾸기",
-            "notRestoredFor": "{{names}}의 항목은 복원되지 않았습니다."
+            "notRestoredFor": "{{names}}의 항목은 복원되지 않았습니다.",
+            "notRestoredDays": "복원되지 않음: {{days}}."
         },
         "rotation": {
             "titleNew": "새 근무 로테이션",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "삭제한 항목은 이 메시지에만 보관되어 있습니다. 이 메시지를 닫으면 다시는 되돌릴 수 없습니다. 닫기 전에 다시 한 번 확인하세요.",
             "undoDropConfirm": "포기",
             "hiddenShow": "표시할 내용 선택",
-            "undoLost": "비운 날짜가 복원되지 않았습니다. 다시 로그인해 일정을 확인하세요."
+            "undoLost": "실행 취소가 전달되지 않았고 더 이상 다시 시도할 수 없습니다. 다시 로그인해 일정을 확인하세요."
         },
         "lesson": {
             "back": "하루 전체",

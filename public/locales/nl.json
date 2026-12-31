@@ -7741,7 +7741,8 @@
             "replaceAll": "Vervangt alle {{count}} items van deze dag door {{type}}.",
             "replaceAll_one": "Vervangt het {{count}} item van deze dag door {{type}}.",
             "replaceConfirm": "Vervangen",
-            "notRestoredFor": "Niet hersteld voor {{names}}."
+            "notRestoredFor": "Niet hersteld voor {{names}}.",
+            "notRestoredDays": "Niet hersteld: {{days}}."
         },
         "rotation": {
             "titleNew": "Nieuwe dienstrotatie",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "De verwijderde items worden alleen nog in dit bericht bewaard. Als je het sluit, kunnen ze niet worden teruggehaald.",
             "undoDropConfirm": "Opgeven",
             "hiddenShow": "Kies wat je ziet",
-            "undoLost": "De leeggemaakte dagen zijn niet hersteld. Log opnieuw in en controleer het rooster."
+            "undoLost": "Een ongedaan maken is niet aangekomen en kan niet meer herhaald worden. Log opnieuw in en controleer het rooster."
         },
         "lesson": {
             "back": "Hele dag",

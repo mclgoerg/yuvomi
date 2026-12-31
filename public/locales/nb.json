@@ -7741,7 +7741,8 @@
             "replaceAll": "Erstatter alle {{count}} oppføringene denne dagen med {{type}}.",
             "replaceAll_one": "Erstatter {{count}} oppføring denne dagen med {{type}}.",
             "replaceConfirm": "Erstatt",
-            "notRestoredFor": "Ikke gjenopprettet for {{names}}."
+            "notRestoredFor": "Ikke gjenopprettet for {{names}}.",
+            "notRestoredDays": "Ikke gjenopprettet: {{days}}."
         },
         "rotation": {
             "titleNew": "Ny turnus",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "De fjernede oppføringene er bare tatt vare på i denne meldingen. Lukker du den, kan de ikke hentes tilbake.",
             "undoDropConfirm": "Gi opp",
             "hiddenShow": "Velg hva som vises",
-            "undoLost": "De tømte dagene ble ikke gjenopprettet. Logg inn igjen og sjekk planen."
+            "undoLost": "En angring kom ikke frem og kan ikke lenger gjentas. Logg inn igjen og sjekk planen."
         },
         "lesson": {
             "back": "Hele dagen",

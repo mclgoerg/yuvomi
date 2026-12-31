@@ -9,11 +9,10 @@ import { esc } from '/utils/html.ts';
 import { dateText } from '/utils/date-format.ts';
 import { addLocalDays, todayKey } from '/shared/date.ts';
 import { showToast } from '/utils/toast-show.ts';
-import { toastSurface } from '/utils/toast-surface.ts';
-import { confirmOverModal } from '/components/modal/index.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { activeView, attachedFieldValues, renderSchedulePage, requestReload, scheduleErrorMessage, userName } from './shared.ts';
 import { railPanel, showPanel, type PanelControl } from './panel.ts';
+import { keepOffer } from './kept-offer.ts';
 import type { Plan } from './plan-model.ts';
 
 /** How far ahead a plan has to show up somewhere. */
@@ -50,14 +49,42 @@ const endOf = (plan: Plan, from: string, days: number) => {
   return plan.valid_until && plan.valid_until < far ? plan.valid_until : far;
 };
 
-/** Plans with entries in front of them whose sheet did not open by itself: their card offers it. */
-const waiting = new Map<number, string>();
-export const forgetHidden = () => waiting.clear();
+/** Plans that entries of single days keep from showing: their card offers to change that. Plan id -> first day. */
+let hidden = new Map<number, string>();
+let looked = 0;
+export function forgetHidden() { hidden = new Map(); looked += 1; }
 
 /** The offer in the plan's card, or nothing. */
-export const hiddenOfferHtml = (plan: Plan) => (!waiting.has(Number(plan.id)) ? ''
-  : `<div class="sp-offer"><p>${esc(t('schedule.plans.hiddenText', { name: userName(plan.user_id), plan: plan.name, date: dateText(waiting.get(Number(plan.id))!) }))}</p>`
+export const hiddenOfferHtml = (plan: Plan) => (!hidden.has(Number(plan.id)) ? ''
+  : `<div class="sp-offer"><p>${esc(t('schedule.plans.hiddenText', { name: userName(plan.user_id), plan: plan.name, date: dateText(hidden.get(Number(plan.id))!) }))}</p>`
     + `<button type="button" class="btn btn--secondary" data-action="plan-hidden" data-id="${plan.id}">${esc(t('schedule.plans.hiddenShow'))}</button></div>`);
+
+/** Reads from the data which of these plans show nowhere in the coming weeks, so the offer outlives any visit elsewhere. */
+export async function findHidden(plans: Plan[]) {
+  const mine = ++looked;
+  const today = todayKey();
+  const found = new Map<number, string>();
+  const windows = plans.filter((plan) => plan.active && plan.items.length)
+    .map((plan) => { const from = startOf(plan, today); return { plan, from, to: endOf(plan, from, LOOK_AHEAD) }; })
+    .filter(({ from, to }) => from <= to);
+  // Two reads for each person, however many plans they have.
+  await Promise.all([...new Set(windows.map(({ plan }) => Number(plan.user_id)))].map(async (userId) => {
+    const own = windows.filter(({ plan }) => Number(plan.user_id) === userId);
+    const first = own.map(({ from }) => from).sort()[0];
+    const last = own.map(({ to }) => to).sort().at(-1)!;
+    const [entries, filled] = await Promise.all([
+      api.get(`/schedule/entries?from=${first}&to=${last}&user_id=${userId}`).then((result) => (result.data?.entries ?? []) as { plan_id?: number; date_key?: string }[]),
+      filledDays(userId, first, last),
+    ]);
+    for (const { plan, from, to } of own) {
+      if (!entries.some((entry) => Number(entry.plan_id) === Number(plan.id)) && filled.some((row) => row.date_key >= from && row.date_key <= to)) found.set(Number(plan.id), from);
+    }
+  }));
+  if (mine !== looked) return false;
+  const changed = JSON.stringify([...found].sort()) !== JSON.stringify([...hidden].sort());
+  hidden = found;
+  return changed;
+}
 
 const listShowing = () => activeView === 'plans' && Boolean(document.querySelector('.sp-page')) && !document.querySelector('.sp-editor');
 /** A sheet over a form or a dialog would take what was typed there. */
@@ -65,7 +92,8 @@ const busyElsewhere = () => Boolean(railPanel || document.querySelector('.modal-
 
 /** The card's offer goes when nothing is hidden any more. */
 function settle(planId: number) {
-  if (waiting.delete(planId) && listShowing()) renderSchedulePage();
+  looked += 1;
+  if (hidden.delete(planId) && listShowing()) renderSchedulePage();
 }
 
 export async function offerToClear(plan: Plan) {
@@ -82,11 +110,11 @@ export async function offerToClear(plan: Plan) {
   const rows = await filledDays(userId, from, last);
   // Asked here, after the reads: on a slow connection a lot can happen while they run.
   if (!listShowing() || busyElsewhere()) {
-    waiting.set(id, from);
+    looked += 1;
+    hidden.set(id, from);
     if (listShowing()) renderSchedulePage();
     return;
   }
-  settle(id);
   openClear(plan, from, last, rows);
 }
 
@@ -172,65 +200,12 @@ async function refreshPage() {
   try { await requestReload(); renderSchedulePage(); } catch { /* the next visit loads it */ }
 }
 
-/**
- * The undo did not arrive. A message that stays until it is used or closed on purpose holds the removed days: it
- * takes the place of nothing that is open (on a phone it waits behind a form) and outlives the page it came from.
- */
-function keepOffer(change: Change) {
-  const container = toastSurface('assertive');
-  if (!container) return;
-  const toast = document.createElement('div');
-  toast.className = 'toast toast--danger toast--sentence sp-retry';
-  // Persistent: it steps aside for a dialog.
-  toast.dataset.toastPersistent = '';
-  const sorted = [...change.dates].sort();
-  // Whose days and which: two of these messages must be told apart.
-  const whose = `${userName(change.userId)} \u00b7 ${[...new Set([sorted[0], sorted[sorted.length - 1]])].map((date) => dateText(date)).join(' \u2013 ')}`;
-  toast.insertAdjacentHTML('beforeend', `<span><strong>${esc(whose)}</strong><br>${esc(t('schedule.plans.undoFailedText'))}</span>`
-    + `<button type="button" class="toast__undo" data-retry>${esc(t('common.retry'))}</button>`
-    + `<button type="button" class="btn btn--icon btn--ghost" data-drop aria-label="${esc(t('common.close'))}"><i data-lucide="x" aria-hidden="true"></i></button>`);
-  // Signing out or an ended session takes the shell and this message with it: say so where it can still be read.
-  const lost = () => { toast.remove(); sayLost(); };
-  window.addEventListener('yuvomi:session-end', lost, { once: true });
-  const done = () => { window.removeEventListener('yuvomi:session-end', lost); toast.remove(); };
-  let busy = false;
-  const press = async (drop: boolean) => {
-    if (busy) return;
-    busy = true;
-    try {
-      if (drop) {
-        if (await confirmOverModal(t('schedule.plans.undoDropTitle'), { danger: true, confirmLabel: t('schedule.plans.undoDropConfirm'), detail: `${whose}. ${t('schedule.plans.undoDropDetail')}` })) done();
-        return;
-      }
-      await change.rest();
-      done();
-      await refreshPage();
-    } catch (failure) { showToast(scheduleErrorMessage(failure), 'danger'); } finally { busy = false; }
-  };
-  toast.querySelector('[data-retry]')!.addEventListener('click', () => void press(false));
-  toast.querySelector('[data-drop]')!.addEventListener('click', () => void press(true));
-  container.appendChild(toast);
-  window.lucide?.createIcons({ el: toast });
-}
-
-/** On the sign-in page: no name and no dates, the next person at this screen may be another one. */
-function sayLost() {
-  const note = document.createElement('div');
-  note.className = 'toast toast--danger toast--sentence sp-retry sp-lost';
-  note.setAttribute('role', 'alert');
-  note.insertAdjacentHTML('beforeend', `<span>${esc(t('schedule.plans.undoLost'))}</span>`
-    + `<button type="button" class="btn btn--icon btn--ghost" aria-label="${esc(t('common.close'))}"><i data-lucide="x" aria-hidden="true"></i></button>`);
-  note.querySelector('button')!.addEventListener('click', () => note.remove());
-  document.body.appendChild(note);
-  window.lucide?.createIcons({ el: note });
-}
-
 async function offerBack(change: Change) {
   offerUndo({
     message: change.message,
     undo: async () => {
       const outcome = await send(change.undo, change.undone).catch(() => 'not' as const);
-      if (outcome !== 'done') keepOffer(change);
+      if (outcome !== 'done') keepOffer({ userId: change.userId, dates: change.dates, rest: async () => { await change.rest(); void refreshPage(); } });
       await refreshPage();
     },
     onError: (error) => showToast(scheduleErrorMessage(error), 'danger'),

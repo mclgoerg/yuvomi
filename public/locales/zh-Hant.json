@@ -7741,7 +7741,8 @@
             "replaceAll": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
             "replaceAll_one": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
             "replaceConfirm": "取代",
-            "notRestoredFor": "未為 {{names}} 還原。"
+            "notRestoredFor": "未為 {{names}} 還原。",
+            "notRestoredDays": "未還原：{{days}}。"
         },
         "rotation": {
             "titleNew": "新增輪班週期",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "已刪除的項目現在只保留在這則訊息中。關閉這則訊息後，這些項目連同備註和欄位內容都將無法找回。請先確認網路是否恢復，能重試時請優先重試；只有確定不再需要這些項目時，才關閉這則訊息。關閉之後沒有其他恢復辦法。",
             "undoDropConfirm": "放棄",
             "hiddenShow": "選擇要顯示的內容",
-            "undoLost": "清空的日期未能還原。請重新登入並檢查班表。"
+            "undoLost": "一次復原未送達，且無法再重試。請重新登入並檢查班表。"
         },
         "lesson": {
             "back": "整天",

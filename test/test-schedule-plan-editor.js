@@ -478,7 +478,66 @@ test('the sheet about filled days never opens over a form: the plan\'s card offe
     await page.tap('[data-action="plan-hidden"]');
     await settle(30);
     assert.equal(page.opened.length, before + 1, 'and opens when asked for');
-    assert.ok(!page.container.querySelector('[data-action="plan-hidden"]'));
+  });
+});
+
+test('the card offers it again after any visit elsewhere: read from the data, not remembered', async () => {
+  const { forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
+  const target = plan({ pause_public_holidays: false });
+  for (const [entries, offered] of /** @type {[any[], boolean][]} */ ([[[], true], [[{ plan_id: target.id, date_key: '2026-10-14' }], false]])) {
+    // What a new visit of the Schedule does.
+    forgetHidden();
+    const answers = { '/schedule/entries': { data: { entries } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+    await withSchedule({ width: 390, path: '/schedule/plans', now: '2026-10-14T12:00:00', types: [shiftTypeRow()], answers }, async (page) => {
+      await settle(40);
+      assert.equal(Boolean(page.container.querySelector('[data-action="plan-hidden"]')), offered);
+      assert.equal(page.opened.length, 0, 'nothing opens by itself');
+    });
+  }
+  forgetHidden();
+});
+
+test('a day undo that does not arrive stays offered; the later try leaves days written since', async () => {
+  const rows = new Map();
+  let offline_ = false;
+  let limited = false;
+  const slow = deferred();
+  let hang = false;
+  const write = (/** @type {string} */ _method, /** @type {string} */ path, /** @type {any} */ body) => {
+    if (offline_) throw limited ? Object.assign(new Error('too many'), { status: 429 }) : offline();
+    for (const date of body.clear) rows.delete(date);
+    for (const day of body.days) rows.set(day.date_key, { user_id: 1, ...day });
+    return { data: {} };
+  };
+  const answers = { '/schedule/entries': () => (hang ? slow.promise : { data: { entries: [] } }), '/schedule/overrides': () => ({ data: structuredClone([...rows.values()]) }), '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
+  await withSchedule({ width: 390, path: '/schedule/day', types: [shiftTypeRow()], answers, write }, async (page) => {
+    const surface = page.doc.createElement('div');
+    surface.id = 'toast-container-assertive';
+    page.doc.body.appendChild(surface);
+    const { offerDaysUndo } = await import('../public/pages/schedule/day-sheet.ts');
+    for (const date of ['2026-10-14', '2026-10-15']) rows.set(date, { user_id: 1, date_key: date, shift_type_id: null, note: 'vacation' });
+    const before = [{ date_key: '2026-10-14', shift_type_id: 1, note: 'was' }, { date_key: '2026-10-15', shift_type_id: 1, note: 'was' }];
+    offerDaysUndo('saved', [{ userId: 1, previous: before }], async () => {});
+    await settle(30);
+    offline_ = true;
+    const toasts = page.toasts.length;
+    await undoLast(page);
+    assert.match(offered(page).textContent, /undoFailedText/);
+    assert.equal(page.toasts.length, toasts, 'not reported a second time beside the message');
+    await press(page, '[data-retry]');
+    assert.ok(offered(page), 'still there after a try that failed');
+    limited = true;
+    await press(page, '[data-retry]');
+    assert.ok(offered(page), 'too many requests is not the end of it');
+    offline_ = false;
+    // The page takes long to load again: the message goes once the days are written.
+    hang = true;
+    rows.get('2026-10-15').note = 'written since';
+    await press(page, '[data-retry]');
+    assert.deepEqual([rows.get('2026-10-14').note, rows.get('2026-10-15').note], ['was', 'written since']);
+    assert.ok(!offered(page));
+    slow.resolve({ data: { entries: [] } });
+    await settle(20);
   });
 });
 
@@ -498,6 +557,8 @@ test('the sheet about filled days does not follow to another page', async () => 
 
 test('signing out and an ended session announce themselves before the page goes', () => {
   assert.match(readSource(new URL('../public/router.ts', import.meta.url), 'utf8'), /function forgetSessionState\(\) \{[^}]{0,200}yuvomi:session-end/);
+  assert.match(readSource(new URL('../public/shell/router/app-shell.ts', import.meta.url), 'utf8'), /function renderAppShell\([^{]*\{[^}]{0,200}yuvomi:session-start/);
+  assert.match(readSource(new URL('../public/styles/layout/bottom-zone.css', import.meta.url), 'utf8'), /\.toast\.sp-lost \{[^}]*\btop:/, 'not over the bar at the bottom');
 });
 
 const undoLast = async (/** @type {any} */ page) => {
@@ -786,6 +847,8 @@ test('the offer says whose days it holds, and a session that ends does not drop 
     const note = /** @type {any} */ (page.doc.body.querySelector('.sp-lost'));
     assert.match(note.textContent, /schedule\.plans\.undoLost/, 'said outside the shell');
     assert.doesNotMatch(note.textContent, /Admin|2026/, 'no name or day on the sign-in page');
+    globalThis.window.dispatchEvent(new globalThis.Event('yuvomi:session-start'));
+    assert.ok(!page.doc.body.querySelector('.sp-lost'), 'gone when somebody signs in');
   });
 });
 

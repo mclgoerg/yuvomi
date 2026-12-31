@@ -7741,7 +7741,8 @@
             "replaceAll": "A nap mind a {{count}} bejegyzését lecseréli erre: {{type}}.",
             "replaceAll_one": "A nap {{count}} bejegyzését lecseréli erre: {{type}}.",
             "replaceConfirm": "Csere",
-            "notRestoredFor": "Nem állt helyre: {{names}}."
+            "notRestoredFor": "Nem állt helyre: {{names}}.",
+            "notRestoredDays": "Nem állt helyre: {{days}}."
         },
         "rotation": {
             "titleNew": "Új műszakciklus",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "A törölt bejegyzések már csak ebben az üzenetben vannak meg. Ha bezárja, többé nem hozhatók vissza.",
             "undoDropConfirm": "Lemondás",
             "hiddenShow": "Válaszd ki, mi látszódjon",
-            "undoLost": "A kiürített napok nem álltak helyre. Jelentkezz be újra, és ellenőrizd a beosztást."
+            "undoLost": "Egy visszavonás nem érkezett meg, és már nem ismételhető meg. Jelentkezz be újra, és ellenőrizd a beosztást."
         },
         "lesson": {
             "back": "Egész nap",

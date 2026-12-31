@@ -7741,7 +7741,8 @@
             "replaceAll": "Replaces all {{count}} entries of this day with {{type}}.",
             "replaceAll_one": "Replaces the {{count}} entry of this day with {{type}}.",
             "replaceConfirm": "Replace",
-            "notRestoredFor": "Not restored for {{names}}."
+            "notRestoredFor": "Not restored for {{names}}.",
+            "notRestoredDays": "Not restored: {{days}}."
         },
         "rotation": {
             "titleNew": "New rotation",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "The removed entries are only kept in this message. If you close it, they cannot be brought back.",
             "undoDropConfirm": "Give up",
             "hiddenShow": "Choose what shows",
-            "undoLost": "Emptied days were not restored. Sign in again and check the schedule."
+            "undoLost": "An undo did not arrive and can no longer be repeated. Sign in again and check the schedule."
         },
         "lesson": {
             "back": "Whole day",

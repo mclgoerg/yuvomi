@@ -7741,7 +7741,8 @@
             "replaceAll": "Substitueix les {{count}} entrades d'aquest dia per {{type}}.",
             "replaceAll_one": "Substitueix {{count}} entrada d'aquest dia per {{type}}.",
             "replaceConfirm": "Substitueix",
-            "notRestoredFor": "No s'ha restaurat per a {{names}}."
+            "notRestoredFor": "No s'ha restaurat per a {{names}}.",
+            "notRestoredDays": "No s'ha restaurat: {{days}}."
         },
         "rotation": {
             "titleNew": "Rotació de torns nova",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "Les entrades eliminades només es guarden en aquest missatge. Si el tanques, no es podran recuperar.",
             "undoDropConfirm": "Renuncia-hi",
             "hiddenShow": "Tria què es mostra",
-            "undoLost": "Els dies buidats no s'han restaurat. Torna a iniciar la sessió i revisa l'horari."
+            "undoLost": "Una acció de desfer no ha arribat i ja no es pot repetir. Torna a iniciar la sessió i revisa l'horari."
         },
         "lesson": {
             "back": "Tot el dia",

@@ -8135,7 +8135,8 @@
             "replaceConfirm": "Zastąp",
             "replaceAll_few": "Zastąpi wszystkie {{count}} wpisy tego dnia wpisem {{type}}.",
             "replaceAll_many": "Zastąpi wszystkie {{count}} wpisów tego dnia wpisem {{type}}.",
-            "notRestoredFor": "Nie przywrócono dla: {{names}}."
+            "notRestoredFor": "Nie przywrócono dla: {{names}}.",
+            "notRestoredDays": "Nie przywrócono: {{days}}."
         },
         "rotation": {
             "titleNew": "Nowa rotacja zmian",
@@ -8562,7 +8563,7 @@
             "undoDropDetail": "Usunięte wpisy są przechowywane tylko w tym komunikacie. Jeśli go zamkniesz, nie będzie można ich przywrócić.",
             "undoDropConfirm": "Zrezygnuj",
             "hiddenShow": "Wybierz, co ma być widoczne",
-            "undoLost": "Opróżnione dni nie zostały przywrócone. Zaloguj się ponownie i sprawdź grafik."
+            "undoLost": "Cofnięcie nie dotarło i nie można go już powtórzyć. Zaloguj się ponownie i sprawdź grafik."
         },
         "lesson": {
             "back": "Cały dzień",

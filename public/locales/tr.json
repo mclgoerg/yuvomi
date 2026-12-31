@@ -7741,7 +7741,8 @@
             "replaceAll": "Bu günün tüm {{count}} kaydını {{type}} ile değiştirir.",
             "replaceAll_one": "Bu günün {{count}} kaydını {{type}} ile değiştirir.",
             "replaceConfirm": "Değiştir",
-            "notRestoredFor": "{{names}} için geri yüklenmedi."
+            "notRestoredFor": "{{names}} için geri yüklenmedi.",
+            "notRestoredDays": "Geri yüklenmedi: {{days}}."
         },
         "rotation": {
             "titleNew": "Yeni vardiya rotasyonu",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "Kaldırılan kayıtlar yalnızca bu iletide tutuluyor. İletiyi kapatırsanız bir daha geri getirilemezler.",
             "undoDropConfirm": "Vazgeç",
             "hiddenShow": "Neyin görüneceğini seç",
-            "undoLost": "Boşaltılan günler geri yüklenmedi. Yeniden giriş yapıp programı kontrol edin."
+            "undoLost": "Bir geri alma işlemi ulaşmadı ve artık tekrarlanamaz. Yeniden giriş yapıp programı kontrol edin."
         },
         "lesson": {
             "back": "Tüm gün",

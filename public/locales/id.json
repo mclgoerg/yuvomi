@@ -7741,7 +7741,8 @@
             "replaceAll": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
             "replaceAll_one": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
             "replaceConfirm": "Ganti",
-            "notRestoredFor": "Tidak dipulihkan untuk {{names}}."
+            "notRestoredFor": "Tidak dipulihkan untuk {{names}}.",
+            "notRestoredDays": "Tidak dipulihkan: {{days}}."
         },
         "rotation": {
             "titleNew": "Rotasi shift baru",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "Entri yang dihapus hanya tersimpan di pesan ini. Jika Anda menutupnya, entri tersebut tidak dapat dikembalikan.",
             "undoDropConfirm": "Relakan",
             "hiddenShow": "Pilih yang ditampilkan",
-            "undoLost": "Hari yang dikosongkan tidak dipulihkan. Masuk lagi dan periksa jadwalnya."
+            "undoLost": "Sebuah pembatalan tidak sampai dan tidak bisa diulang lagi. Masuk lagi dan periksa jadwalnya."
         },
         "lesson": {
             "back": "Seharian",

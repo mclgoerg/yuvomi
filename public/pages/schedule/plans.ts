@@ -29,7 +29,7 @@ import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { TEMPLATES, templatePlan, itemsPerWeek, seriesOf, type Plan, type TemplateId } from './plan-model.ts';
 import { loadPlanData, planData, plansOf, resetPlanData, setPlanActive, subjectsOf, conflictOf } from './plan-store.ts';
 import { openEditor, resumeDraft } from './plan-editor.ts';
-import { forgetHidden, hiddenOfferHtml, offerToClear } from './plan-hidden.ts';
+import { findHidden, forgetHidden, hiddenOfferHtml, offerToClear } from './plan-hidden.ts';
 import { choosePlanPerson, personChipsHtml, planPeople, planPerson, repeatText } from './plan-people.ts';
 
 let failed: unknown = null;
@@ -290,7 +290,12 @@ async function openConvert(pattern: SchedulePattern) {
 
 async function fetchPlans() {
   failed = null;
-  try { await loadPlanData(); } catch (error) { failed = error; }
+  try { await loadPlanData(); } catch (error) { failed = error; return; }
+  // Not waited for: the list stands without it, and a failed read only leaves the hint out.
+  const current = planData.plans.filter((plan) => canWrite(plan.user_id));
+  void findHidden([...new Set(current.map((plan) => plan.user_id))].flatMap((userId) => seriesOf(plansOf(userId), todayKey()).map((series) => series.current)))
+    .then((changed) => { if (changed && root?.querySelector('.sp-page:not(.sp-editor)')) renderSchedulePage(); })
+    .catch(() => {});
 }
 
 async function activate({ paint }: ViewActivation) {

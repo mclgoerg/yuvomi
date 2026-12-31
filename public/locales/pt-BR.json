@@ -7532,7 +7532,8 @@
             "replaceAll_one": "Substitui o {{count}} registro deste dia por {{type}}.",
             "replaceConfirm": "Substituir",
             "replaceAll_many": "Substitui os {{count}} registros deste dia por {{type}}.",
-            "notRestoredFor": "Não restaurado para {{names}}."
+            "notRestoredFor": "Não restaurado para {{names}}.",
+            "notRestoredDays": "Não restaurado: {{days}}."
         },
         "rotation": {
             "titleNew": "Novo rodízio de turnos",
@@ -7926,7 +7927,7 @@
             "undoDropDetail": "Os registros removidos estão guardados apenas nesta mensagem. Se você a fechar, não será possível recuperá-los.",
             "undoDropConfirm": "Desistir",
             "hiddenShow": "Escolher o que aparece",
-            "undoLost": "Os dias esvaziados não foram restaurados. Entre novamente e confira a escala."
+            "undoLost": "Uma ação de desfazer não chegou e não pode mais ser repetida. Entre novamente e confira a escala."
         },
         "lesson": {
             "back": "Dia inteiro",

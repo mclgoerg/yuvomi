@@ -335,13 +335,13 @@ function reports() {
 
 // Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, und "x von y" steht in EINEM Toast
 // zusammen mit dem Fehler und einem gescheiterten Neuladen.
-test('Undo is one request: values of detached fields are dropped, a refused one restores nothing and reports once', async () => {
+test('Undo is one request; refused (400) it goes day by day, names the day that stays away and reports once', async () => {
   const rows = [
     { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: null, field_values: { 7: '3B', 9: 'stale' } },
     { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {}, start_time: '07:00', end_time: '09:00', keep_lessons: true },
   ];
   setUp({ overrides: /** @type {any} */ (rows) });
-  const { writes, undo } = stubWrites({ failPut: /** @type {any} */ ((/** @type {any} */ _path, /** @type {any} */ body) => body.days.length > 0) });
+  const { writes, undo } = stubWrites({ failPut: /** @type {any} */ ((/** @type {any} */ _path, /** @type {any} */ body) => body.days.some((/** @type {any} */ day) => day.date_key === '2026-11-05')) });
   try {
     await sheet.revertDays({ userId: 1, rows, refresh: async () => { throw new Error('offline'); }, ask: async () => true });
     const toasts = reports();
@@ -349,13 +349,15 @@ test('Undo is one request: values of detached fields are dropped, a refused one 
     const put = /** @type {any} */ (globalThis).__apiStub.put;
     /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ path, /** @type {any} */ body) => { try { return await put(path, body); } catch (error) { throw Object.assign(/** @type {Error} */ (error), { status: 400 }); } };
     await undo()();
-    assert.equal(writes.length, 2, 'clearing, then ONE request back');
+    assert.equal(writes.length, 4, 'clearing, ONE request back, and only after its refusal the two days singly');
+    assert.deepEqual(writes.slice(2).map((write) => write.body.days.map((/** @type {any} */ day) => day.date_key)), [['2026-11-04'], ['2026-11-05']]);
     assert.deepEqual(writes[1], { path: '/schedule/overrides/bulk', body: { user_id: 1, clear: [], days: [
       backDay({ date_key: '2026-11-04', shift_type_id: 3, field_values: { 7: '3B' } }),
       backDay({ date_key: '2026-11-05', shift_type_id: 3, note: 'n', start_time: '07:00', end_time: '09:00', keep_lessons: true }),
     ] } });
     assert.equal(toasts.length, 1, 'ONE toast');
-    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":0[^}]*"total":2/, 'x of y');
+    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":1[^}]*"total":2/, 'x of y');
+    assert.match(toasts[0][0], /schedule\.day\.notRestoredDays\{"days":"[^"]*2026-11-05/, 'the day is named');
     assert.match(toasts[0][0], /common\.savedReloadFailed/, 'with the failed reload in the same sentence');
     assert.doesNotMatch(toasts[0][0], /notRestoredFor/, 'one person needs no name');
   } finally { done(); }
@@ -373,7 +375,7 @@ test('Undo for two persons is one request each, sent together, and names who was
     /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ path, /** @type {any} */ body) => {
       sent.push(body);
       await gate;
-      if (body.user_id === 2) throw Object.assign(new Error('no'), { status: 400 });
+      if (body.user_id === 2) throw Object.assign(new Error('no'), { status: 403 });
       return { data: {} };
     };
     const running = undo()();
@@ -395,7 +397,7 @@ test('more than 366 days go in several requests, and only what arrived counts', 
   stubWrites();
   /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ _path, /** @type {any} */ body) => {
     sent.push(body);
-    if (sent.length === 2) throw Object.assign(new Error('no'), { status: 400 });
+    if (sent.length === 2) throw Object.assign(new Error('no'), { status: 409 });
     return { data: {} };
   };
   try {

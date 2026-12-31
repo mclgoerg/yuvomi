@@ -7741,7 +7741,8 @@
             "replaceAll": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
             "replaceAll_one": "将用 {{type}} 替换这一天的全部 {{count}} 个项目。",
             "replaceConfirm": "替换",
-            "notRestoredFor": "未为 {{names}} 恢复。"
+            "notRestoredFor": "未为 {{names}} 恢复。",
+            "notRestoredDays": "未恢复：{{days}}。"
         },
         "rotation": {
             "titleNew": "新建轮班周期",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "已删除的条目现在只保留在这条消息中。关闭这条消息后，这些条目连同备注和字段内容都将无法找回。请先确认网络是否恢复，能重试时请优先重试；只有确定不再需要这些条目时，才关闭这条消息。关闭之后没有其他恢复办法。",
             "undoDropConfirm": "放弃",
             "hiddenShow": "选择要显示的内容",
-            "undoLost": "清空的日期未能恢复。请重新登录并检查排班。"
+            "undoLost": "一次撤销未送达，且无法再重试。请重新登录并检查排班。"
         },
         "lesson": {
             "back": "整天",

@@ -7741,7 +7741,8 @@
             "replaceAll": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
             "replaceAll_one": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
             "replaceConfirm": "Thay thế",
-            "notRestoredFor": "Chưa khôi phục cho {{names}}."
+            "notRestoredFor": "Chưa khôi phục cho {{names}}.",
+            "notRestoredDays": "Chưa khôi phục: {{days}}."
         },
         "rotation": {
             "titleNew": "Chu kỳ ca mới",
@@ -8124,7 +8125,7 @@
             "undoDropDetail": "Các mục đã xóa chỉ còn được giữ trong thông báo này. Nếu bạn đóng nó, sẽ không thể khôi phục lại được.",
             "undoDropConfirm": "Từ bỏ",
             "hiddenShow": "Chọn nội dung hiển thị",
-            "undoLost": "Các ngày đã xóa trống chưa được khôi phục. Hãy đăng nhập lại và kiểm tra lịch."
+            "undoLost": "Một lần hoàn tác đã không đến nơi và không thể lặp lại nữa. Hãy đăng nhập lại và kiểm tra lịch."
         },
         "lesson": {
             "back": "Cả ngày",
