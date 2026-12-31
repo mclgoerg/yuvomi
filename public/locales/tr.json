@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Vazgeç",
             "undoLost": "Bir geri alma işlemi ulaşmadı ve artık tekrarlanamaz. Yeniden giriş yapıp programı kontrol edin.",
             "covered": "Şu anda kayıtlar tarafından gizleniyor",
-            "coveredChange": "Değiştir"
+            "coveredChange": "Değiştir",
+            "coveredTitle": "Kayıtlar tarafından gizleniyor"
         },
         "lesson": {
             "back": "Tüm gün",

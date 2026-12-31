@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Aufgeben",
             "undoLost": "Ein Rückgängig ist nicht angekommen und lässt sich nicht mehr wiederholen. Melde dich wieder an und prüfe den Plan.",
             "covered": "Zurzeit von Einträgen verdeckt",
-            "coveredChange": "Ändern"
+            "coveredChange": "Ändern",
+            "coveredTitle": "Von Einträgen verdeckt"
         },
         "lesson": {
             "back": "Ganzer Tag",

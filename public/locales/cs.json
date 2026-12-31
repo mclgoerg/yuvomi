@@ -8368,7 +8368,8 @@
             "undoDropConfirm": "Vzdát se",
             "undoLost": "Vrácení změny nedorazilo a už ho nelze zopakovat. Znovu se přihlaste a zkontrolujte plán.",
             "covered": "Nyní překryto záznamy",
-            "coveredChange": "Změnit"
+            "coveredChange": "Změnit",
+            "coveredTitle": "Překryto záznamy"
         },
         "lesson": {
             "back": "Celý den",

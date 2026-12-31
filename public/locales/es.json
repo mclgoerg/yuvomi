@@ -8128,7 +8128,8 @@
             "undoDropConfirm": "Renunciar",
             "undoLost": "Una acción de deshacer no ha llegado y ya no se puede repetir. Vuelve a iniciar sesión y revisa el horario.",
             "covered": "Ahora tapado por entradas",
-            "coveredChange": "Cambiar"
+            "coveredChange": "Cambiar",
+            "coveredTitle": "Tapado por entradas"
         },
         "lesson": {
             "back": "Todo el día",

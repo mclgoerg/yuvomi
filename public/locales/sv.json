@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Ge upp",
             "undoLost": "En ångring kom inte fram och kan inte längre upprepas. Logga in igen och kontrollera schemat.",
             "covered": "Döljs av poster just nu",
-            "coveredChange": "Ändra"
+            "coveredChange": "Ändra",
+            "coveredTitle": "Döljs av poster"
         },
         "lesson": {
             "back": "Hela dagen",

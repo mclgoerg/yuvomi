@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "포기",
             "undoLost": "실행 취소가 전달되지 않았고 더 이상 다시 시도할 수 없습니다. 다시 로그인해 일정을 확인하세요.",
             "covered": "현재 개별 항목에 가려짐",
-            "coveredChange": "변경"
+            "coveredChange": "변경",
+            "coveredTitle": "개별 항목에 가려짐"
         },
         "lesson": {
             "back": "하루 전체",

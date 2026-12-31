@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Relakan",
             "undoLost": "Sebuah pembatalan tidak sampai dan tidak bisa diulang lagi. Masuk lagi dan periksa jadwalnya.",
             "covered": "Saat ini tertutup entri",
-            "coveredChange": "Ubah"
+            "coveredChange": "Ubah",
+            "coveredTitle": "Tertutup entri"
         },
         "lesson": {
             "back": "Seharian",

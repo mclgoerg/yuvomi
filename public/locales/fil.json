@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Isuko",
             "undoLost": "May pag-undo na hindi nakarating at hindi na mauulit. Mag-sign in muli at tingnan ang iskedyul.",
             "covered": "Natatakpan ng mga entry sa ngayon",
-            "coveredChange": "Baguhin"
+            "coveredChange": "Baguhin",
+            "coveredTitle": "Natatakpan ng mga entry"
         },
         "lesson": {
             "back": "Buong araw",

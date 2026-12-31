@@ -8128,7 +8128,8 @@
             "undoDropConfirm": "Abandonner",
             "undoLost": "Une annulation n'est pas parvenue et ne peut plus être répétée. Reconnectez-vous et vérifiez le planning.",
             "covered": "Masqué par des entrées en ce moment",
-            "coveredChange": "Modifier"
+            "coveredChange": "Modifier",
+            "coveredTitle": "Masqué par des entrées"
         },
         "lesson": {
             "back": "Toute la journée",

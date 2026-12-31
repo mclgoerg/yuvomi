@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Renuncia-hi",
             "undoLost": "Una acció de desfer no ha arribat i ja no es pot repetir. Torna a iniciar la sessió i revisa l'horari.",
             "covered": "Ara tapat per entrades",
-            "coveredChange": "Canvia"
+            "coveredChange": "Canvia",
+            "coveredTitle": "Tapat per entrades"
         },
         "lesson": {
             "back": "Tot el dia",

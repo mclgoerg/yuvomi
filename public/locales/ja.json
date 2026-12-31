@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "あきらめる",
             "undoLost": "「元に戻す」が届かず、もう再実行できません。もう一度ログインして予定を確認してください。",
             "covered": "現在は個別の予定に隠れています",
-            "coveredChange": "変更"
+            "coveredChange": "変更",
+            "coveredTitle": "個別の予定に隠れています"
         },
         "lesson": {
             "back": "1日全体",

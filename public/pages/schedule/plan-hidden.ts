@@ -100,7 +100,8 @@ function settle(planId: number) {
   if (hidden.delete(planId) && listShowing()) renderSchedulePage();
 }
 
-export async function offerToClear(plan: Plan) {
+/** `fromCard`: asked for in the plan's card, long after saving, so the sheet's title says nothing about saving. */
+export async function offerToClear(plan: Plan, { fromCard = false } = {}) {
   const userId = Number(plan.user_id);
   const today = todayKey();
   const from = startOf(plan, today);
@@ -117,7 +118,7 @@ export async function offerToClear(plan: Plan) {
     if (listShowing()) renderSchedulePage();
     return;
   }
-  openClear(plan, from, last, rows);
+  openClear(plan, from, last, rows, fromCard ? t('schedule.plans.coveredTitle') : t('schedule.plans.hiddenTitle'));
 }
 
 const bulk = (userId: number, days: Record<string, unknown>[], clear: string[] = []) =>
@@ -215,7 +216,7 @@ async function offerBack(change: Change) {
   await refreshPage();
 }
 
-function openClear(plan: Plan, first: string, last: string, initial: Row[]) {
+function openClear(plan: Plan, first: string, last: string, initial: Row[], title: string) {
   const userId = Number(plan.user_id);
   const range = { from: first, to: last };
   let rows = initial;
@@ -290,7 +291,7 @@ function openClear(plan: Plan, first: string, last: string, initial: Row[]) {
   };
 
   showPanel({
-    title: t('schedule.plans.hiddenTitle'),
+    title,
     hasInput: () => pending !== null,
     body: () => pending ? `<div class="sp-sheet"><p class="sp-warning" role="alert">${esc(t('schedule.plans.writeUnknown'))}</p>${retryButton()}</div>`
       : `<div class="sp-sheet"><p>${esc(t('schedule.plans.hiddenText', { name: userName(plan.user_id), plan: plan.name, date: dateText(first) }))}</p>`

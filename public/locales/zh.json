@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "放弃",
             "undoLost": "一次撤销未送达，且无法再重试。请重新登录并检查排班。",
             "covered": "目前被单日条目覆盖",
-            "coveredChange": "更改"
+            "coveredChange": "更改",
+            "coveredTitle": "被单日条目覆盖"
         },
         "lesson": {
             "back": "整天",

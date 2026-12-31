@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Give up",
             "undoLost": "An undo did not arrive and can no longer be repeated. Sign in again and check the schedule.",
             "covered": "Currently covered by entries",
-            "coveredChange": "Change"
+            "coveredChange": "Change",
+            "coveredTitle": "Covered by entries"
         },
         "lesson": {
             "back": "Whole day",

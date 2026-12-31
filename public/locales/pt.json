@@ -8138,7 +8138,8 @@
             "undoDropConfirm": "Desistir",
             "undoLost": "Um anular não chegou e já não pode ser repetido. Inicie sessão novamente e verifique o horário.",
             "covered": "Atualmente tapado por entradas",
-            "coveredChange": "Alterar"
+            "coveredChange": "Alterar",
+            "coveredTitle": "Tapado por entradas"
         },
         "lesson": {
             "back": "Dia inteiro",

@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Opgeven",
             "undoLost": "Een ongedaan maken is niet aangekomen en kan niet meer herhaald worden. Log opnieuw in en controleer het rooster.",
             "covered": "Nu verborgen door items",
-            "coveredChange": "Wijzigen"
+            "coveredChange": "Wijzigen",
+            "coveredTitle": "Verborgen door items"
         },
         "lesson": {
             "back": "Hele dag",

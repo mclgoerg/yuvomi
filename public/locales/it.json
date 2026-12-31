@@ -8128,7 +8128,8 @@
             "undoDropConfirm": "Rinuncia",
             "undoLost": "Un annullamento non è arrivato e non può più essere ripetuto. Accedi di nuovo e controlla il piano.",
             "covered": "Al momento coperto da voci",
-            "coveredChange": "Modifica"
+            "coveredChange": "Modifica",
+            "coveredTitle": "Coperto da voci"
         },
         "lesson": {
             "back": "Tutto il giorno",

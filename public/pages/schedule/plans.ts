@@ -425,7 +425,7 @@ const actions = {
   },
   'plan-hidden': async (button: HTMLElement) => {
     const plan = planData.plans.find((item) => item.id === Number(button.dataset.id));
-    if (plan) await offerToClear(plan).catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
+    if (plan) await offerToClear(plan, { fromCard: true }).catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
   },
   'plan-retry': async () => { resetPlanData(); renderSchedulePage(); await fetchPlans(); renderSchedulePage(); },
 };

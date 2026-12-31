@@ -509,6 +509,26 @@ test('the card says it quietly, read from the data: not for a plan that pauses a
   forgetHidden();
 });
 
+test('the sheet is titled after saving only when saving opened it', async () => {
+  const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
+  const target = plan({ pause_public_holidays: false });
+  const answers = { '/schedule/entries': covered(target), '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+  forgetHidden();
+  await withSchedule({ width: 390, path: '/schedule/plans', now: '2026-10-14T12:00:00', types: [shiftTypeRow()], answers }, async (page) => {
+    await settle(40);
+    await offerToClear(/** @type {any} */ (target));
+    await settle(20);
+    assert.equal(page.opened.at(-1).title, 'schedule.plans.hiddenTitle');
+    await page.dialog();
+    await page.tap('[data-panel="keep"]');
+    await settle(30);
+    await page.tap('[data-action="plan-hidden"]');
+    await settle(30);
+    assert.equal(page.opened.at(-1).title, 'schedule.plans.coveredTitle');
+  });
+  forgetHidden();
+});
+
 test('after "leave them as they are" the quiet line stands in the card', async () => {
   const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
   const target = plan({ pause_public_holidays: false });

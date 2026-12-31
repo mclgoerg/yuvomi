@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Gi opp",
             "undoLost": "En angring kom ikke frem og kan ikke lenger gjentas. Logg inn igjen og sjekk planen.",
             "covered": "Skjult av oppføringer nå",
-            "coveredChange": "Endre"
+            "coveredChange": "Endre",
+            "coveredTitle": "Skjult av oppføringer"
         },
         "lesson": {
             "back": "Hele dagen",

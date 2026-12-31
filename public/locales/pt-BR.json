@@ -7928,7 +7928,8 @@
             "undoDropConfirm": "Desistir",
             "undoLost": "Uma ação de desfazer não chegou e não pode mais ser repetida. Entre novamente e confira a escala.",
             "covered": "No momento coberto por registros",
-            "coveredChange": "Alterar"
+            "coveredChange": "Alterar",
+            "coveredTitle": "Coberto por registros"
         },
         "lesson": {
             "back": "Dia inteiro",

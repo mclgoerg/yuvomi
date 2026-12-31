@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "放棄",
             "undoLost": "一次復原未送達，且無法再重試。請重新登入並檢查班表。",
             "covered": "目前被單日項目覆蓋",
-            "coveredChange": "變更"
+            "coveredChange": "變更",
+            "coveredTitle": "被單日項目覆蓋"
         },
         "lesson": {
             "back": "整天",

@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Lemondás",
             "undoLost": "Egy visszavonás nem érkezett meg, és már nem ismételhető meg. Jelentkezz be újra, és ellenőrizd a beosztást.",
             "covered": "Jelenleg bejegyzések takarják",
-            "coveredChange": "Módosítás"
+            "coveredChange": "Módosítás",
+            "coveredTitle": "Bejegyzések takarják"
         },
         "lesson": {
             "back": "Egész nap",

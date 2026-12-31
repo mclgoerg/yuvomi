@@ -8126,7 +8126,8 @@
             "undoDropConfirm": "Từ bỏ",
             "undoLost": "Một lần hoàn tác đã không đến nơi và không thể lặp lại nữa. Hãy đăng nhập lại và kiểm tra lịch.",
             "covered": "Hiện bị các mục che",
-            "coveredChange": "Thay đổi"
+            "coveredChange": "Thay đổi",
+            "coveredTitle": "Bị các mục che"
         },
         "lesson": {
             "back": "Cả ngày",
