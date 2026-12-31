@@ -26,6 +26,11 @@
   white-space: nowrap;
 }
 
+.sv-word.is-small {
+  font-size: var(--text-2xs);
+  letter-spacing: -0.01em;
+}
+
 .sv-dot {
   flex: none;
   inline-size: var(--space-2);
@@ -649,6 +654,8 @@
 /* ------------------------------------------------------------------ Woche */
 
 .sv-weekwrap {
+  /* Holds the screen-reader texts of the cells inside the scrolling box. */
+  position: relative;
   max-inline-size: 100%;
   overflow-x: auto;
 }
@@ -705,6 +712,52 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
+
+.sv-person__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.sv-week--people tbody .sv-person__text { align-items: flex-start; }
+
+.sv-person__hours {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sv-week td.is-weekend,
+.sv-week th.sv-daycell.is-weekend,
+.sv-month__day.is-weekend:not(.sv-shift, .is-outside) {
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text-primary) var(--tint-wash), var(--color-bg));
+}
+
+.sv-week tbody .sv-week__holiday td { block-size: auto; }
+
+/* The name of a holiday stays in sight while the people scroll sideways. */
+.sv-week__holiday .sv-holidays {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 2 * var(--page-inline-pad));
+}
+
+.sv-week__holiday .sv-holiday,
+.sv-week__holiday .sv-holiday > span { white-space: normal; }
+
+/* The cell whose day is open in the right-hand column. */
+.sv-cell.is-edited {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.sv-week--people .sv-cell { scroll-margin-inline-start: 7rem; }
 
 .sv-person__name {
   max-inline-size: 100%;
@@ -875,6 +928,9 @@
   cursor: pointer;
 }
 
+/* With one person the word needs every pixel of its narrow cell. */
+.sv-month--single .sv-month__day { padding-inline: 1px; }
+
 /* The tint of one person's day fills the whole cell: no edge, the plan is the wash. */
 .sv-month__day.sv-shift {
   border: 0;
@@ -906,6 +962,48 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sv-month__day.is-changed { position: relative; }
+
+.sv-month__day.is-changed::after,
+.sv-legend__key--changed {
+  inline-size: var(--space-1h);
+  block-size: var(--space-1h);
+  border-radius: var(--radius-full);
+  background: currentcolor;
+}
+
+.sv-month__day.is-changed::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}
+
+.sv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.sv-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sv-legend__key { display: inline-block; }
+
+.sv-legend__key--plan {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-accent) var(--tint-wash), var(--color-surface));
+}
+
 .sv-month__day.is-today .sv-month__num {
   background: var(--color-accent);
   color: var(--color-text-on-accent);
@@ -931,10 +1029,20 @@
   min-inline-size: 0;
 }
 
+/* A month cell is narrow: the name may take two lines; only a third one gives way to the short code (fitWords). */
 .sv-month__word {
-  font-size: var(--text-xs);
+  display: -webkit-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
+  line-height: 1.15;
+  text-align: center;
   text-overflow: clip;
+  white-space: normal;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sv-month__more,
@@ -961,14 +1069,14 @@
 .sv-chip {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-0h);
   min-inline-size: 0;
-  padding: 1px var(--space-1);
+  padding: 1px var(--space-0h);
   border-radius: var(--radius-xs);
   font-size: var(--text-xs);
 }
 
-.sv-chip > .sv-word { flex: 1 1 auto; min-inline-size: 0; text-align: start; }
+.sv-chip > .sv-word { flex: 1 1 auto; min-inline-size: 0; text-align: start; text-overflow: clip; }
 
 .has-rail .sv-month__day,
 .sv-month:not(.sv-month--single) .sv-month__chips { min-inline-size: 0; }
@@ -1012,7 +1120,8 @@
 
 .sv-fill .sv-month__day {
   min-block-size: 3rem;
-  touch-action: none;
+  /* A finger scrolls the month from any day; only mouse and pen paint by dragging (fill.ts). */
+  touch-action: manipulation;
 }
 
 .sv-fill .sv-month__day.is-pending {
@@ -1059,18 +1168,18 @@
   inset-inline: 0;
   inset-block-end: 0;
   z-index: calc(var(--z-nav) + 1);
-  max-block-size: 55vh;
-  max-block-size: 55dvh;
+  max-block-size: 62vh;
+  max-block-size: 62dvh;
   overflow-y: auto;
-  padding: var(--space-3) var(--page-inline-pad) calc(var(--space-3) + var(--safe-area-inset-bottom));
+  padding: var(--space-2) var(--page-inline-pad) calc(var(--space-2) + var(--safe-area-inset-bottom));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-surface-elevated);
   box-shadow: 0 -4px 24px color-mix(in srgb, var(--color-text-primary) var(--tint-state), transparent);
 }
 
 .sv-root.is-filling:not(.has-rail) > .sv-main {
-  padding-block-end: 60vh;
-  padding-block-end: 60dvh;
+  padding-block-end: 66vh;
+  padding-block-end: 66dvh;
 }
 
 .sv-fill__mode { display: flex; }
@@ -1088,14 +1197,44 @@
 
 .sv-fill__brushes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
   gap: var(--space-2);
   padding: var(--space-1);
 }
 
-/* Narrow: many shift types scroll inside their own box, so the month stays in sight. */
-.sv-root.is-filling:not(.has-rail) .sv-fill__brushes {
-  max-block-size: 10.5rem;
+/* Narrow: first what this person uses, the other shift types behind one button. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__brushes:not(.is-all) .sv-brush--more:not([aria-pressed="true"]) { display: none; }
+.has-rail .sv-brush--all { display: none; }
+
+.sv-brush__name.sv-word {
+  display: -webkit-box;
+  text-align: center;
+  white-space: normal;
+  hyphens: auto;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Narrow: every pixel counts, so that one's own brushes show without scrolling. People stand in one row. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar > * { flex: none; }
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar .day-sheet__chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: var(--space-0h);
+}
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar .filter-chip { flex: none; }
+.sv-root.is-filling:not(.has-rail) .sv-fill__guide { font-size: var(--text-xs); }
+.sv-root.is-filling:not(.has-rail) .sv-brush {
+  min-block-size: var(--target-sm);
+  font-size: var(--text-xs);
+}
+
+.sv-brush--all .sv-brush__name.sv-word { overflow-wrap: anywhere; }
+
+/* All shift types opened: they scroll inside their own box, so the month stays in sight. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__brushes.is-all {
+  max-block-size: 9rem;
   overflow-y: auto;
 }
 

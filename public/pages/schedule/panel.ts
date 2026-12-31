@@ -24,6 +24,8 @@ export interface Panel {
   onClose?: () => void;
   /** After the body is drawn: wires controls that need it. */
   onPaint?: (host: HTMLElement) => void;
+  /** The day being edited, so the column's page can mark its cell. */
+  target?: () => { userId: number; dateKey: string };
 }
 
 /** What the page gives: where the column is, and how to draw the page again. */
@@ -33,7 +35,7 @@ export let railPanel: Panel | null = null;
 export const dropRailPanel = () => { railPanel?.onClose?.(); railPanel = null; };
 
 /** A selector that finds the focused control again after a redraw. */
-function focusKey(host: HTMLElement): string {
+export function focusKey(host: HTMLElement): string {
   const active = document.activeElement as HTMLElement | null;
   if (!active || !host.contains?.(active)) return '';
   const data = Object.entries(active.dataset ?? {}).map(([key, value]) => `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(value ?? '')}"]`).join('');

@@ -1024,6 +1024,7 @@ test('saving a multi-day "replace" range parks the form through the confirmation
     await page.dialog();
     await page.tap(`[data-panel="day"][data-date="${TODAY}"]`);
     await page.tap(`[data-panel="day"][data-date="${WEEK[4]}"]`);
+    await page.tap('[data-panel="kind"][data-type-id=""]');
     page.closed.length = 0;
     await page.tap('[data-panel="submit"]');
   };
@@ -1772,11 +1773,12 @@ test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 2
     assert.deepEqual(columns().map((el) => textOf(el, '.sv-col__name')), ['Ada Lovelace', 'Bo Lovelace', 'Cy Lovelace'], 'je Person eine Spalte');
     assert.equal(all(columns()[0], '.sv-block').length, 1);
     await page.tap(`[data-action="sv-date"][data-date="${TODAY}"]`);
-    for (const [i, until] of [[0, '06:00'], [1, '08:00']]) {
-      const block = columns()[/** @type {number} */ (i)].querySelector('.sv-block');
-      assert.equal(styleOf(block, 'inset-block-start'), '0.00%', 'am Folgetag ab 00:00');
-      assert.match(block.getAttribute('aria-label'), new RegExp(`schedule\\.mine\\.until\\{"time":"${until}"\\}`));
-    }
+    // The axis starts at 06 and does not go back to midnight for a night: what ended by then stands above the column.
+    const above = columns()[0].querySelector('.sv-col__allday .sv-allday');
+    assert.match(above.getAttribute('aria-label'), /schedule\.mine\.until\{"time":"06:00"\}/);
+    const block = columns()[1].querySelector('.sv-block');
+    assert.equal(styleOf(block, 'inset-block-start'), '0.00%', 'runs on from the top of the axis');
+    assert.match(block.getAttribute('aria-label'), /schedule\.mine\.until\{"time":"08:00"\}/);
   });
 });
 
@@ -1839,8 +1841,8 @@ test('Haushalt Leisten: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile,
     assert.match(early.className, /sv-shift--plan/, 'Rhythmus');
     assert.doesNotMatch(later.className, /sv-shift--plan/);
     assert.deepEqual([early, later].map((el) => styleOf(el, 'inline-size')), ['100%', '100%'], 'Schicht an Schicht in einer Spur');
-    // Hours 06-24 (the night needs the end of the day): 12:00 is a third of the way.
-    assert.equal(styleOf(page.container.querySelector('.sv-nowline'), 'inset-block-start'), '33.33%');
+    // Hours 05-24 (an hour before the 06:00 start; the night needs the end of the day): 12:00 is 7 of 19 hours down.
+    assert.equal(styleOf(page.container.querySelector('.sv-nowline'), 'inset-block-start'), '36.84%');
     const night = columns[1].querySelector('.sv-block');
     const bottom = parseFloat(styleOf(night, 'inset-block-start')) + parseFloat(styleOf(night, 'block-size'));
     assert.ok(bottom <= 100.01, `der Balken endet an 24:00 (${bottom})`);
@@ -2693,8 +2695,8 @@ test('the schedule-tabs helper resolves a path to exactly one of the four known 
 
 test('a shift reminder deep-links into Day, not the bare module root (S-10)', () => {
   const notifications = readFileSync(new URL('../server/services/notifications.js', import.meta.url), 'utf8');
-  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day' \}/);
-  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day' \}/);
+  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day\?visit=1' \}/);
+  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day\?visit=1' \}/);
 });
 
 test('the empty Planning state points to creating shift types first when the household has none, reusing the existing hint key (S-07)', () => {
@@ -3893,9 +3895,18 @@ test('R20: jede Sprache hat eigene Kurzcodes, eindeutig in jeder Vorlage', async
   const period = __test.PRESET_TEMPLATES.school.find((p) => p.key === 'period1');
   assert.equal(__test.presetShortCode(period), '1');
   const src = /** @type {any} */ (scheduleSource)();
-  assert.match(src, /short_code: code,/, 'der Quickstart speichert den lokalisierten Code');
-  // The single preset in the form suggests a word, not a letter (schedule views, step 1); numbers stay.
-  assert.match(src, /const code = presetShortCode\(selected\);\s*\n\s*control\(form, 'short_code'\)\.value = \/\^\\d\+\$\/\.test\(code\) \? code : suggestShortWord\(shiftPresetLabel\(selected\.key\)\) \|\| code;/, 'die Einzelvorlage im Formular: ein Wort, sonst der lokalisierte Code');
+  assert.match(src, /short_code: code,/, 'der Quickstart speichert, was er ermittelt hat');
+  // New types get a word, not a letter (schedule views, step 1); numbers stay.
+  assert.match(src, /const code = presetShortWord\(preset\);/, 'der Quickstart speichert das Wort');
+  assert.match(src, /control\(form, 'short_code'\)!?\.value = presetShortWord\(selected\);/, 'die Einzelvorlage im Formular ebenso');
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    const words = JSON.parse(readFileSync(new URL(file, dir), 'utf8')).schedule.presetWords;
+    for (const [name, template] of Object.entries(__test.PRESET_TEMPLATES)) {
+      const list = template.map((preset) => __test.NUMERIC_PRESET_CODES[preset.key] ?? words?.[preset.key]);
+      assert.ok(list.every((w) => typeof w === 'string' && w.length > 0 && w.length <= 12), `${file}/${name}: jede Vorlage hat ein Wort (${list})`);
+      assert.equal(new Set(list).size, list.length, `${file}/${name}: Woerter eindeutig (${list})`);
+    }
+  }
 });
 
 // R20 (Re-Critique 2026-10-17 a3 P3): die Schichtarten standen lexikalisch -
@@ -4008,7 +4019,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
     ['Urlaub eintragen, Feldwerte gingen verloren (mit Rueckfrage)', async () => {
       // The panel of Holiday/sick, its button pressed: the context is taken after the question it asks over itself.
       const { absencePanel } = await import('../public/pages/schedule/absence.ts');
-      const draft = { userId: 7, typeId: null, month: '2026-10', from: '2026-10-01', to: '2026-10-02', entries: [] };
+      const draft = { userId: 7, typeId: null, month: '2026-10', from: '2026-10-01', to: '2026-10-02', note: '', entries: [] };
       __test.scheduleState().overrides = [{ id: 1, user_id: 7, date_key: '2026-10-01', shift_type_id: 4, field_values: { 5: 'x' } }];
       const context = globalThis.__modalContextId();
       await /** @type {any} */ (absencePanel(draft)).onClick({ dataset: { panel: 'submit' } }, {

@@ -7840,7 +7840,25 @@
             "fillTitle": "Điền {{month}}",
             "fillDone": "Xong",
             "fillPaintHint": "Đã chọn {{name}}. Chạm vào các ngày.",
-            "fillDiscardDetail": "Các ngày bạn đã chạm chưa được lưu. Nếu thoát mà không lưu, những thay đổi này sẽ mất và tháng vẫn giữ nguyên như trước."
+            "fillDiscardDetail": "Các ngày bạn đã chạm chưa được lưu. Nếu thoát mà không lưu, những thay đổi này sẽ mất và tháng vẫn giữ nguyên như trước.",
+            "chooseKind": "Chọn loại",
+            "valuesDropped": "Sẽ bỏ: {{values}}",
+            "noteMakesFree": "Ghi chú không kèm ca làm sẽ biến ngày này thành ngày nghỉ; lịch xoay ca thêm sau đó không áp dụng cho ngày này.",
+            "legendChanged": "đã đổi cho ngày này",
+            "legendRotation": "từ chu kỳ",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Sáng",
+            "late": "Chiều",
+            "night": "Đêm",
+            "day": "Ngày",
+            "vacation": "Nghỉ phép",
+            "sick": "Ốm",
+            "exam": "Thi",
+            "lecture": "Giảng",
+            "seminar": "Hội thảo",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

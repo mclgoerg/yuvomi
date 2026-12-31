@@ -93,12 +93,16 @@ export function commonFree(days: readonly PersonDay[], { nowMinutes = null }: { 
   return best[1] === MINUTES_PER_DAY ? { kind: 'from', from: best[0] } : { kind: 'between', from: best[0], to: best[1] };
 }
 
-/** The hours the timeline shows: at least 06-22, wider when something lies outside. */
-export function timelineHours(days: readonly PersonDay[]): Span {
-  const spans = days.flatMap(daySpans);
-  const from = Math.min(6 * 60, ...spans.map(([from]) => from));
-  const to = Math.max(22 * 60, ...spans.map(([, to]) => to));
-  return [Math.floor(from / 120) * 2, Math.min(24, Math.ceil(to / 120) * 2)];
+/**
+ * The hours the timeline shows: from 06 (or an hour before the earliest start) to 22 or later, and today with the
+ * current time in them. A shift running over from the night before does not count for the start: it is cut there.
+ */
+export function timelineHours(days: readonly PersonDay[], nowMinutes: number | null = null): Span {
+  const own = days.flatMap((day) => day.rows.filter((row) => !row.cont).map((row) => clockSpan(row.entry))).filter((span): span is Span => !!span);
+  const now = nowMinutes === null ? [] : [nowMinutes];
+  const from = Math.min(6 * 60, ...own.map(([start]) => start - 60), ...now);
+  const to = Math.max(22 * 60, ...days.flatMap(daySpans).map(([, end]) => end), ...now);
+  return [Math.max(0, Math.floor(from / 60)), Math.min(24, Math.ceil(to / 120) * 2)];
 }
 
 /** ISO week number of a day key. */

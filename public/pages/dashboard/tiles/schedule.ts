@@ -80,7 +80,7 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
 
   if (!personCount) {
     return html`<div class="widget widget--schedule" ${span}>
-      ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/day')}
+      ${widgetHeader('schedule', t('nav.schedule'), null, '/schedule/day?visit=1')}
       ${widgetEmpty(t('schedule.empty'))}
     </div>`;
   }
@@ -134,7 +134,7 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
       : (personRows.length === 1 && !personRows[0].cont ? longSpan : '');
     const line2 = [spanLine, text.kind === 'now' ? text.then : ''].filter(Boolean).join(' \u00b7 ');
     return html`
-      <div class="list-row schedule-widget-row" data-route="/schedule/day" role="button" tabindex="0" ?data-fill-row=${index >= cap}>
+      <div class="list-row schedule-widget-row" data-route="/schedule/day?visit=1" role="button" tabindex="0" ?data-fill-row=${index >= cap}>
         <span class="list-row__lead schedule-widget-row__avatar" style="background:${accent};color:${getReadableTextColor(accent)}">${avatarInner}</span>
         <span class="list-row__main">
           <span class="list-row__name schedule-widget-row__name">${user?.display_name ?? ''}</span>
@@ -145,7 +145,7 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
   });
 
   return html`<div class="widget widget--schedule" ${span}>
-    ${widgetHeader('schedule', t('nav.schedule'), onShift, '/schedule/day')}
+    ${widgetHeader('schedule', t('nav.schedule'), onShift, '/schedule/day?visit=1')}
     <div class="widget__body widget__body--rows">${widgetRows(rows, { className: 'schedule-widget' })}</div>
   </div>`;
 }

@@ -7842,7 +7842,25 @@
             "fillTitle": "Compila {{month}}",
             "fillDone": "Fatto",
             "fillPaintHint": "{{name}} selezionato. Tocca i giorni.",
-            "fillDiscardDetail": "I giorni toccati non sono ancora salvati. Se esci senza salvare, queste modifiche vanno perse e il mese resta com’era prima."
+            "fillDiscardDetail": "I giorni toccati non sono ancora salvati. Se esci senza salvare, queste modifiche vanno perse e il mese resta com’era prima.",
+            "chooseKind": "Scegli il tipo",
+            "valuesDropped": "Viene rimosso: {{values}}",
+            "noteMakesFree": "Una nota senza turno rende libero il giorno; una rotazione aggiunta in seguito non vi si applica.",
+            "legendChanged": "modificato per questo giorno",
+            "legendRotation": "dalla rotazione",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Mattina",
+            "late": "Sera",
+            "night": "Notte",
+            "day": "Giorno",
+            "vacation": "Ferie",
+            "sick": "Malattia",
+            "exam": "Esame",
+            "lecture": "Lezione",
+            "seminar": "Seminario",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

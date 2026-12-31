@@ -599,7 +599,7 @@ const TIMELINE = [['yuvomi:schedule:day:mode:1', 'timeline']];
 test('Heute-Tag und Jetzt-Linie folgen der Haushaltsuhr, nicht der Uhr des Geraets', async () => {
   const { setDisplayTimeZone } = await import('../public/shared/timezone.ts');
   const saved = process.env.TZ;
-  // Eine Nacht an beiden Tagen: die Zeitleiste reicht dann von 0 bis 24 Uhr.
+  // Eine Nacht an beiden Tagen: die Zeitleiste reicht dann von 6 bis 24 Uhr.
   const night = shiftTypeRow({ start_time: '22:00', end_time: '06:00' });
   const entries = ['2026-10-12', '2026-10-13', '2026-10-14'].map((date_key) => ({ date_key, user_id: 1, source: 'pattern', shift_type: night }));
   try {
@@ -609,7 +609,7 @@ test('Heute-Tag und Jetzt-Linie folgen der Haushaltsuhr, nicht der Uhr des Gerae
         setDisplayTimeZone(zone);
         await withSchedule({ types: [night], path: '/schedule/day', width: 390, now: '2026-10-14T08:30:00Z', local: TIMELINE, answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
           assert.deepEqual([...page.container.querySelectorAll('.sv-strip__day.is-today')].map((d) => d.dataset.date), [day], `${zone} auf ${device}: der Tag des Haushalts`);
-          const at_ = (((hour * 60 + 30) / 1440) * 100).toFixed(2);
+          const at_ = (((hour * 60 + 30 - 360) / 1080) * 100).toFixed(2);
           assert.deepEqual([...page.container.querySelectorAll('.sv-nowline')].map((n) => n.getAttribute('style')), [`inset-block-start:${at_}%`], `${zone} auf ${device}: die Jetzt-Linie`);
         });
       }
@@ -648,10 +648,10 @@ test('die Zeitleiste stellt Bloecke an ihre Uhrzeit, eine Nachtschicht in zwei H
     const place = (/** @type {any} */ b) => ['inset-block-start', 'block-size'].map((prop) => b.getAttribute('style').match(new RegExp(`(?:^|;)${prop}:([\\d.]+)%`))?.[1]);
     /** Anteil an einer Achse von `from` bis `to` Uhr. */
     const pct = (/** @type {number} */ h, /** @type {number} */ from, /** @type {number} */ to) => ((h / (to - from)) * 100).toFixed(2);
-    assert.deepEqual(blocks().map(place), [[pct(0, 6, 24), pct(8, 6, 24)], [pct(16, 6, 24), pct(2, 6, 24)]], '06-14 und der Anfang der Nacht');
+    assert.deepEqual(blocks().map(place), [[pct(1, 5, 24), pct(8, 5, 24)], [pct(17, 5, 24), pct(2, 5, 24)]], '06-14 und der Anfang der Nacht');
     await page.tap('[data-action="sv-date"][data-date="2026-10-15"]');
-    assert.deepEqual(blocks().map(place), [[pct(0, 0, 22), pct(6, 0, 22)]], 'die Fortsetzung am Folgetag');
-    assert.match(blocks()[0].getAttribute('aria-label') ?? '', /schedule\.mine\.until\{"time":"06:00"\}/, 'sie nennt nur ihr Ende');
+    assert.equal(blocks().length, 0, 'the night ended by 06, where the axis starts');
+    assert.match(at(page.container, '.sv-col__allday .sv-allday').getAttribute('aria-label') ?? '', /schedule\.mine\.until\{"time":"06:00"\}/, 'sie nennt nur ihr Ende');
     await page.tap('[data-action="sv-date"][data-date="2026-10-16"]');
     assert.equal(blocks().length, 0);
     assert.match(at(page.container, '.sv-col__allday .sv-allday').textContent, /Urlaub/, 'ohne Uhrzeit ueber der Spalte');

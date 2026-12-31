@@ -7842,7 +7842,25 @@
             "fillTitle": "Rellenar {{month}}",
             "fillDone": "Listo",
             "fillPaintHint": "{{name}} seleccionado. Toca los días.",
-            "fillDiscardDetail": "Los días que has tocado aún no están guardados. Si sales sin guardar, estos cambios se pierden y el mes queda como estaba."
+            "fillDiscardDetail": "Los días que has tocado aún no están guardados. Si sales sin guardar, estos cambios se pierden y el mes queda como estaba.",
+            "chooseKind": "Elige el tipo",
+            "valuesDropped": "Se quita: {{values}}",
+            "noteMakesFree": "Una nota sin turno convierte el día en libre; una rotación añadida después no se aplica.",
+            "legendChanged": "cambiado para este día",
+            "legendRotation": "de la rotación",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Mañana",
+            "late": "Tarde",
+            "night": "Noche",
+            "day": "Día",
+            "vacation": "Vacaciones",
+            "sick": "Enfermo",
+            "exam": "Examen",
+            "lecture": "Clase",
+            "seminar": "Seminario",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

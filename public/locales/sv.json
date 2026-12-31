@@ -7840,7 +7840,25 @@
             "fillTitle": "Fyll i {{month}}",
             "fillDone": "Klar",
             "fillPaintHint": "{{name}} valt. Tryck på dagarna.",
-            "fillDiscardDetail": "Dagarna du har tryckt på är inte sparade än. Om du lämnar utan att spara går ändringarna förlorade och månaden är som förut."
+            "fillDiscardDetail": "Dagarna du har tryckt på är inte sparade än. Om du lämnar utan att spara går ändringarna förlorade och månaden är som förut.",
+            "chooseKind": "Välj typ",
+            "valuesDropped": "Tas bort: {{values}}",
+            "noteMakesFree": "En anteckning utan pass gör dagen ledig; en rotation som läggs till senare gäller inte här.",
+            "legendChanged": "ändrat för den här dagen",
+            "legendRotation": "från rotationen",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Morgon",
+            "late": "Kväll",
+            "night": "Natt",
+            "day": "Dag",
+            "vacation": "Semester",
+            "sick": "Sjuk",
+            "exam": "Prov",
+            "lecture": "Föreläsning",
+            "seminar": "Seminarium",
+            "lab": "Labb"
         },
         "plans": {
             "category": {

@@ -7840,7 +7840,25 @@
             "fillTitle": "填写{{month}}",
             "fillDone": "完成",
             "fillPaintHint": "已选择{{name}}。请点选日期。",
-            "fillDiscardDetail": "你点选过的日期还没有保存。如果现在不保存就离开，这些更改会全部丢失，这个月的排班会保持开始填写之前的样子。如果想再填一次，需要从头重新选择班次，再逐一点选每一天，已经点过的内容不会保留下来。"
+            "fillDiscardDetail": "你点选过的日期还没有保存。如果现在不保存就离开，这些更改会全部丢失，这个月的排班会保持开始填写之前的样子。如果想再填一次，需要从头重新选择班次，再逐一点选每一天，已经点过的内容不会保留下来。",
+            "chooseKind": "选择类型",
+            "valuesDropped": "将移除：{{values}}",
+            "noteMakesFree": "只有备注而没有班次的日子视为休息日；之后添加的轮班不会应用到这一天。",
+            "legendChanged": "已更改此日",
+            "legendRotation": "来自排班",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "早班",
+            "late": "晚班",
+            "night": "夜班",
+            "day": "白班",
+            "vacation": "休假",
+            "sick": "病假",
+            "exam": "考试",
+            "lecture": "讲课",
+            "seminar": "研讨",
+            "lab": "实验"
         },
         "plans": {
             "category": {

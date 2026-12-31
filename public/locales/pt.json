@@ -7842,7 +7842,25 @@
             "fillTitle": "Preencher {{month}}",
             "fillDone": "Concluído",
             "fillPaintHint": "{{name}} selecionado. Toque nos dias.",
-            "fillDiscardDetail": "Os dias em que tocou ainda não foram guardados. Se sair sem guardar, estas alterações perdem-se e o mês fica como estava."
+            "fillDiscardDetail": "Os dias em que tocou ainda não foram guardados. Se sair sem guardar, estas alterações perdem-se e o mês fica como estava.",
+            "chooseKind": "Escolha o tipo",
+            "valuesDropped": "Será removido: {{values}}",
+            "noteMakesFree": "Uma nota sem turno torna o dia de folga; uma rotação adicionada depois não se aplica.",
+            "legendChanged": "alterado para este dia",
+            "legendRotation": "da escala",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Manhã",
+            "late": "Tarde",
+            "night": "Noite",
+            "day": "Dia",
+            "vacation": "Férias",
+            "sick": "Doente",
+            "exam": "Exame",
+            "lecture": "Aula",
+            "seminar": "Seminário",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

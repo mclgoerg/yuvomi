@@ -47,6 +47,7 @@ import {
   ui, isViewId, resetUi, loadRange, covers, shownIds, people, toggledFilter, rememberView, rememberDayMode,
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
 } from './view-state.ts';
+import { isImeComposing } from '/utils/tactile.ts';
 import { fitWords, personName, disc, dayTitle, shortDate } from './parts.ts';
 import { renderDay, freeHtml, dayCardHtml, dayHeading } from './view-day.ts';
 import { renderWeek } from './view-week.ts';
@@ -170,7 +171,8 @@ async function showRange({ step = null, reload = false, blend = 0 }: { step?: nu
 const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup', 'plans', 'subjects', 'plan'];
 
 /** The old "today at a glance" link opens the day for this visit only (#3600: the stored choice is the user's). */
-const isTodayLink = (path: string) => /\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path);
+/** A link from the dashboard or a reminder shows a view without making it the remembered one. */
+const isTodayLink = (path: string) => /[?&]visit=1\b/.test(path) || (/\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path));
 
 async function activateView(view: string, { visit = false }: { visit?: boolean; step?: number | null } = {}) {
   const changed = view !== activeView;
@@ -378,6 +380,7 @@ function renderShell() {
   });
   root.addEventListener('change', (event: UiEvent) => PAGES[activeView]?.onChange?.(event));
   root.addEventListener('keydown', (event: UiEvent) => {
+    if (event.key === 'Escape' && railPanel && !isFilling()) { event.preventDefault(); closeRail(); return; }
     if (onGridKey(event)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target.closest('[role="button"][data-action]');
@@ -434,13 +437,47 @@ function renderPage() {
     fitWords(root);
     if (isFilling()) mountFill(root);
     mountRail(root);
+    markEdited(root);
     const mode = body.querySelector<HTMLElement>('.sv-mode');
     if (mode) attachSegmentIndicator(mode, { key: 'schedule-day-mode' });
   } else if (!needsShiftTypes(activeView)) {
     PAGES[activeView].afterRender?.(body);
     mountRail(root);
   }
+  revealNow(body);
   if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
+}
+
+/** The week cell whose day stands in the right-hand column: marked, and scrolled back into sight. */
+function markEdited(host: HTMLElement) {
+  const at = railPanel?.target?.();
+  if (!at) return;
+  const cell = host.querySelector<HTMLElement>(`.sv-week .sv-cell[data-user="${at.userId}"][data-date="${at.dateKey}"]`);
+  cell?.classList.add('is-edited');
+  cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
+/** Escape closes the right-hand column and goes back to the cell it was opened from. */
+function closeRail() {
+  const at = railPanel?.target?.();
+  dropRailPanel();
+  renderPage();
+  // One person's own control for that day, else the day's cell in the month.
+  if (at) (root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"]`) ?? root?.querySelector<HTMLElement>(`[data-grid] [data-date="${at.dateKey}"]`))?.focus();
+}
+
+let nowShown = false;
+
+/** A timeline that opens scrolls down to the current time; later draws leave the scroll where the person put it. */
+function revealNow(body: HTMLElement) {
+  const line = body.querySelector<HTMLElement>('.sv-timeline .sv-nowline');
+  if (!line) { nowShown = false; return; }
+  if (nowShown) return;
+  nowShown = true;
+  const port = body.querySelector<HTMLElement>('.page-scrollport');
+  if (!port?.getBoundingClientRect || !line.getBoundingClientRect) return;
+  const below = line.getBoundingClientRect().top - port.getBoundingClientRect().top - port.clientHeight * 0.6;
+  if (below > 0) port.scrollTop += below;
 }
 
 // The column appears and goes with the width; words are measured again.
@@ -506,6 +543,7 @@ async function openFill({ userId = null, month = null }: { userId?: number | nul
   if (activeView !== 'month') await navigate(scheduleRouteForView('month'));
   if (!(await startFill({ userId: person, month: startMonth }))) return;
   await showRange();
+  root?.querySelector<HTMLElement>('[data-brush][aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -635,6 +673,12 @@ function onGridKey(event: UiEvent) {
     return true;
   }
   const date = cell.dataset.date;
+  // Enter on a day of the month goes on into its list.
+  if (event.key === 'Enter' && !isImeComposing(event as unknown as KeyboardEvent)) {
+    event.preventDefault();
+    void showDate(date).then(() => root?.querySelector<HTMLElement>('.sv-following [data-action]')?.focus());
+    return true;
+  }
   const steps: Record<string, number> = { ArrowLeft: -rtl, ArrowRight: rtl, ArrowUp: -7, ArrowDown: 7 };
   let target: string | null = null;
   if (steps[event.key!] !== undefined) target = addLocalDays(date, steps[event.key!]);
@@ -738,6 +782,7 @@ function resetForTest() {
   lastView = 'day';
   renderedView = null;
   loadFailed = false;
+  nowShown = false;
 }
 
 /** For tests only: the state the owner choices read. */

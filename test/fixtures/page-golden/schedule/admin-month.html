@@ -236,7 +236,7 @@
                 </span>
                 <span aria-hidden="true" class="sv-month__body">
                   <span class="sv-month__word sv-word" data-long="golden.schedule.night" data-short="N">
-                    N
+                    golden.schedule.night
                   </span>
                 </span>
               </button>
@@ -258,11 +258,11 @@
                 </span>
                 <span aria-hidden="true" class="sv-month__body">
                   <span class="sv-month__word sv-word" data-long="golden.schedule.late" data-short="L">
-                    L
+                    golden.schedule.late
                   </span>
                 </span>
               </button>
-              <button aria-current="date" aria-label="Mi, 11.03.: golden.shift.early 6–14, golden.schedule.oncall 8–20 (Zusatz)" aria-selected="true" class="is-selected is-today sv-month__day sv-shift" data-action="sv-month-day" data-date="2026-03-11" role="gridcell" style="--shift-color: #0EA5E9;" tabindex="0" type="button">
+              <button aria-current="date" aria-label="Mi, 11.03.: für diesen Tag geändert. golden.shift.early 6–14, golden.schedule.oncall 8–20 (Zusatz)" aria-selected="true" class="is-changed is-selected is-today sv-month__day sv-shift" data-action="sv-month-day" data-date="2026-03-11" role="gridcell" style="--shift-color: #0EA5E9;" tabindex="0" type="button">
                 <span aria-hidden="true" class="sv-month__num">
                   11
                 </span>
@@ -288,11 +288,11 @@
                 </span>
                 <span aria-hidden="true" class="sv-month__body">
                   <span class="sv-month__word sv-word" data-long="golden.schedule.night" data-short="N">
-                    N
+                    golden.schedule.night
                   </span>
                 </span>
               </button>
-              <button aria-label="Sa, 14.03.: golden.schedule.night, golden.schedule.station.b bis 06:00, golden.schedule.vacation Ganztägig" aria-selected="false" class="is-weekend sv-month__day sv-shift" data-action="sv-month-day" data-date="2026-03-14" role="gridcell" style="--shift-color: #10B981;" tabindex="-1" type="button">
+              <button aria-label="Sa, 14.03.: für diesen Tag geändert. golden.schedule.night, golden.schedule.station.b bis 06:00, golden.schedule.vacation Ganztägig" aria-selected="false" class="is-changed is-weekend sv-month__day sv-shift" data-action="sv-month-day" data-date="2026-03-14" role="gridcell" style="--shift-color: #10B981;" tabindex="-1" type="button">
                 <span aria-hidden="true" class="sv-month__num">
                   14
                 </span>
@@ -464,6 +464,18 @@
               </button>
             </div>
           </div>
+          <p class="sv-legend">
+            <span class="sv-legend__item">
+              <span aria-hidden="true" class="sv-legend__key sv-legend__key--plan">
+              </span>
+              aus der Rotation
+            </span>
+            <span class="sv-legend__item">
+              <span aria-hidden="true" class="sv-legend__key sv-legend__key--changed">
+              </span>
+              für diesen Tag geändert
+            </span>
+          </p>
         </div>
         <aside class="sv-rail">
           <p class="sv-free">
@@ -522,6 +534,111 @@
                     <span class="sv-line__time">
                       8–20
                     </span>
+                  </span>
+                </span>
+              </button>
+              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="4" type="button">
+                <span aria-hidden="true" class="sv-row__disc">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                      CA
+                    </span>
+                  </span>
+                </span>
+                <span class="sv-row__main">
+                  <span class="sv-row__title">
+                    frei
+                  </span>
+                  <span class="sv-row__sub">
+                    caregiver
+                  </span>
+                </span>
+                <span class="sv-row__end">
+                  <span class="sv-row__time">
+                  </span>
+                </span>
+              </button>
+              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="3" type="button">
+                <span aria-hidden="true" class="sv-row__disc">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                      CH
+                    </span>
+                  </span>
+                </span>
+                <span class="sv-row__main">
+                  <span class="sv-row__title">
+                    frei
+                  </span>
+                  <span class="sv-row__sub">
+                    child
+                  </span>
+                </span>
+                <span class="sv-row__end">
+                  <span class="sv-row__time">
+                  </span>
+                </span>
+              </button>
+              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="2" type="button">
+                <span aria-hidden="true" class="sv-row__disc">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                      ME
+                    </span>
+                  </span>
+                </span>
+                <span class="sv-row__main">
+                  <span class="sv-row__title">
+                    frei
+                  </span>
+                  <span class="sv-row__sub">
+                    member
+                  </span>
+                </span>
+                <span class="sv-row__end">
+                  <span class="sv-row__time">
+                  </span>
+                </span>
+              </button>
+              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="5" type="button">
+                <span aria-hidden="true" class="sv-row__disc">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                      MM
+                    </span>
+                  </span>
+                </span>
+                <span class="sv-row__main">
+                  <span class="sv-row__title">
+                    frei
+                  </span>
+                  <span class="sv-row__sub">
+                    member_none
+                  </span>
+                </span>
+                <span class="sv-row__end">
+                  <span class="sv-row__time">
+                  </span>
+                </span>
+              </button>
+              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="6" type="button">
+                <span aria-hidden="true" class="sv-row__disc">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                      MB
+                    </span>
+                  </span>
+                </span>
+                <span class="sv-row__main">
+                  <span class="sv-row__title">
+                    frei
+                  </span>
+                  <span class="sv-row__sub">
+                    member_read
+                  </span>
+                </span>
+                <span class="sv-row__end">
+                  <span class="sv-row__time">
                   </span>
                 </span>
               </button>

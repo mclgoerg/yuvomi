@@ -13,7 +13,7 @@ import { rowActionHtml } from '/utils/row-action.ts';
 import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { colorField, deleteUnlessGone, formData, formField, formatHours, isFullDayShift, isNightShift, option, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, submitOnce } from './shared.ts';
-import { ALL_PRESETS, presetShortCode, shiftPresetLabel, shiftPresetOptions } from './setup.ts';
+import { ALL_PRESETS, presetShortWord, shiftPresetLabel, shiftPresetOptions } from './setup.ts';
 import { colorStyle, fitWords, wordHtml } from './parts.ts';
 
 // DER SCHICHTART-DIALOG (Anlegen UND Bearbeiten, ein Dialog - Entscheidung R17,
@@ -125,9 +125,7 @@ function applyShiftPreset(form: HTMLFormElement) {
   const selected = ALL_PRESETS.find((preset) => preset.key === control(form, 'shift_preset')?.value);
   if (!selected) return;
   control(form, 'name')!.value = shiftPresetLabel(selected.key);
-  // A word of the preset's name; the numbered lessons keep their number.
-  const code = presetShortCode(selected);
-  control(form, 'short_code')!.value = /^\d+$/.test(code) ? code : suggestShortWord(shiftPresetLabel(selected.key)) || code;
+  control(form, 'short_code')!.value = presetShortWord(selected);
   control(form, 'start_time')!.value = selected.startTime ?? '';
   control(form, 'end_time')!.value = selected.endTime ?? '';
   setColorPickerValue(form.querySelector<HTMLElement>('[data-color-picker]'), selected.color);

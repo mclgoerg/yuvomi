@@ -7842,7 +7842,25 @@
             "fillTitle": "Remplir {{month}}",
             "fillDone": "Terminé",
             "fillPaintHint": "{{name}} sélectionné. Touchez les jours.",
-            "fillDiscardDetail": "Les jours touchés ne sont pas encore enregistrés. Si vous quittez sans enregistrer, ces changements sont perdus et le mois reste comme avant."
+            "fillDiscardDetail": "Les jours touchés ne sont pas encore enregistrés. Si vous quittez sans enregistrer, ces changements sont perdus et le mois reste comme avant.",
+            "chooseKind": "Choisir le type",
+            "valuesDropped": "Supprimé : {{values}}",
+            "noteMakesFree": "Une note sans poste fait de ce jour un repos ; une rotation ajoutée ensuite ne s'y appliquera pas.",
+            "legendChanged": "modifié pour ce jour",
+            "legendRotation": "du roulement",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Matin",
+            "late": "Soir",
+            "night": "Nuit",
+            "day": "Jour",
+            "vacation": "Congés",
+            "sick": "Malade",
+            "exam": "Examen",
+            "lecture": "Cours",
+            "seminar": "Séminaire",
+            "lab": "TP"
         },
         "plans": {
             "category": {

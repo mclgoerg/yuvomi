@@ -4608,7 +4608,7 @@ test('Schedule-Widget (Runde O): one row per person with now / next / done / fre
   const night = { id: 3, name: 'Nacht', short_code: 'N', color: '#2563eb', start_time: '22:00', end_time: '06:00', fields: [] };
   const morning = markupOf(__test.renderScheduleWidget({ entries: [{ user_id: 1, source: 'pattern', shift_type: early, field_values: {} }], hasTypes: true, previous: [{ user_id: 1, source: 'pattern', shift_type: night, field_values: {} }] }, users, '1x2', { hour: 5, minute: 0 }));
   nodeAssert.match(rowOf(morning, 'Alex'), /Nacht[^]*schedule\.mine\.until/, 'the night of yesterday is still running');
-  nodeAssert.match(html, /data-route="\/schedule\/day"/, 'a row leads to Day');
+  nodeAssert.match(html, /data-route="\/schedule\/day\?visit=1"/, 'a row leads to the day, without changing the remembered view');
 });
 
 // Review T1: wer heute nur noch seine Nacht von gestern laeuft, steht in der Kachel.

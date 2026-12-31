@@ -7840,7 +7840,25 @@
             "fillTitle": "Fill {{month}}",
             "fillDone": "Done",
             "fillPaintHint": "{{name}} selected. Tap the days.",
-            "fillDiscardDetail": "The days you tapped are not saved yet. If you leave without saving, these changes are lost and the month stays as it was."
+            "fillDiscardDetail": "The days you tapped are not saved yet. If you leave without saving, these changes are lost and the month stays as it was.",
+            "chooseKind": "Choose a kind",
+            "valuesDropped": "Removed: {{values}}",
+            "noteMakesFree": "A note without a shift makes this a free day; a rotation added later will not apply to it.",
+            "legendChanged": "changed for this day",
+            "legendRotation": "from the rotation",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Early",
+            "late": "Late",
+            "night": "Night",
+            "day": "Day",
+            "vacation": "Vacation",
+            "sick": "Sick",
+            "exam": "Exam",
+            "lecture": "Lecture",
+            "seminar": "Seminar",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

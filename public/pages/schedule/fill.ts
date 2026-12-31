@@ -7,13 +7,14 @@ import type { MonthEditorSession, SchedulePerson, ShiftType, UiEvent } from './t
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.ts';
-import { confirmModal } from '/components/modal/index.ts';
+import { confirmModal, beginModalOpen } from '/components/modal/index.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { isApplePlatform } from '/shell/router/shortcuts.ts';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/shared/date.ts';
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
-import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members } from './shared.ts';
+import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members, currentUserId } from './shared.ts';
+import { freshOverrides, offerDaysUndo, quickTypes } from './day-sheet.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
@@ -21,7 +22,7 @@ import {
   pendingCount, pendingByUser, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from './month-editor-state.ts';
 import { rotationTypeIdsOn } from './rotation.ts';
-import { colorStyle, disc, wordHtml, fitWords } from './parts.ts';
+import { breakable, colorStyle, disc, wordHtml, fitWords } from './parts.ts';
 
 type CellView = ReturnType<typeof viewOf>;
 const EDITOR_NS = 'schedule.editor.';
@@ -84,7 +85,7 @@ function cellBody(view: CellView) {
   if (view.source === 'cleared') return `<span class="sv-month__cont" title="${esc(te('backToPlan'))}"><i data-lucide="rotate-ccw" aria-hidden="true"></i></span>`;
   const values: string[] = view.rowValues;
   const type = typeOfValue(values[0]);
-  const word = type ? wordHtml(type.name, type.short_code, 'sv-month__word') : values[0] === FREE ? wordHtml(t('schedule.day.freeShort'), '', 'sv-month__word') : '';
+  const word = type ? wordHtml(breakable(type.name), type.short_code, 'sv-month__word') : values[0] === FREE ? wordHtml(t('schedule.day.freeShort'), '', 'sv-month__word') : '';
   return word + (values.length > 1 ? `<span class="sv-month__more">+${values.length - 1}</span>` : '');
 }
 
@@ -157,17 +158,26 @@ function brushHtml(value: string, { name, short = '', type = null, icon = '', ke
 /** The brush bar: at the bottom on a phone, in the right-hand column on a wide page. */
 export function fillBarHtml() {
   const session = ed!;
-  const brushes = session.types.map((type: ShiftType, index: number) => brushHtml(typeValue(type.id), { name: type.name, short: type.short_code, type, key: index < 9 ? String(index + 1) : '' }))
-    .join('')
-    + brushHtml(FREE, { name: t('schedule.day.freeShort'), key: '0' })
-    + brushHtml(CLEAR, { name: te('brushClear'), icon: 'eraser' });
+  // "Free" and "clear" first, then what this person uses; the number keys keep the order of the shift types.
+  const own = quickTypes(session.userId).map((type) => Number(type.id));
+  const ordered = [...session.types].sort((a, b) => Number(own.includes(Number(b.id))) - Number(own.includes(Number(a.id))));
+  const typeBrushes = ordered.map((type: ShiftType) => {
+    const index = session.types.indexOf(type);
+    const html = brushHtml(typeValue(type.id), { name: type.name, short: type.short_code, type, key: index < 9 ? String(index + 1) : '' });
+    return own.includes(Number(type.id)) ? html : html.replace('class="sv-brush', 'class="sv-brush sv-brush--more');
+  }).join('');
+  const more = ordered.some((type) => !own.includes(Number(type.id)))
+    ? `<button type="button" class="sv-brush sv-brush--all" data-all-brushes aria-expanded="${session.allBrushes}">${wordHtml(t('schedule.views.allTypes'), '', 'sv-brush__name')}</button>` : '';
+  const brushes = brushHtml(FREE, { name: t('schedule.day.freeShort'), key: '0' })
+    + brushHtml(CLEAR, { name: te('brushClear'), icon: 'eraser' })
+    + typeBrushes + more;
   const chips = session.people.length > 1 ? `<div class="day-sheet__chips" role="group" aria-label="${esc(t('schedule.owner'))}">${session.people.map((person: SchedulePerson) => `<button type="button" class="filter-chip" data-fill-person="${person.id}" aria-pressed="false">${disc(person.id, 20)}${esc(person.display_name)}</button>`).join('')}</div>` : '';
   const mode = (id: string, label: string) => `<button type="button" class="segmented__item" data-mode="${id}" aria-pressed="false">${esc(label)}</button>`;
   return `<div class="sv-fill__bar" data-palette>
     ${chips}
     <div class="segmented sv-fill__mode" role="group" aria-label="${esc(te('modeLabel'))}">${mode('paint', te('modePaint'))}${mode('sequence', te('modeSequence'))}</div>
     <div class="sv-fill__guide"><p data-hint aria-live="polite"></p><button type="button" class="btn btn--ghost btn--sm" data-undo><i data-lucide="undo-2" aria-hidden="true"></i>${esc(t('common.undo'))}</button></div>
-    <div class="sv-fill__brushes" role="group" aria-label="${esc(te('brushLabel'))}">${brushes}</div>
+    <div class="sv-fill__brushes${session.allBrushes ? ' is-all' : ''}" role="group" aria-label="${esc(te('brushLabel'))}">${brushes}</div>
     <p class="sv-fill__keys">${esc(te('keysHint', { undoKey: isApplePlatform() ? '\u2318Z' : 'Ctrl+Z' }))}</p>
   </div>`;
 }
@@ -365,19 +375,59 @@ export async function cancelFill() {
   return true;
 }
 
+/** What the unsaved days hold NOW: another device may have written since filling began. */
+async function reloadPending() {
+  const session = ed!;
+  for (const [userId, map] of session.st.pending) {
+    for (const month of new Set([...map.keys()].map(monthOf))) {
+      session.loaded.delete(`${userId}|${month}`);
+      await ensureBaseline(userId, month);
+    }
+  }
+}
+
+/** The overrides of the unsaved days as they are, for undo: restore these, clear the other days. */
+async function beforeSave() {
+  const parts = [];
+  for (const [userId, map] of ed!.st.pending) {
+    if (!map.size) continue;
+    const dates = [...map.keys()].sort();
+    const previous = await freshOverrides(userId, dates);
+    parts.push({ userId, previous, clear: dates.filter((date) => !previous.some((row: { date_key: string }) => row.date_key === date)) });
+  }
+  return parts;
+}
+
 async function saveFill() {
   const session = ed;
   if (!session || session.saving) return;
   if (!pendingCount(session.st)) { dropFill(); renderSchedulePage(); focusHeader(); return; }
-  // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
-  const lost = detailLoss(session.st);
-  if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) return;
-  if (ed !== session) return;
   session.saving = true;
   refreshChrome();
+  // The question comes after a read: it must not open over something opened meanwhile.
+  const wish = beginModalOpen();
   try {
+    await reloadPending();
+  } catch (error) {
+    showToast(scheduleErrorMessage(error), 'danger');
+    session.saving = false;
+    refreshChrome();
+    return;
+  }
+  if (ed !== session) return;
+  if (wish.aborted) { session.saving = false; refreshChrome(); return; }
+  // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
+  const lost = detailLoss(session.st);
+  if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) {
+    session.saving = false;
+    refreshChrome();
+    return;
+  }
+  if (ed !== session) return;
+  try {
+    const before = await beforeSave();
     const count = await savePending(session.st, api.put);
-    showToast(te('saved', { count }), 'success');
+    offerDaysUndo(te('saved', { count }), before, async () => { await requestReload(); renderSchedulePage(); });
     await reloadAfterSave(() => requestReload());
     if (ed === session) dropFill();
     renderSchedulePage();
@@ -428,6 +478,14 @@ function onClick(event: UiEvent) {
     return;
   }
   if (event.target.closest('[data-undo]')) { undo(); return; }
+  const all = event.target.closest('[data-all-brushes]');
+  if (all) {
+    ed.allBrushes = !ed.allBrushes;
+    all.setAttribute('aria-expanded', String(ed.allBrushes));
+    all.parentElement?.classList.toggle('is-all', ed.allBrushes);
+    fitWords(all.parentElement);
+    return;
+  }
   const cell = event.target.closest('.sv-fill [data-date]');
   if (!cell || cell.matches('.is-outside')) return;
   // A click from the keyboard (detail 0) has no drag behind it.
@@ -518,11 +576,13 @@ export async function startFill({ userId = null, month = null, mode = 'paint' }:
     people,
     types,
     typeById: new Map(types.map((type) => [Number(type.id), type])),
-    userId: Number(people.find((person) => Number(person.id) === Number(userId))?.id ?? people[0].id),
+    // Nobody asked for: one's own month, and only without that the first of the list.
+    userId: Number(people.find((person) => Number(person.id) === Number(userId ?? currentUserId))?.id ?? people[0].id),
     month: startMonth,
     cursor: monthOf(todayKey()) === startMonth ? todayKey() : monthStart(startMonth),
     mode: mode === 'sequence' ? 'sequence' : 'paint',
-    brush: types[0] ? typeValue(types[0].id) : FREE,
+    brush: FREE,
+    allBrushes: false,
     weekStart: weekStartIndex(pageState.weekStartPref),
     loaded: new Set(),
     sequenceDone: false,
@@ -530,6 +590,9 @@ export async function startFill({ userId = null, month = null, mode = 'paint' }:
     suppressClick: false,
     saving: false,
   };
+  // The brush in hand at the start: the first shift type this person uses.
+  const first = quickTypes(session.userId)[0] ?? types[0];
+  if (first) session.brush = typeValue(first.id);
   dropFill();
   ed = session;
   try {

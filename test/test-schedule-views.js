@@ -138,6 +138,7 @@ test('holiday or sick asks before field values are dropped and writes nothing on
       await absence.openAbsence({ userId: 1, from: '2026-10-20' });
       // A narrow page shows a sheet, a wide one the right-hand column.
       if (page.opened.length) await page.dialog();
+      await page.tap('[data-panel="kind"][data-type-id=""]');
       await page.tap('[data-panel="submit"]');
       assert.equal(page.asks.length, 1, 'asked once');
       assert.match(page.asks[0].question, /schedule\.editor\.loseDetails/);
@@ -173,5 +174,183 @@ test('a new shift type gets a word, not a letter, as its short code', async () =
     assert.equal(suggestShortWord('Urlaub'), 'Urlaub');
     assert.equal(suggestShortWord('24-h duty'), '24');
     assert.equal(suggestShortWord('Bereitschaftsdienst'), '', 'nothing is cut to fit');
+  });
+});
+
+// Review of the new views: fast taps, failed writes, another device and leaving with something typed.
+
+/** Opens the day sheet and draws it; `type` puts text into one of its inputs. */
+async function openSheet(/** @type {any} */ page, over = {}) {
+  const { openDaySheet } = await import('../public/pages/schedule/day-sheet.ts');
+  await openDaySheet({ userId: 1, dateKey: '2026-10-20', ...over });
+  const panel = /** @type {any} */ (await page.dialog());
+  return {
+    panel,
+    type: async (/** @type {string} */ selector, /** @type {string} */ value) => {
+      const input = panel.querySelector(selector);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle(20);
+    },
+  };
+}
+const answerEntries = (/** @type {any[]} */ entries) => ({ data: { entries, warnings: [] } });
+
+test('a sheet tap keeps what another device saved since the sheet was opened', async () => {
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'alt', field_values: {} }];
+  const held = [entry('2026-10-20', 1, typeWithField, { note: 'alt' })];
+  await withSchedule({ width: 390, types: [typeWithField, { ...typeWithField, id: 3, name: 'Spaet' }], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held) } }, async (page) => {
+    await openSheet(page);
+    Object.assign(rows[0], { note: 'from the tablet', field_values: { 7: 'ICU' } });
+    await page.tap('[data-panel="change"][data-type-id="3"]');
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 3, note: 'from the tablet', field_values: { 7: 'ICU' } }]]);
+  });
+});
+
+test('typed text is saved on moving to another day and on closing the sheet', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField)];
+  for (const leave of ['next', 'close']) {
+    await withSchedule({ width: 390, types: [typeWithField], answers: { '/schedule/entries': answerEntries(held) } }, async (page) => {
+      const sheet = await openSheet(page);
+      await sheet.type('[name="note"]', 'bring the key');
+      if (leave === 'next') await page.tap('[data-panel="day-next"]');
+      else { page.opened.at(-1).onClose(); await settle(20); }
+      assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'bring the key', field_values: {} }]], leave);
+    });
+  }
+});
+
+test('a failed chip tap leaves no trace: the next tap sends the value, not an empty one', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField)];
+  const used = [{ date_key: '2026-10-14', user_id: 1, shift_type_id: 1, note: null, field_values: { 7: '3B' } }];
+  let fail = true;
+  await withSchedule({
+    width: 390,
+    types: [typeWithField],
+    answers: { '/schedule/entries': answerEntries(held), '/schedule/overrides': { data: used } },
+    write: () => { if (fail) { fail = false; throw new Error('offline'); } return { data: {} }; },
+  }, async (page) => {
+    await openSheet(page);
+    await page.tap('[data-panel="field"][data-value="3B"]');
+    await page.tap('[data-panel="field"][data-value="3B"]');
+    assert.equal(page.bodies.length, 2);
+    assert.deepEqual(/** @type {any} */ (page.bodies[1][2]).field_values, { 7: '3B' });
+  });
+});
+
+test('holiday or sick: nothing is preselected, fast taps all count and a late answer brings no old choice back', async () => {
+  /** @type {Array<() => void>} */
+  const waiting = [];
+  let hold = false;
+  const answers = { '/schedule/entries': () => (hold ? new Promise((resolve) => waiting.push(() => resolve(answerEntries([])))) : answerEntries([])) };
+  await withSchedule({ types: [vacation], answers }, async (page) => {
+    await absence.openAbsence({ userId: 1 });
+    if (page.opened.length) await page.dialog();
+    const submit = () => /** @type {any} */ (page.doc.querySelector('[data-panel="submit"]'));
+    hold = true;
+    await page.tap('[data-panel="day"][data-date="2026-10-20"]');
+    await page.tap('[data-panel="day"][data-date="2026-10-23"]');
+    for (const answer of waiting.splice(0).reverse()) answer();
+    await settle(20);
+    assert.ok(submit().hasAttribute('disabled'), 'no kind chosen, nothing to save');
+    await page.tap('[data-panel="kind"][data-type-id="2"]');
+    assert.equal(page.doc.querySelectorAll('.sv-pick__day.is-picked').length, 4, 'both taps');
+    await page.tap('[data-panel="submit"]');
+    assert.deepEqual(/** @type {any} */ (page.bodies[0][2]).days.map((/** @type {any} */ day) => day.date_key), ['2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23']);
+  });
+});
+
+test('filling the month leaves the finger free to scroll over the day cells', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
+});
+
+test('a shift type without the field says which value goes with the tap', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField, { field_values: { 7: '3B' } })];
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: null, field_values: { 7: '3B' } }];
+  await withSchedule({ width: 390, types: [typeWithField, shiftTypeRow({ id: 3, name: 'Spaet' })], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held), '/schedule/custom-fields': { data: [{ id: 7, name: 'Station' }] } } }, async (page) => {
+    await openSheet(page);
+    await page.tap('[data-panel="change"][data-type-id="3"]');
+    assert.match(String(page.toasts.at(-1)?.[0]), /schedule\.views\.valuesDropped.*Station 3B/);
+    assert.ok(page.doc.querySelector('[data-panel="change"]'), 'the sheet stays after a tap');
+  });
+});
+
+test('filling the month starts with my own, warns from what the server holds now and can be undone', async () => {
+  const two = { data: [{ id: 2, display_name: 'Mia' }, { id: 1, display_name: 'Admin' }] };
+  let other = false;
+  const held = () => (other ? [entry('2026-10-20', 1, typeWithField, { note: 'from the tablet', shift_type_id: 1 })] : [entry('2026-10-20', 1, typeWithField, { shift_type_id: 1 })]);
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }];
+  /** @type {any} */
+  let undo = null;
+  await withSchedule({ types: [typeWithField], path: '/schedule/month', now: '2026-10-14T12:00:00', confirm: true, answers: { '/schedule/household-members': two, '/schedule/entries': () => answerEntries(held()), '/schedule/overrides': { data: rows } } }, async (page) => {
+    window.yuvomi.showToast = (message, type, duration, action) => { undo ??= typeof action === 'function' ? action : action?.onClick; return true; };
+    await page.tap('[data-action="sv-fill"]');
+    assert.equal(page.doc.querySelector('[data-fill-person="1"]')?.getAttribute('aria-pressed'), 'true', 'my month, not the first in the list');
+    other = true;
+    await page.tap('[data-brush="clear"]');
+    await page.tap('.sv-fill [data-date="2026-10-20"]');
+    await page.tap('[data-fill="save"]');
+    assert.equal(page.asks.length, 1, 'the note added meanwhile is asked about');
+    page.bodies.length = 0;
+    await undo();
+    await settle(20);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }]]);
+  });
+});
+
+test('the timeline starts at six or an hour before the earliest start; a night from before does not pull it to midnight', () => {
+  const night = entry('2026-10-13', 1, times('22:00', '06:00'));
+  const early5 = entry('2026-10-14', 2, times('05:30', '13:00'));
+  assert.deepEqual(model.timelineHours(days([night, entry('2026-10-14', 2, times('08:00', '16:00'))], [1, 2])), [6, 22]);
+  assert.deepEqual(model.timelineHours(days([night, early5], [1, 2])), [4, 22]);
+  assert.deepEqual(model.timelineHours(days([night], [1]), 2 * 60), [2, 22], 'the current time is always on it');
+});
+
+test('below the month everyone stands for the chosen day, the filtered person first', async () => {
+  const two = { data: [{ id: 1, display_name: 'Admin' }, { id: 2, display_name: 'Sam' }] };
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers: { '/schedule/household-members': two, '/schedule/entries': answerEntries([entry('2026-10-14', 1, early), entry('2026-10-14', 2, early)]) } }, async (page) => {
+    viewState.ui.filter = [2];
+    await page.tap('[data-action="sv-month-day"][data-date="2026-10-14"]');
+    const rows = [...page.container.querySelectorAll('.sv-following [data-user]')].map((el) => el.getAttribute('data-user'));
+    assert.deepEqual([...new Set(rows)], ['2', '1']);
+  });
+});
+
+test('a link from outside shows the day without changing the remembered view', async () => {
+  await withSchedule({ types: [early], path: '/schedule/week' }, async (_page) => {
+    const before = viewState.savedView();
+    for (const loc of [window.location, globalThis.location]) { loc.pathname = '/schedule/day'; loc.search = '?visit=1'; }
+    const { update } = await import('../public/pages/schedule/index.ts');
+    await update({ path: '/schedule/day' });
+    await settle(20);
+    assert.equal(viewState.savedView(), before);
+  });
+});
+
+test('the week names the hours per person and the month marks a day changed against the rotation', async () => {
+  const held = [entry('2026-10-14', 1, early), entry('2026-10-15', 1, early, { source: 'pattern', pattern_id: 1 })];
+  const patterns = [{ id: 1, user_id: 1, name: 'R', is_active: 1, cycle_length: 1, days: [] }];
+  const answers = { '/schedule/entries': answerEntries(held), '/schedule/patterns': { data: patterns }, '/schedule/patterns/1/days': { data: [] } };
+  await withSchedule({ width: 390, types: [early], path: '/schedule/week', answers }, async (page) => {
+    assert.match(page.container.querySelector('.sv-person__hours')?.textContent ?? '', /schedule\.hoursValue\{"value":"16"\}/);
+  });
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers }, async (page) => {
+    assert.ok(page.container.querySelector('.sv-legend'));
+    assert.deepEqual([...page.container.querySelectorAll('.sv-month__day.is-changed')].map((el) => el.getAttribute('data-date')), ['2026-10-14']);
+  });
+});
+
+test('a short window shows the brushes this person uses first, the rest behind one button', async () => {
+  const other = shiftTypeRow({ id: 5, name: 'Lesson', short_code: 'L5' });
+  const patterns = [{ id: 1, user_id: 1, name: 'R', is_active: 1, cycle_length: 1, days: [{ position: 0, shift_type_id: 1 }] }];
+  await withSchedule({ width: 390, types: [other, early], path: '/schedule/month', answers: { '/schedule/patterns': { data: patterns }, '/schedule/patterns/1/days': { data: patterns[0].days } } }, async (page) => {
+    await page.tap('[data-action="sv-fill"]');
+    const brushes = [...page.container.querySelectorAll('[data-brush]')];
+    assert.deepEqual(brushes.map((el) => el.getAttribute('data-brush')), ['free', 'clear', 'type:1', 'type:5']);
+    assert.deepEqual(brushes.map((el) => el.classList.contains('sv-brush--more')), [false, false, false, true]);
+    await page.tap('[data-all-brushes]');
+    assert.ok(page.container.querySelector('.sv-fill__brushes.is-all'));
   });
 });

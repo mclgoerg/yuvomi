@@ -7632,7 +7632,25 @@
             "fillTitle": "Preencher {{month}}",
             "fillDone": "Concluir",
             "fillPaintHint": "{{name}} selecionado. Toque nos dias.",
-            "fillDiscardDetail": "Os dias que você tocou ainda não foram salvos. Se sair sem salvar, essas alterações serão perdidas e o mês ficará como antes."
+            "fillDiscardDetail": "Os dias que você tocou ainda não foram salvos. Se sair sem salvar, essas alterações serão perdidas e o mês ficará como antes.",
+            "chooseKind": "Escolha o tipo",
+            "valuesDropped": "Será removido: {{values}}",
+            "noteMakesFree": "Uma nota sem turno deixa o dia de folga; um rodízio adicionado depois não vale para ele.",
+            "legendChanged": "alterado para este dia",
+            "legendRotation": "da escala",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Manhã",
+            "late": "Tarde",
+            "night": "Noite",
+            "day": "Dia",
+            "vacation": "Férias",
+            "sick": "Doente",
+            "exam": "Prova",
+            "lecture": "Aula",
+            "seminar": "Seminário",
+            "lab": "Lab"
         },
         "plans": {
             "category": {

@@ -7840,7 +7840,25 @@
             "fillTitle": "填寫{{month}}",
             "fillDone": "完成",
             "fillPaintHint": "已選擇{{name}}。請點選日期。",
-            "fillDiscardDetail": "你點選過的日期還沒有儲存。如果現在不儲存就離開，這些變更會全部遺失，這個月的班表會維持開始填寫之前的樣子。如果想再填一次，需要從頭重新選擇班別，再逐一點選每一天，已經點過的內容不會保留下來。"
+            "fillDiscardDetail": "你點選過的日期還沒有儲存。如果現在不儲存就離開，這些變更會全部遺失，這個月的班表會維持開始填寫之前的樣子。如果想再填一次，需要從頭重新選擇班別，再逐一點選每一天，已經點過的內容不會保留下來。",
+            "chooseKind": "選擇類型",
+            "valuesDropped": "將移除：{{values}}",
+            "noteMakesFree": "只有備註而沒有班次的日子視為休息日；之後新增的輪班不會套用到這一天。",
+            "legendChanged": "已更改此日",
+            "legendRotation": "來自排班",
+            "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "早班",
+            "late": "晚班",
+            "night": "夜班",
+            "day": "白班",
+            "vacation": "休假",
+            "sick": "病假",
+            "exam": "考試",
+            "lecture": "講課",
+            "seminar": "研討",
+            "lab": "實驗"
         },
         "plans": {
             "category": {
