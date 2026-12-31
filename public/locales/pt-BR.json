@@ -7638,7 +7638,13 @@
             "noteMakesFree": "Uma nota sem turno deixa o dia de folga; um rodízio adicionado depois não vale para ele.",
             "legendChanged": "alterado para este dia",
             "legendRotation": "da escala",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Nota de {{date}} guardada.",
+            "noteRemoved": "Nota de {{date}} removida.",
+            "fieldSaved": "{{values}} guardado para {{date}}.",
+            "fieldRemoved": "{{field}} removido para {{date}}.",
+            "daySaved": "{{date}} guardado.",
+            "notSaved": "Não guardado: {{what}}."
         },
         "presetWords": {
             "early": "Manhã",

@@ -3,7 +3,7 @@
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { dateRangeText, dateText, dayNumberText } from '/utils/date-format.ts';
-import { todayKey, parseLocalDateKey, isWeekendKey } from '/shared/date.ts';
+import { addLocalDays, todayKey, parseLocalDateKey, isWeekendKey } from '/shared/date.ts';
 import { rowMeta } from '/utils/schedule-today.ts';
 import { formatHours, tally, weekdayShortByIndex } from './shared.ts';
 import { personDay, type PersonDay } from './model.ts';
@@ -59,8 +59,10 @@ export function renderWeek(wide: boolean) {
   const start = days.includes(todayKey()) ? days.indexOf(todayKey()) : 0;
   const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col') : personHead(col, 'col'))).join('');
   // A phone's day column is too narrow for a holiday's name: it gets a row of its own above the day.
+  // It stands once above the first of its days, not above each, so the days stay on the screen.
   const holidayRow = (dateKey: string) => {
-    const chips = holidayChips(dateKey, ui.holidays);
+    const before = weekDaysOf(ui.date).includes(addLocalDays(dateKey, -1)) ? addLocalDays(dateKey, -1) : '';
+    const chips = holidayChips(dateKey, ui.holidays.filter((holiday: any) => !(before && holiday.start_date <= before && holiday.end_date >= before)));
     return chips ? `<tr class="sv-week__holiday"><td colspan="${cols.length + 1}">${chips}</td></tr>` : '';
   };
   const body = rows.map((row, r) => {

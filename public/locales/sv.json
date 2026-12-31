@@ -7846,7 +7846,13 @@
             "noteMakesFree": "En anteckning utan pass gör dagen ledig; en rotation som läggs till senare gäller inte här.",
             "legendChanged": "ändrat för den här dagen",
             "legendRotation": "från rotationen",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Anteckningen för {{date}} har sparats.",
+            "noteRemoved": "Anteckningen för {{date}} har tagits bort.",
+            "fieldSaved": "{{values}} sparat för {{date}}.",
+            "fieldRemoved": "{{field}} borttaget för {{date}}.",
+            "daySaved": "{{date}} sparat.",
+            "notSaved": "Inte sparat: {{what}}."
         },
         "presetWords": {
             "early": "Morgon",

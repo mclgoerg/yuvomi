@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Μια σημείωση χωρίς βάρδια κάνει την ημέρα ρεπό· μια εναλλαγή που θα προστεθεί αργότερα δεν ισχύει εδώ.",
             "legendChanged": "άλλαξε για αυτή τη μέρα",
             "legendRotation": "από τον κύκλο",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Η σημείωση για {{date}} αποθηκεύτηκε.",
+            "noteRemoved": "Η σημείωση για {{date}} καταργήθηκε.",
+            "fieldSaved": "Αποθηκεύτηκε για {{date}}: {{values}}.",
+            "fieldRemoved": "Καταργήθηκε για {{date}}: {{field}}.",
+            "daySaved": "{{date}}: αποθηκεύτηκε.",
+            "notSaved": "Δεν αποθηκεύτηκε: {{what}}."
         },
         "presetWords": {
             "early": "Πρωί",

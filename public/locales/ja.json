@@ -7846,7 +7846,13 @@
             "noteMakesFree": "シフトのないメモはこの日を休みにします。後から追加したローテーションは適用されません。",
             "legendChanged": "この日のみ変更",
             "legendRotation": "ローテーションより",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "{{date}}のメモを保存しました。",
+            "noteRemoved": "{{date}}のメモを削除しました。",
+            "fieldSaved": "{{date}}に{{values}}を保存しました。",
+            "fieldRemoved": "{{date}}の{{field}}を削除しました。",
+            "daySaved": "{{date}}を保存しました。",
+            "notSaved": "保存できませんでした: {{what}}"
         },
         "presetWords": {
             "early": "早番",

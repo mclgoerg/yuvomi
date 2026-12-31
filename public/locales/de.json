@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Eine Notiz ohne Schicht macht den Tag frei; eine später eingetragene Rotation gilt dann hier nicht.",
             "legendChanged": "für diesen Tag geändert",
             "legendRotation": "aus der Rotation",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Notiz für {{date}} gespeichert.",
+            "noteRemoved": "Notiz für {{date}} entfernt.",
+            "fieldSaved": "{{values}} für {{date}} gespeichert.",
+            "fieldRemoved": "{{field}} für {{date}} entfernt.",
+            "daySaved": "{{date}} gespeichert.",
+            "notSaved": "Nicht gespeichert: {{what}}."
         },
         "presetWords": {
             "early": "Früh",

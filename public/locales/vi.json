@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Ghi chú không kèm ca làm sẽ biến ngày này thành ngày nghỉ; lịch xoay ca thêm sau đó không áp dụng cho ngày này.",
             "legendChanged": "đã đổi cho ngày này",
             "legendRotation": "từ chu kỳ",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Đã lưu ghi chú ngày {{date}}.",
+            "noteRemoved": "Đã xóa ghi chú ngày {{date}}.",
+            "fieldSaved": "Đã lưu {{values}} cho {{date}}.",
+            "fieldRemoved": "Đã xóa {{field}} cho {{date}}.",
+            "daySaved": "Đã lưu {{date}}.",
+            "notSaved": "Chưa lưu: {{what}}."
         },
         "presetWords": {
             "early": "Sáng",

@@ -7848,7 +7848,13 @@
             "noteMakesFree": "Uma nota sem turno torna o dia de folga; uma rotação adicionada depois não se aplica.",
             "legendChanged": "alterado para este dia",
             "legendRotation": "da escala",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Nota de {{date}} guardada.",
+            "noteRemoved": "Nota de {{date}} removida.",
+            "fieldSaved": "{{values}} guardado para {{date}}.",
+            "fieldRemoved": "{{field}} removido para {{date}}.",
+            "daySaved": "{{date}} guardado.",
+            "notSaved": "Não guardado: {{what}}."
         },
         "presetWords": {
             "early": "Manhã",

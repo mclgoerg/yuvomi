@@ -8248,7 +8248,13 @@
             "noteMakesFree": "Заметка без смены делает день выходным; добавленная позже ротация на него не распространится.",
             "legendChanged": "изменено на этот день",
             "legendRotation": "из цикла",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Заметка на {{date}} сохранена.",
+            "noteRemoved": "Заметка на {{date}} удалена.",
+            "fieldSaved": "Сохранено на {{date}}: {{values}}.",
+            "fieldRemoved": "Удалено на {{date}}: {{field}}.",
+            "daySaved": "{{date}}: сохранено.",
+            "notSaved": "Не сохранено: {{what}}."
         },
         "presetWords": {
             "early": "Утро",

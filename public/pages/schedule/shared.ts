@@ -59,6 +59,8 @@ export const renderSchedulePage = () => host.renderPage();
 export const requestActivate = (view: string, options: Record<string, unknown>) => host.activateView(view, options);
 // Neu laden nach einem Schreibvorgang (Seitendaten + das, was der offene Reiter nachzieht).
 export const requestReload = () => host.reloadAfterWrite();
+// The same after days were written: only what shows days is loaded again.
+export const requestDaysReload = () => host.reloadDays();
 // Die geteilten Dialoge wohnen in der Huelle: 'create', 'pattern-edit', 'override-edit',
 // 'extra-edit', 'shift-type-edit', 'custom-field'.
 export const openDialog = (name: string, ...args: any[]) => host.dialogs[name](...args);

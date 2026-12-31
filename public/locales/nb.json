@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Et notat uten skift gjør dagen fri; en rotasjon som legges til senere gjelder ikke her.",
             "legendChanged": "endret for denne dagen",
             "legendRotation": "fra rotasjonen",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Notatet for {{date}} er lagret.",
+            "noteRemoved": "Notatet for {{date}} er fjernet.",
+            "fieldSaved": "{{values}} lagret for {{date}}.",
+            "fieldRemoved": "{{field}} fjernet for {{date}}.",
+            "daySaved": "{{date}} lagret.",
+            "notSaved": "Ikke lagret: {{what}}."
         },
         "presetWords": {
             "early": "Tidlig",

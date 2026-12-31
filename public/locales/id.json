@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Catatan tanpa sif menjadikan hari ini libur; rotasi yang ditambahkan nanti tidak berlaku di sini.",
             "legendChanged": "diubah untuk hari ini",
             "legendRotation": "dari pola",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Catatan {{date}} disimpan.",
+            "noteRemoved": "Catatan {{date}} dihapus.",
+            "fieldSaved": "{{values}} disimpan untuk {{date}}.",
+            "fieldRemoved": "{{field}} dihapus untuk {{date}}.",
+            "daySaved": "{{date}} disimpan.",
+            "notSaved": "Tidak disimpan: {{what}}."
         },
         "presetWords": {
             "early": "Pagi",

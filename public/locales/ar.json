@@ -8456,7 +8456,13 @@
             "noteMakesFree": "ملاحظة بلا وردية تجعل اليوم يوم راحة؛ ولا يسري عليه تناوب يُضاف لاحقًا.",
             "legendChanged": "تم تغييره لهذا اليوم",
             "legendRotation": "من الدورة",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "حُفظت ملاحظة {{date}}.",
+            "noteRemoved": "أُزيلت ملاحظة {{date}}.",
+            "fieldSaved": "حُفظ {{values}} ليوم {{date}}.",
+            "fieldRemoved": "أُزيل {{field}} ليوم {{date}}.",
+            "daySaved": "حُفظ {{date}}.",
+            "notSaved": "لم يُحفظ: {{what}}."
         },
         "presetWords": {
             "early": "صباح",

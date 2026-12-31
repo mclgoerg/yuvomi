@@ -1232,6 +1232,9 @@
 
 .sv-brush--all .sv-brush__name.sv-word { overflow-wrap: anywhere; }
 
+/* "Clear" with its icon and "All shift types" need two columns: one hyphenates the first and cuts the second. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__brushes :is(.sv-brush[data-brush="clear"], .sv-brush--all) { grid-column: span 2; }
+
 /* All shift types opened: they scroll inside their own box, so the month stays in sight. */
 .sv-root.is-filling:not(.has-rail) .sv-fill__brushes.is-all {
   max-block-size: 9rem;

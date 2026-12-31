@@ -39,7 +39,7 @@ import { openAddDialog } from './add-dialog.ts';
 import { openDaySheet, revertDays } from './day-sheet.ts';
 import { openAbsence } from './absence.ts';
 import { startFill, dropFill, isFilling, mountFill, fillHeadHtml, fillBarHtml, fillGridHtml, fillContext, cancelFill } from './fill.ts';
-import { panelHost, railPanel, dropRailPanel, railHtml, mountRail } from './panel.ts';
+import { panelHost, railPanel, dropRailPanel, railHtml, mountRail, railInUse, patchAround, twinOf } from './panel.ts';
 import {
   ui, isViewId, resetUi, loadRange, covers, shownIds, people, toggledFilter, rememberView, rememberDayMode,
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
@@ -61,6 +61,7 @@ registerScheduleHost({
   renderPage,
   activateView,
   reloadAfterWrite,
+  reloadDays,
   dialogs: {
     create: openCreateEntry,
     day: openDaySheet,
@@ -190,6 +191,13 @@ async function reloadAfterWrite() {
   await load();
   if (isViewId(activeView)) await loadRange();
   else await PAGES[activeView]?.reload?.();
+}
+
+/** After days were written: a view of days needs its own range only, not the whole page's data. */
+async function reloadDays() {
+  if (!isViewId(activeView)) return reloadAfterWrite();
+  await loadRange();
+  if (ui.error) throw ui.error;
 }
 
 // ---------------------------------------------------------------------------
@@ -385,14 +393,19 @@ function renderPage() {
   const focusKey = sameView && focused?.dataset?.action
     ? `[data-action="${focused.dataset.action}"]${['date', 'user', 'direction', 'id', 'view', 'mode'].filter((key) => focused.dataset[key] !== undefined).map((key) => `[data-${key}="${focused.dataset[key]}"]`).join('')}` : '';
   drawHead(activeView);
-  body.replaceChildren();
+  // Somebody types in the right-hand column: the page is drawn around that box, which stays where it is.
+  const inUse = sameView && isViewId(activeView) && isWide() ? railInUse(body) : null;
+  const into = inUse ? document.createElement('div') : body;
+  into.replaceChildren();
   renderedWide = isWide();
   if (isViewId(activeView)) {
     ui.view = activeView;
     const { main, rail } = viewHtml();
-    body.insertAdjacentHTML('beforeend', `<div class="sv-root sv-root--${activeView}${rail ? ' has-rail' : ''}${isFilling() ? ' is-filling' : ''}">`
+    into.insertAdjacentHTML('beforeend', `<div class="sv-root sv-root--${activeView}${rail ? ' has-rail' : ''}${isFilling() ? ' is-filling' : ''}">`
       + `<div class="schedule-content page-scrollport sv-main" data-scroll-port="schedule">${main}</div>`
       + (rail ? `<aside class="sv-rail">${rail}</aside>` : '') + '</div>');
+    const twin = inUse ? twinOf(into, inUse) : null;
+    if (inUse && !patchAround(body, into, inUse, twin)) body.replaceChildren(...into.childNodes);
     if (ui.error && !needsShiftTypes(activeView)) {
       mountLoadError(body.querySelector<HTMLElement>('.sv-main'), { title: t('common.errorOccurred'), error: ui.error, retryLabel: t('common.retry'), onRetry: () => { void showRange(); } });
     }

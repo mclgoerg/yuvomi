@@ -7846,7 +7846,13 @@
             "noteMakesFree": "A műszak nélküli jegyzet szabadnappá teszi a napot; a később felvett váltás itt nem érvényes.",
             "legendChanged": "erre a napra módosítva",
             "legendRotation": "a ciklusból",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "{{date}}: jegyzet mentve.",
+            "noteRemoved": "{{date}}: jegyzet törölve.",
+            "fieldSaved": "{{date}}: {{values}} mentve.",
+            "fieldRemoved": "{{date}}: {{field}} törölve.",
+            "daySaved": "{{date}} mentve.",
+            "notSaved": "Nincs mentve: {{what}}."
         },
         "presetWords": {
             "early": "Délelőtt",

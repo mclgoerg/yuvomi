@@ -7846,7 +7846,13 @@
             "noteMakesFree": "A note without a shift makes this a free day; a rotation added later will not apply to it.",
             "legendChanged": "changed for this day",
             "legendRotation": "from the rotation",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Note for {{date}} saved.",
+            "noteRemoved": "Note for {{date}} removed.",
+            "fieldSaved": "{{values}} saved for {{date}}.",
+            "fieldRemoved": "{{field}} removed for {{date}}.",
+            "daySaved": "{{date}} saved.",
+            "notSaved": "Not saved: {{what}}."
         },
         "presetWords": {
             "early": "Early",

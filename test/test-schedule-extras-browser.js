@@ -74,6 +74,12 @@ before(async () => {
   app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/overrides', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: storedOverrides }));
   app.post('/api/v1/schedule/overrides/fill', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/overrides/fill', req.body]); res.json({ data: { written: 1 } }); });
+  app.put('/api/v1/schedule/days/:date', (/** @type {any} */ req, /** @type {any} */ res) => {
+    calls.push(['PUT', `/days/${req.params.date}`, req.body]);
+    const old = storedOverrides.find((row) => row.date_key === req.params.date);
+    const main = old ? { shift_type_id: old.shift_type_id, note: old.note, field_values: old.field_values } : null;
+    res.json({ data: { entries: [], previous: { user_id: 1, main } } });
+  });
   app.put('/api/v1/schedule/overrides/bulk', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
   app.put('/api/v1/schedule/overrides/:date', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
   app.post('/api/v1/schedule/extras', async (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/extras', req.body]); await new Promise((r) => setTimeout(r, 400)); res.json({ data: { id: 99 } }); });
@@ -316,7 +322,7 @@ test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eint
     await page.type('.day-sheet [name="note"]', 'Tausch');
     await tap(page, '.day-sheet [data-note-save]');
     await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
-    const put = calls.find((c) => c[0] === 'PUT' && c[1] === '/overrides/2026-12-07')?.[2];
+    const put = calls.find((c) => c[0] === 'PUT' && c[1] === '/days/2026-12-07')?.[2].main;
     assert.deepEqual([put?.shift_type_id, put?.note, put?.field_values], [1, 'Tausch', { 9: 'R3' }], 'Schicht und Feldwert des Tages werden mitgespeichert');
   });
   await withSheet('2026-12-08', async (/** @type {any} */ page) => {
@@ -375,21 +381,21 @@ test('quick change on a multi-entry day asks first (cancel writes nothing, confi
     await page.waitForFunction(() => [...document.querySelectorAll('.modal-panel')].some((p) => /Replaces all 2 entries of this day with/.test(p.textContent)));
     await answer(page, 'Cancel');
     await new Promise((resolve) => setTimeout(resolve, 300));
-    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk'), [], 'Abbrechen schreibt nichts');
+    assert.deepEqual(calls.filter((c) => c[0] === 'PUT'), [], 'Abbrechen schreibt nichts');
     assert.ok(await page.$('.day-sheet'), 'das Blatt kommt zurueck');
     await page.click('[data-panel="change"][data-type-id="2"]');
     await answer(page, 'Replace');
     await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1 && typeof /** @type {any} */ (window).__undo === 'function');
-    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').map((c) => c[2].days), [[{ date_key: '2026-12-08', shift_type_id: 2 }]], 'nach der Bestaetigung ein Schreibvorgang');
+    assert.deepEqual(calls.filter((c) => c[0] === 'PUT').map((c) => [c[1], c[2].main.shift_type_id]), [['/days/2026-12-08', 2]], 'nach der Bestaetigung ein Schreibvorgang');
     await page.evaluate(() => /** @type {any} */ (window).__undo());
     await page.waitForFunction(() => true);
     await new Promise((resolve) => setTimeout(resolve, 300));
-    assert.deepEqual(calls.filter((c) => c[1] === '/overrides/bulk').at(-1)[2].clear, ['2026-12-08'], 'Rueckgaengig nimmt die Ausnahme weg: alle Eintraege der Rotation sind wieder da');
+    assert.equal(calls.filter((c) => c[0] === 'PUT').at(-1)[2].main, null, 'Rueckgaengig nimmt die Ausnahme weg: alle Eintraege der Rotation sind wieder da');
   });
   await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.click('[data-panel="change"][data-type-id="2"]');
     await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1);
-    assert.equal(calls.filter((c) => c[1] === '/overrides/bulk').length, 1, 'ein Tag mit einem Eintrag: sofort, ohne Rueckfrage');
+    assert.equal(calls.filter((c) => c[0] === 'PUT').length, 1, 'ein Tag mit einem Eintrag: sofort, ohne Rueckfrage');
   });
 });
 
@@ -420,11 +426,11 @@ test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaeng
   await page.$eval('.day-sheet [name="note"]', (/** @type {any} */ el) => { el.value = 'Tausch mit Kim'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await tap(page, '.day-sheet [data-panel="change"][data-type-id="2"]');
   await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1 && typeof /** @type {any} */ (window).__undo === 'function');
-  assert.equal(calls.find((c) => c[0] === 'PUT')[2].note, 'Tausch mit Kim');
+  assert.equal(calls.find((c) => c[0] === 'PUT')[2].main.note, 'Tausch mit Kim');
   await page.evaluate(() => /** @type {any} */ (window).__undo());
   await pause(300);
   const restored = calls.filter((c) => c[0] === 'PUT').at(-1);
-  assert.deepEqual([restored[1], restored[2].shift_type_id, restored[2].note], ['/overrides/2026-12-07', 1, 'Tausch mit Kim']);
+  assert.deepEqual([restored[1], restored[2].main.shift_type_id, restored[2].main.note], ['/days/2026-12-07', 1, 'Tausch mit Kim']);
   storedOverrides = [];
 }));
 
@@ -546,7 +552,7 @@ test('F1/F2: a field value of the day saves without a confirm; the fields come b
   await page.evaluate(() => /** @type {any} */ (document.querySelector('.day-sheet [data-form="field"]')).requestSubmit());
   await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1, { timeout: 4000 });
   assert.equal(await page.$$eval('.modal-panel', (/** @type {any} */ list) => list.some((/** @type {any} */ el) => /Delete|Replace/.test(el.textContent))), false, 'no confirm was shown');
-  assert.deepEqual(calls.filter((c) => c[0] === 'PUT').map((c) => [c[1], c[2].shift_type_id, c[2].field_values]), [['/overrides/2026-12-07', 1, { 9: 'R7' }]]);
+  assert.deepEqual(calls.filter((c) => c[0] === 'PUT').map((c) => [c[1], c[2].main.shift_type_id, c[2].main.field_values]), [['/days/2026-12-07', 1, { 9: 'R7' }]]);
 }));
 
 test('F2: the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (/** @type {any} */ page) => {

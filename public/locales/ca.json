@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Una nota sense torn converteix el dia en lliure; una rotació afegida més tard no s'hi aplica.",
             "legendChanged": "canviat per a aquest dia",
             "legendRotation": "de la rotació",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Nota del {{date}} desada.",
+            "noteRemoved": "Nota del {{date}} eliminada.",
+            "fieldSaved": "{{values}} desat per al {{date}}.",
+            "fieldRemoved": "{{field}} eliminat per al {{date}}.",
+            "daySaved": "{{date}} desat.",
+            "notSaved": "No s'ha desat: {{what}}."
         },
         "presetWords": {
             "early": "Matí",

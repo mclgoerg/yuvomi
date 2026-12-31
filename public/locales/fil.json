@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Ang talang walang shift ay ginagawang libre ang araw; hindi ito susunod sa rotation na idaragdag sa huli.",
             "legendChanged": "binago para sa araw na ito",
             "legendRotation": "mula sa pattern",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Na-save ang tala para sa {{date}}.",
+            "noteRemoved": "Inalis ang tala para sa {{date}}.",
+            "fieldSaved": "Na-save ang {{values}} para sa {{date}}.",
+            "fieldRemoved": "Inalis ang {{field}} para sa {{date}}.",
+            "daySaved": "Na-save ang {{date}}.",
+            "notSaved": "Hindi na-save: {{what}}."
         },
         "presetWords": {
             "early": "Umaga",

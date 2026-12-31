@@ -119,16 +119,16 @@ test('undo restores what the day held just before the tap, not what the page loa
   /** @type {any} */
   let undo = null;
   const rows = structuredClone(overrides);
-  await withSchedule({ types: [typeWithField, vacation], answers: { '/schedule/overrides': { data: rows } } }, async (page) => {
+  await withSchedule({ types: [typeWithField, vacation], answers: { '/schedule/overrides': { data: rows } }, write: daysWrite(rows) }, async (page) => {
     window.yuvomi.showToast = (message, type, duration, action) => { undo ??= typeof action === 'function' ? action : action?.onClick; return true; };
     const { __test: daySheet } = await import('../public/pages/schedule/day-sheet.ts');
     // Written from another device after the page was loaded.
     Object.assign(rows[0], { note: 'neu', field_values: { 7: 'ICU' } });
-    await daySheet.changeDay({ userId: 1, dateKey: '2026-10-20', typeId: 2, note: 'neu', refresh: async () => {} });
+    await daySheet.sendDay(1, '2026-10-20', [{ kind: 'shift', typeId: null }], { refresh: async () => {} });
     page.bodies.length = 0;
     await undo();
     await settle(20);
-    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'neu', field_values: { 7: 'ICU' } }]]);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/days/2026-10-20', { user_id: 1, main: { shift_type_id: 1, note: 'neu', field_values: { 7: 'ICU' } } }]]);
   });
 });
 
@@ -195,27 +195,35 @@ async function openSheet(/** @type {any} */ page, over = {}) {
   };
 }
 const answerEntries = (/** @type {any[]} */ entries) => ({ data: { entries, warnings: [] } });
+/** PUT /schedule/days/:dateKey as the server answers it: the day, and what was there before. */
+function daysWrite(/** @type {any[]} */ rows = [], /** @type {any[]} */ entries = []) {
+  return (/** @type {string} */ _method, /** @type {string} */ path) => {
+    const row = rows.find((item) => path.endsWith(`/${item.date_key}`));
+    const main = row ? { shift_type_id: row.shift_type_id, note: row.note, field_values: { ...row.field_values } } : null;
+    return { data: { entries, previous: { user_id: 1, main } } };
+  };
+}
 
 test('a sheet tap keeps what another device saved since the sheet was opened', async () => {
   const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'alt', field_values: {} }];
   const held = [entry('2026-10-20', 1, typeWithField, { note: 'alt' })];
-  await withSchedule({ width: 390, types: [typeWithField, { ...typeWithField, id: 3, name: 'Spaet' }], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held) } }, async (page) => {
+  await withSchedule({ width: 390, types: [typeWithField, { ...typeWithField, id: 3, name: 'Spaet' }], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held) }, write: daysWrite(rows, held) }, async (page) => {
     await openSheet(page);
     Object.assign(rows[0], { note: 'from the tablet', field_values: { 7: 'ICU' } });
     await page.tap('[data-panel="change"][data-type-id="3"]');
-    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 3, note: 'from the tablet', field_values: { 7: 'ICU' } }]]);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/days/2026-10-20', { user_id: 1, main: { shift_type_id: 3, note: 'from the tablet', field_values: { 7: 'ICU' } } }]]);
   });
 });
 
 test('typed text is saved on moving to another day and on closing the sheet', async () => {
   const held = [entry('2026-10-20', 1, typeWithField)];
   for (const leave of ['next', 'close']) {
-    await withSchedule({ width: 390, types: [typeWithField], answers: { '/schedule/entries': answerEntries(held) } }, async (page) => {
+    await withSchedule({ width: 390, types: [typeWithField], answers: { '/schedule/entries': answerEntries(held) }, write: daysWrite([], held) }, async (page) => {
       const sheet = await openSheet(page);
       await sheet.type('[name="note"]', 'bring the key');
       if (leave === 'next') await page.tap('[data-panel="day-next"]');
       else { page.opened.at(-1).onClose(); await settle(20); }
-      assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'bring the key', field_values: {} }]], leave);
+      assert.deepEqual(page.bodies, [['PUT', '/schedule/days/2026-10-20', { user_id: 1, main: { shift_type_id: 1, note: 'bring the key', field_values: {} } }]], leave);
     });
   }
 });
@@ -228,13 +236,13 @@ test('a failed chip tap leaves no trace: the next tap sends the value, not an em
     width: 390,
     types: [typeWithField],
     answers: { '/schedule/entries': answerEntries(held), '/schedule/overrides': { data: used } },
-    write: () => { if (fail) { fail = false; throw new Error('offline'); } return { data: {} }; },
+    write: (method, path) => { if (fail) { fail = false; throw new Error('offline'); } return daysWrite([], held)(method, path); },
   }, async (page) => {
     await openSheet(page);
     await page.tap('[data-panel="field"][data-value="3B"]');
     await page.tap('[data-panel="field"][data-value="3B"]');
     assert.equal(page.bodies.length, 2);
-    assert.deepEqual(/** @type {any} */ (page.bodies[1][2]).field_values, { 7: '3B' });
+    assert.deepEqual(/** @type {any} */ (page.bodies[1][2]).main.field_values, { 7: '3B' });
   });
 });
 
@@ -269,7 +277,7 @@ test('filling the month leaves the finger free to scroll over the day cells', as
 test('a shift type without the field says which value goes with the tap', async () => {
   const held = [entry('2026-10-20', 1, typeWithField, { field_values: { 7: '3B' } })];
   const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: null, field_values: { 7: '3B' } }];
-  await withSchedule({ width: 390, types: [typeWithField, shiftTypeRow({ id: 3, name: 'Spaet' })], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held), '/schedule/custom-fields': { data: [{ id: 7, name: 'Station' }] } } }, async (page) => {
+  await withSchedule({ width: 390, types: [typeWithField, shiftTypeRow({ id: 3, name: 'Spaet' })], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held), '/schedule/custom-fields': { data: [{ id: 7, name: 'Station' }] } }, write: daysWrite(rows, held) }, async (page) => {
     await openSheet(page);
     await page.tap('[data-panel="change"][data-type-id="3"]');
     assert.match(String(page.toasts.at(-1)?.[0]), /schedule\.views\.valuesDropped.*Station 3B/);

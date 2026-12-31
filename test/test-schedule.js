@@ -2591,15 +2591,16 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
   assert.equal([...schedulePage.matchAll(/^\s*await load\(\);$/gm)].length, 2, 'load() is awaited in reloadAfterWrite() and in render(), nowhere else');
   // Behind a write it runs through reloadAfterSave() (#2069): a failed reload there is not a failed save.
   assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?(?:reloadAfterWrite|requestReload)\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
-  await withViews({ entries: [] }, async (page) => {
+  const write = () => ({ data: { entries: [], previous: { user_id: 7, main: null } } });
+  await withViews({ entries: [], write }, async (page) => {
     await page.tap(`.sv-cell[data-user="7"][data-date="${TODAY}"]`);
     await page.dialog();
     const before = page.asked.length;
     await page.tap('[data-panel="change"][data-type-id="1"]');
     const after = page.asked.slice(before);
-    const write = after.findIndex((/** @type {any} */ p) => p.startsWith('PUT '));
-    assert.ok(write >= 0);
-    assert.ok(after.slice(write).includes('/schedule/entries?from=2026-10-11&to=2026-10-18'), 'the shown week is read again');
+    const sent = after.findIndex((/** @type {any} */ p) => p.startsWith('PUT '));
+    assert.ok(sent >= 0);
+    assert.ok(after.slice(sent).includes('/schedule/entries?from=2026-10-11&to=2026-10-18'), 'the shown week is read again');
   });
 });
 

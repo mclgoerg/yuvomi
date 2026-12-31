@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Vardiyasız bir not günü izinli yapar; sonradan eklenen bir rotasyon bu güne uygulanmaz.",
             "legendChanged": "bu gün için değiştirildi",
             "legendRotation": "düzenden",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "{{date}} notu kaydedildi.",
+            "noteRemoved": "{{date}} notu kaldırıldı.",
+            "fieldSaved": "{{date}} için {{values}} kaydedildi.",
+            "fieldRemoved": "{{date}} için {{field}} kaldırıldı.",
+            "daySaved": "{{date}} kaydedildi.",
+            "notSaved": "Kaydedilmedi: {{what}}."
         },
         "presetWords": {
             "early": "Sabah",

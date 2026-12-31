@@ -7846,7 +7846,13 @@
             "noteMakesFree": "Een notitie zonder dienst maakt van deze dag een vrije dag; een later toegevoegde rotatie geldt hier niet.",
             "legendChanged": "voor deze dag gewijzigd",
             "legendRotation": "uit de rotatie",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Notitie voor {{date}} opgeslagen.",
+            "noteRemoved": "Notitie voor {{date}} verwijderd.",
+            "fieldSaved": "{{values}} opgeslagen voor {{date}}.",
+            "fieldRemoved": "{{field}} verwijderd voor {{date}}.",
+            "daySaved": "{{date}} opgeslagen.",
+            "notSaved": "Niet opgeslagen: {{what}}."
         },
         "presetWords": {
             "early": "Vroeg",

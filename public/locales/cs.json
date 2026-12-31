@@ -8070,7 +8070,13 @@
             "noteMakesFree": "Poznámka bez směny udělá z dne volno; později zadaná rotace pak pro něj neplatí.",
             "legendChanged": "změněno pro tento den",
             "legendRotation": "z cyklu",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Poznámka k {{date}} uložena.",
+            "noteRemoved": "Poznámka k {{date}} odstraněna.",
+            "fieldSaved": "Uloženo pro {{date}}: {{values}}.",
+            "fieldRemoved": "Pro {{date}} odstraněno: {{field}}.",
+            "daySaved": "{{date}} uloženo.",
+            "notSaved": "Neuloženo: {{what}}."
         },
         "presetWords": {
             "early": "Ranní",

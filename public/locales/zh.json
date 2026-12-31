@@ -7846,7 +7846,13 @@
             "noteMakesFree": "只有备注而没有班次的日子视为休息日；之后添加的轮班不会应用到这一天。",
             "legendChanged": "已更改此日",
             "legendRotation": "来自排班",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "已保存 {{date}} 的备注。",
+            "noteRemoved": "已删除 {{date}} 的备注。",
+            "fieldSaved": "已为 {{date}} 保存 {{values}}。",
+            "fieldRemoved": "已删除 {{date}} 的 {{field}}。",
+            "daySaved": "已保存 {{date}}。",
+            "notSaved": "未保存：{{what}}。"
         },
         "presetWords": {
             "early": "早班",

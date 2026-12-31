@@ -202,6 +202,7 @@ export interface ScheduleHost {
   renderPage: () => void;
   activateView: (view: string, options?: { step?: number | null }) => Promise<void>;
   reloadAfterWrite: () => Promise<void>;
+  reloadDays: () => Promise<void>;
   dialogs: Record<string, (...args: any[]) => unknown>;
 }
 

@@ -7846,7 +7846,13 @@
             "noteMakesFree": "बिना शिफ़्ट की टिप्पणी इस दिन को छुट्टी बना देती है; बाद में जोड़ा गया रोटेशन इस पर लागू नहीं होगा।",
             "legendChanged": "इस दिन के लिए बदला गया",
             "legendRotation": "चक्र से",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "{{date}} का नोट सहेजा गया।",
+            "noteRemoved": "{{date}} का नोट हटाया गया।",
+            "fieldSaved": "{{date}} के लिए {{values}} सहेजा गया।",
+            "fieldRemoved": "{{date}} के लिए {{field}} हटाया गया।",
+            "daySaved": "{{date}} सहेजा गया।",
+            "notSaved": "सहेजा नहीं गया: {{what}}।"
         },
         "presetWords": {
             "early": "सुबह",

@@ -8248,7 +8248,13 @@
             "noteMakesFree": "Нотатка без зміни робить день вихідним; додана пізніше ротація на нього не поширюватиметься.",
             "legendChanged": "змінено на цей день",
             "legendRotation": "із циклу",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Нотатку на {{date}} збережено.",
+            "noteRemoved": "Нотатку на {{date}} видалено.",
+            "fieldSaved": "Збережено на {{date}}: {{values}}.",
+            "fieldRemoved": "Видалено на {{date}}: {{field}}.",
+            "daySaved": "{{date}}: збережено.",
+            "notSaved": "Не збережено: {{what}}."
         },
         "presetWords": {
             "early": "Ранок",

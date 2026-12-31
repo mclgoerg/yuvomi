@@ -7848,7 +7848,13 @@
             "noteMakesFree": "Une note sans poste fait de ce jour un repos ; une rotation ajoutée ensuite ne s'y appliquera pas.",
             "legendChanged": "modifié pour ce jour",
             "legendRotation": "du roulement",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Note du {{date}} enregistrée.",
+            "noteRemoved": "Note du {{date}} supprimée.",
+            "fieldSaved": "{{values}} enregistré pour {{date}}.",
+            "fieldRemoved": "{{field}} supprimé pour {{date}}.",
+            "daySaved": "{{date}} enregistré.",
+            "notSaved": "Non enregistré : {{what}}."
         },
         "presetWords": {
             "early": "Matin",

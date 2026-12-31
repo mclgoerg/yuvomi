@@ -7846,7 +7846,13 @@
             "noteMakesFree": "근무 없이 메모만 있으면 휴무일이 되며, 나중에 추가한 순환 근무는 적용되지 않습니다.",
             "legendChanged": "이 날만 변경됨",
             "legendRotation": "로테이션에서",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "{{date}} 메모를 저장했습니다.",
+            "noteRemoved": "{{date}} 메모를 삭제했습니다.",
+            "fieldSaved": "{{date}}에 {{values}}을(를) 저장했습니다.",
+            "fieldRemoved": "{{date}}의 {{field}}을(를) 삭제했습니다.",
+            "daySaved": "{{date}}을(를) 저장했습니다.",
+            "notSaved": "저장되지 않음: {{what}}."
         },
         "presetWords": {
             "early": "오전",

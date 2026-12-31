@@ -12,11 +12,14 @@ import { shiftTypeLabel } from '/utils/shift-label.ts';
 import { memberRanks, memberRankOf } from '/utils/member-order.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { confirmModal, confirmOverModal, closeModal, captureModalContext } from '/components/modal/index.ts';
-import { showPanel, focusKey, type Panel, type PanelControl } from './panel.ts';
+import { showPanel, typingIn, type Panel, type PanelControl } from './panel.ts';
 import { recentFieldValues } from './model.ts';
+import { enqueueDay, daySettled, freshOverrides, pendingIntents, type DayIntent, type DayResult } from './day-queue.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
-import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, members, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage, shiftTimeLine, shiftTypeGroups, state, userName } from './shared.ts';
+import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, members, personDiscHtml, renderSchedulePage, requestReload, requestDaysReload, scheduleErrorMessage, shiftTimeLine, shiftTypeGroups, state, userName } from './shared.ts';
 import { colorStyle, wordHtml, fitWords, timeText } from './parts.ts';
+
+export { freshOverrides };
 
 const QUICK_FALLBACK_LIMIT = 6;
 const QUICK_OWN_LIMIT = 8;
@@ -28,21 +31,6 @@ type Refresh = (() => Promise<unknown>) | null | undefined;
 
 export function writeOverrides({ userId, days = [], clear = [] }: { userId: number; days?: { date_key: string; shift_type_id: number | null }[]; clear?: string[] }) {
   return api.put('/schedule/overrides/bulk', { user_id: Number(userId), days, clear });
-}
-
-/**
- * Reads these days' overrides anew into the page state and returns them. Another device may have written since
- * the page loaded: undo must restore what the day holds NOW, and a warning must count the values that exist now.
- */
-export async function freshOverrides(userId: number, dates: string[]) {
-  if (!dates.length) return [];
-  const sorted = [...dates].sort();
-  const result = await api.get(`/schedule/overrides?user_id=${Number(userId)}&from=${sorted[0]}&to=${sorted[sorted.length - 1]}`);
-  const wanted = new Set(dates);
-  const mine = (row: any) => Number(row.user_id) === Number(userId) && wanted.has(row.date_key);
-  const rows = ((result.data ?? []) as typeof state.overrides).filter(mine).sort((a, b) => a.date_key.localeCompare(b.date_key));
-  state.overrides = [...state.overrides.filter((row) => !mine(row)), ...rows];
-  return rows;
 }
 
 /** Die Ausnahme dieser Person an diesem Tag, wie `GET /schedule/overrides` sie liefert - oder null. */
@@ -172,12 +160,14 @@ export interface DayDraft {
   dateKey: string;
   entries: ScheduleEntry[];
   previous: ScheduleEntry[];
-  /** The note field; null while untouched. */
+  /** Typed into the note field and not queued yet; null = nothing. */
   note: string | null;
-  /** The field values picked or typed here, by field id; empty while untouched. Nothing else is sent. */
+  /** Typed under "other value" and not queued yet, by field id. */
   fields: Record<string, string>;
-  /** Another day or person is being loaded (or failed to): nothing is written from what is on screen. */
+  /** Another day or person is being loaded: nothing is written from what is on screen. */
   loading?: boolean;
+  /** Loading it failed; the sheet offers to try again. */
+  failed?: boolean;
   /** The number of the latest load; an older answer is ignored. */
   request?: number;
   /** The field whose free input is open. */
@@ -198,15 +188,47 @@ function onlyEntry(draft: DayDraft) {
   return primary.length === 1 ? primary[0] : null;
 }
 
-export const noteOf = (draft: DayDraft) => draft.note ?? onlyEntry(draft)?.note ?? '';
+/** The day as it will be once the queue is through: what is marked and filled in. */
+function outlook(draft: DayDraft) {
+  const only = onlyEntry(draft);
+  let typeId: number | null = only?.shift_type ? Number(only.shift_type.id) : null;
+  let shifted = false;
+  let note = only?.note ?? '';
+  let values: Record<string, string> = { ...(only?.field_values ?? {}) };
+  for (const intent of pendingIntents(draft.userId, draft.dateKey)) {
+    if (intent.kind === 'shift') { typeId = intent.typeId; shifted = true; }
+    else if (intent.kind === 'field') values[intent.fieldId] = intent.value;
+    else if (intent.kind === 'note') note = intent.text;
+    else if (intent.kind === 'revert') { note = ''; values = {}; }
+  }
+  const type = shifted ? state.types.find((item) => Number(item.id) === typeId) ?? null : only?.shift_type ?? null;
+  return { typeId, shifted, note, values, type };
+}
+
+export const noteOf = (draft: DayDraft) => draft.note ?? outlook(draft).note;
 
 /** The values the chips show as chosen: what was picked, else what the day has. */
 export function fieldValuesOf(draft: DayDraft): Record<string, string> {
-  return { ...(onlyEntry(draft)?.field_values ?? {}), ...draft.fields };
+  return { ...outlook(draft).values, ...draft.fields };
 }
 
-const isDirty = (draft: DayDraft) => (draft.note !== null && draft.note.trim() !== (onlyEntry(draft)?.note ?? ''))
-  || Object.entries(draft.fields).some(([id, value]) => (onlyEntry(draft)?.field_values?.[id] ?? '') !== value);
+const isDirty = (draft: DayDraft) => {
+  const shown = outlook(draft);
+  return (draft.note !== null && draft.note.trim() !== shown.note)
+    || Object.entries(draft.fields).some(([id, value]) => (shown.values[id] ?? '') !== value);
+};
+
+/** Takes what was typed as intents of its own: a text never carries a shift. */
+function takeText(draft: DayDraft, typeId = outlook(draft).typeId): DayIntent[] {
+  const shown = outlook(draft);
+  const intents: DayIntent[] = Object.entries(draft.fields)
+    .filter(([id, value]) => (shown.values[id] ?? '') !== value)
+    .map(([fieldId, value]) => ({ kind: 'field', fieldId, value, typeId, typed: true }));
+  if (draft.note !== null && draft.note.trim() !== shown.note) intents.push({ kind: 'note', text: draft.note.trim() });
+  draft.fields = {};
+  draft.note = null;
+  return intents;
+}
 
 function tile(type: ShiftType | null, selected: boolean) {
   const name = type ? (type.name ?? '') : t('schedule.day.freeShort');
@@ -218,8 +240,9 @@ function tile(type: ShiftType | null, selected: boolean) {
 
 function typeTiles(draft: DayDraft) {
   const primary = primaryOf(draft);
-  const current = primary.length === 1 && primary[0].shift_type ? Number(primary[0].shift_type.id) : null;
-  const free = primary.length > 0 && primary.every((entry) => !entry.shift_type);
+  const marked = outlook(draft);
+  const current = marked.shifted || primary.length === 1 ? marked.typeId : null;
+  const free = marked.shifted ? marked.typeId == null : primary.length > 0 && primary.every((entry) => !entry.shift_type);
   const every = shiftTypeGroups().flatMap((group) => group.types);
   let shown = every;
   if (every.length > ALL_TILES_MAX && !draft.allTypes) {
@@ -233,7 +256,7 @@ function typeTiles(draft: DayDraft) {
 
 // The fields of the day's shift type as chips of the values used before.
 function fieldChips(draft: DayDraft) {
-  const type = onlyEntry(draft)?.shift_type;
+  const type = outlook(draft).type;
   const values = fieldValuesOf(draft);
   return (type?.fields ?? []).map((field: ShiftTypeField) => {
     const id = String(field.id);
@@ -242,7 +265,7 @@ function fieldChips(draft: DayDraft) {
     if (chosen && !recent.includes(chosen)) recent.unshift(chosen);
     const chips = recent.map((value) => '<button type="button" class="filter-chip' + (value === chosen ? ' filter-chip--active' : '') + '" data-panel="field" data-field="' + esc(id) + '" data-value="' + esc(value) + '" aria-pressed="' + (value === chosen) + '">' + esc(value) + '</button>').join('');
     const input = draft.typing === id
-      ? '<form class="day-sheet__inline" data-form="field" data-field="' + esc(id) + '"><input class="form-input" name="value" maxlength="200" aria-label="' + esc(field.name) + '" value="' + esc(chosen) + '"><button type="submit" class="btn btn--secondary">' + esc(t('schedule.save')) + '</button></form>'
+      ? '<form class="day-sheet__inline" data-form="field" data-field="' + esc(id) + '" data-dialog-actions><input class="form-input" name="value" maxlength="200" aria-label="' + esc(field.name) + '" value="' + esc(chosen) + '"><button type="submit" class="btn btn--secondary">' + esc(t('schedule.save')) + '</button></form>'
       : '<button type="button" class="filter-chip" data-panel="field-other" data-field="' + esc(id) + '">' + esc(t('schedule.views.otherValue')) + '</button>';
     return '<div class="day-sheet__field"><h3 class="day-sheet__label">' + esc(field.name) + '</h3><div class="day-sheet__chips">' + chips + input + '</div></div>';
   }).join('');
@@ -270,9 +293,9 @@ export function daySheetHtml(draft: DayDraft) {
     + extras.map((entry: ScheduleEntry) => shiftCard(entry, dateKey, { extra: true })).join('');
   // An entry without a shift is a day off: it then no longer follows a rhythm entered later.
   const noteHint = primary.length ? '' : '<p class="form-hint">' + esc(t('schedule.views.noteMakesFree')) + '</p>';
-  const note = primary.length > 1 ? ''
+  const note = primary.length > 1 && !outlook(draft).shifted ? ''
     : '<form class="day-sheet__field" data-form="note"><label class="day-sheet__label" for="day-sheet-note">' + esc(t('schedule.note')) + '</label>'
-      + '<div class="day-sheet__inline"><input class="form-input" id="day-sheet-note" name="note" maxlength="5000" autocomplete="off" value="' + esc(noteOf(draft)) + '">'
+      + '<div class="day-sheet__inline" data-dialog-actions><input class="form-input" id="day-sheet-note" name="note" maxlength="5000" autocomplete="off" value="' + esc(noteOf(draft)) + '">'
       + '<button type="submit" class="btn btn--secondary" data-note-save' + (isDirty(draft) ? '' : ' hidden') + '>' + esc(t('schedule.save')) + '</button></div>' + noteHint + '</form>';
   const revert = override
     ? '<button type="button" class="btn btn--danger-outline day-sheet__revert" data-panel="revert"><i data-lucide="' + (hasRotation(userId) ? 'undo-2' : 'trash-2') + '" aria-hidden="true"></i>'
@@ -286,13 +309,15 @@ export function daySheetHtml(draft: DayDraft) {
       + row('extra', t('schedule.day.extraShift'), t('schedule.views.sameDay')) + '</div>'
       + revert
     : '';
-  const body = draft.loading
+  const body = draft.failed
+    ? '<div class="day-sheet__empty" role="alert"><p>' + esc(t('common.errorOccurred')) + '</p><button type="button" class="btn btn--secondary" data-panel="retry">' + esc(t('common.retry')) + '</button></div>'
+    : draft.loading
     ? '<p class="day-sheet__empty" role="status">' + esc(t('common.loading')) + '</p>'
     : (cards ? '<div class="day-sheet__cards">' + cards + '</div>' : '<p class="day-sheet__empty">' + esc(t('schedule.day.nothing')) + '</p>') + edit;
   return '<div class="day-sheet" data-user-id="' + esc(String(userId)) + '" data-date="' + esc(dateKey) + '">'
     + chooser
     + '<div class="day-sheet__who">' + (person ? personDiscHtml(person, { size: 32 }) : '') + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
-    + '<span class="day-sheet__origin">' + esc(originText(origin, writable)) + '</span></div></div>'
+    + '<span class="day-sheet__origin">' + esc(draft.loading ? '' : originText(origin, writable)) + '</span></div></div>'
     + stepper
     + body + '</div>';
 }
@@ -302,6 +327,25 @@ const toastError = (error: unknown) => showToast(scheduleErrorMessage(error), 'd
 async function refreshPage() {
   await requestReload();
   renderSchedulePage();
+}
+
+// The page behind is loaded after days were written; writes that follow quickly share one more load.
+let refreshing: Promise<void> | null = null;
+let staleAgain = false;
+function refreshDays() {
+  staleAgain = true;
+  refreshing ??= (async () => {
+    try {
+      while (staleAgain) {
+        staleAgain = false;
+        await requestDaysReload();
+      }
+    } finally {
+      refreshing = null;
+      renderSchedulePage();
+    }
+  })();
+  return refreshing;
 }
 
 /**
@@ -376,42 +420,134 @@ export function offerDaysUndo(message: string, parts: Before[], refresh: Refresh
   return { ...offer, message };
 }
 
-/** "Ward 3B": the values that the new shift type has no field for. */
-function droppedText(wanted: Record<string, string>, kept: Record<string, string>) {
-  return Object.entries(wanted).filter(([id, value]) => value && !(id in kept))
-    .map(([id, value]) => [state.customFields?.find((field: any) => String(field.id) === id)?.name, value].filter(Boolean).join(' '))
-    .join(', ');
+/** The panel on screen, so an answer that arrives later finds what to draw. */
+let mounted: { draft: DayDraft; control: PanelControl } | null = null;
+/** Text that could not be saved while another day was shown: it is there again when the day is opened. */
+const unsaved = new Map<string, { note: string | null; fields: Record<string, string> }>();
+
+const shows = (userId: number, dateKey: string) => (mounted && mounted.draft.userId === userId && mounted.draft.dateKey === dateKey ? mounted.draft : null);
+
+function redraw() {
+  if (!mounted) return;
+  const { control } = mounted;
+  if (!control.inSheet) control.refresh();
+  else if (control.host.isConnected) { control.refresh(); fitWords(control.host); }
+}
+
+const typeName = (typeId: number | null) => {
+  const type = typeId == null ? null : state.types.find((item) => Number(item.id) === Number(typeId));
+  return type ? shiftTypeLabel(type) : t('schedule.freeDay');
+};
+
+const fieldName = (id: string): string => state.customFields?.find((field: any) => String(field.id) === id)?.name
+  ?? state.types.flatMap((type) => type.fields ?? []).find((field: ShiftTypeField) => String(field.id) === id)?.name ?? '';
+
+/** "Ward 3B, Bed 2" */
+const valuesText = (values: { id: string; value: string }[]) => values.map(({ id, value }) => [fieldName(id), value].filter(Boolean).join(' ')).join(', ');
+
+/** What was written, in one sentence that names it. */
+function writtenText(userId: number, dateKey: string, result: DayResult, intents: DayIntent[]) {
+  const date = dateText(dateKey);
+  if (intents[0]?.kind === 'revert') return t(hasRotation(userId) ? 'schedule.mine.reverted' : 'schedule.day.cleared');
+  const { shift, note, fields } = result.changed;
+  const main = result.body!.main!;
+  if (shift) return t('schedule.day.changed', { date, type: typeName(main.shift_type_id) });
+  if (note && !fields.length) return t(main.note ? 'schedule.views.noteSaved' : 'schedule.views.noteRemoved', { date });
+  if (fields.length === 1 && !note) {
+    return fields[0].value ? t('schedule.views.fieldSaved', { values: valuesText(fields), date }) : t('schedule.views.fieldRemoved', { field: fieldName(fields[0].id), date });
+  }
+  return t('schedule.views.daySaved', { date });
+}
+
+/** What did not reach the server, by name. */
+function lostText(intents: DayIntent[]) {
+  return intents.map((intent) => {
+    if (intent.kind === 'shift') return typeName(intent.typeId);
+    if (intent.kind === 'note') return t('schedule.note');
+    if (intent.kind === 'field') return valuesText([{ id: intent.fieldId, value: intent.value }]);
+    return intent.kind === 'revert' ? t('schedule.day.clearDay') : t('common.undo');
+  }).join(', ');
+}
+
+/** Typed text of a failed write goes back to where it was typed. */
+function giveBack(userId: number, dateKey: string, intents: DayIntent[], origin?: DayDraft) {
+  const note = intents.find((intent): intent is Extract<DayIntent, { kind: 'note' }> => intent.kind === 'note');
+  const fields = intents.filter((intent): intent is Extract<DayIntent, { kind: 'field' }> => intent.kind === 'field' && Boolean(intent.typed));
+  if (!note && !fields.length) return;
+  const restore = (target: { note: string | null; fields: Record<string, string> }) => {
+    // What was typed since is newer.
+    if (note) target.note ??= note.text;
+    for (const field of fields) target.fields[field.fieldId] ??= field.value;
+  };
+  const open = shows(userId, dateKey);
+  if (open) {
+    restore(open);
+    if (fields.length) open.typing ??= fields[0].fieldId;
+    return;
+  }
+  const key = `${userId}:${dateKey}`;
+  const kept = unsaved.get(key) ?? { note: null, fields: {} };
+  restore(kept);
+  unsaved.set(key, kept);
+  // No day sheet and no other dialog: the day comes back with the text in it.
+  if (!mounted && origin && !document.querySelector('.modal-panel')) {
+    const again = newDayDraft(userId, dateKey, origin.entries, origin.previous, origin.choose);
+    takeUnsaved(again);
+    showPanel(dayPanel(again));
+  }
+}
+
+function takeUnsaved(draft: DayDraft) {
+  const key = `${draft.userId}:${draft.dateKey}`;
+  const kept = unsaved.get(key);
+  if (!kept) return;
+  unsaved.delete(key);
+  draft.note ??= kept.note;
+  draft.fields = { ...kept.fields, ...draft.fields };
+  draft.typing ??= Object.keys(kept.fields)[0] ?? null;
+}
+
+/** The undo toast of a write, or what was left out of one that wrote nothing. */
+function announce(userId: number, dateKey: string, intents: DayIntent[], result: DayResult, refresh: Refresh) {
+  const gone = result.dropped.filter((value) => !value.tapped);
+  const missed = result.dropped.filter((value) => value.tapped);
+  const extra = [
+    gone.length ? t('schedule.views.valuesDropped', { values: valuesText(gone) }) : '',
+    missed.length ? t('schedule.views.notSaved', { what: valuesText(missed) }) : '',
+  ].filter(Boolean).join(' ');
+  const { previous } = result;
+  if (!previous) {
+    if (extra) showToast(extra, 'warning');
+    return null;
+  }
+  const message = [writtenText(userId, dateKey, result, intents), extra].filter(Boolean).join(' ');
+  const offer = offerUndo({ message, undo: async () => { await sendDay(userId, dateKey, [{ kind: 'restore', body: previous }], { refresh }); } });
+  return { ...offer, message };
 }
 
 /**
- * One tap: the day gets this shift type (null = free), at once and with undo. Only what was typed or picked here is
- * sent as new (`note` undefined and a field missing in `fields` mean "as it is"); the rest comes from the day as the
- * server holds it now, so what another device saved meanwhile stays. With a note or field values the single write
- * carries them (the bulk call would leave them out); undo restores the day exactly.
+ * Queues one change of a day, marks it at once, and says what came of it: the undo of a write, or that it was not
+ * saved (the mark goes back, typed text returns). Resolves false when it failed.
  */
-export async function changeDay({ userId, dateKey, typeId, note, fields = {}, entry = null, refresh = refreshPage }: { userId: number; dateKey: string; typeId: number | null; note?: string; fields?: Record<string, string>; entry?: ScheduleEntry | null; refresh?: Refresh }) {
-  const previous = (await freshOverrides(userId, [dateKey]))[0] ?? null;
-  // A day of a rhythm has no override yet: its values come with its entry.
-  const base = previous ?? (entry && entry.source !== 'override' ? entry : null);
-  const text = note ?? previous?.note ?? '';
-  const wanted: Record<string, string> = { ...(base?.field_values ?? {}), ...fields };
-  const values = attachedFieldValues(typeId, Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== '')));
-  if (text || Object.keys(values).length || previous?.note || Object.keys(previous?.field_values ?? {}).length) {
-    await api.put('/schedule/overrides/' + dateKey, { user_id: Number(userId), shift_type_id: typeId, note: text || null, field_values: values });
-  } else {
-    await writeOverrides({ userId, days: [{ date_key: dateKey, shift_type_id: typeId }] });
-  }
-  const type = typeId == null ? null : state.types.find((item) => Number(item.id) === Number(typeId));
-  const dropped = droppedText(wanted, values);
-  const message = t('schedule.day.changed', { date: dateText(dateKey), type: type ? shiftTypeLabel(type) : t('schedule.freeDay') });
-  const offer = undoOffer({
-    message: dropped ? `${message} ${t('schedule.views.valuesDropped', { values: dropped })}` : message,
-    previous: previous ? [previous] : [],
-    clear: previous ? [] : [dateKey],
-    userId,
-    refresh,
+export function sendDay(userId: number, dateKey: string, intents: DayIntent[], { origin, refresh = refreshDays }: { origin?: DayDraft; refresh?: Refresh } = {}): Promise<boolean> {
+  if (!intents.length) return Promise.resolve(true);
+  const job = enqueueDay(userId, dateKey, intents);
+  redraw();
+  return job.then(async (result) => {
+    const open = shows(userId, dateKey);
+    // An undo answers nothing to read the day from when it removed everything; then the list is empty, rightly.
+    if (open && !open.loading) open.entries = result.entries.filter((entry) => entry.date_key === dateKey);
+    redraw();
+    const offer = intents[0].kind === 'restore' ? null : announce(userId, dateKey, intents, result, refresh);
+    // The write stands whatever the reload does.
+    if (result.previous) await reloadAfterWrite(refresh, offer);
+    return true;
+  }, (error) => {
+    giveBack(userId, dateKey, intents, origin);
+    redraw();
+    showToast(t('schedule.views.notSaved', { what: lostText(intents) }) + ' ' + scheduleErrorMessage(error), 'danger');
+    return false;
   });
-  await reloadAfterWrite(refresh, offer);
 }
 
 /**
@@ -419,6 +555,7 @@ export async function changeDay({ userId, dateKey, typeId, note, fields = {}, en
  * values of a day whose shift type changes go (the caller asks first); undo restores every day exactly.
  */
 export async function changeRange({ userId, dates, typeId, note = '', message, refresh = refreshPage }: { userId: number; dates: string[]; typeId: number | null; note?: string; message: string; refresh?: Refresh }) {
+  await Promise.all(dates.map((dateKey) => daySettled(userId, dateKey)));
   const previous = await freshOverrides(userId, dates);
   const had = new Set(previous.map((row) => row.date_key));
   // The bulk call keeps each day's note but takes none; one note for the range goes through the fill route, which
@@ -449,15 +586,6 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
   return true;
 }
 
-// One tap at a time: a second tap while the first is under way writes nothing. What is saved on leaving waits its turn.
-let writing = false;
-let queue: Promise<unknown> = Promise.resolve();
-const inTurn = (task: () => Promise<unknown>) => {
-  const run = queue.then(task);
-  queue = run.catch(() => {});
-  return run;
-};
-
 /**
  * The entries of the shown day and of the day before (a night or a 24 h shift reaches into it). Takes the answer
  * only if no later load started; false then.
@@ -466,114 +594,88 @@ async function loadDraft(draft: DayDraft) {
   const request = (draft.request ?? 0) + 1;
   draft.request = request;
   const yesterday = addLocalDays(draft.dateKey, -1);
+  // After what is queued for these two days, so the answer holds it.
+  await Promise.all([daySettled(draft.userId, yesterday), daySettled(draft.userId, draft.dateKey)]);
   const result = await api.get('/schedule/entries?from=' + yesterday + '&to=' + draft.dateKey + '&user_id=' + Number(draft.userId));
   if (draft.request !== request) return false;
   const all = result.data?.entries ?? [];
   Object.assign(draft, {
     entries: all.filter((entry: ScheduleEntry) => entry.date_key === draft.dateKey),
     previous: all.filter((entry: ScheduleEntry) => entry.date_key === yesterday),
-    note: null, fields: {}, typing: null, loading: false,
+    note: null, fields: {}, typing: null, loading: false, failed: false,
   });
+  takeUnsaved(draft);
   return true;
 }
 
-/** Loads and draws the open day again, keeping what was typed while a write was under way. */
-async function reloadDay(draft: DayDraft, control: PanelControl, sent?: { note: string | null }) {
-  const typed = draft.note;
-  if (!(await loadDraft(draft))) return;
-  if (sent && typed !== null && typed !== sent.note) draft.note = typed;
-  // The column is drawn with the page; the sheet draws itself.
-  if (control.inSheet && control.host.isConnected) { control.refresh(); fitWords(control.host); }
-}
-
-async function write(draft: DayDraft, control: PanelControl, task: (refresh: Refresh) => Promise<unknown>) {
-  if (writing) return false;
-  writing = true;
-  const host = control.host;
-  // Disabled buttons lose the focus: remember which one had it.
-  const key = focusKey(host);
-  const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')];
-  buttons.forEach((item) => { item.disabled = true; });
-  const sent = { note: draft.note };
-  const refresh = async () => {
-    await requestReload();
-    await reloadDay(draft, control, sent);
-    renderSchedulePage();
-  };
-  try {
-    await inTurn(() => task(refresh));
-    return true;
-  } catch (error) {
-    toastError(error);
-    return false;
-  } finally {
-    writing = false;
-    buttons.forEach((item) => { item.disabled = false; });
-    if (key) document.querySelector<HTMLElement>('.sv-panel ' + key)?.focus({ preventScroll: true });
-  }
-}
-
-/** Writes the chosen shift type with what was typed and picked here. */
-async function save(draft: DayDraft, control: PanelControl, typeId: number | null) {
-  // A day with several entries: a replacement removes them all, so a tap asks once and names the number.
-  const replaced = primaryOf(draft).filter((entry) => entry.shift_type).length;
-  if (replaced >= 2) {
-    const chosen = state.types.find((type) => Number(type.id) === Number(typeId));
-    const sure = await control.confirm(t('schedule.day.replaceAll', { count: replaced, type: chosen ? shiftTypeLabel(chosen) : t('schedule.freeDay') }), { confirmLabel: t('schedule.day.replaceConfirm') });
-    if (!sure) return false;
-  }
-  const change = replaced >= 2 ? { note: '', fields: {}, entry: null } : { note: draft.note?.trim(), fields: { ...draft.fields }, entry: onlyEntry(draft) };
-  return write(draft, control, (refresh) => changeDay({ userId: draft.userId, dateKey: draft.dateKey, typeId, ...change, refresh }));
-}
-
 /**
- * Leaving a day with something typed but not saved (another day, another editor, the sheet closed): it is saved,
- * with undo like a tap. If that fails the day comes back with the text still in it.
+ * Leaving a day with something typed but not queued (another day, another editor, the sheet closed): the text is
+ * saved, only the text. Resolves false if that failed.
  */
 export function flushDraft(draft: DayDraft) {
-  if (draft.loading || !canWrite(draft.userId) || !isDirty(draft)) return Promise.resolve();
-  const only = onlyEntry(draft);
-  const change = { userId: draft.userId, dateKey: draft.dateKey, typeId: only?.shift_type ? Number(only.shift_type.id) : null, note: draft.note?.trim(), fields: { ...draft.fields }, entry: only };
+  if (draft.loading || !canWrite(draft.userId) || !isDirty(draft)) return Promise.resolve(true);
   const left = { ...draft };
-  // Taken: a second way of leaving does not write it again.
-  draft.note = null;
-  draft.fields = {};
-  return inTurn(() => changeDay({ ...change, refresh: refreshPage })).catch((error) => {
-    toastError(error);
-    showPanel(dayPanel(left));
-  });
+  return sendDay(draft.userId, draft.dateKey, takeText(draft), { origin: left });
 }
 
 /** Another day or person: shown at once, so quick taps count each; only the latest answer is taken. */
 async function moveTo(draft: DayDraft, patch: Partial<DayDraft>, control: PanelControl) {
+  // The field belongs to the day that is left.
+  typingIn(control.host)?.blur();
   void flushDraft(draft);
-  Object.assign(draft, patch, { entries: [], previous: [], note: null, fields: {}, typing: null, loading: true });
+  Object.assign(draft, patch, { entries: [], previous: [], note: null, fields: {}, typing: null, loading: true, failed: false });
   control.refresh();
-  // After what was just saved, so the answer holds it.
-  await queue;
-  try { if (!(await loadDraft(draft))) return; } catch (error) { toastError(error); return; }
+  try { if (!(await loadDraft(draft))) return; } catch (error) {
+    draft.failed = true;
+    control.refresh();
+    toastError(error);
+    return;
+  }
   control.refresh();
   fitWords(control.host);
+}
+
+/** Text first, then another editor; not at all if the text could not be saved (it is still on screen then). */
+async function leave(draft: DayDraft) {
+  const saved = await flushDraft(draft);
+  await daySettled(draft.userId, draft.dateKey);
+  return saved;
+}
+
+async function setShift(draft: DayDraft, control: PanelControl, typeId: number | null) {
+  const { userId, dateKey } = draft;
+  // A day with several entries: a replacement removes them all, so a tap asks once and names the number.
+  const replaced = outlook(draft).shifted ? 0 : primaryOf(draft).filter((entry) => entry.shift_type).length;
+  if (replaced >= 2) {
+    const sure = await control.confirm(t('schedule.day.replaceAll', { count: replaced, type: typeName(typeId) }), { confirmLabel: t('schedule.day.replaceConfirm') });
+    if (!sure) return;
+  }
+  // The shift first: typed values belong to the new one.
+  const intents: DayIntent[] = [{ kind: 'shift', typeId }, ...takeText(draft, typeId)];
+  draft.typing = null;
+  await sendDay(userId, dateKey, intents, { origin: { ...draft } });
 }
 
 async function onClick(draft: DayDraft, button: HTMLElement, control: PanelControl) {
   const action = button.dataset.panel;
   if (action === 'person') return moveTo(draft, { userId: Number(button.dataset.user) }, control);
   if (action === 'day-prev' || action === 'day-next') return moveTo(draft, { dateKey: addLocalDays(draft.dateKey, action === 'day-prev' ? -1 : 1) }, control);
+  if (action === 'retry') return moveTo(draft, {}, control);
   // The buttons are missing in the read-only day; this is the second line.
   if (!canWrite(draft.userId) || draft.loading) return;
   if (action === 'change') {
     if (button.getAttribute('aria-pressed') === 'true' && !isDirty(draft)) return;
     const raw = button.dataset.typeId;
-    await save(draft, control, raw === '' || raw === undefined ? null : Number(raw));
+    await setShift(draft, control, raw === '' || raw === undefined ? null : Number(raw));
   } else if (action === 'field') {
     const id = button.dataset.field!;
     const value = button.dataset.value ?? '';
-    const before = { ...draft.fields };
     // A tap on the chosen chip empties the field.
-    draft.fields[id] = fieldValuesOf(draft)[id] === value ? '' : value;
-    // A failed tap leaves nothing behind, or the next tap would count as "empty the chosen one".
-    if (!(await save(draft, control, Number(onlyEntry(draft)!.shift_type!.id)))) draft.fields = before;
+    const next = fieldValuesOf(draft)[id] === value ? '' : value;
+    delete draft.fields[id];
+    if (draft.typing === id) draft.typing = null;
+    const { typeId } = outlook(draft);
+    await sendDay(draft.userId, draft.dateKey, [{ kind: 'field', fieldId: id, value: next, typeId }, ...takeText(draft, typeId)], { origin: { ...draft } });
   } else if (action === 'field-other') {
     draft.typing = button.dataset.field!;
     control.refresh();
@@ -583,41 +685,36 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
     control.refresh();
     fitWords(control.host);
   } else if (action === 'revert') {
-    // Going back removes the day's entry and its note: what was typed is saved first, so undo brings it back.
-    await flushDraft(draft);
-    const row = overrideOn(draft.userId, draft.dateKey);
-    if (row) await write(draft, control, (refresh) => revertDays({ userId: draft.userId, rows: [row], refresh }));
+    // Going back removes the day's entry and its note: what was typed is queued first, so undo brings it back.
+    void flushDraft(draft);
+    await sendDay(draft.userId, draft.dateKey, [{ kind: 'revert' }]);
   } else if (action === 'absence') {
-    await flushDraft(draft);
-    openDialog('absence', { userId: draft.userId, from: draft.dateKey });
+    if (await leave(draft)) openDialog('absence', { userId: draft.userId, from: draft.dateKey });
   } else if (action === 'extra') {
-    await flushDraft(draft);
-    openDialog('create', 'mine', { mode: 'add', userId: draft.userId, dateKey: draft.dateKey });
+    if (await leave(draft)) openDialog('create', 'mine', { mode: 'add', userId: draft.userId, dateKey: draft.dateKey });
   } else if (action === 'extra-edit') {
-    await flushDraft(draft);
+    if (!(await leave(draft))) return;
     const group = extraGroupOf(button.dataset.extraId);
     // The sheet comes back when the form closes: one stays on the day.
     if (group) openDialog('extra-edit', group, { onClose: () => { if (control.inSheet) void openDaySheet({ userId: draft.userId, dateKey: draft.dateKey }); else void loadDraft(draft).then(renderSchedulePage); } });
   } else if (action === 'extra-delete') {
-    await flushDraft(draft);
+    if (!(await leave(draft))) return;
     if (await deleteExtraGroup(extraGroupOf(button.dataset.extraId), control)) { /* the page is drawn again there */ }
     if (!control.inSheet) { await loadDraft(draft); renderSchedulePage(); }
   }
 }
 
-async function onSubmit(draft: DayDraft, event: UiEvent, control: PanelControl) {
+async function onSubmit(draft: DayDraft, event: UiEvent) {
   const form = event.target as HTMLFormElement;
-  if (!canWrite(draft.userId)) return;
-  const only = onlyEntry(draft);
-  if (form.dataset.form === 'field' && only?.shift_type) {
+  if (!canWrite(draft.userId) || draft.loading) return;
+  if (form.dataset.form === 'field') {
     draft.fields[form.dataset.field!] = (form.elements.namedItem('value') as HTMLInputElement).value.trim();
     draft.typing = null;
-    await save(draft, control, Number(only.shift_type.id));
-  } else if (form.dataset.form === 'note') {
-    if (!isDirty(draft)) return;
-    // The note belongs to the day as it is: its shift stays. A day without any entry becomes a day off with a note.
-    await save(draft, control, only?.shift_type ? Number(only.shift_type.id) : null);
+    // The input goes: the redraw need not keep it.
+    (document.activeElement as HTMLElement | null)?.blur?.();
   }
+  if (!isDirty(draft)) { redraw(); return; }
+  await sendDay(draft.userId, draft.dateKey, takeText(draft), { origin: { ...draft } });
 }
 
 function onChange(draft: DayDraft, event: UiEvent, control: PanelControl) {
@@ -633,11 +730,15 @@ function onChange(draft: DayDraft, event: UiEvent, control: PanelControl) {
 export function dayPanel(draft: DayDraft): Panel {
   return {
     title: canWrite(draft.userId) ? t('schedule.views.dayTitle') : t('schedule.views.day'),
-    onClose: () => { void flushDraft(draft); },
+    onClose: () => {
+      if (mounted?.draft === draft) mounted = null;
+      void flushDraft(draft);
+    },
+    onMount: (control) => { mounted = { draft, control }; },
     target: () => ({ userId: draft.userId, dateKey: draft.dateKey }),
     body: () => daySheetHtml(draft),
     onClick: (button, control) => onClick(draft, button, control),
-    onSubmit: (event, control) => onSubmit(draft, event, control),
+    onSubmit: (event) => onSubmit(draft, event),
     onChange: (event, control) => onChange(draft, event, control),
   };
 }
@@ -691,4 +792,4 @@ export async function openDaySheet({ userId, dateKey, choose }: { userId: number
   fitWords(document.querySelector('.sv-panel'));
 }
 
-export const __test = { extraGroups, daySheetHtml, newDayDraft, fieldValuesOf, noteOf, quickTypes, changeDay, flushDraft, dayPanel, changeRange, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };
+export const __test = { extraGroups, daySheetHtml, newDayDraft, fieldValuesOf, noteOf, quickTypes, sendDay, flushDraft, dayPanel, changeRange, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };

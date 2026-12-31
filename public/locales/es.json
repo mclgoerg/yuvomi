@@ -7848,7 +7848,13 @@
             "noteMakesFree": "Una nota sin turno convierte el día en libre; una rotación añadida después no se aplica.",
             "legendChanged": "cambiado para este día",
             "legendRotation": "de la rotación",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Nota del {{date}} guardada.",
+            "noteRemoved": "Nota del {{date}} eliminada.",
+            "fieldSaved": "{{values}} guardado para {{date}}.",
+            "fieldRemoved": "{{field}} eliminado para {{date}}.",
+            "daySaved": "{{date}} guardado.",
+            "notSaved": "No guardado: {{what}}."
         },
         "presetWords": {
             "early": "Mañana",

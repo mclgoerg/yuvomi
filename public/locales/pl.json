@@ -8248,7 +8248,13 @@
             "noteMakesFree": "Notatka bez zmiany robi z dnia wolne; dodana później rotacja nie będzie tu obowiązywać.",
             "legendChanged": "zmieniono na ten dzień",
             "legendRotation": "z cyklu",
-            "weekHours": "{{range}}: {{hours}}"
+            "weekHours": "{{range}}: {{hours}}",
+            "noteSaved": "Zapisano notatkę na {{date}}.",
+            "noteRemoved": "Usunięto notatkę na {{date}}.",
+            "fieldSaved": "Zapisano na {{date}}: {{values}}.",
+            "fieldRemoved": "Usunięto na {{date}}: {{field}}.",
+            "daySaved": "Zapisano {{date}}.",
+            "notSaved": "Nie zapisano: {{what}}."
         },
         "presetWords": {
             "early": "Rano",
