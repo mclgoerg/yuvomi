@@ -449,9 +449,11 @@ const filledRows = () => [
   { user_id: 1, date_key: '2026-10-15', shift_type_id: null, note: 'sick', field_values: {} },
   { user_id: 1, date_key: '2026-10-16', shift_type_id: 1, note: null, field_values: {}, start_time: '07:00', end_time: '11:00' },
 ];
+/** `/schedule/entries` where the days of `filledRows()` keep this plan away. */
+const covered = (/** @type {any} */ target = plan()) => ({ data: { entries: [], hidden_days: [{ user_id: 1, plan_id: target.id, date_key: '2026-10-14' }] } });
 async function hidden(/** @type {(page: any) => unknown} */ fn) {
   const { offerToClear } = await import('../public/pages/schedule/plan-hidden.ts');
-  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
+  const answers = { '/schedule/entries': covered(), '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
   await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers }, async (page) => {
     await offerToClear(/** @type {any} */ (plan({ pause_public_holidays: false })));
     await settle(20);
@@ -461,7 +463,7 @@ async function hidden(/** @type {(page: any) => unknown} */ fn) {
 test('the sheet about filled days never opens over a form: the plan\'s card offers it', async () => {
   const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
   const target = plan({ pause_public_holidays: false });
-  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+  const answers = { '/schedule/entries': covered(target), '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
   forgetHidden();
   await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers }, async (page) => {
     await settle(20);
@@ -473,7 +475,7 @@ test('the sheet about filled days never opens over a form: the plan\'s card offe
     await offerToClear(/** @type {any} */ (target));
     await settle(20);
     assert.equal(page.opened.length, before, 'nothing is put over it');
-    assert.match(/** @type {any} */ (page.container.querySelector('.sp-offer')).textContent, /schedule\.plans\.hiddenText/, 'the hint stands in the card');
+    assert.ok(page.container.querySelector('.sp-card__covered'), 'the hint stands in the card');
     form.remove();
     await page.tap('[data-action="plan-hidden"]');
     await settle(30);
@@ -481,19 +483,46 @@ test('the sheet about filled days never opens over a form: the plan\'s card offe
   });
 });
 
-test('the card offers it again after any visit elsewhere: read from the data, not remembered', async () => {
+test('the card says it quietly, read from the data: not for a plan that pauses anyway', async () => {
   const { forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
   const target = plan({ pause_public_holidays: false });
-  for (const [entries, offered] of /** @type {[any[], boolean][]} */ ([[[], true], [[{ plan_id: target.id, date_key: '2026-10-14' }], false]])) {
+  const day = { user_id: 1, plan_id: target.id, date_key: '2026-10-14' };
+  // A filled day alone says nothing: the server has to name a day on which the plan would have had an entry.
+  for (const [data, shown] of /** @type {[any, boolean][]} */ ([
+    [{ entries: [], hidden_days: [day] }, true],
+    [{ entries: [], hidden_days: [] }, false],
+    [{ entries: [{ plan_id: target.id, date_key: '2026-10-19' }], hidden_days: [day] }, false],
+  ])) {
     // What a new visit of the Schedule does.
     forgetHidden();
-    const answers = { '/schedule/entries': { data: { entries } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+    const answers = { '/schedule/entries': { data }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
     await withSchedule({ width: 390, path: '/schedule/plans', now: '2026-10-14T12:00:00', types: [shiftTypeRow()], answers }, async (page) => {
       await settle(40);
-      assert.equal(Boolean(page.container.querySelector('[data-action="plan-hidden"]')), offered);
+      const line = page.container.querySelector('.sp-card__covered');
+      assert.equal(Boolean(line), shown, JSON.stringify(data));
+      if (line) assert.match(line.textContent, /schedule\.plans\.covered.*schedule\.plans\.coveredChange/);
+      assert.ok(!page.container.querySelector('.sp-offer'), 'no box');
       assert.equal(page.opened.length, 0, 'nothing opens by itself');
+      assert.ok(page.asked.some((path) => path.includes('hidden_days=1')));
     });
   }
+  forgetHidden();
+});
+
+test('after "leave them as they are" the quiet line stands in the card', async () => {
+  const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
+  const target = plan({ pause_public_holidays: false });
+  const answers = { '/schedule/entries': covered(target), '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+  forgetHidden();
+  await withSchedule({ width: 390, path: '/schedule/plans', now: '2026-10-14T12:00:00', types: [shiftTypeRow()], answers }, async (page) => {
+    await settle(40);
+    await offerToClear(/** @type {any} */ (target));
+    await settle(20);
+    await page.dialog();
+    await page.tap('[data-panel="keep"]');
+    await settle(30);
+    assert.ok(page.container.querySelector('.sp-card__covered [data-action="plan-hidden"]'));
+  });
   forgetHidden();
 });
 
@@ -543,7 +572,7 @@ test('a day undo that does not arrive stays offered; the later try leaves days w
 
 test('the sheet about filled days does not follow to another page', async () => {
   const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
-  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() } };
+  const answers = { '/schedule/entries': covered(), '/schedule/overrides': { data: filledRows() } };
   forgetHidden();
   await withSchedule({ width: 390, path: '/schedule/day', types: [shiftTypeRow()], answers: { ...answers, '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } } }, async (page) => {
     await settle(20);
@@ -777,7 +806,7 @@ async function lossy(/** @type {(page: any, server: any) => unknown} */ fn, { co
     if (server.lose) { server.lose--; throw offline(); }
     return { data: {} };
   };
-  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': () => ({ data: structuredClone([...server.rows.values()].sort((a, b) => a.date_key.localeCompare(b.date_key))) }), '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
+  const answers = { '/schedule/entries': covered(), '/schedule/overrides': () => ({ data: structuredClone([...server.rows.values()].sort((a, b) => a.date_key.localeCompare(b.date_key))) }), '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
   await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers, write, confirm }, async (page) => {
     await offerToClear(/** @type {any} */ (plan({ pause_public_holidays: false })));
     await settle(20);

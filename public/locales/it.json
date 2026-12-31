@@ -8126,8 +8126,9 @@
             "undoDropTitle": "Rinunciare alle voci precedenti?",
             "undoDropDetail": "Le voci rimosse sono conservate solo in questo messaggio. Se lo chiudi, non potranno più essere recuperate.",
             "undoDropConfirm": "Rinuncia",
-            "hiddenShow": "Scegli cosa mostrare",
-            "undoLost": "Un annullamento non è arrivato e non può più essere ripetuto. Accedi di nuovo e controlla il piano."
+            "undoLost": "Un annullamento non è arrivato e non può più essere ripetuto. Accedi di nuovo e controlla il piano.",
+            "covered": "Al momento coperto da voci",
+            "coveredChange": "Modifica"
         },
         "lesson": {
             "back": "Tutto il giorno",

@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Ge upp de tidigare posterna?",
             "undoDropDetail": "De borttagna posterna finns bara kvar i det här meddelandet. Stänger du det går de inte att få tillbaka.",
             "undoDropConfirm": "Ge upp",
-            "hiddenShow": "Välj vad som visas",
-            "undoLost": "En ångring kom inte fram och kan inte längre upprepas. Logga in igen och kontrollera schemat."
+            "undoLost": "En ångring kom inte fram och kan inte längre upprepas. Logga in igen och kontrollera schemat.",
+            "covered": "Döljs av poster just nu",
+            "coveredChange": "Ändra"
         },
         "lesson": {
             "back": "Hela dagen",

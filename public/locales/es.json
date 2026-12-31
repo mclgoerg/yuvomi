@@ -8126,8 +8126,9 @@
             "undoDropTitle": "¿Renunciar a las entradas anteriores?",
             "undoDropDetail": "Las entradas eliminadas solo se guardan en este mensaje. Si lo cierras, no se podrán recuperar.",
             "undoDropConfirm": "Renunciar",
-            "hiddenShow": "Elegir qué se muestra",
-            "undoLost": "Una acción de deshacer no ha llegado y ya no se puede repetir. Vuelve a iniciar sesión y revisa el horario."
+            "undoLost": "Una acción de deshacer no ha llegado y ya no se puede repetir. Vuelve a iniciar sesión y revisa el horario.",
+            "covered": "Ahora tapado por entradas",
+            "coveredChange": "Cambiar"
         },
         "lesson": {
             "back": "Todo el día",

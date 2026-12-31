@@ -8366,8 +8366,9 @@
             "undoDropTitle": "Vzdát se dřívějších záznamů?",
             "undoDropDetail": "Odstraněné záznamy jsou uložené už jen v této zprávě. Pokud ji zavřete, nebude možné je obnovit.",
             "undoDropConfirm": "Vzdát se",
-            "hiddenShow": "Vybrat, co se zobrazí",
-            "undoLost": "Vrácení změny nedorazilo a už ho nelze zopakovat. Znovu se přihlaste a zkontrolujte plán."
+            "undoLost": "Vrácení změny nedorazilo a už ho nelze zopakovat. Znovu se přihlaste a zkontrolujte plán.",
+            "covered": "Nyní překryto záznamy",
+            "coveredChange": "Změnit"
         },
         "lesson": {
             "back": "Celý den",

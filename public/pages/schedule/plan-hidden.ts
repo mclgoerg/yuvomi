@@ -43,6 +43,19 @@ async function rowsOn(userId: number, dates: string[]) {
   return (await readRows(userId, sorted[0], sorted[sorted.length - 1])).filter((row) => wanted.has(row.date_key));
 }
 
+/**
+ * Whether each plan shows nowhere in its window although it would: no entry there, and at least one day on which only
+ * an entry of that day keeps one away. A plan that pauses anyway (holidays, a gap, another week) is not hidden.
+ */
+async function hiddenIn(userId: number, windows: { plan: Plan; from: string; to: string }[]) {
+  const first = windows.map(({ from }) => from).sort()[0];
+  const last = windows.map(({ to }) => to).sort().at(-1)!;
+  const data = (await api.get(`/schedule/entries?from=${first}&to=${last}&user_id=${userId}&hidden_days=1`)).data ?? {};
+  const of = (list: { plan_id?: number; date_key: string }[] = [], id: number, from: string, to: string) =>
+    list.some((item) => Number(item.plan_id) === id && item.date_key >= from && item.date_key <= to);
+  return windows.filter(({ plan, from, to }) => !of(data.entries, Number(plan.id), from, to) && of(data.hidden_days, Number(plan.id), from, to));
+}
+
 const startOf = (plan: Plan, today: string) => (plan.valid_from && plan.valid_from > today ? plan.valid_from : today);
 const endOf = (plan: Plan, from: string, days: number) => {
   const far = addLocalDays(from, days);
@@ -54,10 +67,10 @@ let hidden = new Map<number, string>();
 let looked = 0;
 export function forgetHidden() { hidden = new Map(); looked += 1; }
 
-/** The offer in the plan's card, or nothing. */
+/** The one quiet line in the card of a covered plan, or nothing. The question itself was asked after saving. */
 export const hiddenOfferHtml = (plan: Plan) => (!hidden.has(Number(plan.id)) ? ''
-  : `<div class="sp-offer"><p>${esc(t('schedule.plans.hiddenText', { name: userName(plan.user_id), plan: plan.name, date: dateText(hidden.get(Number(plan.id))!) }))}</p>`
-    + `<button type="button" class="btn btn--secondary" data-action="plan-hidden" data-id="${plan.id}">${esc(t('schedule.plans.hiddenShow'))}</button></div>`);
+  : `<div class="sp-card__covered"><span>${esc(t('schedule.plans.covered'))}</span>`
+    + `<button type="button" data-action="plan-hidden" data-id="${plan.id}">${esc(t('schedule.plans.coveredChange'))}</button></div>`);
 
 /** Reads from the data which of these plans show nowhere in the coming weeks, so the offer outlives any visit elsewhere. */
 export async function findHidden(plans: Plan[]) {
@@ -67,18 +80,9 @@ export async function findHidden(plans: Plan[]) {
   const windows = plans.filter((plan) => plan.active && plan.items.length)
     .map((plan) => { const from = startOf(plan, today); return { plan, from, to: endOf(plan, from, LOOK_AHEAD) }; })
     .filter(({ from, to }) => from <= to);
-  // Two reads for each person, however many plans they have.
+  // One read for each person, however many plans they have.
   await Promise.all([...new Set(windows.map(({ plan }) => Number(plan.user_id)))].map(async (userId) => {
-    const own = windows.filter(({ plan }) => Number(plan.user_id) === userId);
-    const first = own.map(({ from }) => from).sort()[0];
-    const last = own.map(({ to }) => to).sort().at(-1)!;
-    const [entries, filled] = await Promise.all([
-      api.get(`/schedule/entries?from=${first}&to=${last}&user_id=${userId}`).then((result) => (result.data?.entries ?? []) as { plan_id?: number; date_key?: string }[]),
-      filledDays(userId, first, last),
-    ]);
-    for (const { plan, from, to } of own) {
-      if (!entries.some((entry) => Number(entry.plan_id) === Number(plan.id)) && filled.some((row) => row.date_key >= from && row.date_key <= to)) found.set(Number(plan.id), from);
-    }
+    for (const { plan, from } of await hiddenIn(userId, windows.filter(({ plan: own }) => Number(own.user_id) === userId))) found.set(Number(plan.id), from);
   }));
   if (mine !== looked) return false;
   const changed = JSON.stringify([...found].sort()) !== JSON.stringify([...hidden].sort());
@@ -103,9 +107,7 @@ export async function offerToClear(plan: Plan) {
   const to = endOf(plan, from, LOOK_AHEAD);
   const id = Number(plan.id);
   if (!plan.active || from > to) return settle(id);
-  const entries = (await api.get(`/schedule/entries?from=${from}&to=${to}&user_id=${userId}`)).data?.entries ?? [];
-  if (entries.some((entry: { plan_id?: number }) => Number(entry.plan_id) === id)) return settle(id);
-  if (!(await filledDays(userId, from, to)).length) return settle(id);
+  if (!(await hiddenIn(userId, [{ plan, from, to }])).length) return settle(id);
   const last = endOf(plan, from, OFFERED);
   const rows = await filledDays(userId, from, last);
   // Asked here, after the reads: on a slow connection a lot can happen while they run.

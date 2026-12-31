@@ -8124,8 +8124,9 @@
             "undoDropTitle": "De eerdere items opgeven?",
             "undoDropDetail": "De verwijderde items worden alleen nog in dit bericht bewaard. Als je het sluit, kunnen ze niet worden teruggehaald.",
             "undoDropConfirm": "Opgeven",
-            "hiddenShow": "Kies wat je ziet",
-            "undoLost": "Een ongedaan maken is niet aangekomen en kan niet meer herhaald worden. Log opnieuw in en controleer het rooster."
+            "undoLost": "Een ongedaan maken is niet aangekomen en kan niet meer herhaald worden. Log opnieuw in en controleer het rooster.",
+            "covered": "Nu verborgen door items",
+            "coveredChange": "Wijzigen"
         },
         "lesson": {
             "back": "Hele dag",

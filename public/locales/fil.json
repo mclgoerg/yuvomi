@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Isuko na ang mga naunang entry?",
             "undoDropDetail": "Sa mensaheng ito na lang nakatago ang mga inalis na entry. Kapag isinara mo ito, hindi na sila maibabalik.",
             "undoDropConfirm": "Isuko",
-            "hiddenShow": "Piliin kung ano ang ipapakita",
-            "undoLost": "May pag-undo na hindi nakarating at hindi na mauulit. Mag-sign in muli at tingnan ang iskedyul."
+            "undoLost": "May pag-undo na hindi nakarating at hindi na mauulit. Mag-sign in muli at tingnan ang iskedyul.",
+            "covered": "Natatakpan ng mga entry sa ngayon",
+            "coveredChange": "Baguhin"
         },
         "lesson": {
             "back": "Buong araw",

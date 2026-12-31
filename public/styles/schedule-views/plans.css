@@ -74,6 +74,35 @@
   padding: var(--space-3);
 }
 
+/* A plan that single days cover says so in one line under its name; no box of its own. */
+.sp-card:has(> .sp-card__covered) { flex-wrap: wrap; row-gap: 0; }
+
+.sp-card__covered {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  /* The tap target reaches into the name's lower padding, so the line sits close under the text. */
+  margin-block-start: calc(-1 * var(--space-2));
+  position: relative;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.sp-card__covered button {
+  min-block-size: var(--target-base);
+  min-inline-size: var(--target-base);
+  padding-inline: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
 .sp-card__name { font-weight: var(--font-weight-semibold); }
 
 .sp-card__text, .sp-hint, .sp-note, .sp-item__main span, .sp-template span, .sp-row__end {

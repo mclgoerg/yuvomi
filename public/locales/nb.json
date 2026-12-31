@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Gi opp de tidligere oppføringene?",
             "undoDropDetail": "De fjernede oppføringene er bare tatt vare på i denne meldingen. Lukker du den, kan de ikke hentes tilbake.",
             "undoDropConfirm": "Gi opp",
-            "hiddenShow": "Velg hva som vises",
-            "undoLost": "En angring kom ikke frem og kan ikke lenger gjentas. Logg inn igjen og sjekk planen."
+            "undoLost": "En angring kom ikke frem og kan ikke lenger gjentas. Logg inn igjen og sjekk planen.",
+            "covered": "Skjult av oppføringer nå",
+            "coveredChange": "Endre"
         },
         "lesson": {
             "back": "Hele dagen",

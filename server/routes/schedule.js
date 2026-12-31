@@ -230,7 +230,7 @@ router.get('/entries', validateRequest(), (req, res) => {
     return fail(res, 400, `The range must not exceed ${MAX_RANGE_DAYS} days.`);
   }
   if (requested && !userExists(requested.value)) return fail(res, 404, 'User not found.');
-  res.json({ data: scheduleData(database, from.value, to.value, requested?.value ?? null) });
+  res.json({ data: scheduleData(database, from.value, to.value, requested?.value ?? null, { hiddenDays: req.query.hidden_days === '1' }) });
 });
 
 /**

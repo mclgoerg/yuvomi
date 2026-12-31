@@ -8136,8 +8136,9 @@
             "undoDropTitle": "Desistir das entradas anteriores?",
             "undoDropDetail": "As entradas removidas só estão guardadas nesta mensagem. Se a fechar, não será possível recuperá-las.",
             "undoDropConfirm": "Desistir",
-            "hiddenShow": "Escolher o que aparece",
-            "undoLost": "Um anular não chegou e já não pode ser repetido. Inicie sessão novamente e verifique o horário."
+            "undoLost": "Um anular não chegou e já não pode ser repetido. Inicie sessão novamente e verifique o horário.",
+            "covered": "Atualmente tapado por entradas",
+            "coveredChange": "Alterar"
         },
         "lesson": {
             "back": "Dia inteiro",

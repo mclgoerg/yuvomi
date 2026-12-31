@@ -168,10 +168,15 @@ function lessonEntry({ plan, item, dateKey, change, periods, subjects }: {
  * null. A plan with `only_without_others` applies only on a day without a
  * rotation shift and without a lesson of a plan that lacks that switch.
  *
+ * With `hidden`, a day that an override replaces is resolved as if it were not
+ * there, and each plan that would have had an entry is noted: `below` says
+ * whether a rotation shift lies under the override.
+ *
  * @returns per user, ordered by date
  */
 export function planEntries(
   db: Database, from: string, to: string, userIds: number[], days: string[], taken: (userId: number, dateKey: string) => 'override' | 'shift' | null,
+  hidden?: { below: (userId: number, dateKey: string) => boolean; days: Row[] },
 ): Map<number, Row[]> {
   const result = new Map<number, Row[]>();
   const plans = rowsIn(db, `SELECT * FROM schedule_x_plans WHERE user_id IN (@ids) AND active = 1
@@ -196,8 +201,10 @@ export function planEntries(
     }));
     const entries: Row[] = [];
     for (const dateKey of days) {
-      const held = taken(userId, dateKey);
-      if (held === 'override') continue;
+      let held = taken(userId, dateKey);
+      const replaced = held === 'override';
+      if (replaced && !hidden) continue;
+      if (replaced) held = hidden!.below(userId, dateKey) ? 'shift' : null;
       const lessonsOf = ({ plan, blocks: planBlocks, items: planItems, periods: planPeriods }: typeof prepared[number]): Row[] => {
         if (!insideValidity(plan, planBlocks, dateKey)) return [];
         if (plan.pause_public_holidays && isHoliday('public', dateKey)) return [];
@@ -208,7 +215,10 @@ export function planEntries(
       };
       const regular = prepared.filter((p) => !p.plan.only_without_others).flatMap(lessonsOf);
       const fillIn = held === 'shift' || regular.length ? [] : prepared.filter((p) => p.plan.only_without_others).flatMap(lessonsOf);
-      entries.push(...regular, ...fillIn);
+      if (!replaced) entries.push(...regular, ...fillIn);
+      else {
+        for (const planId of new Set([...regular, ...fillIn].map((entry) => entry.plan_id))) hidden!.days.push({ user_id: userId, plan_id: planId, date_key: dateKey });
+      }
     }
     if (entries.length) result.set(userId, entries);
   }

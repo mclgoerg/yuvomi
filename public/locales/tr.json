@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Önceki kayıtlardan vazgeçilsin mi?",
             "undoDropDetail": "Kaldırılan kayıtlar yalnızca bu iletide tutuluyor. İletiyi kapatırsanız bir daha geri getirilemezler.",
             "undoDropConfirm": "Vazgeç",
-            "hiddenShow": "Neyin görüneceğini seç",
-            "undoLost": "Bir geri alma işlemi ulaşmadı ve artık tekrarlanamaz. Yeniden giriş yapıp programı kontrol edin."
+            "undoLost": "Bir geri alma işlemi ulaşmadı ve artık tekrarlanamaz. Yeniden giriş yapıp programı kontrol edin.",
+            "covered": "Şu anda kayıtlar tarafından gizleniyor",
+            "coveredChange": "Değiştir"
         },
         "lesson": {
             "back": "Tüm gün",

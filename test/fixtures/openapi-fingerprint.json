@@ -529,7 +529,7 @@
 ["paths /api/v1/health/nutrition/summary","01f6426208e76ff5327d76b65ed12beaaf17c974e6b97e6814d997466c181578"],
 ["paths /api/v1/health/export/nutrition","2a06747a83e36d9d32c113a3aec54f8b986d9ebbff8b3246d2c9a81a78510c91"],
 ["paths /api/v1/health/prevention/due","dfbe59c109d1d454c707291c1631e6e5da282ee416969c545639d7a980fe0cad"],
-["paths /api/v1/schedule/entries","6f6f2b9bdc2af88efa8986a264d17b30e0d6b527d2bb832e2886a15e5ac5a410"],
+["paths /api/v1/schedule/entries","c04bd259b0a4b387f0179d8d7752af4fea3cb6fa6d8a7c34128f2d62751dba7e"],
 ["paths /api/v1/schedule/shift-types","c4b914eb7e5051cd84c53c163d178d656f8fb01db677b3260c3aede0cfce2897"],
 ["paths /api/v1/schedule/shift-types/{id}","89657d346783f61f2bd11eb6e1a3a6bd92d242a2ab480bb85952bc23e6d88fcc"],
 ["paths /api/v1/schedule/shift-types/{id}/fields","72a4617743b28c4bb33354d6aa550a4ba2b2b41aabadd7feb632ad16eb8ef6d0"],

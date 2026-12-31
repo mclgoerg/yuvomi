@@ -826,3 +826,33 @@ test('the API description says that main in PUT /days removes what it leaves out
   assert.match(main.keep_lessons.description, /else false/);
   for (const [key, value] of Object.entries(main)) assert.doesNotMatch(/** @type {any} */ (value).description, /left out keeps|kept as stored/i, key);
 });
+
+// The plans page claims that single days cover a plan only where this list says so.
+test('hidden_days names the days on which an override alone keeps a plan away, not days the plan pauses anyway', async () => {
+  setting('holiday_country', 'DE');
+  setting('holiday_show_school', '1');
+  run("INSERT INTO holiday_cache (type, country, subdivision, start_date, end_date, name, year) VALUES ('school', 'DE', '', '2027-01-18', '2027-01-22', 'Break', 2027)");
+  const off = type('Off', null, null);
+  const school = await plan({ pause_school_holidays: true, items: [item(1, 'Lesson')] });
+  const read = async (/** @type {string} */ query = '&hidden_days=1') => ok('GET', `/entries?from=2027-01-11&to=2027-01-25&user_id=${sam}${query}`);
+  const listed = async () => (await read()).hidden_days.map((/** @type {any} */ row) => `${row.plan_id} ${row.date_key}`);
+  const override = (/** @type {string} */ date, extra = {}) => ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: date, shift_type_id: off, ...extra }], clear: [] });
+
+  // In the holidays, and on a day of the week without a lesson.
+  await override('2027-01-18');
+  await override('2027-01-12');
+  assert.deepEqual(await listed(), []);
+  await override('2027-01-11');
+  assert.deepEqual(await listed(), [`${school.id} 2027-01-11`]);
+  assert.equal('hidden_days' in (await read('')), false, 'only where asked');
+  await override('2027-01-11', { keep_lessons: true });
+  assert.deepEqual(await listed(), [], 'the lessons stay beside it');
+
+  // A fill-in plan would not show over a rotation shift either.
+  const early = type('Early');
+  rotation(sam, early, { positions: [1] });
+  const cafe = await plan({ name: 'Cafe', category: 'work', only_without_others: true, items: [2, 3].map((weekday) => item(weekday, 'Cafe')) });
+  await override('2027-01-12');
+  await override('2027-01-13');
+  assert.deepEqual(await listed(), [`${cafe.id} 2027-01-13`]);
+});

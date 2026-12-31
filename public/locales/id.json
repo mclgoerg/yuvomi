@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Relakan entri sebelumnya?",
             "undoDropDetail": "Entri yang dihapus hanya tersimpan di pesan ini. Jika Anda menutupnya, entri tersebut tidak dapat dikembalikan.",
             "undoDropConfirm": "Relakan",
-            "hiddenShow": "Pilih yang ditampilkan",
-            "undoLost": "Sebuah pembatalan tidak sampai dan tidak bisa diulang lagi. Masuk lagi dan periksa jadwalnya."
+            "undoLost": "Sebuah pembatalan tidak sampai dan tidak bisa diulang lagi. Masuk lagi dan periksa jadwalnya.",
+            "covered": "Saat ini tertutup entri",
+            "coveredChange": "Ubah"
         },
         "lesson": {
             "back": "Seharian",

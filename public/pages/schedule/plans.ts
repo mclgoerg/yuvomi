@@ -53,9 +53,9 @@ function planSummary(plan: Plan, today = todayKey(), later: Plan[] = []) {
 const switchHtml = (label: string, checked: boolean, attrs: Record<string, string>, disabled: boolean) =>
   toggleRowHtml({ label, checked, disabled, control: 'switch', labelVisible: false, className: 'sp-card__switch', attrs });
 
-function cardHtml({ name, text, open, attrs, toggle }: { name: string; text: string; open: string; attrs: string; toggle: string }) {
+function cardHtml({ name, text, open, attrs, toggle, foot = '' }: { name: string; text: string; open: string; attrs: string; toggle: string; foot?: string }) {
   return `<div class="sp-card"><button type="button" class="sp-card__main" data-action="${open}" ${attrs}>`
-    + `<span class="sp-card__name">${esc(name)}</span><span class="sp-card__text">${esc(text)}</span></button>${toggle}</div>`;
+    + `<span class="sp-card__name">${esc(name)}</span><span class="sp-card__text">${esc(text)}</span></button>${toggle}${foot}</div>`;
 }
 
 const rotationsOf = (userId: number) => state.patterns.filter((pattern) => Number(pattern.user_id) === userId);
@@ -84,7 +84,8 @@ function plansHtml(today = todayKey()) {
   const planCards = seriesOf(all, today).map(({ current: plan, later }) => cardHtml({
     name: plan.name, text: planSummary(plan, today, later), open: 'plan-open', attrs: `data-id="${plan.id}"`,
     toggle: switchHtml(t('schedule.plans.activeSwitch', { name: plan.name }), plan.active, { 'data-plan-active': String(plan.id) }, !writable),
-  }) + (writable ? hiddenOfferHtml(plan) : '')).join('');
+    foot: writable ? hiddenOfferHtml(plan) : '',
+  })).join('');
   const rotations = rotationsOf(userId).map((pattern) => cardHtml({
     name: pattern.name, text: rotationText(pattern), open: 'plan-rotation', attrs: `data-id="${pattern.id}"`,
     toggle: switchHtml(t('schedule.plans.activeSwitch', { name: pattern.name }), Boolean(pattern.is_active), { 'data-rotation-active': String(pattern.id) }, !writable),

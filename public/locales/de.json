@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Die früheren Einträge aufgeben?",
             "undoDropDetail": "Die entfernten Einträge sind nur noch in dieser Meldung vorgemerkt. Wird sie geschlossen, lassen sie sich nicht zurückholen.",
             "undoDropConfirm": "Aufgeben",
-            "hiddenShow": "Auswählen, was angezeigt wird",
-            "undoLost": "Ein Rückgängig ist nicht angekommen und lässt sich nicht mehr wiederholen. Melde dich wieder an und prüfe den Plan."
+            "undoLost": "Ein Rückgängig ist nicht angekommen und lässt sich nicht mehr wiederholen. Melde dich wieder an und prüfe den Plan.",
+            "covered": "Zurzeit von Einträgen verdeckt",
+            "coveredChange": "Ändern"
         },
         "lesson": {
             "back": "Ganzer Tag",

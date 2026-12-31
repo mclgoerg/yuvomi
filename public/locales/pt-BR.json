@@ -7926,8 +7926,9 @@
             "undoDropTitle": "Desistir dos registros anteriores?",
             "undoDropDetail": "Os registros removidos estão guardados apenas nesta mensagem. Se você a fechar, não será possível recuperá-los.",
             "undoDropConfirm": "Desistir",
-            "hiddenShow": "Escolher o que aparece",
-            "undoLost": "Uma ação de desfazer não chegou e não pode mais ser repetida. Entre novamente e confira a escala."
+            "undoLost": "Uma ação de desfazer não chegou e não pode mais ser repetida. Entre novamente e confira a escala.",
+            "covered": "No momento coberto por registros",
+            "coveredChange": "Alterar"
         },
         "lesson": {
             "back": "Dia inteiro",

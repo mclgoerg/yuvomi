@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Give up the earlier entries?",
             "undoDropDetail": "The removed entries are only kept in this message. If you close it, they cannot be brought back.",
             "undoDropConfirm": "Give up",
-            "hiddenShow": "Choose what shows",
-            "undoLost": "An undo did not arrive and can no longer be repeated. Sign in again and check the schedule."
+            "undoLost": "An undo did not arrive and can no longer be repeated. Sign in again and check the schedule.",
+            "covered": "Currently covered by entries",
+            "coveredChange": "Change"
         },
         "lesson": {
             "back": "Whole day",

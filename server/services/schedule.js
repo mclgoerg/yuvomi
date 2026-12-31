@@ -115,7 +115,7 @@ export function fieldValuesFor(db, entryType, entryIds) {
  * Kopfkommentar seit jeher vermeidet. Die Verbindung kommt vom Aufrufer.
  * @param {ReturnType<typeof import('../db.js').get>} db  die Verbindung des Aufrufers
  */
-export function scheduleData(db, from, to, userId) {
+export function scheduleData(db, from, to, userId, { hiddenDays = false } = {}) {
   const condition = userId ? 'AND user_id = ?' : '';
   const patterns = db.prepare(`SELECT * FROM schedule_patterns WHERE is_active = 1
     AND (valid_from IS NULL OR valid_from <= ?) AND (valid_until IS NULL OR valid_until >= ?) ${condition}
@@ -156,8 +156,15 @@ export function scheduleData(db, from, to, userId) {
       else if (!entry.is_free) held.set(`${memberId}:${entry.date_key}`, 'shift');
     }
   }
+  // Where an override alone keeps a plan's entry away (the plans page asks).
+  let hidden;
+  if (hiddenDays && extended) {
+    const shifts = new Set(users.flatMap((/** @type {number} */ memberId) => resolveEntries({ from, to, userId: memberId, patterns: patterns.filter((/** @type {any} */ p) => p.user_id === memberId), patternDays, overrides: [] })
+      .entries.filter((/** @type {any} */ entry) => !entry.is_free).map((/** @type {any} */ entry) => `${memberId}:${entry.date_key}`)));
+    hidden = { below: (/** @type {number} */ memberId, /** @type {string} */ dateKey) => shifts.has(`${memberId}:${dateKey}`), days: [] };
+  }
   const lessons = extended
-    ? planEntries(db, from, to, users, dateKeysInRange(from, to), (memberId, dateKey) => held.get(`${memberId}:${dateKey}`) ?? null)
+    ? planEntries(db, from, to, users, dateKeysInRange(from, to), (memberId, dateKey) => held.get(`${memberId}:${dateKey}`) ?? null, hidden)
     : new Map();
   for (const { memberId, resolved } of resolvedByMember) {
     const own = lessons.get(memberId) ?? [];
@@ -219,5 +226,6 @@ export function scheduleData(db, from, to, userId) {
       };
     }),
     warnings,
+    ...(hiddenDays ? { hidden_days: hidden?.days ?? [] } : {}),
   };
 }

@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Lemond a korábbi bejegyzésekről?",
             "undoDropDetail": "A törölt bejegyzések már csak ebben az üzenetben vannak meg. Ha bezárja, többé nem hozhatók vissza.",
             "undoDropConfirm": "Lemondás",
-            "hiddenShow": "Válaszd ki, mi látszódjon",
-            "undoLost": "Egy visszavonás nem érkezett meg, és már nem ismételhető meg. Jelentkezz be újra, és ellenőrizd a beosztást."
+            "undoLost": "Egy visszavonás nem érkezett meg, és már nem ismételhető meg. Jelentkezz be újra, és ellenőrizd a beosztást.",
+            "covered": "Jelenleg bejegyzések takarják",
+            "coveredChange": "Módosítás"
         },
         "lesson": {
             "back": "Egész nap",

@@ -8126,8 +8126,9 @@
             "undoDropTitle": "Abandonner les anciennes entrées ?",
             "undoDropDetail": "Les entrées supprimées ne sont conservées que dans ce message. Si vous le fermez, elles ne pourront pas être récupérées.",
             "undoDropConfirm": "Abandonner",
-            "hiddenShow": "Choisir ce qui s'affiche",
-            "undoLost": "Une annulation n'est pas parvenue et ne peut plus être répétée. Reconnectez-vous et vérifiez le planning."
+            "undoLost": "Une annulation n'est pas parvenue et ne peut plus être répétée. Reconnectez-vous et vérifiez le planning.",
+            "covered": "Masqué par des entrées en ce moment",
+            "coveredChange": "Modifier"
         },
         "lesson": {
             "back": "Toute la journée",

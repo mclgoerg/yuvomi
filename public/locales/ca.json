@@ -8124,8 +8124,9 @@
             "undoDropTitle": "Renunciar a les entrades anteriors?",
             "undoDropDetail": "Les entrades eliminades només es guarden en aquest missatge. Si el tanques, no es podran recuperar.",
             "undoDropConfirm": "Renuncia-hi",
-            "hiddenShow": "Tria què es mostra",
-            "undoLost": "Una acció de desfer no ha arribat i ja no es pot repetir. Torna a iniciar la sessió i revisa l'horari."
+            "undoLost": "Una acció de desfer no ha arribat i ja no es pot repetir. Torna a iniciar la sessió i revisa l'horari.",
+            "covered": "Ara tapat per entrades",
+            "coveredChange": "Canvia"
         },
         "lesson": {
             "back": "Tot el dia",
