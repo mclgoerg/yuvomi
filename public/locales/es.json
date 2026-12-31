@@ -8102,15 +8102,20 @@
             "lessonsOnDay_one": "{{count}} clase de un plan",
             "clearShifts": "{{count}} turnos en este periodo.",
             "clearShifts_one": "{{count}} turno en este periodo.",
-            "clearFree": "{{count}} días libres (vacaciones, baja).",
-            "clearFree_one": "{{count}} día libre (vacaciones, baja).",
+            "clearFree": "{{count}} días libres.",
+            "clearFree_one": "{{count}} día libre.",
             "clearBeside": "Mostrar el plan junto a los turnos",
             "clearKeep": "Dejarlo así",
             "clearTooMany": "Elige un periodo más corto, como máximo {{max}} días.",
             "besideDone": "El plan ahora se muestra junto a los turnos.",
             "twiceRotationTitle": "¿Desactivar también la rotación «{{name}}»?",
             "twiceRotationDetail": "Este plan se creó a partir de esa rotación. Con ambos activados, cada clase aparecería dos veces en todas las vistas.",
-            "twiceRotationConfirm": "Desactivar la rotación"
+            "twiceRotationConfirm": "Desactivar la rotación",
+            "writeFailed": "No se ha cambiado nada. Inténtalo de nuevo.",
+            "writeUnknown": "No está claro si ha llegado. Vuelve a intentarlo para comprobarlo.",
+            "undoFailedTitle": "No se ha podido deshacer",
+            "undoFailedText": "Las entradas anteriores siguen guardadas aquí. Vuelve a intentarlo cuando haya conexión.",
+            "clearChanged": "Los días han cambiado mientras tanto. Se quitarán todas las entradas de estos días, con sus notas y campos. Podrás deshacerlo justo después."
         }
     },
     "pairDisplay": {

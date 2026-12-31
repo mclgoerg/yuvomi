@@ -8100,15 +8100,20 @@
             "lessonsOnDay_one": "{{count}} lesson of a plan",
             "clearShifts": "{{count}} shifts in this range.",
             "clearShifts_one": "{{count}} shift in this range.",
-            "clearFree": "{{count}} free days (holiday, sick).",
-            "clearFree_one": "{{count}} free day (holiday, sick).",
+            "clearFree": "{{count}} free days.",
+            "clearFree_one": "{{count}} free day.",
             "clearBeside": "Show the plan beside the shifts",
             "clearKeep": "Leave as it is",
             "clearTooMany": "Please choose a shorter range, at most {{max}} days.",
             "besideDone": "The plan now shows beside the shifts.",
             "twiceRotationTitle": "Also switch the rotation “{{name}}” off?",
             "twiceRotationDetail": "This plan was made from that rotation. With both switched on, every lesson would appear twice in all views.",
-            "twiceRotationConfirm": "Switch the rotation off"
+            "twiceRotationConfirm": "Switch the rotation off",
+            "writeFailed": "Nothing was changed. Please try again.",
+            "writeUnknown": "It is unclear whether this arrived. Try again to check.",
+            "undoFailedTitle": "Undo did not arrive",
+            "undoFailedText": "The earlier entries are still kept here. Please try again when the connection is back.",
+            "clearChanged": "The days have changed meanwhile. All entries of these days are removed, with their notes and fields. You can undo this right afterwards."
         }
     },
     "pairDisplay": {

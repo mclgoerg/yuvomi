@@ -8341,16 +8341,21 @@
             "clearShifts": "{{count}} směn v tomto období.",
             "clearShifts_one": "{{count}} směna v tomto období.",
             "clearShifts_few": "{{count}} směny v tomto období.",
-            "clearFree": "{{count}} volných dnů (dovolená, nemoc).",
-            "clearFree_one": "{{count}} volný den (dovolená, nemoc).",
-            "clearFree_few": "{{count}} volné dny (dovolená, nemoc).",
+            "clearFree": "{{count}} volných dnů.",
+            "clearFree_one": "{{count}} volný den.",
+            "clearFree_few": "{{count}} volné dny.",
             "clearBeside": "Zobrazit plán vedle směn",
             "clearKeep": "Nechat tak",
             "clearTooMany": "Zvolte kratší období, nejvýše {{max}} dnů.",
             "besideDone": "Plán se nyní zobrazuje vedle směn.",
             "twiceRotationTitle": "Vypnout také cyklus směn „{{name}}“?",
             "twiceRotationDetail": "Tento plán vznikl z tohoto cyklu. Pokud budou zapnuté oba, každá hodina se ve všech zobrazeních objeví dvakrát.",
-            "twiceRotationConfirm": "Vypnout cyklus"
+            "twiceRotationConfirm": "Vypnout cyklus",
+            "writeFailed": "Nic se nezměnilo. Zkuste to prosím znovu.",
+            "writeUnknown": "Není jasné, zda požadavek dorazil. Zkuste to znovu pro kontrolu.",
+            "undoFailedTitle": "Vrácení zpět nedorazilo",
+            "undoFailedText": "Dřívější záznamy jsou tu stále uložené. Zkuste to znovu, až bude spojení zpět.",
+            "clearChanged": "Dny se mezitím změnily. Všechny záznamy těchto dnů budou odstraněny i s poznámkami a poli. Hned poté to můžete vrátit zpět."
         }
     },
     "pairDisplay": {

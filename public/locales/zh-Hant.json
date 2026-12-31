@@ -8100,15 +8100,20 @@
             "lessonsOnDay_one": "計畫中的 {{count}} 節課",
             "clearShifts": "此期間有 {{count}} 個班次。",
             "clearShifts_one": "此期間有 {{count}} 個班次。",
-            "clearFree": "{{count}} 個休息日（休假、病假）。",
-            "clearFree_one": "{{count}} 個休息日（休假、病假）。",
+            "clearFree": "{{count}} 個休息日。",
+            "clearFree_one": "{{count}} 個休息日。",
             "clearBeside": "在班次旁顯示計畫",
             "clearKeep": "維持不變",
             "clearTooMany": "請選擇較短的期間，最多 {{max}} 天。",
             "besideDone": "計畫現在與班次並列顯示。",
             "twiceRotationTitle": "同時關閉輪班週期「{{name}}」嗎？",
             "twiceRotationDetail": "此計畫是由該週期建立。若兩者都開啟，每堂課會在所有檢視中出現兩次。",
-            "twiceRotationConfirm": "關閉週期"
+            "twiceRotationConfirm": "關閉週期",
+            "writeFailed": "未做任何變更。請重試。",
+            "writeUnknown": "不確定請求是否已送達。重試即可檢查。",
+            "undoFailedTitle": "復原未送達",
+            "undoFailedText": "先前的項目仍保留在這裡。請在網路恢復後重試，重試之前請不要關閉此視窗。",
+            "clearChanged": "這些日子在此期間發生了變化。這些日子的所有項目都將被刪除，包括備註和欄位中填寫的內容。刪除之後可以立即復原。請先確認要刪除的日期範圍和項目數量，確認無誤後再繼續操作。如果不確定，請先取消，再查看這些日子裡的內容。"
         }
     },
     "pairDisplay": {

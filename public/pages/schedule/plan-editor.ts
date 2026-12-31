@@ -138,7 +138,9 @@ function beforeUnload(event: BeforeUnloadEvent) {
   if (isDirty()) event.preventDefault();
 }
 
-const confirmDiscard = () => confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.discardDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
+function confirmDiscard() {
+  return confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.discardDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
+}
 
 function guard() {
   dropGuard?.();
@@ -775,7 +777,8 @@ async function write(send: () => Promise<Saved>, from: string | null = null, ser
       return;
     }
     if (reasonOf(error) === 'schedule_plan_not_found') {
-      // Deleted elsewhere: the draft stays and saves as a new plan.
+      // Deleted elsewhere: the draft stays and saves as a new plan, under a new key.
+      own.attempt = undefined;
       own.isNew = true;
       own.plan = { ...own.plan, id: undefined, revision: undefined, items: own.plan.items.map((item) => ({ ...item, id: undefined })) };
       renderSchedulePage();
@@ -889,6 +892,7 @@ const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byt
  */
 async function createOnce(): Promise<Saved> {
   const own = session!;
+  const again = own.attempt !== undefined;
   const attempt = own.attempt ??= { key: newKey(), plan: copyOf(own.plan) };
   keep();
   let saved: Saved;
@@ -898,6 +902,14 @@ async function createOnce(): Promise<Saved> {
     // A refused body wrote nothing: the next try is a new one, with what has been put right.
     if ([400, 403, 404, 422].includes((error as { status?: number }).status ?? 0)) own.attempt = undefined;
     throw error;
+  }
+  if (again) {
+    // A repeat answers what was stored back then: the plan may have been deleted since.
+    await loadPlanData();
+    if (!plansOf(saved.plan.user_id).some((plan) => plan.id === saved.plan.id)) {
+      own.attempt = undefined;
+      return createOnce();
+    }
   }
   if (!isChanged(attempt.plan, own.plan)) return saved;
   const made = (await updatePlan(saved.plan, { ...own.plan, id: saved.plan.id, revision: saved.plan.revision }, null)).plan;

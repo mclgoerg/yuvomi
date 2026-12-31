@@ -8100,15 +8100,20 @@
             "lessonsOnDay_one": "{{count}} les uit een plan",
             "clearShifts": "{{count}} diensten in deze periode.",
             "clearShifts_one": "{{count}} dienst in deze periode.",
-            "clearFree": "{{count}} vrije dagen (vakantie, ziek).",
-            "clearFree_one": "{{count}} vrije dag (vakantie, ziek).",
+            "clearFree": "{{count}} vrije dagen.",
+            "clearFree_one": "{{count}} vrije dag.",
             "clearBeside": "Plan naast de diensten tonen",
             "clearKeep": "Zo laten",
             "clearTooMany": "Kies een kortere periode, hoogstens {{max}} dagen.",
             "besideDone": "Het plan staat nu naast de diensten.",
             "twiceRotationTitle": "Ook de dienstrotatie “{{name}}” uitschakelen?",
             "twiceRotationDetail": "Dit plan is uit die rotatie gemaakt. Staan beide aan, dan verschijnt elke les dubbel in alle weergaven.",
-            "twiceRotationConfirm": "Rotatie uitschakelen"
+            "twiceRotationConfirm": "Rotatie uitschakelen",
+            "writeFailed": "Er is niets gewijzigd. Probeer het opnieuw.",
+            "writeUnknown": "Het is onduidelijk of dit is aangekomen. Probeer opnieuw om te controleren.",
+            "undoFailedTitle": "Ongedaan maken is niet aangekomen",
+            "undoFailedText": "De eerdere items worden hier nog bewaard. Probeer het opnieuw als de verbinding terug is.",
+            "clearChanged": "De dagen zijn intussen gewijzigd. Alle items van deze dagen worden verwijderd, met notities en velden. Je kunt dit direct daarna ongedaan maken."
         }
     },
     "pairDisplay": {

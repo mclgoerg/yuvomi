@@ -8102,15 +8102,20 @@
             "lessonsOnDay_one": "{{count}} lezione di un piano",
             "clearShifts": "{{count}} turni in questo periodo.",
             "clearShifts_one": "{{count}} turno in questo periodo.",
-            "clearFree": "{{count}} giorni liberi (ferie, malattia).",
-            "clearFree_one": "{{count}} giorno libero (ferie, malattia).",
+            "clearFree": "{{count}} giorni liberi.",
+            "clearFree_one": "{{count}} giorno libero.",
             "clearBeside": "Mostra il piano accanto ai turni",
             "clearKeep": "Lascia così",
             "clearTooMany": "Scegli un periodo più breve, al massimo {{max}} giorni.",
             "besideDone": "Ora il piano compare accanto ai turni.",
             "twiceRotationTitle": "Disattivare anche la rotazione “{{name}}”?",
             "twiceRotationDetail": "Questo piano è stato creato da quella rotazione. Con entrambi attivi, ogni lezione comparirebbe due volte in tutte le viste.",
-            "twiceRotationConfirm": "Disattiva la rotazione"
+            "twiceRotationConfirm": "Disattiva la rotazione",
+            "writeFailed": "Non è stato modificato nulla. Riprova.",
+            "writeUnknown": "Non è chiaro se la richiesta sia arrivata. Riprova per controllare.",
+            "undoFailedTitle": "L’annullamento non è arrivato",
+            "undoFailedText": "Le voci precedenti sono ancora conservate qui. Riprova quando torna la connessione.",
+            "clearChanged": "Nel frattempo i giorni sono cambiati. Tutte le voci di questi giorni vengono rimosse, con note e campi. Puoi annullare subito dopo."
         }
     },
     "pairDisplay": {

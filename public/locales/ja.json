@@ -8100,15 +8100,20 @@
             "lessonsOnDay_one": "予定表の授業{{count}}コマ",
             "clearShifts": "この期間のシフト: {{count}}件。",
             "clearShifts_one": "この期間のシフト: {{count}}件。",
-            "clearFree": "休みの日(休暇・病欠): {{count}}日。",
-            "clearFree_one": "休みの日(休暇・病欠): {{count}}日。",
+            "clearFree": "休みの日: {{count}}日。",
+            "clearFree_one": "休みの日: {{count}}日。",
             "clearBeside": "シフトと並べて予定表を表示",
             "clearKeep": "このままにする",
             "clearTooMany": "期間を短くしてください(最大{{max}}日)。",
             "besideDone": "予定表がシフトと並んで表示されます。",
             "twiceRotationTitle": "シフトローテーション「{{name}}」もオフにしますか？",
             "twiceRotationDetail": "この予定表はそのローテーションから作られました。両方オンにすると、すべての表示で授業が二重に表示されます。",
-            "twiceRotationConfirm": "ローテーションをオフにする"
+            "twiceRotationConfirm": "ローテーションをオフにする",
+            "writeFailed": "何も変更されていません。もう一度お試しください。",
+            "writeUnknown": "送信が届いたか分かりません。もう一度試すと確認します。",
+            "undoFailedTitle": "元に戻す操作が届きませんでした",
+            "undoFailedText": "以前の予定はここに保持されています。接続が戻ったら、もう一度お試しください。閉じる前に必ず再試行してください。",
+            "clearChanged": "その間に日の内容が変わりました。これらの日のすべての項目は、メモや入力欄の値も含めて削除されます。削除の直後であれば元に戻すことができます。内容を確認してから続けてください。"
         }
     },
     "pairDisplay": {

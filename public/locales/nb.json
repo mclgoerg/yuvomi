@@ -8100,15 +8100,20 @@
             "lessonsOnDay_one": "{{count}} time fra en plan",
             "clearShifts": "{{count}} vakter i denne perioden.",
             "clearShifts_one": "{{count}} vakt i denne perioden.",
-            "clearFree": "{{count}} fridager (ferie, syk).",
-            "clearFree_one": "{{count}} fridag (ferie, syk).",
+            "clearFree": "{{count}} fridager.",
+            "clearFree_one": "{{count}} fridag.",
             "clearBeside": "Vis planen ved siden av vaktene",
             "clearKeep": "La det være",
             "clearTooMany": "Velg en kortere periode, maks {{max}} dager.",
             "besideDone": "Planen vises nå ved siden av vaktene.",
             "twiceRotationTitle": "Slå av turnusen «{{name}}» også?",
             "twiceRotationDetail": "Denne planen ble laget fra den turnusen. Er begge slått på, vises hver time to ganger i alle visninger.",
-            "twiceRotationConfirm": "Slå av turnusen"
+            "twiceRotationConfirm": "Slå av turnusen",
+            "writeFailed": "Ingenting ble endret. Prøv igjen.",
+            "writeUnknown": "Det er uklart om dette kom fram. Prøv igjen for å sjekke.",
+            "undoFailedTitle": "Angringen kom ikke fram",
+            "undoFailedText": "De tidligere oppføringene er fortsatt tatt vare på her. Prøv igjen når forbindelsen er tilbake.",
+            "clearChanged": "Dagene er endret i mellomtiden. Alle oppføringer på disse dagene fjernes, med notater og felt. Du kan angre rett etterpå."
         }
     },
     "pairDisplay": {

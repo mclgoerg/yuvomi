@@ -300,6 +300,44 @@ async function activate({ paint }: ViewActivation) {
   renderSchedulePage();
 }
 
+const activeRotations = () => state.patterns.filter((pattern) => Boolean(pattern.is_active));
+
+/**
+ * From the rotation to its plan: the plan first, so a failure between the two writes never leaves the days empty.
+ * If the rotation cannot be switched off, the plan goes off again and all is as it was.
+ */
+async function switchOver(parts: Plan[], rotationId: SchedulePattern['id']) {
+  try {
+    for (const part of parts) await setPlanActive(part, true);
+    await api.put(`/schedule/patterns/${rotationId}`, { is_active: false });
+  } catch (error) {
+    // An answer may have been lost: go by what the server holds now. The switch's handler draws afterwards.
+    await requestReload();
+    if (activeRotations().some((pattern) => pattern.id === rotationId)) {
+      for (const { id } of parts) {
+        const now = planData.plans.find((plan) => plan.id === id);
+        if (now?.active) await setPlanActive(now, false);
+      }
+    }
+    throw error;
+  }
+}
+
+/** The other way round: the rotation is on; if its plan cannot be switched off, the rotation goes off again. */
+async function switchTwinsOff(twins: Plan[], rotationId: number) {
+  try {
+    for (const part of twins) await setPlanActive(part, false);
+  } catch (error) {
+    await requestReload();
+    const now = twins.map(({ id }) => planData.plans.find((plan) => plan.id === id));
+    if (now.some((plan) => plan?.active)) {
+      await api.put(`/schedule/patterns/${rotationId}`, { is_active: false });
+      for (const plan of now) if (plan && !plan.active) await setPlanActive(plan, true);
+    }
+    throw error;
+  }
+}
+
 // One switch at a time: the second tap on it waits for the answer to the first.
 const switching = new Set<string>();
 
@@ -318,15 +356,13 @@ async function onChange(event: UiEvent) {
       const series = seriesOf(plansOf(plan.user_id), todayKey()).find(({ current }) => current.id === plan.id)!;
       const parts = [series.current, ...series.later];
       // Its rotation was switched on again meanwhile: both would show every lesson twice.
-      const rotation = input.checked ? state.patterns.find((pattern) => pattern.is_active && parts.some((part) => part.source_pattern_id === Number(pattern.id))) : undefined;
-      if (rotation) {
-        if (!(await confirmModal(t('schedule.plans.twiceRotationTitle', { name: rotation.name }), { detail: t('schedule.plans.twiceRotationDetail'), confirmLabel: t('schedule.plans.twiceRotationConfirm') }))) {
-          input.checked = false;
-          return;
-        }
-        await api.put(`/schedule/patterns/${rotation.id}`, { is_active: false });
+      const rotation = input.checked ? activeRotations().find((pattern) => parts.some((part) => part.source_pattern_id === Number(pattern.id))) : undefined;
+      if (rotation && !(await confirmModal(t('schedule.plans.twiceRotationTitle', { name: rotation.name }), { detail: t('schedule.plans.twiceRotationDetail'), confirmLabel: t('schedule.plans.twiceRotationConfirm') }))) {
+        input.checked = false;
+        return;
       }
-      for (const part of parts) await setPlanActive(part, input.checked);
+      if (rotation) await switchOver(parts, rotation.id);
+      else for (const part of parts) await setPlanActive(part, input.checked);
     } else {
       // The rotation was turned into a plan: both switched on would show every lesson twice.
       const twins = input.checked ? planData.plans.filter((plan) => plan.active && plan.source_pattern_id === Number(rotationId)) : [];
@@ -334,8 +370,8 @@ async function onChange(event: UiEvent) {
         input.checked = false;
         return;
       }
-      for (const part of twins) await setPlanActive(part, false);
       await api.put(`/schedule/patterns/${rotationId}`, { is_active: input.checked });
+      if (twins.length) await switchTwinsOff(twins, Number(rotationId));
     }
   } catch (error) {
     showToast(conflictOf(error) ? t('schedule.plans.conflictReloaded') : scheduleErrorMessage(error), 'danger');
