@@ -526,7 +526,8 @@
 }
 
 /* Who and which day in one row; a long name moves the stepper below. */
-/* Person and stepper share the first row, whatever is said about the day stands under the name. */
+/* Person and stepper share the first row, whatever is said about the day stands under the name. Where
+ * the stepper has a row of its own, that row is above the text: its length never moves the arrows. */
 .day-sheet { container-type: inline-size; }
 
 .day-sheet__head {
@@ -590,10 +591,12 @@
 }
 
 /* The rail and a 320px sheet have no room for both: the stepper has a row of its own, always. */
-.sv-rail .day-sheet__date { grid-area: 3 / 1 / auto / -1; justify-self: stretch; justify-content: space-between; }
+.sv-rail .day-sheet__date { grid-area: 2 / 1 / auto / -1; justify-self: stretch; justify-content: space-between; }
+.sv-rail .day-sheet__origin { grid-area: 3 / 2 / auto / -1; }
 
 @container (max-width: 19rem) {
-  .day-sheet__date { grid-area: 3 / 1 / auto / -1; justify-self: stretch; justify-content: space-between; }
+  .day-sheet__date { grid-area: 2 / 1 / auto / -1; justify-self: stretch; justify-content: space-between; }
+  .day-sheet__origin { grid-area: 3 / 2 / auto / -1; }
 }
 
 .day-sheet__cards {

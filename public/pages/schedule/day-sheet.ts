@@ -395,6 +395,9 @@ export function daySheetHtml(draft: DayDraft) {
     + body + '</div>';
 }
 
+/** The panel on the page: the desktop column is built anew by a refresh, the sheet's stays. */
+const panelNow = (control: PanelControl): HTMLElement => (control.inSheet ? control.host : document.querySelector<HTMLElement>('.sv-rail__panel') ?? control.host);
+
 const toastError = (error: unknown) => showToast(scheduleErrorMessage(error), 'danger');
 
 async function refreshPage() {
@@ -1066,9 +1069,9 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
   } else if (action === 'field-other') {
     draft.typing = button.dataset.field!;
     control.refresh();
-    control.host.querySelector<HTMLElement>('[data-form="field"] input')?.focus();
+    panelNow(control).querySelector<HTMLElement>('[data-form="field"] input')?.focus();
   } else if (action === 'all-types') {
-    const tiles = () => [...control.host.querySelectorAll<HTMLElement>('.day-sheet__type')];
+    const tiles = () => [...panelNow(control).querySelectorAll<HTMLElement>('.day-sheet__type')];
     const had = new Set(tiles().map((tile) => tile.dataset.typeId));
     draft.allTypes = true;
     control.refresh();

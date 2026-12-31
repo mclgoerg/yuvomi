@@ -3766,7 +3766,7 @@ main#component-root
                       min-height: auto
                       grid-column-start: 2
                       grid-column-end: -1
-                      grid-row-start: 2
+                      grid-row-start: 3
                       color: rgb(99, 97, 91)
                       font-size: 12px
                       font-weight: 500
@@ -3783,7 +3783,7 @@ main#component-root
                   column-gap: 4px
                   grid-column-start: 1
                   grid-column-end: -1
-                  grid-row-start: 3
+                  grid-row-start: 2
                   font-weight: 600
                   white-space: nowrap
                   button.btn.btn--ghost.btn--icon
