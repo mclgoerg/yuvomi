@@ -1,9 +1,10 @@
-import { op, idParam, withCaseReasons, withValidationRefusal } from '../helpers.js';
+import { op, idParam, idempotencyHeaderParam, withCaseReasons, withValidationRefusal } from '../helpers.js';
 import { MAX_TITLE } from '../../api/formats.ts';
 import { COLOR_PATTERN, DATE_PATTERN, OPTIONAL_DATE_PATTERN, TIME_PATTERN } from '../../utils/datetime-pattern.js';
 import {
   MAX_BULK_OVERRIDE_DAYS, MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_ICON_NAME_LENGTH, MAX_PATTERN_DAY_ROWS,
   MAX_REMINDER_OFFSET_MINUTES, MAX_SCHEDULE_NOTE, MAX_SHORT_CODE, MAX_WEEKLY_HOURS, MIN_CYCLE_LENGTH, MIN_WEEKLY_HOURS,
+  MAX_DAY_CHANGES, MAX_DAY_EXTRAS, MAX_PLANS_PER_PERSON, MAX_PLAN_BLOCKS, MAX_PLAN_ITEMS, MAX_PLAN_PERIODS, MAX_PLAN_TEXT, MAX_PLAN_WEEKS, PLAN_CATEGORIES,
 } from '../../services/schedule-fields.js';
 import { MAX_SHIFT_FIELDS } from '../array-limits.js';
 
@@ -138,11 +139,21 @@ const patternFields = {
   is_active: { type: 'boolean', description: 'A boolean, not text or a number.' },
 };
 
+// Own times of an override or extra. Left out = kept (while the shift type stays), null = removed.
+const ownTime = (/** @type {string} */ description) => ({
+  type: ['string', 'null'], pattern: optionalPattern(TIME_PATTERN),
+  description: `${description} \`HH:MM\`, only together with the other one; \`null\` or \`""\` removes both, left out keeps them.`,
+});
+const ownTimeFields = { start_time: ownTime('Own start of this day.'), end_time: ownTime('Own end of this day.') };
+const keepLessons = { type: 'boolean', description: 'The override replaces the rotation only; the lessons of plans stay. Left out: kept as stored, true when the override gets own times for the first time.' };
+
 const overrideFields = {
   user_id: userIdField,
   shift_type_id: optionalShiftTypeId,
   note: noteField,
   field_values: fieldValues,
+  ...ownTimeFields,
+  keep_lessons: keepLessons,
 };
 
 const extraFields = {
@@ -151,6 +162,7 @@ const extraFields = {
   note: noteField,
   reminder_offset_minutes: reminderOffset,
   field_values: fieldValues,
+  ...ownTimeFields,
 };
 
 /**
@@ -373,7 +385,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/fill': {
       post: op({
         summary: 'Fill a date range of overrides in one call',
-        description: `Upserts the same shift type (or NULL for a free day) across an inclusive range - e.g. marking a vacation - instead of one PUT per day. Writes real rows, so it is capped separately from /entries at 100 days. A range whose \`from\` lies after \`to\` is refused with 400 and reason \`range_reversed\`.${OWNER_NOTE}`,
+        description: `Upserts the same shift type (or NULL for a free day) across an inclusive range - e.g. marking a vacation - instead of one PUT per day. It writes whole days: own times and \`keep_lessons\` of the days it writes are removed. Writes real rows, so it is capped separately from /entries at 100 days. A range whose \`from\` lies after \`to\` is refused with 400 and reason \`range_reversed\`.${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({ required: ['from', 'to'], properties: { from: day('The first day'), to: day('The last day, inclusive,'), ...overrideFields } }),
@@ -383,7 +395,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/bulk': {
       put: op({
         summary: 'Write and clear many per-day overrides in one call',
-        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. An existing note stays; its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
+        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. An existing note stays; its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({
@@ -398,7 +410,7 @@ function dayPaths() {
               items: {
                 type: 'object',
                 required: ['date_key', 'shift_type_id'],
-                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }) },
+                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }), ...ownTimeFields, keep_lessons: keepLessons },
               },
             },
             clear: {
@@ -416,7 +428,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/{dateKey}': {
       put: op({
         summary: 'Set a per-day override',
-        description: `The body is the whole override: \`shift_type_id\`, \`note\` and \`field_values\` are all required (#2810); up to v2.93 a missing shift type made the day free, a missing note wiped the stored one and missing field values were kept. A NULL shift type is an explicit day off, which is why deleting the override is the only way back to the pattern. \`field_values\` replaces the stored values, \`{}\` or \`null\` clears them.${OWNER_NOTE}`,
+        description: `The body is the whole override: \`shift_type_id\`, \`note\` and \`field_values\` are all required (#2810); up to v2.93 a missing shift type made the day free, a missing note wiped the stored one and missing field values were kept. A NULL shift type is an explicit day off, which is why deleting the override is the only way back to the pattern. \`field_values\` replaces the stored values, \`{}\` or \`null\` clears them. \`start_time\`, \`end_time\` and \`keep_lessons\` are optional and kept when left out, as long as the shift type stays.${OWNER_NOTE}`,
         tag: 'Schedule',
         params: [dayKeyParam],
         stateChanging: true,
@@ -473,6 +485,7 @@ function dayPaths() {
             note: noteField,
             reminder_offset_minutes: reminderOffset,
             field_values: fieldValues,
+            ...ownTimeFields,
           },
         }, false),
         responses: answers(200, 'Extra shift updated', { ...FORBIDDEN, ...notFound('Extra shift') }),
@@ -512,7 +525,232 @@ function dayPaths() {
 }
 
 export function schedulePaths() {
-  return withCaseReasons('schedule', CASE_REASONS, { ...shiftTypePaths(), ...patternPaths(), ...dayPaths() });
+  return withCaseReasons('schedule', CASE_REASONS, { ...shiftTypePaths(), ...patternPaths(), ...dayPaths(), ...planPaths() });
+}
+
+// Plans, subjects, day changes, the conversion (routes/schedule-plans.ts) and one day (routes/schedule-days.ts).
+
+const hexColor = { type: ['string', 'null'], pattern: optionalPattern(COLOR_PATTERN), description: 'A HEX color `#RRGGBB`; `null` or `""` means none.' };
+const clockTime = { type: 'string', pattern: TIME_PATTERN, description: '`HH:MM`.' };
+/** @param {string} description @param {Record<string, unknown>} [rest] */
+const nullableInt = (description, rest = {}) => ({ type: ['integer', 'null'], ...rest, description });
+const planText = (/** @type {string} */ description) => text(MAX_PLAN_TEXT, true, description);
+const plainUserId = nullableInt('The household member; `null` or left out is the caller. A member may only name themselves (else 403 before any other check).');
+
+const subjectProperties = {
+  name: text(MAX_PLAN_TEXT, false, 'The name, unique per person regardless of case.'),
+  short_name: text(MAX_SHORT_CODE, true, 'A short name.'),
+  room: planText('The usual room.'),
+  teacher: planText('The teacher.'),
+  color: hexColor,
+};
+
+const planItem = {
+  type: 'object',
+  properties: {
+    id: { type: 'integer', description: 'A stored item of this plan (update only); left out for a new one.' },
+    week_index: nullableInt('Week of the rotation, 0 = A; `null` is every week.', { minimum: 0, maximum: MAX_PLAN_WEEKS - 1 }),
+    weekday: nullableInt('ISO weekday, 1 = Monday. Either this or `date`.', { minimum: 1, maximum: 7 }),
+    date: optionalDay('A single day. Either this or `weekday`.'),
+    period: nullableInt('Number of a period of the plan. Either this or `start_time` and `end_time`.', { minimum: 1 }),
+    start_time: time('Own start time'),
+    end_time: time('Own end time'),
+    subject_id: nullableInt('A subject of the same person.'),
+    title: planText('The name shown instead of the subject; an item needs a subject or a title.'),
+    label: planText('Kind of lesson, e.g. lecture or exercise.'),
+    room: planText('`null` is the subject\'s usual room.'),
+    teacher: planText('`null` is the subject\'s teacher.'),
+    color: hexColor,
+  },
+};
+
+const planRevision = { type: 'integer', minimum: 1, description: 'The `revision` the plan was read with.' };
+
+const planProperties = {
+  name: text(MAX_TITLE, false, 'The name; empty after trimming spaces is refused.'),
+  category: { type: 'string', enum: [...PLAN_CATEGORIES] },
+  kind: { type: 'string', enum: ['timetable', 'times'], description: '`times` items carry their own times, no periods.' },
+  weeks: { type: 'integer', minimum: 1, maximum: MAX_PLAN_WEEKS, description: 'Weeks in the rotation.' },
+  anchor_date: optionalDay('A day of week A; stored as its Monday'),
+  valid_from: optionalDay('First day the plan applies'),
+  valid_until: optionalDay('Last day the plan applies'),
+  active: { type: 'boolean' },
+  only_without_others: { type: 'boolean', description: 'Applies only on days without a rotation shift and without a lesson of another plan.' },
+  pause_school_holidays: { type: 'boolean', description: 'Pauses in the school holidays of the household\'s region while those are switched on.' },
+  pause_public_holidays: { type: 'boolean', description: 'Pauses on the public holidays of the household\'s region while those are switched on.' },
+  counts_as_work: { type: 'boolean', description: 'Default: true for work, vocational and self_employed.' },
+  periods: {
+    type: 'array',
+    maxItems: MAX_PLAN_PERIODS,
+    description: 'Lesson times. Sent, it replaces the whole set.',
+    items: { type: 'object', required: ['number', 'start_time', 'end_time'], properties: { number: { type: 'integer', minimum: 1, maximum: 99 }, start_time: clockTime, end_time: clockTime } },
+  },
+  blocks: {
+    type: 'array',
+    maxItems: MAX_PLAN_BLOCKS,
+    description: 'Date ranges, both ends included. With any, the plan applies only inside them. Sent, it replaces the whole set.',
+    items: { type: 'object', required: ['from', 'to'], properties: { from: day('The first day'), to: day('The last day') } },
+  },
+  items: {
+    type: 'array',
+    maxItems: MAX_PLAN_ITEMS,
+    description: 'Lessons. Sent, it is the whole new set: a stored item named by `id` is updated and keeps its day changes, one not named is deleted with them.',
+    items: planItem,
+  },
+};
+
+const changeItem = {
+  type: 'object',
+  required: ['item_id', 'date_key'],
+  properties: {
+    item_id: { type: 'integer' },
+    date_key: day('The day'),
+    cancelled: { type: 'boolean', description: 'Then only the note is kept.' },
+    subject_id: nullableInt('Substituted subject, of the same person.'),
+    title: planText('Substituted title.'),
+    room: planText('Other room.'),
+    teacher: planText('Other teacher.'),
+    start_time: time('Other start time'),
+    end_time: time('Other end time'),
+    note: noteField,
+  },
+};
+
+const dayExtraFields = {
+  shift_type_id: bodyId('The shift type, a whole number.'),
+  note: noteField,
+  reminder_offset_minutes: reminderOffset,
+  field_values: fieldValues,
+  ...ownTimeFields,
+};
+
+/** PUT /days adds rows, so it takes the header the POSTs take (server/openapi.js). */
+function withIdempotencyHeader(/** @type {any} */ operation) {
+  return {
+    ...operation,
+    parameters: [...(operation.parameters ?? []), idempotencyHeaderParam()],
+    responses: { ...operation.responses, 409: { description: 'Idempotency-Key conflict: reused for a different request, or the first attempt is still running' } },
+  };
+}
+
+function planPaths() {
+  const write = { tag: 'Schedule', stateChanging: true };
+  return {
+    '/api/v1/schedule/subjects': {
+      get: op({ summary: 'List subjects', tag: 'Schedule', params: [queryUserId('Only the subjects of this household member.')], responses: answers(200, 'Subjects', notFound('User')) }),
+      post: op({
+        ...write,
+        summary: 'Create a subject for a person',
+        description: OWNER_NOTE.trim(),
+        requestBody: body({ required: ['name'], properties: { user_id: plainUserId, ...subjectProperties } }),
+        responses: answers(201, 'Subject created', { ...FORBIDDEN, 409: { description: 'The person already has a subject with this name' } }),
+      }),
+    },
+    '/api/v1/schedule/subjects/{id}': {
+      put: op({
+        ...write,
+        summary: 'Update a subject',
+        description: `A partial update. Own subjects, an administrator any.${ORDER_NOTE}`,
+        params: [pathId('id', 'Subject ID')],
+        requestBody: body({ properties: subjectProperties }, false),
+        responses: answers(200, 'Subject updated', { ...FORBIDDEN, ...notFound('Subject'), 409: { description: 'The person already has a subject with this name' } }),
+      }),
+      delete: op({
+        ...write,
+        summary: 'Delete a subject',
+        description: 'Lessons and day changes that used it keep its name as title, and the room, teacher and colour they showed.',
+        params: [pathId('id', 'Subject ID')],
+        responses: answers(204, 'Subject deleted', { ...FORBIDDEN, ...notFound('Subject') }),
+      }),
+    },
+    '/api/v1/schedule/plans': {
+      get: op({ summary: 'List plans with their periods, blocks and items', tag: 'Schedule', params: [queryUserId('Only the plans of this household member.')], responses: answers(200, 'Plans', notFound('User')) }),
+      post: op({
+        ...write,
+        summary: 'Create a plan',
+        description: `A lesson grid or a plan of own times, resolved at read time by GET /schedule/entries (\`source: "plan"\`). At most ${MAX_PLANS_PER_PERSON} plans per person. A plan lesson gets no start reminder.${OWNER_NOTE}`,
+        requestBody: body({ required: ['name', 'category'], properties: { user_id: plainUserId, ...planProperties } }),
+        responses: answers(201, 'Plan created', FORBIDDEN),
+      }),
+    },
+    '/api/v1/schedule/plans/{id}': {
+      get: op({ summary: 'Get one plan', tag: 'Schedule', params: [pathId('id', 'Plan ID')], responses: answers(200, 'Plan', notFound('Plan')) }),
+      put: op({
+        ...write,
+        summary: 'Update a plan, for all weeks or from a Monday on',
+        description: `A partial update that names the \`revision\` it read; an outdated one writes nothing and answers 409 \`schedule_plan_changed\` with \`data.plan\` and \`data.series\`. Parts of a series may not overlap. Answers \`dropped_day_changes\`. With \`effective_from\` (a Monday after \`valid_from\`) the plan ends the day before and a copy with the changes starts then, with new plan and item ids and the same \`series_id\`; item ids in the request are the old ones, and day changes from that day on move along. Answers \`data\` (the plan now in force) and \`ended_plan\` (or null).${ORDER_NOTE}`,
+        params: [pathId('id', 'Plan ID')],
+        requestBody: body({ required: ['revision'], properties: { revision: planRevision, ...planProperties, effective_from: optionalDay('The Monday the change starts') } }),
+        responses: answers(200, 'Plan updated', { ...FORBIDDEN, ...notFound('Plan'), 409: { description: 'The plan was changed in the meantime' } }),
+      }),
+      delete: op({
+        ...write,
+        summary: 'Delete a plan with its items and day changes',
+        params: [pathId('id', 'Plan ID'), { in: 'query', name: 'revision', required: true, schema: { type: 'integer', minimum: 1 }, description: 'The revision that was read.' }],
+        responses: answers(204, 'Plan deleted', { ...FORBIDDEN, ...notFound('Plan'), 409: { description: 'The plan was changed in the meantime' } }),
+      }),
+    },
+    '/api/v1/schedule/day-changes': {
+      put: op({
+        ...write,
+        summary: 'Cancel, substitute or annotate single lessons',
+        description: `One transaction. Each entry of \`changes\` is the whole change of one item on one day; \`clear\` removes changes. Together at most ${MAX_DAY_CHANGES}, no lesson and day twice. Answers \`written\`, \`cleared\` and \`previous\` (what each touched lesson had, for undo).`,
+        requestBody: body({
+          properties: {
+            changes: { type: 'array', maxItems: MAX_DAY_CHANGES, items: changeItem },
+            clear: { type: 'array', maxItems: MAX_DAY_CHANGES, items: { type: 'object', required: ['item_id', 'date_key'], properties: { item_id: { type: 'integer' }, date_key: day('The day') } } },
+          },
+        }),
+        responses: answers(200, 'Changes written and cleared', { ...FORBIDDEN, ...notFound('Plan item') }),
+      }),
+    },
+    '/api/v1/schedule/patterns/{id}/convert': {
+      post: op({
+        ...write,
+        summary: 'Turn a rotation used as a timetable into a plan',
+        description: `Lesson times become periods, the chosen custom fields subject, room and teacher; the rotation is switched off, not deleted. \`dry_run\` only answers the preview. A field id left out takes the default (subject: the first field shown in the calendar), \`null\` takes none.${ORDER_NOTE}`,
+        params: [pathId('id', 'Pattern ID')],
+        requestBody: body({
+          properties: {
+            dry_run: { type: 'boolean' },
+            name: text(MAX_TITLE, true, 'Name of the plan; default the rotation\'s.'),
+            category: { type: 'string', enum: [...PLAN_CATEGORIES] },
+            subject_field_id: nullableInt('Custom field holding the subject.'),
+            room_field_id: nullableInt('Custom field holding the room.'),
+            teacher_field_id: nullableInt('Custom field holding the teacher.'),
+          },
+        }, false),
+        responses: { ...answers(201, 'Plan created', { ...FORBIDDEN, ...notFound('Pattern'), 409: { description: 'The rotation already has a plan' } }), 200: { description: 'Preview (`dry_run`)' } },
+      }),
+    },
+    '/api/v1/schedule/days/{dateKey}': {
+      put: withIdempotencyHeader(op({
+        ...write,
+        summary: 'Write the override and extra shifts of one day at once',
+        description: `One transaction and one reminder resync. \`main\` is the whole override (left out = untouched, \`null\` = removed; \`start_time\`/\`end_time\` left out = the shift type's, \`keep_lessons\` left out = true when times are given); \`extras\` adds, changes and removes extra shifts of that person and day. Answers \`entries\` (the day as in GET /schedule/entries) and \`previous\`, a body for this same endpoint that undoes the write. Accepts an \`Idempotency-Key\`.${OWNER_NOTE}`,
+        params: [dayKeyParam],
+        requestBody: body({
+          properties: {
+            user_id: userIdField,
+            main: {
+              type: ['object', 'null'],
+              required: ['shift_type_id'],
+              properties: { shift_type_id: bodyId('The shift type; `null` is an explicit day off.', { nullable: true }), note: noteField, field_values: fieldValues, ...ownTimeFields, keep_lessons: keepLessons },
+            },
+            extras: {
+              type: 'object',
+              properties: {
+                add: { type: 'array', maxItems: MAX_DAY_EXTRAS, items: { type: 'object', required: ['shift_type_id'], properties: dayExtraFields } },
+                update: { type: 'array', maxItems: MAX_DAY_EXTRAS, items: { type: 'object', required: ['id'], properties: { id: { type: 'integer' }, ...dayExtraFields } } },
+                remove: { type: 'array', maxItems: MAX_DAY_EXTRAS, items: { type: 'integer' } },
+              },
+            },
+          },
+        }),
+        responses: answers(200, 'Day written', { ...FORBIDDEN, ...notFound('Extra shift') }),
+      })),
+    },
+  };
 }
 
 // #1909: die Faelle, die ein Nutzer erreicht, tragen einen `reason` neben dem
@@ -538,12 +776,29 @@ const CASE_REASONS = {
   },
   '/api/v1/schedule/patterns/{id}/days': { get: PATTERN_GONE, put: `${PATTERN_GONE}, ${SELECTED_TYPE_GONE}` },
   '/api/v1/schedule/overrides/fill': { post: SELECTED_TYPE_GONE },
-  '/api/v1/schedule/overrides/bulk': { put: `${SELECTED_TYPE_GONE}, \`schedule_bulk_too_many_days\` (400, more than ${MAX_BULK_OVERRIDE_DAYS} dates in \`days\` and \`clear\` together), \`schedule_bulk_duplicate_day\` (400, a date named twice)` },
+  '/api/v1/schedule/overrides/bulk': { put: `${SELECTED_TYPE_GONE}, \`schedule_bulk_too_many_days\` (400, more than ${MAX_BULK_OVERRIDE_DAYS} dates in \`days\` and \`clear\` together), \`schedule_bulk_duplicate_day\` (400, a date named twice), \`schedule_times_need_shift\` (400, own times on a free day)` },
   '/api/v1/schedule/overrides/{dateKey}': {
-    put: SELECTED_TYPE_GONE,
+    put: `${SELECTED_TYPE_GONE}, \`schedule_times_need_shift\` (400, own times on a free day)`,
     delete: '`schedule_override_not_found` (404, there is no override on that day)',
   },
   '/api/v1/schedule/extras': { post: `${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}` },
   '/api/v1/schedule/extras/fill': { post: `${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}` },
   '/api/v1/schedule/extras/{id}': { put: `${EXTRA_GONE}, ${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}`, delete: EXTRA_GONE },
+  '/api/v1/schedule/subjects': { post: '`schedule_subject_name_taken` (409)' },
+  '/api/v1/schedule/subjects/{id}': { put: '`schedule_subject_not_found` (404), `schedule_subject_name_taken` (409)', delete: '`schedule_subject_not_found` (404)' },
+  '/api/v1/schedule/plans': {
+    post: '`schedule_plan_invalid_item`, `schedule_plan_period_missing`, `schedule_plan_period_duplicate`, `schedule_subject_not_found`, `schedule_plan_item_not_found`, `schedule_plan_limit`, `schedule_plan_date_outside`, `range_reversed` (all 400)',
+  },
+  '/api/v1/schedule/plans/{id}': {
+    get: '`schedule_plan_not_found` (404)',
+    put: '`schedule_plan_not_found` (404); 400: `schedule_plan_invalid_item`, `schedule_plan_period_missing`, `schedule_plan_period_duplicate`, `schedule_plan_item_not_found`, `schedule_subject_not_found`, `schedule_plan_limit`, `schedule_effective_from_not_monday`, `schedule_effective_from_outside`, `schedule_plan_date_outside`, `schedule_plan_date_before_effective`, `schedule_plan_series_overlap`, `range_reversed`; `schedule_plan_changed` (409)',
+    delete: '`schedule_plan_not_found` (404), `schedule_plan_changed` (409)',
+  },
+  '/api/v1/schedule/day-changes': {
+    put: '`schedule_plan_item_not_found` (404); 400: `schedule_change_empty`, `schedule_change_duplicate`, `schedule_change_no_occurrence`, `schedule_subject_not_found`',
+  },
+  '/api/v1/schedule/patterns/{id}/convert': {
+    post: `${PATTERN_GONE}; 400: \`schedule_convert_cycle_length\`, \`schedule_convert_nothing\`, \`schedule_convert_inactive\`, \`schedule_selected_custom_field_not_found\`, \`schedule_plan_limit\`, \`schedule_convert_too_large\`; \`schedule_convert_done\` (409)`,
+  },
+  '/api/v1/schedule/days/{dateKey}': { put: `${EXTRA_GONE}, ${SELECTED_TYPE_GONE}, \`schedule_times_need_shift\` (400, a free day), \`schedule_day_duplicate\` (400, an extra shift named twice)` },
 };
