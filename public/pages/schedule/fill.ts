@@ -23,7 +23,8 @@ import { rotationTypeIdsOn } from './rotation.ts';
 import { colorStyle, disc, wordHtml, fitWords } from './parts.ts';
 
 type CellView = ReturnType<typeof viewOf>;
-const te = (key: string, params?: Record<string, unknown>) => t('schedule.editor.' + key, params);
+const EDITOR_NS = 'schedule.editor.';
+const te = (key: string, params?: Record<string, unknown>) => t(EDITOR_NS + key, params);
 
 let ed: MonthEditorSession | null = null;
 let root: HTMLElement | null = null;

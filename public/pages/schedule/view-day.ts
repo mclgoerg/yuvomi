@@ -2,7 +2,7 @@
 // timeline, one column a person. On a wide page both stand side by side (the list in the right-hand column).
 import type { ScheduleEntry } from './types.ts';
 import type { DayRow } from '/utils/schedule-types.ts';
-import { t } from '/i18n.js';
+import { t, formatUnit } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { dateText, dayNumberText, hourAxisText } from '/utils/date-format.ts';
 import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
@@ -55,7 +55,7 @@ export function freeHtml(dateKey = ui.date) {
 // ---------------------------------------------------------------- list
 
 function durationText(minutes: number) {
-  return minutes >= 60 ? t('schedule.views.hoursShort', { count: Math.floor(minutes / 60) }) : t('schedule.views.minutesShort', { count: Math.max(1, minutes) });
+  return minutes >= 60 ? formatUnit(Math.floor(minutes / 60), 'hour', { unitDisplay: 'short' }) : formatUnit(Math.max(1, minutes), 'minute', { unitDisplay: 'short' });
 }
 
 /** "läuft, noch 2 Std", "in 3 Std", "fertig": the state of a row of today against the clock. */

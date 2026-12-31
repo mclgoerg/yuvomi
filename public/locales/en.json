@@ -7803,8 +7803,6 @@
             "neverFree": "No free time in common",
             "freeFrom": "Everyone free from {{time}}",
             "freeBetween": "Everyone free from {{from}} to {{to}}",
-            "hoursShort": "{{count}} h",
-            "minutesShort": "{{count}} min",
             "running": "running, {{time}} left",
             "inTime": "in {{time}}",
             "done": "done",
