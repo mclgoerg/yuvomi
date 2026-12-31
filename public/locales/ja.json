@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "0 から {{max}} の間の整数を入力してください。",
         "countdownGraceDaysSaved": "猶予期間を保存しました。",
         "scheduleTemplatesTitle": "クイックスタートテンプレート",
-        "scheduleTemplatesHint": "シフトの種類のクイックスタートがどのテンプレートを提供するか。既に作成されたシフトの種類はいずれにせよ影響を受けず、いつでも名前を変更したり削除したりできます。時間割には授業時間のテンプレートがあります。",
+        "scheduleTemplatesHint": "勤務シフトをクイックスタートやシフト種類の作成時にテンプレートとして表示するかを選びます。作成済みの種類は変わりません。",
         "scheduleTemplatesSaved": "クイックスタートテンプレートを保存しました。",
         "breadcrumbLabel": "ナビゲーション経路",
         "caldavAccountAdded": "CalDAV アカウントを追加しました",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "オフの予定表のみ",
             "fromTime": "{{time}}から",
             "fieldUsedBy": "対象：{{types}}",
-            "toPlans": "学校や大学の時間割は「予定表」で作成します"
+            "toPlans": "学校や大学の時間割は「予定表」で作成します",
+            "othersTypes": "他の人のシフト種類は、本人か管理者だけが変更できます。"
         },
         "stats": {
             "modeMonth": "月",
@@ -8056,6 +8057,7 @@
             "savedFrom": "{{date}}から適用。元に戻すと、その日以降の個別の日の変更は破棄されます。",
             "on": "オン",
             "off": "オフ",
+            "switchOff": "オフ",
             "open": "未定",
             "weekStart": "A週の開始",
             "inUse": "使用中",

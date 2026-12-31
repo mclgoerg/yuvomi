@@ -678,7 +678,7 @@ async function finish(saved: Saved, message: string) {
 const MAX_LISTED = 8;
 
 function valueText(field: string, value: unknown) {
-  if (typeof value === 'boolean') return t(value ? 'schedule.plans.on' : 'schedule.plans.off');
+  if (typeof value === 'boolean') return t(value ? 'schedule.plans.on' : 'schedule.plans.switchOff');
   if (field === 'weeks') return repeatText(Number(value));
   if (field === 'category') return categoryName(String(value));
   if (value === null || value === '') return t('schedule.plans.open');

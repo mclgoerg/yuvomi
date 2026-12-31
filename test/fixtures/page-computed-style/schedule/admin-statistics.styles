@@ -2532,14 +2532,6 @@ main#component-root
                         color: color(srgb 0.209804 0.208824 0.389412)
                         font-size: 12px
                         line-height: 15.6px
-                        span.schedule-shift__code
-                          display: block
-                          box-sizing: border-box
-                          min-width: auto
-                          min-height: auto
-                          flex-shrink: 0
-                          font-weight: 700
-                          font-variant-numeric: tabular-nums
                         span.schedule-shift__name
                           display: block
                           box-sizing: border-box
@@ -2618,14 +2610,6 @@ main#component-root
                         color: color(srgb 0.0931373 0.295294 0.378431)
                         font-size: 12px
                         line-height: 15.6px
-                        span.schedule-shift__code
-                          display: block
-                          box-sizing: border-box
-                          min-width: auto
-                          min-height: auto
-                          flex-shrink: 0
-                          font-weight: 700
-                          font-variant-numeric: tabular-nums
                         span.schedule-shift__name
                           display: block
                           box-sizing: border-box
@@ -2704,14 +2688,6 @@ main#component-root
                         color: color(srgb 0.410196 0.285686 0.0737255)
                         font-size: 12px
                         line-height: 15.6px
-                        span.schedule-shift__code
-                          display: block
-                          box-sizing: border-box
-                          min-width: auto
-                          min-height: auto
-                          flex-shrink: 0
-                          font-weight: 700
-                          font-variant-numeric: tabular-nums
                         span.schedule-shift__name
                           display: block
                           box-sizing: border-box
@@ -2790,14 +2766,6 @@ main#component-root
                         color: color(srgb 0.401961 0.162157 0.151961)
                         font-size: 12px
                         line-height: 15.6px
-                        span.schedule-shift__code
-                          display: block
-                          box-sizing: border-box
-                          min-width: auto
-                          min-height: auto
-                          flex-shrink: 0
-                          font-weight: 700
-                          font-variant-numeric: tabular-nums
                         span.schedule-shift__name
                           display: block
                           box-sizing: border-box

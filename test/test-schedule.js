@@ -2734,8 +2734,8 @@ test('the shift-type preset picker groups presets by template, respecting the ho
   const schedulePage = scheduleSource('setup');
   assert.match(schedulePage, /function shiftPresetOptgroups\(\)/);
   const fnBody = schedulePage.slice(schedulePage.indexOf('function shiftPresetOptgroups()'), schedulePage.indexOf('function shiftPresetOptions()'));
-  assert.match(fnBody, /visibleQuickstartTemplates\(\)/, 'must respect the same household toggle as the quick-start buttons');
-  assert.match(fnBody, /shared\.add\('exam'\)/, 'exam is identical across School/University and belongs in one shared group, not two');
+  assert.match(fnBody, /quickstartButtons\(\)/, 'the same sets as the quick-start buttons, the household toggle included');
+  assert.doesNotMatch(fnBody, /'exam'|templateSchool|templateUniversity/, 'school and university are plans, not presets of a shift type');
   // shiftTypeGroups() wohnt seit dem Umzug in shared.js; das Ende der Funktion ist jetzt der Abschnitt danach (sonst wuerde indexOf -1 den Schnitt leer laufen lassen).
   const optionsEnd = schedulePage.indexOf('// DIE TAGESKARTE');
   assert.ok(optionsEnd > schedulePage.indexOf('function shiftPresetOptions()'), 'the slice must be bounded by the next section');
@@ -4430,4 +4430,28 @@ test('der Router laesst den Stand stehen, den ein Reiterwechsel selbst gesetzt h
   assert.equal(await after('own-scroll', true), 77, 'der eigene Stand bleibt');
   assert.equal(await after(true, true), 5, 'ohne eigenen Stand setzt ihn der Router');
   assert.equal(await after('own-scroll', false), 5, 'Zurueck stellt weiter her');
+});
+
+test('a field only the types of switched-off plans carry stands in a closed group at the end', async () => {
+  const { __test } = await import('../public/pages/schedule/index.ts');
+  const { state } = await import('../public/pages/schedule/shared.ts');
+  const saved = { types: state.types, patterns: state.patterns, overrides: state.overrides, extras: state.extras, customFields: state.customFields };
+  try {
+    Object.assign(state, {
+      types: [
+        { id: 3, name: '1st period', fields: [{ id: 11, name: 'Subject' }, { id: 12, name: 'Station' }] },
+        { id: 4, name: 'Early', fields: [{ id: 12, name: 'Station' }] },
+      ],
+      patterns: [{ id: 1, user_id: 1, cycle_length: 7, is_active: 0, days: [{ position: 0, shift_type_id: 3 }] }],
+      overrides: [], extras: [],
+      customFields: [{ id: 11, name: 'Subject', created_by: 1 }, { id: 12, name: 'Station', created_by: 1 }],
+    });
+    const [current, closed] = __test.customFieldsSection().split('<details');
+    assert.match(current, />Station</);
+    assert.doesNotMatch(current, />Subject</);
+    assert.match(closed, /data-fold="retired-fields"[\s\S]*schedule\.setup\.retiredTypes[\s\S]*>Subject</);
+    assert.doesNotMatch(closed, />Station</);
+  } finally {
+    Object.assign(state, saved);
+  }
 });

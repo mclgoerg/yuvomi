@@ -501,31 +501,6 @@
                 24-Stunden-Schicht
               </option>
             </optgroup>
-            <optgroup label="Schule">
-              <option value="period1">
-                1. Stunde
-              </option>
-              <option value="period2">
-                2. Stunde
-              </option>
-              <option value="period3">
-                3. Stunde
-              </option>
-              <option value="period4">
-                4. Stunde
-              </option>
-            </optgroup>
-            <optgroup label="Universität">
-              <option value="lecture">
-                Vorlesung
-              </option>
-              <option value="seminar">
-                Seminar
-              </option>
-              <option value="lab">
-                Praktikum
-              </option>
-            </optgroup>
             <optgroup label="Allgemein">
               <option value="vacation">
                 Urlaub
@@ -533,12 +508,16 @@
               <option value="sick">
                 Krank
               </option>
-              <option value="exam">
-                Prüfung
-              </option>
             </optgroup>
           </select>
         </div>
+        <button class="setup-plans-line" data-action="type-to-plans" type="button">
+          <span>
+            Stundenpläne für Schule und Uni legst du unter „Pläne“ an
+          </span>
+          <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
+          </i>
+        </button>
         <div class="form-field">
           <label class="form-label" for="schedule-field-2">
             Name

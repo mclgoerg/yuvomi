@@ -3060,7 +3060,7 @@
         "countdownGraceDaysInvalid": "Please enter a whole number between 0 and {{max}}.",
         "countdownGraceDaysSaved": "Grace period saved.",
         "scheduleTemplatesTitle": "Quickstart templates",
-        "scheduleTemplatesHint": "Which templates the shift-type quickstart offers. Shift types already created stay untouched either way, and can always be renamed or deleted. For school timetables there are templates for lessons.",
+        "scheduleTemplatesHint": "Whether the work shifts are offered as templates, in the quickstart and when creating a shift type. Shift types already created stay as they are.",
         "scheduleTemplatesSaved": "Quickstart templates saved.",
         "breadcrumbLabel": "Navigation path",
         "emptyStateAddFirst": "Add your first account",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Only in switched-off plans",
             "fromTime": "from {{time}}",
             "fieldUsedBy": "on {{types}}",
-            "toPlans": "Timetables for school and university are made under Plans"
+            "toPlans": "Timetables for school and university are made under Plans",
+            "othersTypes": "Shift types of others can only be changed by them or an admin."
         },
         "stats": {
             "modeMonth": "Month",
@@ -8065,6 +8066,7 @@
             "savedFrom": "Applies from {{date}}. Undo drops changes to single days from then on.",
             "on": "on",
             "off": "Switched off",
+            "switchOff": "off",
             "open": "open",
             "weekStart": "Start of week A",
             "inUse": "In use",

@@ -278,7 +278,7 @@ function typeBarsHtml(counts: Tally) {
     const scale = Math.max(0.03, item.minutes / max).toFixed(3);
     return '<div class="schedule-stat-row">'
       + '<div class="schedule-stat-row__head">'
-      + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill' }) + '</span>'
+      + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill', nameOnly: true }) + '</span>'
       + '<strong>' + esc(t('schedule.stats.byTypeValue', { hours: formatHours(item.minutes), shifts: item.count })) + '</strong>'
       + '</div>'
       + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(safeHexColor(item.type.color)) + '; --bar-scale:' + scale + '"></div></div>'
@@ -371,7 +371,7 @@ function trendChartHtml(rows: any[]) {
   }).join('');
   // Nur Arten mit Balken (wie die Segmente: Stunden > 0).
   const present = order.map((id) => rows.flatMap((row: any) => row.counts.perType).find((item: any) => typeKey(item.type) === id && item.minutes > 0)?.type).filter(Boolean);
-  const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill' }) + '</li>').join('')
+  const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill', nameOnly: true }) + '</li>').join('')
     + (rows.some((row: any) => row.target != null) ? '<li class="schedule-stat-chart__legend-target"><svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" class="schedule-stat-chart__target" vector-effect="non-scaling-stroke"/></svg>' + esc(t('schedule.stats.targetLine')) + '</li>' : '');
   const summary = rows.map((row: any) => monthShort(row.month) + ' ' + formatHours(row.counts.minutes)).join(', ');
   return '<div class="chart-host">'

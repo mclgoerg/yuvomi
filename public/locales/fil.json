@@ -2276,7 +2276,7 @@
         "countdownGraceDaysInvalid": "Maglagay ng buong numero sa pagitan ng 0 at {{max}}.",
         "countdownGraceDaysSaved": "Na-save ang palugit na panahon.",
         "scheduleTemplatesTitle": "Mga quick-start template",
-        "scheduleTemplatesHint": "Kung aling mga template ang inaalok ng quick-start para sa mga uri ng shift. Ang mga uri ng shift na nagawa na ay hindi maaapektuhan sa alinmang paraan, at palagi itong maaaring palitan ng pangalan o burahin. May mga template ng klase para sa iskedyul ng klase.",
+        "scheduleTemplatesHint": "Kung iaalok ang mga shift sa trabaho bilang template, sa quickstart at sa paggawa ng uri ng shift. Hindi nagbabago ang mga nagawa na.",
         "scheduleTemplatesSaved": "Na-save ang mga quick-start template.",
         "breadcrumbLabel": "Landas ng nabigasyon",
         "sectionPersonal": "Personal",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Nasa mga naka-off na plano lang",
             "fromTime": "mula {{time}}",
             "fieldUsedBy": "sa {{types}}",
-            "toPlans": "Ang mga timetable sa paaralan at unibersidad ay ginagawa sa Mga Plano"
+            "toPlans": "Ang mga timetable sa paaralan at unibersidad ay ginagawa sa Mga plan",
+            "othersTypes": "Ang mga uri ng shift ng iba ay sila lang o ang admin ang makapagbabago."
         },
         "stats": {
             "modeMonth": "Buwan",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Umiiral mula {{date}}. Aalisin ng pag-undo ang mga pagbabago sa paisa-isang araw mula noon.",
             "on": "naka-on",
             "off": "Naka-off",
+            "switchOff": "naka-off",
             "open": "bukas",
             "weekStart": "Simula ng linggo A",
             "inUse": "Ginagamit",

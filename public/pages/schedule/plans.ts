@@ -439,7 +439,10 @@ async function onChange(event: UiEvent) {
     switching.delete(key);
     await reloadPlans().catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
     refocusAfterRender();
-    root?.querySelector<HTMLElement>(planId ? `[data-plan-active="${planId}"]` : `[data-rotation-active="${rotationId}"]`)?.focus({ preventScroll: true });
+    const toggle = root?.querySelector<HTMLElement>(planId ? `[data-plan-active="${planId}"]` : `[data-rotation-active="${rotationId}"]`);
+    // Switched off, the card stands in the closed group: the focus goes to its head, not into the hidden.
+    const fold = toggle?.closest<HTMLElement>('details:not([open])');
+    (fold?.querySelector<HTMLElement>('summary') ?? toggle)?.focus({ preventScroll: true });
   }
 }
 

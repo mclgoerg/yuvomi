@@ -3060,7 +3060,7 @@
         "countdownGraceDaysInvalid": "Introdueix un nombre enter entre 0 i {{max}}.",
         "countdownGraceDaysSaved": "S'ha desat el període de gràcia.",
         "scheduleTemplatesTitle": "Plantilles d'inici ràpid",
-        "scheduleTemplatesHint": "Quines plantilles ofereix l'inici ràpid de tipus de torn. Els tipus de torn ja creats no es modifiquen en cap cas, i sempre els pots canviar de nom o suprimir. Per als horaris escolars hi ha plantilles de classes.",
+        "scheduleTemplatesHint": "Si els torns de feina s’ofereixen com a plantilla, a l’inici ràpid i en crear un tipus de torn. Els tipus ja creats no canvien.",
         "scheduleTemplatesSaved": "S'han desat les plantilles d'inici ràpid.",
         "breadcrumbLabel": "Camí de navegació",
         "emptyStateAddFirst": "Afegeix el teu primer compte",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Només en plans desactivats",
             "fromTime": "des de les {{time}}",
             "fieldUsedBy": "a {{types}}",
-            "toPlans": "Els horaris d'escola i universitat es creen a Plans"
+            "toPlans": "Els horaris d'escola i universitat es creen a Plans",
+            "othersTypes": "Els tipus de torn d’altres només els poden canviar ells mateixos o un administrador."
         },
         "stats": {
             "modeMonth": "Mes",
@@ -8056,6 +8057,7 @@
             "savedFrom": "S'aplica des del {{date}}. Desfer descarta els canvis en dies solts a partir de llavors.",
             "on": "actiu",
             "off": "Desactivats",
+            "switchOff": "inactiu",
             "open": "obert",
             "weekStart": "Inici de la setmana A",
             "inUse": "En ús",

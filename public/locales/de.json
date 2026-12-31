@@ -2276,7 +2276,7 @@
         "countdownGraceDaysInvalid": "Bitte eine ganze Zahl zwischen 0 und {{max}} eingeben.",
         "countdownGraceDaysSaved": "Nachfrist gespeichert.",
         "scheduleTemplatesTitle": "Schnellstart-Vorlagen",
-        "scheduleTemplatesHint": "Welche Vorlagen der Schnellstart bei den Schichtarten anbietet. Angelegte Schichtarten bleiben unabhängig davon bestehen und lassen sich jederzeit umbenennen oder löschen. Für Stundenpläne gibt es Schulstunden als Vorlagen.",
+        "scheduleTemplatesHint": "Ob die Arbeitsschichten als Vorlage angeboten werden, im Schnellstart und beim Anlegen einer Schichtart. Angelegte Schichtarten bleiben unverändert.",
         "scheduleTemplatesSaved": "Schnellstart-Vorlagen gespeichert.",
         "breadcrumbLabel": "Navigationspfad",
         "sectionPersonal": "Persönlich",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Nur in ausgeschalteten Plänen",
             "fromTime": "ab {{time}}",
             "fieldUsedBy": "bei {{types}}",
-            "toPlans": "Stundenpläne für Schule und Uni legst du unter „Pläne“ an"
+            "toPlans": "Stundenpläne für Schule und Uni legst du unter „Pläne“ an",
+            "othersTypes": "Schichtarten von anderen können nur sie selbst oder ein Admin ändern."
         },
         "stats": {
             "modeMonth": "Monat",
@@ -8065,6 +8066,7 @@
             "savedFrom": "Gilt ab {{date}}. Rückgängig verwirft Änderungen an einzelnen Tagen ab dann.",
             "on": "an",
             "off": "Ausgeschaltet",
+            "switchOff": "aus",
             "open": "offen",
             "weekStart": "Beginn von Woche A",
             "inUse": "In Verwendung",

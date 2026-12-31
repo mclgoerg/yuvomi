@@ -193,3 +193,18 @@ test('Kopieren nach: wer nur lesen darf, sieht es nicht', async () => {
     assert.equal(await page.$('[data-action="rotation-copy-open"]'), null);
   } finally { await page.close(); }
 });
+
+// The footer is lifted out of the form by the modal (#543): only the real dialog shows where the button ends up.
+test('the delete button of the dialog asks before it deletes', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 390, height: 800, isMobile: true, hasTouch: true });
+    await page.goto(`${baseUrl}/__rotation-probe.html`);
+    await page.waitForFunction(() => /** @type {any} */ (window).__ready === true && document.querySelector('[data-delete-rotation]'), { timeout: 20000 });
+    const overlays = () => page.$$eval('.modal-panel', (/** @type {any[]} */ all) => all.length);
+    const before = await overlays();
+    await page.$eval('[data-delete-rotation]', (/** @type {any} */ el) => el.click());
+    await page.waitForFunction((/** @type {number} */ n) => document.querySelectorAll('.modal-panel').length > n || /Stundenplan/.test(document.querySelector('.modal-panel')?.textContent ?? ''), { timeout: 5000 }, before);
+    assert.ok(await page.$('.modal-panel [data-action="confirm-ok"], .modal-panel .btn--danger'), 'a question with a red answer');
+  } finally { await page.close(); }
+});

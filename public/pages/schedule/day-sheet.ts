@@ -7,7 +7,7 @@ import { api } from '/api.js';
 import { t } from '/i18n.js';
 import { dateText } from '/utils/date-format.ts';
 import { esc } from '/utils/html.ts';
-import { addLocalDays } from '/shared/date.ts';
+import { addLocalDays, todayKey } from '/shared/date.ts';
 import { shiftTypeLabel } from '/utils/shift-label.ts';
 import { memberRanks, memberRankOf } from '/utils/member-order.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
@@ -310,7 +310,7 @@ function typeTiles(draft: DayDraft) {
   const rest = every.filter((type) => !shown.includes(type));
   const tiles = shown.map((type) => tile(type, current === Number(type.id))).join('') + tile(null, free);
   return '<div class="day-sheet__tiles"><div class="day-sheet__types" role="group" aria-labelledby="day-sheet-quick-label">' + tiles + '</div></div>'
-    + (rest.length ? row('all-types', t('schedule.views.moreTypes'), rest.map((type) => type.name).join(', '), 'day-sheet__row--more') : '');
+    + (rest.length ? row('all-types', t('schedule.views.moreTypes'), rest.filter((type) => !isRetired(type)).map((type) => type.name).join(', '), 'day-sheet__row--more') : '');
 }
 
 // The fields of the day's shift type as chips of the values used before.
@@ -355,7 +355,9 @@ export function daySheetHtml(draft: DayDraft) {
     ? '<div class="day-sheet__chips" role="group" aria-label="' + esc(t('schedule.owner')) + '">' + draft.choose!.map((id) => '<button type="button" class="filter-chip' + (id === userId ? ' filter-chip--active' : '') + '" data-panel="person" data-user="' + id + '" aria-pressed="' + (id === userId) + '">' + esc(userName(id)) + '</button>').join('') + '</div>' : '';
   const stepper = '<div class="day-sheet__date">'
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-prev" aria-label="' + esc(t('schedule.views.prevDay')) + '"><i data-lucide="chevron-left" class="sv-flip" aria-hidden="true"></i></button>'
-    + '<span aria-live="polite">' + esc(dateText(dateKey, { weekday: true })) + '</span>'
+    // A place of fixed width, the year under the date when it is another one: paging never moves the buttons.
+    + '<span class="day-sheet__day" aria-live="polite">' + esc(dateText(dateKey, { weekday: true, today: dateKey }))
+    + (dateKey.slice(0, 4) === todayKey().slice(0, 4) ? '' : ' <small>' + esc(dateKey.slice(0, 4)) + '</small>') + '</span>'
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-next" aria-label="' + esc(t('schedule.views.nextDay')) + '"><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button></div>';
   // By start: after a split of one plan the other plan's dates would stand above its lessons.
   const startOf = (entry: ScheduleEntry) => entry.shift_type?.start_time ?? '';
@@ -1066,8 +1068,12 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
     control.refresh();
     control.host.querySelector<HTMLElement>('[data-form="field"] input')?.focus();
   } else if (action === 'all-types') {
+    const tiles = () => [...control.host.querySelectorAll<HTMLElement>('.day-sheet__type')];
+    const had = new Set(tiles().map((tile) => tile.dataset.typeId));
     draft.allTypes = true;
     control.refresh();
+    // The row is gone: the focus goes to the first tile it brought.
+    tiles().find((tile) => !had.has(tile.dataset.typeId))?.focus();
   } else if (action === 'revert') {
     // Going back removes the day's entry and its note: what was typed is queued first, so undo brings it back.
     void flushDraft(draft);

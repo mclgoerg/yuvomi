@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "Ange ett heltal mellan 0 och {{max}}.",
         "countdownGraceDaysSaved": "Respitperioden har sparats.",
         "scheduleTemplatesTitle": "Snabbstartsmallar",
-        "scheduleTemplatesHint": "Vilka mallar snabbstarten erbjuder för skifttyper. Redan skapade skifttyper förblir opåverkade i alla fall, och kan alltid döpas om eller tas bort. För skolscheman finns mallar för lektioner.",
+        "scheduleTemplatesHint": "Om arbetsskiften erbjuds som mallar i snabbstarten och när en skifttyp skapas. Befintliga skifttyper ändras inte.",
         "scheduleTemplatesSaved": "Snabbstartsmallar sparade.",
         "breadcrumbLabel": "Navigeringssökväg",
         "caldavAccountAdded": "CalDAV-konto har lagts till",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Bara i avstängda planer",
             "fromTime": "från {{time}}",
             "fieldUsedBy": "vid {{types}}",
-            "toPlans": "Scheman för skola och universitet skapar du under Planer"
+            "toPlans": "Scheman för skola och universitet skapar du under Planer",
+            "othersTypes": "Andras skifttyper kan bara ändras av dem själva eller en administratör."
         },
         "stats": {
             "modeMonth": "Månad",
@@ -7855,7 +7856,7 @@
             "fieldRemoved": "{{field}} borttaget för {{date}}.",
             "daySaved": "{{date}} sparat.",
             "notSaved": "Inte sparat: {{what}}.",
-            "moreTypes": "Fler passtyper"
+            "moreTypes": "Fler skifttyper"
         },
         "presetWords": {
             "early": "Morgon",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Gäller från {{date}}. Ångra förkastar ändringar av enstaka dagar från och med då.",
             "on": "på",
             "off": "Avstängda",
+            "switchOff": "av",
             "open": "öppet",
             "weekStart": "Start för vecka A",
             "inUse": "Används",

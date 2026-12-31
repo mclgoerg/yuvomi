@@ -234,7 +234,7 @@ export function cycleHtml(ctx: RotationContext, anchor: string, length: number) 
 function brushHtml(ctx: RotationContext) {
   // Der Pinsel ist nur "scharf", solange ein Knopf gedrueckt ist: ohne ihn waehlt ein Tipp einen Tag aus, statt ihn zu ueberschreiben.
   const armed = (id: number | 'free') => ctx.painting && (id === 'free' ? ctx.brush == null : ctx.brush != null && Number(ctx.brush) === Number(id));
-  const brushes = state.types.map((type) => '<button type="button" class="rotation-brush" data-brush="' + type.id + '" aria-pressed="' + armed(type.id) + '">' + shiftUnitHtml(type, { variant: 'pill' }) + '</button>').join('')
+  const brushes = state.types.map((type) => '<button type="button" class="rotation-brush" data-brush="' + type.id + '" aria-pressed="' + armed(type.id) + '">' + shiftUnitHtml(type, { variant: 'pill', nameOnly: true }) + '</button>').join('')
     + '<button type="button" class="rotation-brush" data-brush="free" aria-pressed="' + armed('free') + '">' + shiftUnitHtml(null, { variant: 'pill', free: true }) + '</button>';
   return '<div class="rotation-brushes" role="group" aria-label="' + esc(t('schedule.rotation.brushLabel')) + '">' + brushes + '</div>'
     + '<div class="rotation-brush-extras"><button type="button" class="filter-chip filter-chip--sm" data-stack aria-pressed="' + ctx.stack + '"><i data-lucide="layers" aria-hidden="true"></i>' + esc(t('schedule.rotation.stackMode')) + '</button>'
@@ -568,7 +568,8 @@ export function openRotationEditor({ pattern = null, userId = null, template = n
         const wanted = templates.find((item) => item.id === template);
         if (wanted) applyTemplate(form, ctx, wanted);
       }
-      (form.querySelector('[data-delete-rotation]') as HTMLElement | null)?.addEventListener('click', () => { void deleteRotation(pattern!); });
+      // The modal lifts the footer out of the form (#543), so the button is looked up in the dialog.
+      (modal.querySelector('[data-delete-rotation]') as HTMLElement | null)?.addEventListener('click', () => { void deleteRotation(pattern!); });
       form.addEventListener('submit', saveRotation);
     },
   });

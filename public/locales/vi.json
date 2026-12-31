@@ -2994,7 +2994,7 @@
         "countdownGraceDaysInvalid": "Vui lòng nhập số nguyên từ 0 đến {{max}}.",
         "countdownGraceDaysSaved": "Đã lưu thời gian gia hạn.",
         "scheduleTemplatesTitle": "Mẫu khởi động nhanh",
-        "scheduleTemplatesHint": "Những mẫu nào mà khởi động nhanh cung cấp cho các loại ca. Các loại ca đã tạo vẫn không bị ảnh hưởng trong mọi trường hợp, và luôn có thể đổi tên hoặc xóa. Với thời khóa biểu có các mẫu tiết học.",
+        "scheduleTemplatesHint": "Có đề xuất các ca làm việc làm mẫu hay không, khi bắt đầu nhanh và khi tạo loại ca. Loại ca đã tạo không thay đổi.",
         "scheduleTemplatesSaved": "Đã lưu các mẫu khởi động nhanh.",
         "breadcrumbLabel": "Đường dẫn điều hướng",
         "emptyStateAddFirst": "Thêm tài khoản đầu tiên của bạn",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Chỉ trong kế hoạch đã tắt",
             "fromTime": "từ {{time}}",
             "fieldUsedBy": "áp dụng cho {{types}}",
-            "toPlans": "Thời khóa biểu trường học và đại học được tạo trong Kế hoạch"
+            "toPlans": "Thời khóa biểu trường học và đại học được tạo trong Kế hoạch",
+            "othersTypes": "Loại ca của người khác chỉ chính họ hoặc quản trị viên mới sửa được."
         },
         "stats": {
             "modeMonth": "Tháng",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Áp dụng từ {{date}}. Hoàn tác sẽ bỏ thay đổi ở từng ngày từ đó.",
             "on": "bật",
             "off": "Đã tắt",
+            "switchOff": "tắt",
             "open": "để ngỏ",
             "weekStart": "Bắt đầu tuần A",
             "inUse": "Đang dùng",

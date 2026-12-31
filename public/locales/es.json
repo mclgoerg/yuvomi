@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "Introduce un número entero entre 0 y {{max}}.",
         "countdownGraceDaysSaved": "Periodo de gracia guardado.",
         "scheduleTemplatesTitle": "Plantillas de inicio rápido",
-        "scheduleTemplatesHint": "Qué plantillas ofrece el inicio rápido de tipos de turno. Los tipos de turno ya creados permanecen intactos en cualquier caso, y siempre se pueden renombrar o eliminar. Para los horarios escolares hay plantillas de clases.",
+        "scheduleTemplatesHint": "Si los turnos de trabajo se ofrecen como plantilla, en el inicio rápido y al crear un tipo de turno. Los tipos ya creados no cambian.",
         "scheduleTemplatesSaved": "Plantillas de inicio rápido guardadas.",
         "breadcrumbLabel": "Ruta de navegación",
         "caldavAccountAdded": "Cuenta CalDAV añadida correctamente",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Solo en planes desactivados",
             "fromTime": "desde las {{time}}",
             "fieldUsedBy": "en {{types}}",
-            "toPlans": "Los horarios de colegio y universidad se crean en Planes"
+            "toPlans": "Los horarios de colegio y universidad se crean en Planes",
+            "othersTypes": "Los tipos de turno de otras personas solo los pueden cambiar ellas o un administrador."
         },
         "stats": {
             "modeMonth": "Mes",
@@ -8058,6 +8059,7 @@
             "savedFrom": "Se aplica desde {{date}}. Deshacer descarta los cambios en días sueltos desde entonces.",
             "on": "activado",
             "off": "Desactivados",
+            "switchOff": "desactivado",
             "open": "abierto",
             "weekStart": "Inicio de la semana A",
             "inUse": "En uso",

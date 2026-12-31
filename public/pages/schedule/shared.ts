@@ -373,7 +373,7 @@ export function shiftCode(type: Partial<ShiftType> | null | undefined) {
  * Tag ohne Schichtart ("-"). Der Name der Schichtart wird maskiert.
  */
 
-export function shiftUnitHtml(type: ShiftType | null | undefined, { variant = 'bar', plan = false, free = false, values = null }: { variant?: string; plan?: boolean; free?: boolean; values?: Record<string, string> | null } = {}) {
+export function shiftUnitHtml(type: ShiftType | null | undefined, { variant = 'bar', plan = false, free = false, values = null, nameOnly = false }: { variant?: string; plan?: boolean; free?: boolean; values?: Record<string, string> | null; nameOnly?: boolean } = {}) {
   const kind = SHIFT_VARIANTS.includes(variant) ? variant : 'bar';
   const planClass = plan ? ' schedule-shift--plan' : '';
   if (free || !type) {
@@ -396,7 +396,8 @@ export function shiftUnitHtml(type: ShiftType | null | undefined, { variant = 'b
   let inner;
   if (kind === 'tile') inner = code + '<span class="sr-only">' + esc((type.name ?? '') + (label ? ', ' + label : '')) + '</span>';
   else if (kind === 'block') inner = code + (label ? '<span class="schedule-shift__label">' + esc(label) + '</span>' : '') + '<span class="schedule-shift__time">' + esc(shiftTimeShortText(type)) + '</span>';
-  else if (kind === 'pill') inner = lead + shown;
+  // `nameOnly`: a list that names its types says each once, without "Early Early shift" beside the colour.
+  else if (kind === 'pill') inner = (nameOnly ? '' : lead) + shown;
   else inner = lead + '<span class="schedule-shift__text">' + shown + '<span class="schedule-shift__time">' + esc(span) + '</span></span>';
   return '<span class="schedule-shift schedule-shift--' + kind + planClass + (timed ? '' : ' schedule-shift--allday') + '"'
     + ' style="--shift-color:' + esc(safeHexColor(type.color, SHIFT_COLOR_FALLBACK)) + '" title="' + esc((type.name ?? '') + (label ? ' \u00b7 ' + label : '') + ' \u00b7 ' + span) + '">' + inner + '</span>';

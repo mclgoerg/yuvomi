@@ -3023,7 +3023,7 @@
         "countdownGraceDaysInvalid": "Adjon meg egy egész számot 0 és {{max}} között.",
         "countdownGraceDaysSaved": "Türelmi idő mentve.",
         "scheduleTemplatesTitle": "Gyors indítási sablonok",
-        "scheduleTemplatesHint": "Mely sablonokat kínálja a gyors indítás a műszaktípusoknál. A már létrehozott műszaktípusok mindenképp érintetlenek maradnak, és mindig átnevezhetők vagy törölhetők. Órarendekhez tanórasablonok is vannak.",
+        "scheduleTemplatesHint": "Felkínálja-e a munkaműszakokat sablonként a gyorsindításban és új műszaktípus létrehozásakor. A meglévő típusok nem változnak.",
         "scheduleTemplatesSaved": "Gyors indítási sablonok mentve.",
         "breadcrumbLabel": "Navigációs útvonal",
         "emptyStateAddFirst": "Adja hozzá az első fiókját",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Csak kikapcsolt tervekben",
             "fromTime": "{{time}} órától",
             "fieldUsedBy": "itt: {{types}}",
-            "toPlans": "Az iskolai és egyetemi órarendeket a Tervek alatt hozhatod létre"
+            "toPlans": "Az iskolai és egyetemi órarendeket a Tervek alatt hozhatod létre",
+            "othersTypes": "Mások műszaktípusait csak ők maguk vagy egy rendszergazda módosíthatja."
         },
         "stats": {
             "modeMonth": "Hónap",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Érvényes: {{date}} dátumtól. A visszavonás elveti az egyes napok onnantól végzett módosításait.",
             "on": "be",
             "off": "Kikapcsolva",
+            "switchOff": "ki",
             "open": "nyitott",
             "weekStart": "Az A hét kezdete",
             "inUse": "Használatban",

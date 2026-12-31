@@ -12,7 +12,7 @@ import { emptyStateHTML } from '/utils/empty-state.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { navigate } from '/shell/navigation.ts';
 import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
-import { canEditType, clockMinutes, deleteUnlessGone, editDeleteMenu, foldHtml, formatHours, isFullDayShift, MINUTES_PER_DAY, openDialog, option, readOnly, renderSchedulePage, requestReload, retiredTypeIds, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName } from './shared.ts';
+import { canEditType, clockMinutes, deleteUnlessGone, editDeleteMenu, foldHtml, formatHours, isFullDayShift, MINUTES_PER_DAY, openDialog, option, readOnly, renderSchedulePage, requestReload, retiredTypeIds, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state } from './shared.ts';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule/index.ts) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
@@ -143,12 +143,10 @@ function presetAlreadyThere(preset: any, types = state.types) {
 // unveraendert (die Vorlagen existieren weiter, nur ihr Einstiegsknopf kann
 // fehlen); bereits angelegte Schichtarten sind davon ohnehin unberuehrt.
 const QUICKSTART_TEMPLATES = [['work', 'schedule.templateWork'], ['school', 'schedule.templateSchool'], ['university', 'schedule.templateUniversity']];
-// Only work shifts are made here: school and university are plans. The other sets still fill the preset picker.
+// Only work shifts are made here, by button and by the picker: school and university are plans.
 const BUTTON_TEMPLATES = new Set(['work']);
 
 const quickstartButtons = () => visibleQuickstartTemplates().filter(([key]) => BUTTON_TEMPLATES.has(key));
-
-const plansLine = () => '<button type="button" class="setup-plans-line" data-action="setup-plans"><span>' + esc(t('schedule.setup.toPlans')) + '</span><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>';
 
 function visibleQuickstartTemplates() {
   const hidden = new Set(state.hiddenTemplates ?? []);
@@ -176,21 +174,12 @@ export function shiftPresetLabel(key: string) {
   return (labels as Record<string, string>)[key] ?? '';
 }
 
-// S-22 (UX-Audit): 15 Presets in einer einzigen flachen Liste liessen sich
-// nur am Namen erkennen, aus welcher Vorlage sie stammen ("Periode 2" neben
-// "Vorlesung" neben "Fruehschicht"). Optgroups je Vorlage - dieselben drei,
-// die auch die Schnellstart-Knoepfe zeigen, plus eine gemeinsame Gruppe fuer
-// die vorlagenuebergreifenden Presets (Urlaub/Krank/Klausur, ueberall
-// identisch). Respektiert dieselbe Haushalts-Einstellung wie die Knoepfe
-// (visibleQuickstartTemplates()) - ein Haushalt, der nur "Arbeit" braucht,
-// sieht hier ebenso wenig Schule/Uni-Eintraege.
+// The picker in groups: what the work button makes, then absence, which every household needs. It
+// follows the household's hidden sets like the button; school and university are plans.
 function shiftPresetOptgroups() {
   const shared = new Set(SHARED_PRESETS.map((preset) => preset.key));
-  shared.add('exam'); // identisch in Schule/Uni, eine gemeinsame Gruppe statt zwei Dopplungen.
-  const visible = new Set(visibleQuickstartTemplates().map(([key]) => key));
   const groups: any[] = [];
-  for (const [templateKey, labelKey] of QUICKSTART_TEMPLATES) {
-    if (!visible.has(templateKey)) continue;
+  for (const [templateKey, labelKey] of quickstartButtons()) {
     const presets = PRESET_TEMPLATES[templateKey as keyof typeof PRESET_TEMPLATES].filter((preset: any) => !shared.has(preset.key));
     if (presets.length) groups.push({ label: t(labelKey), presets });
   }
@@ -198,6 +187,9 @@ function shiftPresetOptgroups() {
   if (sharedPresets.length) groups.push({ label: t('schedule.presetShared'), presets: sharedPresets });
   return groups;
 }
+
+/** The way to the timetables, under the page's buttons and under the dialog's picker. */
+export const plansLineHtml = (action: string) => '<button type="button" class="setup-plans-line" data-action="' + action + '"><span>' + esc(t('schedule.setup.toPlans')) + '</span><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>';
 
 export function shiftPresetOptions() {
   const groupsHtml = shiftPresetOptgroups().map((group) => '<optgroup label="' + esc(group.label) + '">'
@@ -253,7 +245,9 @@ function shiftTypeListHtml(types = state.types) {
   // Eine Gruppe allein braucht keinen Titel.
   const lone = groups.length === 1;
   const carrier = (list: ShiftType[]) => '<div class="row-carrier">' + list.map(shiftTypeRow).join('') + '</div>';
-  return '<div class="setup-map">' + axisHtml() + groups.map((group) => '<div class="schedule-type-group" data-type-group="' + group.key + '">'
+  // Whose types cannot be changed is said once above them, not in every row.
+  const others = !readOnly() && types.some((type) => !canEditType(type));
+  return '<div class="setup-map">' + (others ? '<p class="form-hint">' + esc(t('schedule.setup.othersTypes')) + '</p>' : '') + axisHtml() + groups.map((group) => '<div class="schedule-type-group" data-type-group="' + group.key + '">'
     + (lone ? '' : '<h3 class="schedule-type-group__title">' + esc(titles[group.key]) + '</h3>')
     + carrier(group.types) + '</div>').join('')
     + (old.length ? foldHtml('retired-types', t('schedule.setup.retiredTypes'), old.map((type) => type.name).join(', '), carrier(shiftTypeGroups(old).flatMap((group) => group.types))) : '')
@@ -276,13 +270,10 @@ function shiftTypeMeta(type: ShiftType | null | undefined, { owner = '' } = {}) 
 function shiftTypeRow(type: ShiftType) {
   const editable = canEditType(type);
   const name = type.name ?? '';
-  const owner = editable || readOnly() ? '' : (type?.created_by == null
-    ? t('schedule.typeOrphaned')
-    : t('schedule.typeOwnedBy', { user: userName(type.created_by) }));
   const actions = editable
     ? editDeleteMenu({ key: `type-${type.id}`, name, edit: { action: 'edit-shift-type', id: type.id }, remove: { action: 'delete-shift', id: type.id } })
     : '';
-  return `<div class="list-row schedule-type-row setup-map-row" data-shift-type="${type.id}"><span class="setup-map-row__lead">${shiftUnitHtml(type, { variant: 'tile' })}</span><div class="list-row__main"><span class="list-row__name">${esc(name)}</span><span class="list-row__meta">${esc(shiftTypeMeta(type, { owner }))}</span></div><span class="setup-map-row__ruler">${rulerHtml(type)}</span>${actions}</div>`;
+  return `<div class="list-row schedule-type-row setup-map-row" data-shift-type="${type.id}"><span class="setup-map-row__lead">${shiftUnitHtml(type, { variant: 'tile' })}</span><div class="list-row__main"><span class="list-row__name">${esc(name)}</span><span class="list-row__meta">${esc(shiftTypeMeta(type))}</span></div><span class="setup-map-row__ruler">${rulerHtml(type)}</span>${actions}</div>`;
 }
 
 /** Die Schichtarten, an denen ein Feld haengt. */
@@ -308,6 +299,19 @@ function customFieldRow(field: ShiftTypeField) {
   return '<div class="list-row schedule-custom-field-row setup-field-row"><div class="list-row__main"><span class="list-row__name">' + esc(field.name) + '</span><span class="list-row__meta">' + esc(meta) + '</span></div>' + actions + '</div>';
 }
 
+/** The fields, those only the closed types carry closed at the end like them. */
+function customFieldListHtml(fields = state.customFields) {
+  const retired = retiredTypeIds({ today: todayKey() });
+  const old = fields.filter((field) => {
+    const carrying = typesCarryingField(field);
+    return carrying.length > 0 && carrying.every((type) => retired.has(Number(type.id)));
+  });
+  const current = fields.filter((field) => !old.includes(field));
+  const carrier = (list: ShiftTypeField[]) => '<div class="row-carrier">' + list.map(customFieldRow).join('') + '</div>';
+  return (current.length ? carrier(current) : '')
+    + (old.length ? foldHtml('retired-fields', t('schedule.setup.retiredTypes'), old.map((field) => field.name).join(', '), carrier(old)) : '');
+}
+
 // EIN VOLLER LEERZUSTAND JE SEITE (R18, 2026-10-07). "Eigene Felder" ist ein
 // Nebenabschnitt unter den Schichtarten: sein Kopf nennt den Kontext, also
 // traegt er die kompakte Form (ein Satz, der Anlege-Weg darunter) - nicht ein
@@ -327,7 +331,7 @@ function customFieldsSection() {
   if (!state.types.length) return '';
   return '<section class="schedule-library schedule-library--custom-fields"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.customFields')) + '</h2>'
     + (state.customFields.length && !readOnly() ? '<button type="button" class="btn btn--secondary btn--sm" data-action="open-create-custom-field"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.createCustomField')) + '</button>' : '') + '</div>'
-    + (state.customFields.length ? '<div class="row-carrier">' + state.customFields.map(customFieldRow).join('') + '</div>' : emptyCustomFieldsState())
+    + (state.customFields.length ? customFieldListHtml() : emptyCustomFieldsState())
     + '</section>';
 }
 
@@ -374,7 +378,7 @@ function shiftTypesPanel() {
     + quickstartButtons().map(([template, key]) => '<button type="button" class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="' + template + '"><i data-lucide="sparkles" aria-hidden="true"></i>' + esc(t(key)) + '</button>').join('')
     + '</div>' : '';
   return '<section class="schedule-library schedule-library--shifts" aria-label="' + esc(t('schedule.shiftTypes')) + '">'
-    + list + quickstart + plansLine() + '</section>'
+    + list + quickstart + plansLineHtml('setup-plans') + '</section>'
     + customFieldsSection();
 }
 

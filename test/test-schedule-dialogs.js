@@ -385,11 +385,19 @@ test('die Vorlagen-Auswahl gruppiert nach Vorlage und achtet die ausgeblendeten 
     return result;
   };
   const all = await groupsOf([]);
-  assert.deepEqual(all.map(([label]) => label), ['schedule.templateWork', 'schedule.templateSchool', 'schedule.templateUniversity', 'schedule.presetShared']);
-  const values = all.flatMap(([, options]) => options);
-  assert.equal(values.filter((v) => v === 'exam').length, 1, 'Klausur einmal');
-  assert.deepEqual(all.at(-1)?.[1], ['vacation', 'sick', 'exam']);
-  assert.deepEqual((await groupsOf(['school', 'university'])).map(([label]) => label), ['schedule.templateWork', 'schedule.presetShared'], 'ausgeblendet heisst auch hier ausgeblendet');
+  assert.deepEqual(all, [['schedule.templateWork', ['early', 'late', 'night', 'day', 'fullDay']], ['schedule.presetShared', ['vacation', 'sick']]], 'no school or university set');
+  assert.deepEqual((await groupsOf(['work'])).map(([label]) => label), ['schedule.presetShared'], 'ausgeblendet heisst auch hier ausgeblendet');
+});
+
+test('the dialog for a new shift type leads to the plans, as the page does', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup' }, async (page) => {
+    await page.tap('#schedule-fab');
+    const dialog = /** @type {any} */ (await page.dialog());
+    assert.match(dialog.querySelector('[data-action="type-to-plans"]').textContent, /schedule\.setup\.toPlans/);
+    await page.tap('[data-action="type-to-plans"]');
+    await settle(30);
+    assert.equal(page.navigated.at(-1), '/schedule/plans');
+  });
 });
 
 // ------------------------------------------------------------------

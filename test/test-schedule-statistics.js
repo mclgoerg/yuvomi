@@ -162,6 +162,7 @@ test('Nach Schichtart: Stunden je Art auf neutraler Bahn, groesste zuerst, mit D
   assert.equal(rows.length, 3, 'Frueh, Nacht, 24-h-Dienst');
   assert.equal(rows.filter((r) => r[2] === '1.000').length, 1, 'der 24-h-Dienst (24 h) fuellt die Bahn');
   assert.ok(rows.some((r) => Math.abs(Number(r[2]) - 16 / 24) < 0.001), 'Frueh 16 h von 24 h');
+  assert.doesNotMatch(html, /schedule-stat-row__name"><span class="schedule-shift [^>]*><span class="schedule-shift__code">/, 'each name once, without its code beside it');
   assert.match(html, /data-action="print-statistics"/);
 });
 

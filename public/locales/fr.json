@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "Veuillez saisir un nombre entier entre 0 et {{max}}.",
         "countdownGraceDaysSaved": "Délai de grâce enregistré.",
         "scheduleTemplatesTitle": "Modèles de démarrage rapide",
-        "scheduleTemplatesHint": "Quels modèles le démarrage rapide propose pour les types de poste. Les types de poste déjà créés restent intacts dans tous les cas, et peuvent toujours être renommés ou supprimés. Pour les emplois du temps, il existe des modèles d’heures de cours.",
+        "scheduleTemplatesHint": "Proposer ou non les postes de travail comme modèles, au démarrage rapide et à la création d’un type de poste. Les types existants ne changent pas.",
         "scheduleTemplatesSaved": "Modèles de démarrage rapide enregistrés.",
         "breadcrumbLabel": "Fil de navigation",
         "caldavAccountAdded": "Compte CalDAV ajouté",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Seulement dans des plannings désactivés",
             "fromTime": "à partir de {{time}}",
             "fieldUsedBy": "pour {{types}}",
-            "toPlans": "Les emplois du temps d'école et d'université se créent sous « Plannings »"
+            "toPlans": "Les emplois du temps d'école et d'université se créent sous « Plannings »",
+            "othersTypes": "Les types de poste des autres ne peuvent être modifiés que par eux ou par un administrateur."
         },
         "stats": {
             "modeMonth": "Mois",
@@ -7857,7 +7858,7 @@
             "fieldRemoved": "{{field}} supprimé pour {{date}}.",
             "daySaved": "{{date}} enregistré.",
             "notSaved": "Non enregistré : {{what}}.",
-            "moreTypes": "Autres types de service"
+            "moreTypes": "Autres types de poste"
         },
         "presetWords": {
             "early": "Matin",
@@ -8058,6 +8059,7 @@
             "savedFrom": "S’applique dès le {{date}}. Annuler supprime les modifications de jours isolés à partir de là.",
             "on": "activé",
             "off": "Désactivés",
+            "switchOff": "désactivé",
             "open": "ouvert",
             "weekStart": "Début de la semaine A",
             "inUse": "Utilisé",

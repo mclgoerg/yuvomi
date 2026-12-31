@@ -134,7 +134,8 @@ test('a lesson type of a former timetable has no tile: it stands behind "more sh
       const draft = daySheet.newDayDraft(2, DATE);
       const html = daySheet.daySheetHtml(draft);
       assert.deepEqual([...html.matchAll(/data-panel="change" data-type-id="(\d*)"/g)].map((m) => m[1]), ['4', '']);
-      assert.match(html, /data-panel="all-types"><span>schedule\.views\.moreTypes<\/span><span class="day-sheet__row-hint"><span class="day-sheet__row-text">1st period</);
+      assert.match(html, /data-panel="all-types"><span>schedule\.views\.moreTypes<\/span><span class="day-sheet__row-hint"><span class="day-sheet__row-text"></);
+      assert.doesNotMatch(html, /1st period/, 'the row names no type of a switched-off plan');
       draft.allTypes = true;
       assert.deepEqual([...daySheet.daySheetHtml(draft).matchAll(/data-panel="change" data-type-id="(\d*)"/g)].map((m) => m[1]), ['4', '3', ''], 'nothing is gone');
       assert.match(html, /<div class="day-sheet__head"><div class="day-sheet__who">[\s\S]*<div class="day-sheet__date">[\s\S]*<\/div><\/div>/, 'who and which day in one row');

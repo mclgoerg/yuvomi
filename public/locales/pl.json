@@ -2468,7 +2468,7 @@
         "countdownGraceDaysInvalid": "Podaj liczbę całkowitą od 0 do {{max}}.",
         "countdownGraceDaysSaved": "Okres karencji zapisany.",
         "scheduleTemplatesTitle": "Szablony szybkiego startu",
-        "scheduleTemplatesHint": "Jakie szablony oferuje szybki start dla rodzajów zmian. Już utworzone rodzaje zmian pozostają nietknięte w każdym przypadku i zawsze można je zmienić nazwę lub usunąć. Do planów lekcji są szablony godzin lekcyjnych.",
+        "scheduleTemplatesHint": "Czy zmiany w pracy są proponowane jako szablony w szybkim starcie i przy tworzeniu rodzaju zmiany. Utworzone rodzaje się nie zmieniają.",
         "scheduleTemplatesSaved": "Zapisano szablony szybkiego startu.",
         "breadcrumbLabel": "Ścieżka nawigacji",
         "sectionPersonal": "Osobiste",
@@ -8055,7 +8055,8 @@
             "retiredTypes": "Tylko w wyłączonych planach",
             "fromTime": "od {{time}}",
             "fieldUsedBy": "przy: {{types}}",
-            "toPlans": "Plany lekcji dla szkoły i uczelni utworzysz w Planach"
+            "toPlans": "Plany lekcji dla szkoły i uczelni utworzysz w Planach",
+            "othersTypes": "Rodzaje zmian innych osób mogą zmieniać tylko one same lub administrator."
         },
         "stats": {
             "modeMonth": "Miesiąc",
@@ -8257,7 +8258,7 @@
             "fieldRemoved": "Usunięto na {{date}}: {{field}}.",
             "daySaved": "Zapisano {{date}}.",
             "notSaved": "Nie zapisano: {{what}}.",
-            "moreTypes": "Więcej typów zmian"
+            "moreTypes": "Więcej rodzajów zmian"
         },
         "presetWords": {
             "early": "Rano",
@@ -8462,6 +8463,7 @@
             "savedFrom": "Obowiązuje od {{date}}. Cofnięcie usunie zmiany w pojedynczych dniach od tej daty.",
             "on": "wł.",
             "off": "Wyłączone",
+            "switchOff": "wył.",
             "open": "otwarte",
             "weekStart": "Początek tygodnia A",
             "inUse": "W użyciu",

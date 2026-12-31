@@ -2356,7 +2356,7 @@
         "countdownGraceDaysInvalid": "Zadejte celé číslo mezi 0 a {{max}}.",
         "countdownGraceDaysSaved": "Ochranná lhůta uložena.",
         "scheduleTemplatesTitle": "Šablony rychlého startu",
-        "scheduleTemplatesHint": "Které šablony rychlý start u typů směn nabízí. Již vytvořené typy směn zůstávají nedotčené a lze je kdykoliv přejmenovat nebo smazat. Pro rozvrhy hodin jsou k dispozici šablony vyučovacích hodin.",
+        "scheduleTemplatesHint": "Zda se pracovní směny nabízejí jako šablony, v rychlém startu a při vytváření typu směny. Vytvořené typy se nemění.",
         "scheduleTemplatesSaved": "Šablony rychlého startu uloženy.",
         "breadcrumbLabel": "Navigační cesta",
         "sectionPersonal": "Osobní",
@@ -7878,7 +7878,8 @@
             "retiredTypes": "Jen ve vypnutých plánech",
             "fromTime": "od {{time}}",
             "fieldUsedBy": "u: {{types}}",
-            "toPlans": "Rozvrhy pro školu a univerzitu vytvoříš v Plánech"
+            "toPlans": "Rozvrhy pro školu a univerzitu vytvoříš v Plánech",
+            "othersTypes": "Typy směn jiných osob mohou měnit jen ony samy nebo správce."
         },
         "stats": {
             "modeMonth": "Měsíc",
@@ -8291,6 +8292,7 @@
             "savedFrom": "Platí od {{date}}. Vrácení zruší změny jednotlivých dnů od tohoto data.",
             "on": "zapnuto",
             "off": "Vypnuté",
+            "switchOff": "vypnuto",
             "open": "otevřené",
             "weekStart": "Začátek týdne A",
             "inUse": "Používá se",

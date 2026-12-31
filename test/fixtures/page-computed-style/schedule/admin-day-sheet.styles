@@ -3699,23 +3699,16 @@ main#component-root
               row-gap: 12px
               column-gap: 12px
               div.day-sheet__head
-                display: flex
+                display: grid
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
-                flex-wrap: wrap
-                justify-content: space-between
                 align-items: center
-                row-gap: 8px
                 column-gap: 8px
+                grid-template-columns: auto minmax(0px, 1fr) auto
                 div.day-sheet__who
-                  display: flex
+                  display: contents
                   box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  align-items: center
-                  row-gap: 8px
-                  column-gap: 8px
                   span.avatar-stack
                     display: flex
                     box-sizing: border-box
@@ -3724,6 +3717,8 @@ main#component-root
                     align-items: center
                     row-gap: 2px
                     column-gap: 2px
+                    grid-column-start: 1
+                    grid-row-start: 1
                     span.avatar-stack__item
                       display: flex
                       box-sizing: border-box
@@ -3752,21 +3747,26 @@ main#component-root
                       font-weight: 700
                       line-height: 19.11px
                   div.day-sheet__who-text
-                    display: flex
+                    display: contents
                     box-sizing: border-box
-                    min-height: auto
-                    flex-direction: column
                     span.day-sheet__person
                       display: block
                       box-sizing: border-box
                       min-width: auto
                       min-height: auto
+                      grid-column-start: 2
+                      grid-row-start: 1
                       font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
                     span.day-sheet__origin
                       display: block
                       box-sizing: border-box
                       min-width: auto
                       min-height: auto
+                      grid-column-start: 2
+                      grid-column-end: -1
+                      grid-row-start: 2
                       color: rgb(99, 97, 91)
                       font-size: 12px
                       font-weight: 500
@@ -3776,10 +3776,14 @@ main#component-root
                   box-sizing: border-box
                   min-width: auto
                   min-height: auto
-                  margin-left: auto
+                  justify-content: space-between
                   align-items: center
+                  justify-self: stretch
                   row-gap: 4px
                   column-gap: 4px
+                  grid-column-start: 1
+                  grid-column-end: -1
+                  grid-row-start: 3
                   font-weight: 600
                   white-space: nowrap
                   button.btn.btn--ghost.btn--icon
@@ -3820,11 +3824,14 @@ main#component-root
                       min-height: auto
                       pointer-events: none
                       font-style: italic
-                  span
-                    display: block
+                  span.day-sheet__day
+                    display: flex
                     box-sizing: border-box
                     min-width: auto
                     min-height: auto
+                    flex-direction: column
+                    align-items: center
+                    line-height: 19.2px
                   button.btn.btn--ghost.btn--icon
                     display: flex
                     min-width: 44px
@@ -4478,8 +4485,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -4533,8 +4540,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -4548,6 +4555,10 @@ main#component-root
                       box-sizing: border-box
                       min-width: auto
                       min-height: auto
+                      overflow-x: hidden
+                      overflow-y: hidden
+                      text-overflow: ellipsis
+                      white-space: nowrap
                     i.sv-flip
                       display: block
                       box-sizing: border-box
@@ -4587,8 +4598,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -4602,6 +4613,10 @@ main#component-root
                       box-sizing: border-box
                       min-width: auto
                       min-height: auto
+                      overflow-x: hidden
+                      overflow-y: hidden
+                      text-overflow: ellipsis
+                      white-space: nowrap
                     i.sv-flip
                       display: block
                       box-sizing: border-box

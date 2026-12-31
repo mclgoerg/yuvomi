@@ -3060,7 +3060,7 @@
         "countdownGraceDaysInvalid": "Vennligst skriv inn et helt tall mellom 0 og {{max}}.",
         "countdownGraceDaysSaved": "Tidsfrist lagret.",
         "scheduleTemplatesTitle": "Oppstartstemplater",
-        "scheduleTemplatesHint": "Hvilke maler hurtigstarten for vakttype tilbyr. Vakttyper som allerede er opprettet forblir uberørte uansett, og kan alltid endres eller slettes. For timeplaner finnes det maler for skoletimer.",
+        "scheduleTemplatesHint": "Om arbeidsvakter tilbys som maler, i hurtigstarten og når en vakttype opprettes. Vakttyper som finnes, endres ikke.",
         "scheduleTemplatesSaved": "Oppstartstemplater lagret.",
         "breadcrumbLabel": "Navigasjonssti",
         "emptyStateAddFirst": "Legg til din første konto",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Bare i planer som er slått av",
             "fromTime": "fra {{time}}",
             "fieldUsedBy": "ved {{types}}",
-            "toPlans": "Timeplaner for skole og universitet lages under Planer"
+            "toPlans": "Timeplaner for skole og universitet lages under Planer",
+            "othersTypes": "Andres vakttyper kan bare endres av dem selv eller en administrator."
         },
         "stats": {
             "modeMonth": "Måned",
@@ -7855,7 +7856,7 @@
             "fieldRemoved": "{{field}} fjernet for {{date}}.",
             "daySaved": "{{date}} lagret.",
             "notSaved": "Ikke lagret: {{what}}.",
-            "moreTypes": "Flere skifttyper"
+            "moreTypes": "Flere vakttyper"
         },
         "presetWords": {
             "early": "Tidlig",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Gjelder fra {{date}}. Angre forkaster endringer på enkeltdager fra da av.",
             "on": "på",
             "off": "Slått av",
+            "switchOff": "av",
             "open": "åpen",
             "weekStart": "Start på uke A",
             "inUse": "I bruk",

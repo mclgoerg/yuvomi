@@ -2276,7 +2276,7 @@
         "countdownGraceDaysInvalid": "Masukkan bilangan bulat antara 0 dan {{max}}.",
         "countdownGraceDaysSaved": "Masa tenggang disimpan.",
         "scheduleTemplatesTitle": "Templat mulai cepat",
-        "scheduleTemplatesHint": "Templat mana yang ditawarkan mulai cepat untuk jenis shift. Jenis shift yang sudah dibuat tetap tidak terpengaruh, dan selalu bisa diganti nama atau dihapus. Untuk jadwal pelajaran tersedia templat jam pelajaran.",
+        "scheduleTemplatesHint": "Apakah shift kerja ditawarkan sebagai templat, di mulai cepat dan saat membuat jenis shift. Jenis yang sudah ada tidak berubah.",
         "scheduleTemplatesSaved": "Templat mulai cepat disimpan.",
         "breadcrumbLabel": "Jalur navigasi",
         "sectionPersonal": "Pribadi",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Hanya di rencana yang nonaktif",
             "fromTime": "mulai {{time}}",
             "fieldUsedBy": "pada {{types}}",
-            "toPlans": "Jadwal pelajaran sekolah dan kuliah dibuat di Rencana"
+            "toPlans": "Jadwal pelajaran sekolah dan kuliah dibuat di Rencana",
+            "othersTypes": "Jenis shift milik orang lain hanya bisa diubah oleh mereka sendiri atau admin."
         },
         "stats": {
             "modeMonth": "Bulan",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Berlaku mulai {{date}}. Urungkan membuang perubahan hari tertentu sejak itu.",
             "on": "aktif",
             "off": "Nonaktif",
+            "switchOff": "mati",
             "open": "terbuka",
             "weekStart": "Awal minggu A",
             "inUse": "Sedang dipakai",

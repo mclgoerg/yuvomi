@@ -300,3 +300,12 @@ test('a narrow sheet shows tile names one size smaller, and the rhythm footer ke
   assert.match(css, /\.day-sheet__tiles \{ container-type: inline-size; \}/);
   assert.match(css, /@media \(max-width: 639px\) \{[^@]*:has\(\.rotation-form\) > \.modal-panel__footer \.btn:not\(\.modal-panel__delete\)/);
 });
+
+test('a word as short code in a rhythm cell is cut at its end, and the row hint gives way before the row title', async () => {
+  const { readFileSync } = await import('./read-source.js');
+  const css = readFileSync(new URL('../public/styles/schedule-dialogs.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rotation-cell \.schedule-shift__code,\s*\.rotation-cell \.schedule-shift__time \{\s*overflow: hidden;[^}]*text-overflow: ellipsis;/);
+  assert.doesNotMatch(css, /\.rotation-cell > \.schedule-shift--block \{\s*align-items: center;/, 'centred text overflows at both ends');
+  assert.match(css, /\.rotation-cell__stack \.schedule-shift--tile \{\s*flex: 1 1 100%;\s*justify-content: flex-start;/);
+  assert.match(css, /\.day-sheet__row > \.day-sheet__row-hint \{ flex: 0 1000 auto; min-inline-size: 0; \}/);
+});

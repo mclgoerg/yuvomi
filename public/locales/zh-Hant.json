@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "請輸入 0 到 {{max}} 之間的整數。",
         "countdownGraceDaysSaved": "寬限期已儲存。",
         "scheduleTemplatesTitle": "快速開始模板",
-        "scheduleTemplatesHint": "班次類型的快速開始提供哪些模板。已建立的班次類型不受任何影響，隨時可以重新命名或刪除。課表可使用課堂節次模板。",
+        "scheduleTemplatesHint": "是否在快速開始和新增班次類型時提供工作班次範本。已建立的班次類型保持不變。",
         "scheduleTemplatesSaved": "快速開始模板已儲存。",
         "breadcrumbLabel": "導航路徑",
         "caldavAccountAdded": "CalDAV 帳戶新增成功",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "僅用於已停用的計畫",
             "fromTime": "{{time}}起",
             "fieldUsedBy": "用於{{types}}",
-            "toPlans": "中小學與大學課表請在「計畫」中建立"
+            "toPlans": "中小學與大學課表請在「計畫」中建立",
+            "othersTypes": "他人的班次類型只能由本人或管理員修改。"
         },
         "stats": {
             "modeMonth": "月",
@@ -7855,7 +7856,7 @@
             "fieldRemoved": "已移除 {{date}} 的 {{field}}。",
             "daySaved": "已儲存 {{date}}。",
             "notSaved": "未儲存：{{what}}。",
-            "moreTypes": "更多班別"
+            "moreTypes": "更多班次類型"
         },
         "presetWords": {
             "early": "早班",
@@ -8056,6 +8057,7 @@
             "savedFrom": "自 {{date}} 起生效。復原會捨棄之後的單日修改。",
             "on": "開",
             "off": "已停用",
+            "switchOff": "關",
             "open": "未定",
             "weekStart": "A 週起始",
             "inUse": "使用中",

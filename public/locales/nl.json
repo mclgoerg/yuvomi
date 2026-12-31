@@ -3023,7 +3023,7 @@
         "countdownGraceDaysInvalid": "Voer een geheel getal tussen 0 en {{max}} in.",
         "countdownGraceDaysSaved": "Respijtperiode opgeslagen.",
         "scheduleTemplatesTitle": "Snelstartsjablonen",
-        "scheduleTemplatesHint": "Welke sjablonen de snelstart voor diensttypes aanbiedt. Al aangemaakte diensttypes blijven hoe dan ook onaangetast en kunnen altijd hernoemd of verwijderd worden. Voor lesroosters zijn er sjablonen voor lesuren.",
+        "scheduleTemplatesHint": "Of de werkdiensten als sjabloon worden aangeboden, in de snelstart en bij een nieuw diensttype. Bestaande diensttypes blijven zoals ze zijn.",
         "scheduleTemplatesSaved": "Snelstartsjablonen opgeslagen.",
         "breadcrumbLabel": "Navigatiepad",
         "emptyStateAddFirst": "Voeg je eerste account toe",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Alleen in uitgeschakelde plannen",
             "fromTime": "vanaf {{time}}",
             "fieldUsedBy": "bij {{types}}",
-            "toPlans": "Lesroosters voor school en universiteit maak je onder Plannen"
+            "toPlans": "Lesroosters voor school en universiteit maak je onder Plannen",
+            "othersTypes": "Diensttypes van anderen kunnen alleen zijzelf of een beheerder wijzigen."
         },
         "stats": {
             "modeMonth": "Maand",
@@ -7855,7 +7856,7 @@
             "fieldRemoved": "{{field}} verwijderd voor {{date}}.",
             "daySaved": "{{date}} opgeslagen.",
             "notSaved": "Niet opgeslagen: {{what}}.",
-            "moreTypes": "Meer diensttypen"
+            "moreTypes": "Meer diensttypes"
         },
         "presetWords": {
             "early": "Vroeg",
@@ -8056,6 +8057,7 @@
             "savedFrom": "Geldt vanaf {{date}}. Ongedaan maken verwerpt wijzigingen op losse dagen vanaf dan.",
             "on": "aan",
             "off": "Uitgeschakeld",
+            "switchOff": "uit",
             "open": "onbepaald",
             "weekStart": "Begin van week A",
             "inUse": "In gebruik",

@@ -1639,7 +1639,7 @@ dialog#shared-modal-overlay.modal-overlay
                   flex-grow: 1
                   flex-basis: 0%
                   justify-content: center
-                  align-items: center
+                  align-items: stretch
                   row-gap: 0px
                   column-gap: 0px
                   user-select: none
@@ -1650,13 +1650,18 @@ dialog#shared-modal-overlay.modal-overlay
                     display: block
                     box-sizing: border-box
                     min-width: auto
+                    max-width: 100%
                     min-height: auto
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    text-overflow: ellipsis
                     flex-shrink: 0
                     user-select: none
                     font-size: 14px
                     font-weight: 700
                     font-variant-numeric: tabular-nums
                     line-height: 18.2px
+                    white-space: nowrap
                   span.schedule-shift__time
                     display: block
                     box-sizing: border-box
@@ -1735,7 +1740,7 @@ dialog#shared-modal-overlay.modal-overlay
                   flex-grow: 1
                   flex-basis: 0%
                   justify-content: center
-                  align-items: center
+                  align-items: stretch
                   row-gap: 0px
                   column-gap: 0px
                   user-select: none
@@ -1746,13 +1751,18 @@ dialog#shared-modal-overlay.modal-overlay
                     display: block
                     box-sizing: border-box
                     min-width: auto
+                    max-width: 100%
                     min-height: auto
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    text-overflow: ellipsis
                     flex-shrink: 0
                     user-select: none
                     font-size: 14px
                     font-weight: 700
                     font-variant-numeric: tabular-nums
                     line-height: 18.2px
+                    white-space: nowrap
                   span.schedule-shift__time
                     display: block
                     box-sizing: border-box
@@ -1831,7 +1841,7 @@ dialog#shared-modal-overlay.modal-overlay
                   flex-grow: 1
                   flex-basis: 0%
                   justify-content: center
-                  align-items: center
+                  align-items: stretch
                   row-gap: 0px
                   column-gap: 0px
                   user-select: none
@@ -1842,13 +1852,18 @@ dialog#shared-modal-overlay.modal-overlay
                     display: block
                     box-sizing: border-box
                     min-width: auto
+                    max-width: 100%
                     min-height: auto
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    text-overflow: ellipsis
                     flex-shrink: 0
                     user-select: none
                     font-size: 14px
                     font-weight: 700
                     font-variant-numeric: tabular-nums
                     line-height: 18.2px
+                    white-space: nowrap
                   span.schedule-shift__label
                     display: block
                     box-sizing: border-box
@@ -1949,13 +1964,18 @@ dialog#shared-modal-overlay.modal-overlay
                     display: block
                     box-sizing: border-box
                     min-width: auto
+                    max-width: 100%
                     min-height: auto
+                    overflow-x: hidden
+                    overflow-y: hidden
+                    text-overflow: ellipsis
                     flex-shrink: 0
                     user-select: none
                     font-size: 14px
                     font-weight: 700
                     font-variant-numeric: tabular-nums
                     line-height: 18.2px
+                    white-space: nowrap
                   span.sr-only
                     display: block
                     position: absolute
@@ -2027,15 +2047,6 @@ dialog#shared-modal-overlay.modal-overlay
                 color: color(srgb 0.410196 0.285686 0.0737255)
                 font-size: 14px
                 line-height: 18.2px
-                span.schedule-shift__code
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-shrink: 0
-                  user-select: text
-                  font-weight: 700
-                  font-variant-numeric: tabular-nums
                 span.schedule-shift__name
                   display: block
                   box-sizing: border-box
@@ -2097,15 +2108,6 @@ dialog#shared-modal-overlay.modal-overlay
                 color: color(srgb 0.209804 0.208824 0.389412)
                 font-size: 14px
                 line-height: 18.2px
-                span.schedule-shift__code
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-shrink: 0
-                  user-select: text
-                  font-weight: 700
-                  font-variant-numeric: tabular-nums
                 span.schedule-shift__name
                   display: block
                   box-sizing: border-box
@@ -2167,15 +2169,6 @@ dialog#shared-modal-overlay.modal-overlay
                 color: color(srgb 0.401961 0.162157 0.151961)
                 font-size: 14px
                 line-height: 18.2px
-                span.schedule-shift__code
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-shrink: 0
-                  user-select: text
-                  font-weight: 700
-                  font-variant-numeric: tabular-nums
                 span.schedule-shift__name
                   display: block
                   box-sizing: border-box
@@ -2237,15 +2230,6 @@ dialog#shared-modal-overlay.modal-overlay
                 color: color(srgb 0.0958824 0.322745 0.235686)
                 font-size: 14px
                 line-height: 18.2px
-                span.schedule-shift__code
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-shrink: 0
-                  user-select: text
-                  font-weight: 700
-                  font-variant-numeric: tabular-nums
                 span.schedule-shift__name
                   display: block
                   box-sizing: border-box
@@ -2307,15 +2291,6 @@ dialog#shared-modal-overlay.modal-overlay
                 color: color(srgb 0.0931373 0.295294 0.378431)
                 font-size: 14px
                 line-height: 18.2px
-                span.schedule-shift__code
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  flex-shrink: 0
-                  user-select: text
-                  font-weight: 700
-                  font-variant-numeric: tabular-nums
                 span.schedule-shift__name
                   display: block
                   box-sizing: border-box

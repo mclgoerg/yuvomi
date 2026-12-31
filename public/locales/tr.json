@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "Lütfen 0 ile {{max}} arasında bir tam sayı girin.",
         "countdownGraceDaysSaved": "Ek süre kaydedildi.",
         "scheduleTemplatesTitle": "Hızlı başlangıç şablonları",
-        "scheduleTemplatesHint": "Vardiya türleri için hızlı başlangıcın hangi şablonları sunduğu. Zaten oluşturulmuş vardiya türleri her durumda etkilenmez ve her zaman yeniden adlandırılabilir veya silinebilir. Ders programları için ders saati şablonları vardır.",
+        "scheduleTemplatesHint": "İş vardiyalarının hızlı başlangıçta ve vardiya türü oluştururken şablon olarak sunulup sunulmayacağı. Mevcut türler değişmez.",
         "scheduleTemplatesSaved": "Hızlı başlangıç şablonları kaydedildi.",
         "breadcrumbLabel": "Gezinme yolu",
         "caldavAccountAdded": "CalDAV hesabı eklendi",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Yalnızca kapalı planlarda",
             "fromTime": "{{time}} itibarıyla",
             "fieldUsedBy": "şunlarda: {{types}}",
-            "toPlans": "Okul ve üniversite ders programları Planlar altında oluşturulur"
+            "toPlans": "Okul ve üniversite ders programları Planlar altında oluşturulur",
+            "othersTypes": "Başkalarının vardiya türlerini yalnızca kendileri veya bir yönetici değiştirebilir."
         },
         "stats": {
             "modeMonth": "Ay",
@@ -8056,6 +8057,7 @@
             "savedFrom": "{{date}} itibarıyla geçerli. Geri almak, o tarihten sonraki tek gün değişikliklerini atar.",
             "on": "açık",
             "off": "Kapalı",
+            "switchOff": "kapalı",
             "open": "açık uçlu",
             "weekStart": "A haftasının başlangıcı",
             "inUse": "Kullanımda",

@@ -258,7 +258,7 @@ test('die Auswertung zaehlt Nacht- und 24-Stunden-Schichten voll, freie Tage nur
     assert.match(text, /schedule\.hoursValue\{"value":"32"\}/, '8 h + 24 h');
     assert.match(text, /schedule\.freeDaysCount\{"count":1\}/, 'der freie Tag in der Notiz');
     const bars = [...page.container.querySelectorAll('.schedule-stat-row__name')].map((n) => n.textContent.replace(/\s+/g, ' ').trim());
-    assert.deepEqual(bars, ['NNacht', 'VVoll'], 'Balken nur fuer Schichten');
+    assert.deepEqual(bars, ['Nacht', 'Voll'], 'Balken nur fuer Schichten, jeder Name einmal');
     assert.ok(Boolean(page.container.querySelector('[data-action="print-statistics"]')), 'mit Ergebnis druckbar');
   });
 });
@@ -752,5 +752,14 @@ test('mit Leserecht fehlen die schreibenden Menuepunkte, und ihre Aktionen sind 
     assert.equal(page.container.querySelectorAll('[data-action="sv-fill"], [data-action="sv-revert-week"]').length, 0);
     for (const name of ['sv-fill', 'sv-revert-week']) await page.door.action(/** @type {any} */ ({ dataset: { action: name } }));
     assert.deepEqual([page.navigated, page.opened, page.bodies], [[], [], []]);
+  });
+});
+
+test('whose types cannot be changed is said once above the list, not in every row', async () => {
+  const theirs = [1, 2].map((id) => shiftTypeRow({ id, name: `Type ${id}`, created_by: 9 }));
+  await withSchedule({ types: theirs, path: '/schedule/setup', user: { id: 2, role: 'member' } }, async (page) => {
+    await settle(20);
+    assert.equal(page.container.textContent.split('schedule.setup.othersTypes').length, 2);
+    assert.doesNotMatch(page.container.textContent, /schedule\.typeOwnedBy/);
   });
 });

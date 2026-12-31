@@ -1064,7 +1064,8 @@ test('a rotation is deleted from its own dialog, after a question', async () => 
     await withSchedule({ types: [shiftTypeRow()], path: '/schedule/plans', width: 390, confirm, answers: listed([], [rotation({ is_active: 1 })]) }, async (page) => {
       await settle(30);
       await page.tap('[data-action="plan-rotation"]');
-      await page.dialog();
+      const brush = /** @type {any} */ ((await page.dialog()).querySelector('.rotation-brush'));
+      assert.ok(brush.querySelector('.schedule-shift__name') && !brush.querySelector('.schedule-shift__code'), 'a brush names its type once');
       await page.tap('[data-delete-rotation]');
       await settle(30);
       assert.equal(page.asks.at(-1)?.kind, 'over', 'asked over the dialog, which stays on "no"');
@@ -1112,4 +1113,33 @@ test('taking a timetable over asks about school holidays when the household know
       assert.equal(sent.at(-1), want);
     });
   }
+});
+
+test('someone who left the household and still owns a rhythm keeps a chip, so it can be switched off', async () => {
+  const left = { id: 9, display_name: 'Gone', deactivated_at: '2026-01-01' };
+  const patterns = [rotation({ user_id: 9, name: 'Their shifts', is_active: 1 })];
+  const extra = { '/auth/users': { data: [{ id: 1, display_name: 'Ada' }, { id: 2, display_name: 'Ben' }, left] }, '/schedule/household-members': { data: [{ id: 1, display_name: 'Ada' }, { id: 2, display_name: 'Ben' }] } };
+  for (const rows of [patterns, []]) {
+    await withSchedule({ path: '/schedule/plans', width: 390, answers: listed([], rows, extra) }, async (page) => {
+      await settle(30);
+      assert.equal(Boolean(page.container.querySelector('.sp-page [data-action="plan-person"][data-id="9"]')), rows.length > 0, 'only while there is something of theirs');
+      if (!rows.length) return;
+      await page.tap('.sp-page [data-action="plan-person"][data-id="9"]');
+      await settle(20);
+      assert.ok(page.container.querySelector('.sp-page [data-rotation-active="7"]'), 'their rhythm, with its switch');
+    });
+  }
+});
+
+test('switching a rhythm off leaves the focus on the closed group it went into, not inside it', async () => {
+  const patterns = [rotation({ name: 'Nights', is_active: 1 })];
+  const write = () => { patterns[0].is_active = 0; return { data: {} }; };
+  await withSchedule({ path: '/schedule/plans', width: 390, write, answers: listed([], patterns) }, async (page) => {
+    await settle(30);
+    const toggle = /** @type {any} */ (page.container.querySelector('[data-rotation-active="7"]'));
+    toggle.checked = false;
+    toggle.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await settle(60);
+    assert.equal(/** @type {any} */ (page.doc.activeElement)?.className, 'sv-fold__head');
+  });
 });

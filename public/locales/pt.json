@@ -2716,7 +2716,7 @@
         "countdownGraceDaysInvalid": "Insira um número inteiro entre 0 e {{max}}.",
         "countdownGraceDaysSaved": "Prazo de carência salvo.",
         "scheduleTemplatesTitle": "Modelos de início rápido",
-        "scheduleTemplatesHint": "Que modelos o início rápido oferece para os tipos de turno. Os tipos de turno já criados permanecem inalterados de qualquer forma, e podem sempre ser renomeados ou eliminados. Para horários escolares há modelos de aulas.",
+        "scheduleTemplatesHint": "Se os turnos de trabalho são propostos como modelos, no início rápido e ao criar um tipo de turno. Os tipos já criados não mudam.",
         "scheduleTemplatesSaved": "Modelos de início rápido guardados.",
         "backupSchedulerDisabled": "Desativado",
         "backupSchedulerEnabled": "Ativado",
@@ -7665,7 +7665,8 @@
             "retiredTypes": "Apenas em planos desligados",
             "fromTime": "a partir das {{time}}",
             "fieldUsedBy": "em {{types}}",
-            "toPlans": "Os horários da escola e da universidade criam-se em Planos"
+            "toPlans": "Os horários da escola e da universidade criam-se em Planos",
+            "othersTypes": "Os tipos de turno de outras pessoas só podem ser alterados por elas ou por um administrador."
         },
         "stats": {
             "modeMonth": "Mês",
@@ -8058,6 +8059,7 @@
             "savedFrom": "Aplica-se a partir de {{date}}. Anular descarta alterações em dias soltos a partir daí.",
             "on": "ligado",
             "off": "Desligados",
+            "switchOff": "desligado",
             "open": "aberto",
             "weekStart": "Início da semana A",
             "inUse": "Em uso",

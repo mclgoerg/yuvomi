@@ -2661,118 +2661,43 @@ dialog#shared-modal-overlay.modal-overlay
                 column-gap: 8px
                 font-weight: 400
                 white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-            optgroup
-              box-sizing: border-box
-              font-weight: 700
-              white-space: normal
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-            optgroup
-              box-sizing: border-box
-              font-weight: 700
-              white-space: normal
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
-              option
-                box-sizing: border-box
-                min-width: 24px
-                min-height: 24px
-                padding-right: 0px
-                padding-bottom: 0px
-                padding-left: 0px
-                background-color: rgb(255, 255, 255)
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 400
-                white-space: nowrap
+        button.setup-plans-line
+          display: flex
+          min-width: auto
+          min-height: 48px
+          padding-top: 8px
+          padding-right: 0px
+          padding-bottom: 8px
+          padding-left: 0px
+          border-top-width: 0px
+          border-right-width: 0px
+          border-bottom-width: 0px
+          border-left-width: 0px
+          border-top-style: none
+          border-right-style: none
+          border-bottom-style: none
+          border-left-style: none
+          background-color: rgba(0, 0, 0, 0)
+          justify-content: space-between
+          align-items: center
+          row-gap: 12px
+          column-gap: 12px
+          user-select: text
+          cursor: pointer
+          span
+            display: block
+            box-sizing: border-box
+            min-width: auto
+            min-height: auto
+            user-select: text
+          i.sv-flip
+            display: block
+            box-sizing: border-box
+            min-width: auto
+            min-height: auto
+            pointer-events: none
+            user-select: text
+            font-style: italic
         div.form-field
           display: flex
           box-sizing: border-box
