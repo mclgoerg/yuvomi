@@ -2678,7 +2678,7 @@ test('the Day | Week | Month switch is a named group whose pressed button is the
 test('the schedule-tabs helper resolves a path to exactly one of the four known tab ids, and back again (S-10)', async () => {
   const { scheduleViewFromPath, scheduleRouteForView, SCHEDULE_ROUTES } = await import('../public/utils/schedule-tabs.ts');
   assert.strictEqual(scheduleViewFromPath('/schedule'), null, 'the bare root has no specific view - the caller decides the default');
-  const views = ['day', 'week', 'month', 'statistics', 'setup'];
+  const views = ['day', 'week', 'month', 'statistics', 'setup', 'plans', 'plan', 'subjects'];
   for (const view of views) assert.strictEqual(scheduleViewFromPath(`/schedule/${view}`), view);
   // The old addresses stay routes and resolve to what took their place.
   const legacy = { mine: 'month', household: 'week', overview: 'week', shifts: 'setup', patterns: 'month' };
@@ -4333,7 +4333,7 @@ test('shiftUnitHtml(): bar and pill drop a short code that only repeats the name
 test('the shell holds no tab-specific code: tabs are descriptors, action names never overlap, no tab is hidden or loaded without a shift type', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
   const views = Object.values(__test.VIEWS);
-  assert.deepEqual(views.map((view) => view.id), ['statistics', 'setup']);
+  assert.deepEqual(views.map((view) => view.id), ['statistics', 'setup', 'plans', 'plan', 'subjects']);
   const shell = scheduleSource('shell');
   const viewActions = shell.slice(shell.indexOf('const VIEW_ACTIONS'), shell.indexOf('const READ_SAFE_ACTIONS'));
   const shellActions = [...viewActions.matchAll(/^  '([\w-]+)':/gm)].map((m) => m[1]);
@@ -4349,8 +4349,9 @@ test('the shell holds no tab-specific code: tabs are descriptors, action names n
     }
     for (const name of view.readSafeActions) assert.ok(name in view.actions, `${view.id}: read-safe "${name}" has a handler`);
   }
-  // Frozen decision 1: without a shift type EVERY tab but Setup shows the one empty state and loads nothing.
-  assert.match(shell, /const needsShiftTypes = \(view\) => planningNeedsShiftTypes\(\) && view !== 'setup';/);
+  // Without a shift type every view but Setup and the plan pages (lessons need none) shows the empty state and loads nothing.
+  assert.match(shell, /NO_TYPES_NEEDED = new Set\(\['setup', 'plans', 'plan', 'subjects'\]\)/);
+  assert.match(shell, /const needsShiftTypes = \(view\) => planningNeedsShiftTypes\(\) && !NO_TYPES_NEEDED\.has\(view\);/);
   assert.match(shell, /if \(needsShiftTypes\(view\) \|\| !page\?\.activate\) \{ paint\(\); return; \}/, 'no data load without a shift type');
   assert.match(shell, /if \(needsShiftTypes\(activeView\)\) \{ renderPage\(\); return; \}/, 'the views neither');
   const renderPage = shell.slice(shell.indexOf('function renderPage()'), shell.indexOf('function watchWidth()'));

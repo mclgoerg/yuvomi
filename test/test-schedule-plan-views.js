@@ -33,14 +33,14 @@ const school = [
   lesson(3, 'Sport', '09:55', '10:40', { cancelled: true }),
 ];
 const swim = lesson(9, 'Swimming', '15:00', '16:30', { plan_id: 5, plan: { name: 'Swim club', category: 'club', kind: 'times' }, lesson: { room: null, teacher: null } });
-const dayOf = (/** @type {any[]} */ entries, nowMinutes = null) => model.personDay(model.indexEntries(entries), DATE, 2, { nowMinutes });
+const dayOf = (/** @type {any[]} */ entries, /** @type {any} */ nowMinutes = null) => model.personDay(model.indexEntries(entries), DATE, 2, { nowMinutes });
 
 test('a school day reads as its word and span, the club beside it as its own entry', async () => {
   await withSchedule({}, () => {
     const info = parts.daySummary(dayOf([swim, ...school]));
     assert.equal(info.word, 'schedule.plans.category.school');
     assert.equal(info.time, today.compactSpanText(school.slice(0, 2)), 'the cancelled last lesson ends nothing');
-    assert.equal(info.lines.length, 3, 'all lessons are lines, the cancelled one too');
+    assert.equal(info.lines?.length, 3, 'all lessons are lines, the cancelled one too');
     assert.deepEqual(info.more.map((entry) => entry.shift_type.name), ['Swimming']);
   });
 });
@@ -66,12 +66,12 @@ test('statistics count only working time: school none, office one shift a day, a
 });
 
 test('the month editor takes lessons for no value of the day', () => {
-  assert.equal(editor.buildBaseline(school, [DATE]).get(DATE).value, null);
-  assert.equal(editor.buildBaseline(school, [DATE]).get(DATE).rows, 0);
+  assert.equal(editor.buildBaseline(school, [DATE]).get(DATE)?.value, null);
+  assert.equal(editor.buildBaseline(school, [DATE]).get(DATE)?.rows, 0);
 });
 
 test('the calendar draws no cancelled lesson', () => {
-  assert.deepEqual(calendar.scheduleForRange({ entries: school }, DATE).entries.map((entry) => entry.plan_item_id), [1, 2]);
+  assert.deepEqual(calendar.scheduleForRange({ entries: /** @type {any[]} */ (school) }, DATE).entries.map((entry) => entry.plan_item_id), [1, 2]);
 });
 
 test('the day sheet of a lesson day offers no note of its own and names the plan', async () => {

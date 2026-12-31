@@ -1,0 +1,752 @@
+// The editor of one plan, a page of its own: the lesson grid (timetable) or the list of appointments (own times),
+// with their sheets. Everything is a draft until "Done"; leaving with changes asks.
+import type { ScheduleView, UiEvent, ViewActivation } from './types.ts';
+import { t } from '/i18n.js';
+import { esc } from '/utils/html.ts';
+import { dateText } from '/utils/date-format.ts';
+import { todayKey } from '/shared/date.ts';
+import { showToast } from '/utils/toast-show.ts';
+import { offerUndo } from '/utils/undo-delete.ts';
+import { reloadAfterSave } from '/utils/reload-after-save.ts';
+import { setLeaveGuard } from '/utils/leave-guard.ts';
+import { navigate } from '/shell/navigation.ts';
+import { toggleRowHtml } from '/components/toggle-row.ts';
+import { confirmModal } from '/components/modal/index.ts';
+import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
+import { categoryName } from '/utils/schedule-plan.ts';
+import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
+import {
+  canWrite, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, userName, weekdayLongByIndex, weekdayShortByIndex,
+} from './shared.ts';
+import { showPanel, dropRailPanel, type Panel, type PanelControl } from './panel.ts';
+import { isoWeek } from './model.ts';
+import {
+  appointments, blankItem, cellItem, copyWeekA, fromChoices, gridWeekdays, isChanged, itemsBeyondWeeks, 
+  lessonsBeyondPeriods, mondayOf, needsFrom, nextPeriod, periodsFrom, setAppointment, setCell, setCellRoom, setPeriods,
+  setWeeks, shiftWeeks, weekIndexOf, weekLetter, MAX_BLOCKS, MAX_PERIODS, MAX_WEEKS, PERIOD_PRESETS,
+  type Appointment, type AppointmentDraft, type Block, type Period, type Plan,
+} from './plan-model.ts';
+import {
+  conflictOf, createPlan, loadPlanData, overwritePlan, planData, reasonOf, removePlan, subjectById, subjectsOf, updatePlan,
+  copySubjects, type Saved,
+} from './plan-store.ts';
+import { subjectFormPanel, subjectListPanel } from './subjects.ts';
+import { fitWords } from './parts.ts';
+import { repeatText } from './plan-people.ts';
+
+interface Session {
+  /** The stored plan the draft started from; for a new one the template. */
+  before: Plan;
+  plan: Plan;
+  isNew: boolean;
+  /** The week of the rotation shown in the grid. */
+  week: number;
+  saturday: boolean;
+  sunday: boolean;
+  cell: { weekday: number; period: number } | null;
+  saving: boolean;
+}
+
+let session: Session | null = null;
+let dropGuard: (() => void) | null = null;
+
+const editorSession = () => session;
+
+/** A copy the editor may change without touching the loaded plan. */
+const copyOf = (plan: Plan): Plan => structuredClone(plan);
+
+function startSession(plan: Plan, { isNew = false, today = todayKey() }: { isNew?: boolean; today?: string } = {}): Session {
+  session = {
+    before: copyOf(plan), plan: copyOf(plan), isNew,
+    week: plan.weeks > 1 ? weekIndexOf(plan, today) : 0,
+    saturday: false, sunday: false, cell: null, saving: false,
+  };
+  return session;
+}
+
+export function openEditor(plan: Plan, options: { isNew?: boolean } = {}) {
+  startSession(plan, options);
+  void navigate(scheduleRouteForView('plan'));
+}
+
+const isDirty = () => session !== null && isChanged(session.before, session.plan);
+
+const writable = () => session !== null && !readOnly() && canWrite(session.plan.user_id);
+
+function endSession() {
+  dropGuard?.();
+  dropGuard = null;
+  window.removeEventListener?.('beforeunload', beforeUnload);
+  session = null;
+}
+
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (isDirty()) event.preventDefault();
+}
+
+const confirmDiscard = () => confirmModal(t('schedule.plans.discardTitle'), { danger: true, confirmLabel: t('schedule.plans.discard') });
+
+function guard() {
+  dropGuard?.();
+  dropGuard = setLeaveGuard(async () => {
+    if (isDirty() && !(await confirmDiscard())) return false;
+    endSession();
+    return true;
+  });
+  window.addEventListener?.('beforeunload', beforeUnload);
+}
+
+/** Back to the list; the draft is gone. */
+async function leave() {
+  endSession();
+  dropRailPanel();
+  await navigate(scheduleRouteForView('plans'));
+}
+
+/** Takes a changed draft and draws it. */
+function change(plan: Plan) {
+  if (!session) return;
+  session.plan = plan;
+  renderSchedulePage();
+}
+
+// ---------------------------------------------------------------------------
+// Markup
+// ---------------------------------------------------------------------------
+
+/** ISO weekday (1 = Monday) to the names, which count from Sunday. */
+const dayShort = (weekday: number) => weekdayShortByIndex(weekday % 7);
+const dayLong = (weekday: number) => weekdayLongByIndex(weekday % 7);
+
+const colorOfSubject = (id: number | null, own?: string | null) => safeHexColor(own ?? subjectById(id)?.color, USER_COLOR_DEFAULT);
+
+const row = (action: string, label: string, value = '') => `<button type="button" class="sp-row" data-action="${action}"><span>${esc(label)}</span>`
+  + `<span class="sp-row__end">${esc(value)}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button>`;
+
+const switchRow = (key: string, label: string, checked: boolean, disabled: boolean) =>
+  toggleRowHtml({ label, checked, disabled, control: 'switch', className: 'sp-switch', attrs: { 'data-plan-switch': key } });
+
+function validityText(plan: Plan) {
+  if (plan.blocks.length) return t('schedule.plans.blockCount', { count: plan.blocks.length });
+  if (!plan.valid_from && !plan.valid_until) return t('schedule.plans.always');
+  if (!plan.valid_until) return t('schedule.plans.fromDate', { date: dateText(plan.valid_from!) });
+  if (!plan.valid_from) return t('schedule.plans.untilDate', { date: dateText(plan.valid_until) });
+  return `${dateText(plan.valid_from)} \u2013 ${dateText(plan.valid_until)}`;
+}
+
+/** Says when a pause cannot work: the household has no holidays set up. */
+function holidayNoteHtml(plan: Plan, holidays = planData.holidays) {
+  const missing = (plan.pause_school_holidays && !holidays.school) || (plan.pause_public_holidays && !holidays.public);
+  if (!missing) return '';
+  return `<div class="sp-warning" role="status"><p>${esc(t('schedule.plans.holidaysOffHint'))}</p>`
+    + `<button type="button" class="btn btn--secondary btn--sm" data-action="plan-holiday-settings">${esc(t('schedule.plans.holidaysLink'))}</button></div>`;
+}
+
+function cellHtml(plan: Plan, week: number, weekday: number, period: number, can: boolean, selected: boolean) {
+  const item = cellItem(plan, week, weekday, period);
+  const subject = item ? subjectById(item.subject_id) : null;
+  const name = item ? (item.title ?? subject?.name ?? '') : '';
+  const room = item ? (item.room ?? subject?.room ?? '') : '';
+  const own = Boolean(item?.room);
+  const label = [t('schedule.plans.cellName', { day: dayLong(weekday), period }), item ? name : t('schedule.day.freeShort'), room, own ? t('schedule.plans.ownRoom') : ''].filter(Boolean).join(', ');
+  const style = item ? ` style="--shift-color:${esc(colorOfSubject(item.subject_id, item.color))}"` : '';
+  const body = item
+    ? `<span class="sv-word sp-cell__name" data-long="${esc(name)}" data-short="${esc(subject?.short_name || name)}">${esc(name)}</span><span class="sp-cell__room${own ? ' sp-cell__room--own' : ''}">${esc(room)}</span>`
+    : (can ? '<span class="sp-cell__add" aria-hidden="true">+</span>' : '');
+  return `<button type="button" class="sp-cell${item ? ' sv-shift' : ' sp-cell--free'}${selected ? ' is-selected' : ''}"${style} data-action="plan-cell" data-day="${weekday}" data-period="${period}" aria-label="${esc(label)}" aria-pressed="${selected}"${can ? '' : ' disabled'}>${body}</button>`;
+}
+
+function weekBarHtml(state: Session, can: boolean, today: string) {
+  const { plan, week } = state;
+  if (plan.weeks < 2) return '';
+  const tabs = Array.from({ length: plan.weeks }, (_, index) => {
+    const letter = weekLetter(index);
+    return `<button type="button" class="segmented__item${index === week ? ' is-active' : ''}" data-action="plan-week" data-week="${index}" aria-pressed="${index === week}" aria-label="${esc(t('schedule.plans.weekN', { letter }))}">${esc(plan.weeks > 3 ? letter : t('schedule.plans.weekN', { letter }))}</button>`;
+  }).join('');
+  const copy = can && week > 0 && plan.kind === 'timetable' ? `<button type="button" class="btn btn--ghost btn--sm" data-action="plan-copy-week">${esc(t('schedule.plans.copyA'))}</button>` : '';
+  const now = `<p class="sp-hint">${esc(t('schedule.plans.thisWeekIs', { week: isoWeek(today), letter: weekLetter(weekIndexOf(plan, today)) }))} `
+    + (can ? `<button type="button" class="sp-link" data-action="plan-shift-weeks">${esc(t(plan.weeks === 2 ? 'schedule.plans.swap' : 'schedule.plans.rotate'))}</button>` : '') + '</p>';
+  return `<div class="sp-weeks"><div class="segmented" role="group" aria-label="${esc(t('schedule.plans.repeats'))}">${tabs}</div>${copy}</div>${now}`;
+}
+
+function gridHtml(state: Session, can: boolean) {
+  const { plan, week, cell } = state;
+  const days = gridWeekdays(plan, state);
+  const head = days.map((day) => `<span class="sp-grid__day" aria-hidden="true">${esc(dayShort(day))}</span>`).join('');
+  const rows = plan.periods.map((period) => `<button type="button" class="sp-grid__time" data-action="plan-times"${can ? '' : ' disabled'}><b>${period.number}</b><span>${esc(period.start_time)}</span></button>`
+    + days.map((day) => cellHtml(plan, week, day, period.number, can, cell?.weekday === day && cell.period === period.number)).join('')).join('');
+  return `<div class="sp-gridwrap"><div class="sp-grid" style="--sp-days:${days.length}"><span></span>${head}${rows}</div></div>`;
+}
+
+/** The days an appointment takes place: "Mo, Mi", "Do · Woche B", "15.01., 16.01.". */
+function appointmentDays(entry: Appointment) {
+  if (entry.dates.length) return entry.dates.map((date) => dateText(date)).join(', ');
+  const days = entry.weekdays.map(dayShort).join(', ');
+  return entry.week_index === null ? days : `${days} \u00b7 ${t('schedule.plans.weekN', { letter: weekLetter(entry.week_index) })}`;
+}
+
+const appointmentName = (entry: Appointment) => entry.title ?? subjectById(entry.subject_id)?.name ?? '';
+
+function listHtml(plan: Plan, can: boolean) {
+  const rows = appointments(plan).map((entry, index) => {
+    const meta = [entry.label, appointmentDays(entry), entry.room ?? subjectById(entry.subject_id)?.room].filter(Boolean).join(' \u00b7 ');
+    return `<button type="button" class="sp-item" data-action="plan-item" data-index="${index}"${can ? '' : ' disabled'}>`
+      + `<span class="sp-item__time">${esc(entry.start_time)}<br>${esc(entry.end_time)}</span>`
+      + `<span class="sp-item__main"><b>${esc(appointmentName(entry))}</b><span>${esc(meta)}</span></span>`
+      + `<span class="sv-dot" style="--shift-color:${esc(colorOfSubject(entry.subject_id, entry.color))}" aria-hidden="true"></span></button>`;
+  }).join('');
+  return `<div class="sp-rows">${rows || `<p class="sp-hint sp-hint--pad">${esc(t('schedule.plans.noAppointments'))}</p>`}</div>`
+    + (can ? `<button type="button" class="btn btn--secondary sp-new" data-action="plan-item" data-index="-1"><i data-lucide="plus" aria-hidden="true"></i>${esc(t('schedule.plans.newAppointment'))}</button>` : '');
+}
+
+function editorHtml(today = todayKey()) {
+  if (!session) return '';
+  const { plan } = session;
+  const can = writable();
+  const grid = plan.kind === 'timetable';
+  const person = `<p class="sp-hint">${esc(t('schedule.plans.forPerson', { name: userName(plan.user_id) }))} \u00b7 ${esc(categoryName(plan.category))}</p>`;
+  const name = `<label class="sp-field"><span class="form-label">${esc(t('schedule.name'))}</span><input class="form-input" name="plan-name" maxlength="100" value="${esc(plan.name)}" autocomplete="off"${can ? '' : ' disabled'}></label>`;
+  const settings = '<div class="sp-rows">'
+    + row('plan-repeat', t('schedule.plans.repeats'), repeatText(plan.weeks))
+    + (grid ? row('plan-subject-list', t('schedule.plans.subjectsRooms'), t('schedule.plans.subjectCount', { count: subjectsOf(plan.user_id).length }))
+      + (plan.periods.length ? row('plan-times', t('schedule.plans.lessonTimes'), `${plan.periods[0].start_time}\u2013${plan.periods[plan.periods.length - 1].end_time}`) : '') : '')
+    + row('plan-validity', t('schedule.plans.validity'), validityText(plan))
+    + switchRow('pause_school_holidays', t('schedule.plans.pauseSchool'), plan.pause_school_holidays, !can)
+    + switchRow('pause_public_holidays', t('schedule.plans.pausePublic'), plan.pause_public_holidays, !can)
+    + (grid ? switchRow('saturday', dayLong(6), gridWeekdays(plan, session).includes(6), !can || plan.items.some((item) => item.weekday === 6))
+      + switchRow('sunday', dayLong(7), gridWeekdays(plan, session).includes(7), !can || plan.items.some((item) => item.weekday === 7)) : '')
+    + switchRow('counts_as_work', t('schedule.plans.countsAsWork'), plan.counts_as_work, !can)
+    + switchRow('only_without_others', t('schedule.plans.onlyWithout'), plan.only_without_others, !can)
+    + '</div>'
+    + (plan.only_without_others ? `<p class="sp-hint">${esc(t('schedule.plans.onlyWithoutHint'))}</p>` : '');
+  const remove = can && !session.isNew ? `<button type="button" class="btn btn--danger-outline sp-new" data-action="plan-delete"><i data-lucide="trash-2" aria-hidden="true"></i>${esc(t('schedule.plans.delete'))}</button>` : '';
+  // A new plan without lessons may still choose between a lesson grid and own times.
+  const kind = can && session.isNew && !plan.items.length
+    ? `<div class="segmented sp-kind" role="group" aria-label="${esc(t('schedule.plans.entryKind'))}">${(['timetable', 'times'] as const).map((id) => `<button type="button" class="segmented__item${plan.kind === id ? ' is-active' : ''}" data-action="plan-kind" data-kind="${id}" aria-pressed="${plan.kind === id}">${esc(t(id === 'timetable' ? 'schedule.plans.kindGrid' : 'schedule.plans.kindTimes'))}</button>`).join('')}</div>` : '';
+  return `<section class="sp-page sp-editor">${person}${name}${kind}${weekBarHtml(session, can, today)}`
+    + (grid ? gridHtml(session, can) : listHtml(plan, can))
+    + holidayNoteHtml(plan) + settings + remove + '</section>';
+}
+
+// ---------------------------------------------------------------------------
+// Sheets
+// ---------------------------------------------------------------------------
+
+/** Opens the picker of the chosen cell; "next" moves on through the week's lessons. */
+function cellPanel(): Panel {
+  let typing = false;
+  const token = {};
+  let current: object = token;
+  const step = () => {
+    const { plan, cell } = session!;
+    const days = gridWeekdays(plan, session!);
+    const numbers = plan.periods.map((period) => period.number);
+    const at = numbers.indexOf(cell!.period);
+    if (at + 1 < numbers.length) return { weekday: cell!.weekday, period: numbers[at + 1] };
+    const day = days.indexOf(cell!.weekday);
+    return day + 1 < days.length ? { weekday: days[day + 1], period: numbers[0] } : null;
+  };
+  const body = () => {
+    if (!session?.cell) return '';
+    const { plan, week, cell } = session;
+    const item = cellItem(plan, week, cell.weekday, cell.period);
+    const subjects = subjectsOf(plan.user_id);
+    const subject = item ? subjectById(item.subject_id) : null;
+    const head = `<div class="sp-cellhead"><h3 class="sp-cellhead__title">${esc(t('schedule.plans.cellName', { day: dayLong(cell.weekday), period: cell.period }))}${plan.weeks > 1 ? ` \u00b7 ${esc(t('schedule.plans.weekN', { letter: weekLetter(week) }))}` : ''}</h3>`
+      + `<button type="button" class="btn btn--ghost btn--sm" data-panel="new-subject">${esc(t('schedule.plans.newSubject'))}</button>`
+      + (step() ? `<button type="button" class="btn btn--secondary btn--sm" data-panel="next">${esc(t('schedule.plans.next'))}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>` : '') + '</div>';
+    const tiles = subjects.map((entry) => `<button type="button" class="sp-subject sv-shift" style="--shift-color:${esc(colorOfSubject(entry.id))}" data-panel="subject" data-id="${entry.id}" aria-pressed="${item?.subject_id === entry.id}">${esc(entry.name)}</button>`).join('')
+      + `<button type="button" class="sp-subject sp-subject--free" data-panel="subject" data-id="" aria-pressed="${!item}">${esc(t('schedule.day.freeShort'))}</button>`;
+    // Nothing to choose yet: another person's subjects are one tap away.
+    const others = subjects.length ? [] : [...new Set(planData.subjects.map((entry) => Number(entry.user_id)))].filter((id) => id !== Number(plan.user_id));
+    const copy = others.map((id) => `<button type="button" class="btn btn--secondary" data-panel="copy" data-user="${id}">${esc(t('schedule.plans.copyFrom', { name: userName(id) }))}</button>`).join('');
+    let rooms = '';
+    if (item) {
+      const usual = subject?.room ?? '';
+      const known = [...new Set([usual, item.room ?? '', ...subjects.map((entry) => entry.room ?? '')])].filter(Boolean).slice(0, 4);
+      const chosen = item.room ?? usual;
+      rooms = `<h4 class="sp-label">${esc(t('schedule.plans.roomOnly'))}</h4><div class="day-sheet__chips">`
+        + known.map((room) => `<button type="button" class="filter-chip${room === chosen ? ' filter-chip--active' : ''}" data-panel="room" data-room="${esc(room)}" aria-pressed="${room === chosen}">${esc(room)}${room === usual ? ` <span class="sp-standard">${esc(t('schedule.plans.standard'))}</span>` : ''}</button>`).join('')
+        + (typing
+          ? `</div><form class="day-sheet__inline" data-form="room"><input class="form-input" name="room" maxlength="100" aria-label="${esc(t('schedule.plans.otherRoom'))}" value="${esc(item.room ?? '')}"><button type="submit" class="btn btn--secondary">${esc(t('schedule.plans.apply'))}</button></form>`
+          : `<button type="button" class="filter-chip" data-panel="other-room">${esc(t('schedule.plans.otherRoom'))}</button></div>`);
+    } else rooms = `<p class="sp-hint">${esc(t('schedule.plans.usualRoomHint'))}</p>`;
+    return `<div class="sp-sheet">${head}<div class="sp-subjects">${tiles}</div>${copy}${rooms}</div>`;
+  };
+  const redraw = (control: PanelControl) => {
+    renderSchedulePage();
+    if (control.inSheet) control.refresh();
+  };
+  const panel: Panel = {
+    title: t('schedule.plans.lesson'),
+    body,
+    onClose: () => {
+      // A later sheet of the same selection keeps it.
+      if (current !== token || !session) return;
+      session.cell = null;
+      renderSchedulePage();
+    },
+    onClick: async (button, control) => {
+      if (!session?.cell || !writable()) return;
+      const { weekday, period } = session.cell;
+      const action = button.dataset.panel;
+      if (action === 'subject') {
+        const id = button.dataset.id ? Number(button.dataset.id) : null;
+        typing = false;
+        session.plan = setCell(session.plan, session.week, weekday, period, id);
+        redraw(control);
+      } else if (action === 'room') {
+        const room = button.dataset.room!;
+        const item = cellItem(session.plan, session.week, weekday, period);
+        session.plan = setCellRoom(session.plan, session.week, weekday, period, room === subjectById(item?.subject_id ?? null)?.room ? null : room);
+        redraw(control);
+      } else if (action === 'other-room') {
+        typing = true;
+        control.refresh();
+        control.host.querySelector<HTMLInputElement>('[name="room"]')?.focus();
+      } else if (action === 'next') {
+        const next = step();
+        if (!next) return;
+        typing = false;
+        session.cell = next;
+        redraw(control);
+      } else if (action === 'copy') {
+        (button as HTMLButtonElement).disabled = true;
+        try {
+          const count = await copySubjects(Number(button.dataset.user), session.plan.user_id);
+          showToast(t('schedule.plans.copied', { count }), 'success');
+        } catch (error) { showToast(scheduleErrorMessage(error), 'danger'); }
+        redraw(control);
+      } else if (action === 'new-subject') {
+        const cell = session.cell;
+        current = {};
+        if (!control.inSheet) control.close();
+        showPanel(subjectFormPanel(session.plan.user_id, null, {
+          done: (subject) => {
+            if (!session) return;
+            if (subject) session.plan = setCell(session.plan, session.week, cell.weekday, cell.period, subject.id);
+            openCell(cell.weekday, cell.period);
+          },
+        }));
+      }
+    },
+    onSubmit: (event: UiEvent, control) => {
+      if (!session?.cell || !writable()) return;
+      const value = (event.target as HTMLFormElement).querySelector<HTMLInputElement>('[name="room"]')?.value.trim() ?? '';
+      const { weekday, period } = session.cell;
+      const item = cellItem(session.plan, session.week, weekday, period);
+      typing = false;
+      session.plan = setCellRoom(session.plan, session.week, weekday, period, !value || value === subjectById(item?.subject_id ?? null)?.room ? null : value);
+      redraw(control);
+    },
+  };
+  return panel;
+}
+
+function openCell(weekday: number, period: number) {
+  if (!session) return;
+  session.cell = { weekday, period };
+  showPanel(cellPanel());
+  renderSchedulePage();
+  // The sheet covers the lower half: the chosen lesson moves up.
+  document.querySelector<HTMLElement>('.sp-cell.is-selected')?.scrollIntoView({ block: 'center' });
+}
+
+const field = (host: HTMLElement, name: string) => (host.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value ?? '';
+const dateField = (name: string, label: string, value: string) =>
+  `<label class="sp-field"><span class="form-label">${esc(label)}</span><yuvomi-datepicker name="${name}" type="date" label="${esc(label)}" value="${esc(value)}"></yuvomi-datepicker></label>`;
+const textField = (name: string, label: string, value: string, attrs = '') =>
+  `<label class="sp-field"><span class="form-label">${esc(label)}</span><input class="form-input" name="${name}" maxlength="100" value="${esc(value)}" autocomplete="off" ${attrs}></label>`;
+const timeField = (name: string, label: string, value: string) =>
+  `<label class="sp-field"><span class="form-label">${esc(label)}</span><input class="form-input" type="time" name="${name}" value="${esc(value)}"></label>`;
+const submit = (label: string) => `<button type="button" class="btn btn--primary" data-panel="apply">${esc(label)}</button>`;
+const problem = (text: string) => (text ? `<p class="sp-warning" role="alert">${esc(text)}</p>` : '');
+
+function openRepeat() {
+  let weeks = session!.plan.weeks;
+  showPanel({
+    title: t('schedule.plans.repeatTitle'),
+    body: () => {
+      const dropped = itemsBeyondWeeks(session!.plan, weeks);
+      return '<div class="sp-sheet"><div class="sp-templates">' + Array.from({ length: MAX_WEEKS }, (_, i) => {
+        const n = i + 1;
+        const letters = Array.from({ length: n }, (__, k) => weekLetter(k)).join(', ');
+        return `<button type="button" class="sp-template" data-panel="weeks" data-weeks="${n}" aria-pressed="${n === weeks}"><b>${esc(repeatText(n))}</b><span>${esc(n === 1 ? t('schedule.plans.sameAlways') : t('schedule.plans.weekLetters', { letters }))}</span></button>`;
+      }).join('') + `</div><p class="sp-hint">${esc(t('schedule.plans.newWeeksCopy'))}</p>`
+        + problem(dropped ? t('schedule.plans.dropsLessons', { count: dropped }) : '') + submit(t('schedule.plans.apply')) + '</div>';
+    },
+    onClick: (button, control) => {
+      if (button.dataset.panel === 'weeks') { weeks = Number(button.dataset.weeks); control.refresh(); return; }
+      if (button.dataset.panel !== 'apply' || !session) return;
+      const plan = setWeeks(session.plan, weeks);
+      session.week = Math.min(session.week, plan.weeks - 1);
+      control.close();
+      change(plan);
+    },
+  });
+}
+
+function openValidity() {
+  const draft = { from: session!.plan.valid_from ?? '', until: session!.plan.valid_until ?? '', blocks: session!.plan.blocks.map((block) => ({ ...block })) as Block[] };
+  let error = '';
+  const read = (host: HTMLElement) => {
+    draft.from = field(host, 'from') || (host.querySelector('[name="from"]') as any)?.value || '';
+    draft.until = (host.querySelector('[name="until"]') as any)?.value ?? draft.until;
+    draft.blocks = draft.blocks.map((_, i) => ({ from: (host.querySelector(`[name="block-from-${i}"]`) as any)?.value ?? '', to: (host.querySelector(`[name="block-to-${i}"]`) as any)?.value ?? '' }));
+  };
+  showPanel({
+    title: t('schedule.plans.validityTitle'),
+    body: () => {
+      const weeks = session!.plan.weeks;
+      const blocks = draft.blocks.map((block, i) => `<div class="sp-block">${dateField(`block-from-${i}`, t('schedule.rangeFrom'), block.from)}${dateField(`block-to-${i}`, t('schedule.rangeTo'), block.to)}`
+        + `<button type="button" class="btn btn--icon btn--ghost" data-panel="block-remove" data-index="${i}" aria-label="${esc(t('schedule.plans.removeBlock'))}"><i data-lucide="x" aria-hidden="true"></i></button></div>`
+        + (weeks > 1 && block.from ? `<p class="sp-hint">${esc(t('schedule.plans.blockStartsIn', { letter: weekLetter(weekIndexOf(session!.plan, block.from)) }))}</p>` : '')).join('');
+      return `<div class="sp-sheet"><div class="sp-two">${dateField('from', t('schedule.rangeFrom'), draft.from)}${dateField('until', t('schedule.rangeTo'), draft.until)}</div>`
+        + `<h4 class="sp-label">${esc(t('schedule.plans.blocksHint'))}</h4>${blocks}`
+        + (draft.blocks.length < MAX_BLOCKS ? `<button type="button" class="btn btn--secondary btn--sm" data-panel="block-add">${esc(t('schedule.plans.addBlock'))}</button>` : '')
+        + problem(error) + submit(t('schedule.plans.apply')) + '</div>';
+    },
+    onClick: (button, control) => {
+      const action = button.dataset.panel;
+      read(control.host);
+      if (action === 'block-add') { draft.blocks.push({ from: '', to: '' }); control.refresh(); return; }
+      if (action === 'block-remove') { draft.blocks.splice(Number(button.dataset.index), 1); control.refresh(); return; }
+      if (action !== 'apply' || !session) return;
+      const blocks = draft.blocks.filter((block) => block.from || block.to);
+      if (blocks.some((block) => !block.from || !block.to)) error = t('schedule.plans.blockIncomplete');
+      else if ((draft.from && draft.until && draft.from > draft.until) || blocks.some((block) => block.from > block.to)) error = t('schedule.rangeOrderError');
+      else {
+        control.close();
+        change({ ...session.plan, valid_from: draft.from || null, valid_until: draft.until || null, blocks: blocks.sort((a, b) => a.from.localeCompare(b.from)) });
+        return;
+      }
+      control.refresh();
+    },
+  });
+}
+
+function openTimes() {
+  let periods: Period[] = session!.plan.periods.map((period) => ({ ...period }));
+  let error = '';
+  const read = (host: HTMLElement) => { periods = periods.map((period, i) => ({ ...period, start_time: field(host, `start-${i}`), end_time: field(host, `end-${i}`) })); };
+  showPanel({
+    title: t('schedule.plans.lessonTimes'),
+    body: () => {
+      const rows = periods.map((period, i) => `<b>${period.number}</b><input class="form-input" type="time" name="start-${i}" value="${esc(period.start_time)}" aria-label="${esc(t('schedule.plans.periodStart', { number: period.number }))}">`
+        + `<input class="form-input" type="time" name="end-${i}" value="${esc(period.end_time)}" aria-label="${esc(t('schedule.plans.periodEnd', { number: period.number }))}">`).join('');
+      const dropped = lessonsBeyondPeriods(session!.plan, periods.length);
+      return `<div class="sp-sheet"><div class="day-sheet__chips">${(['school', 'university'] as const).map((id) => `<button type="button" class="filter-chip" data-panel="preset" data-preset="${id}">${esc(t(id === 'school' ? 'schedule.plans.presetSchool' : 'schedule.plans.presetUni'))}</button>`).join('')}</div>`
+        + `<div class="sp-periods">${rows}</div><div class="sp-two">`
+        + `<button type="button" class="btn btn--secondary btn--sm" data-panel="add"${periods.length >= MAX_PERIODS ? ' disabled' : ''}>${esc(t('schedule.plans.addPeriod'))}</button>`
+        + `<button type="button" class="btn btn--secondary btn--sm" data-panel="remove"${periods.length <= 1 ? ' disabled' : ''}>${esc(t('schedule.plans.removePeriod'))}</button></div>`
+        + problem(error || (dropped ? t('schedule.plans.dropsLessons', { count: dropped }) : '')) + submit(t('schedule.plans.apply')) + '</div>';
+    },
+    onClick: (button, control) => {
+      const action = button.dataset.panel;
+      read(control.host);
+      error = '';
+      if (action === 'preset') periods = periodsFrom(PERIOD_PRESETS[button.dataset.preset as 'school' | 'university']);
+      else if (action === 'add') periods.push(nextPeriod(periods));
+      else if (action === 'remove') periods.pop();
+      else if (action === 'apply' && session) {
+        if (periods.every((period) => period.start_time && period.end_time)) {
+          control.close();
+          change(setPeriods(session.plan, periods));
+          return;
+        }
+        error = t('schedule.plans.timesInvalid');
+      }
+      control.refresh();
+    },
+  });
+}
+
+/** The sheet of one appointment: its name, on which days, when, where. */
+function appointmentPanel(entry: Appointment | null): Panel {
+  const plan = session!.plan;
+  const draft: AppointmentDraft & { single: boolean } = entry
+    ? { ...entry, weekdays: [...entry.weekdays], dates: [...entry.dates], single: entry.dates.length > 0 }
+    : {
+      title: null, subject_id: null, label: null, room: null, teacher: null, color: null,
+      start_time: '', end_time: '', week_index: null, weekdays: [], dates: [], single: false,
+    };
+  let error = '';
+  const read = (host: HTMLElement) => {
+    const text = (name: string) => field(host, name).trim() || null;
+    draft.title = text('title');
+    draft.label = text('label');
+    draft.room = text('room');
+    draft.start_time = field(host, 'start');
+    draft.end_time = field(host, 'end');
+    if (host.querySelector('[name="subject"]')) draft.subject_id = field(host, 'subject') ? Number(field(host, 'subject')) : null;
+    if (draft.single) draft.dates = draft.dates.map((_, i) => (host.querySelector(`[name="date-${i}"]`) as any)?.value ?? '');
+  };
+  const chip = (attrs: string, on: boolean, label: string) => `<button type="button" class="filter-chip${on ? ' filter-chip--active' : ''}" ${attrs} aria-pressed="${on}">${esc(label)}</button>`;
+  return {
+    title: t(entry ? 'schedule.plans.editAppointment' : 'schedule.plans.newAppointment'),
+    body: () => {
+      const weeks = session!.plan.weeks;
+      const subjects = subjectsOf(plan.user_id);
+      const subject = subjects.length ? `<label class="sp-field"><span class="form-label">${esc(t('schedule.plans.subject'))}</span><select class="form-input" name="subject"><option value="">${esc(t('schedule.plans.noSubject'))}</option>`
+        + subjects.map((item) => `<option value="${item.id}"${draft.subject_id === item.id ? ' selected' : ''}>${esc(item.name)}</option>`).join('') + '</select></label>' : '';
+      const when = chip('data-panel="when" data-when="every"', !draft.single && draft.week_index === null, t('schedule.plans.everyWeek'))
+        + (weeks > 1
+          ? Array.from({ length: weeks }, (_, i) => chip(`data-panel="when" data-when="${i}"`, !draft.single && draft.week_index === i, t('schedule.plans.onlyWeek', { letter: weekLetter(i) }))).join('')
+          : chip('data-panel="when" data-when="second"', false, t('schedule.plans.everyNWeeks', { count: 2 })))
+        + chip('data-panel="when" data-when="single"', draft.single, t('schedule.plans.singleDates'));
+      const days = draft.single
+        ? draft.dates.map((date, i) => `<div class="sp-block">${dateField(`date-${i}`, t('schedule.plans.day'), date)}<button type="button" class="btn btn--icon btn--ghost" data-panel="date-remove" data-index="${i}" aria-label="${esc(t('schedule.plans.removeDate'))}"><i data-lucide="x" aria-hidden="true"></i></button></div>`).join('')
+          + `<button type="button" class="btn btn--secondary btn--sm" data-panel="date-add">${esc(t('schedule.plans.addDate'))}</button>`
+        : `<div class="sp-days" role="group" aria-label="${esc(t('schedule.plans.when'))}">${[1, 2, 3, 4, 5, 6, 7].map((day) => `<button type="button" class="filter-chip${draft.weekdays.includes(day) ? ' filter-chip--active' : ''}" data-panel="weekday" data-day="${day}" aria-pressed="${draft.weekdays.includes(day)}" aria-label="${esc(dayLong(day))}">${esc(dayShort(day))}</button>`).join('')}</div>`;
+      return '<div class="sp-sheet">'
+        + textField('title', t('schedule.name'), draft.title ?? '', `placeholder="${esc(subjectById(draft.subject_id)?.name ?? t('schedule.plans.titlePlaceholder'))}"`)
+        + subject
+        + `<h4 class="sp-label">${esc(t('schedule.plans.when'))}</h4><div class="day-sheet__chips">${when}</div>${days}`
+        + `<div class="sp-two">${timeField('start', t('schedule.startTime'), draft.start_time)}${timeField('end', t('schedule.endTime'), draft.end_time)}</div>`
+        + `<div class="sp-two">${textField('room', t('schedule.plans.place'), draft.room ?? '')}${textField('label', t('schedule.plans.entryLabel'), draft.label ?? '', `placeholder="${esc(t('schedule.plans.optional'))}"`)}</div>`
+        + problem(error) + submit(t('schedule.plans.apply'))
+        + (entry ? `<button type="button" class="btn btn--danger-outline" data-panel="delete">${esc(t('schedule.plans.deleteAppointment'))}</button>` : '') + '</div>';
+    },
+    onClick: (button, control) => {
+      const action = button.dataset.panel;
+      read(control.host);
+      error = '';
+      if (action === 'when') {
+        const when = button.dataset.when!;
+        draft.single = when === 'single';
+        if (draft.single && !draft.dates.length) draft.dates = [todayKey()];
+        if (when === 'every') draft.week_index = null;
+        else if (when === 'second') { session!.plan = setWeeks(session!.plan, 2); draft.week_index = weekIndexOf(session!.plan, todayKey()); }
+        else if (when !== 'single') draft.week_index = Number(when);
+      } else if (action === 'weekday') {
+        const day = Number(button.dataset.day);
+        draft.weekdays = draft.weekdays.includes(day) ? draft.weekdays.filter((other) => other !== day) : [...draft.weekdays, day].sort((a, b) => a - b);
+      } else if (action === 'date-add') draft.dates.push('');
+      else if (action === 'date-remove') draft.dates.splice(Number(button.dataset.index), 1);
+      else if (action === 'delete' && entry && session) {
+        control.close();
+        change(setAppointment(session.plan, entry.key, null));
+        return;
+      } else if (action === 'apply' && session) {
+        const dates = draft.single ? draft.dates.filter(Boolean) : [];
+        if (!(draft.title || draft.subject_id) || !draft.start_time || !draft.end_time || !(draft.single ? dates.length : draft.weekdays.length)) {
+          error = t('schedule.plans.appointmentIncomplete');
+        } else {
+          const { single: _single, ...next } = draft;
+          control.close();
+          change(setAppointment(session.plan, entry?.key ?? null, { ...next, dates, weekdays: draft.single ? [] : draft.weekdays }));
+          return;
+        }
+      }
+      control.refresh();
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Saving
+// ---------------------------------------------------------------------------
+
+async function reload() {
+  await loadPlanData();
+  await requestReload();
+  renderSchedulePage();
+}
+
+/** After a write: back to the list, which shows it, with the way to undo it. */
+async function finish(saved: Saved, message: string) {
+  await leave();
+  const offer = offerUndo({
+    message: saved.dropped ? t('schedule.plans.savedDropped', { count: saved.dropped }) : message,
+    undo: async () => { await saved.undo(); await reload(); },
+    onError: (error) => { showToast(scheduleErrorMessage(error), 'danger'); void reload().catch(() => {}); },
+  });
+  await reloadAfterSave(reload);
+  return offer;
+}
+
+/** Someone else saved this plan meanwhile: theirs or mine, never silently. */
+function openConflict(current: Plan, from: string | null) {
+  showPanel({
+    title: t('schedule.plans.conflictTitle'),
+    body: () => `<div class="sp-sheet"><p>${esc(t('schedule.plans.conflictText'))}</p>`
+      + `<button type="button" class="btn btn--primary" data-panel="mine">${esc(t('schedule.plans.keepMine'))}</button>`
+      + `<button type="button" class="btn btn--secondary" data-panel="theirs">${esc(t('schedule.plans.loadTheirs'))}</button></div>`,
+    onClick: async (button, control) => {
+      const action = button.dataset.panel;
+      if (!session || (action !== 'mine' && action !== 'theirs')) return;
+      control.close();
+      if (action === 'theirs') {
+        startSession(current);
+        await reload().catch(() => {});
+        return;
+      }
+      await write(() => overwritePlan(current, session!.plan, from));
+    },
+  });
+}
+
+/** One write at a time; an outdated plan asks, a gone one stays as a new draft. */
+async function write(send: () => Promise<Saved>, from: string | null = null) {
+  if (!session || session.saving) return;
+  const own = session;
+  own.saving = true;
+  renderSchedulePage();
+  try {
+    const saved = await send();
+    if (session !== own) return;
+    await finish(saved, t(own.isNew ? 'schedule.plans.created' : 'schedule.plans.saved', { name: saved.plan.name }));
+  } catch (error) {
+    own.saving = false;
+    renderSchedulePage();
+    const current = conflictOf(error);
+    if (current) { openConflict(current, from); return; }
+    if (reasonOf(error) === 'schedule_plan_not_found') {
+      // Deleted elsewhere: the draft stays and saves as a new plan.
+      own.isNew = true;
+      own.plan = { ...own.plan, id: undefined, revision: undefined, items: own.plan.items.map((item) => ({ ...item, id: undefined })) };
+      renderSchedulePage();
+    }
+    showToast(scheduleErrorMessage(error), 'danger');
+  }
+}
+
+function openFrom(choices: string[]) {
+  const [first] = choices;
+  const thisWeek = mondayOf(todayKey());
+  showPanel({
+    title: t('schedule.plans.fromTitle'),
+    body: () => `<div class="sp-sheet"><p class="sp-hint">${esc(t('schedule.plans.fromHint'))}</p>`
+      + choices.map((monday) => `<button type="button" class="sp-template" data-panel="from" data-from="${monday}"${monday === first ? ' data-first' : ''}><b>${esc(t(monday === thisWeek ? 'schedule.plans.fromThis' : 'schedule.plans.fromNext'))}</b><span>${esc(dateText(monday, { weekday: true }))}</span></button>`).join('')
+      + `<button type="button" class="sp-template" data-panel="from" data-from=""><b>${esc(t('schedule.plans.fromAll'))}</b><span>${esc(t('schedule.plans.fromAllText'))}</span></button></div>`,
+    onClick: async (button, control) => {
+      if (button.dataset.panel !== 'from' || !session) return;
+      const from = button.dataset.from || null;
+      control.close();
+      await write(() => updatePlan(session!.before, session!.plan, from), from);
+    },
+  });
+}
+
+async function save(today = todayKey()) {
+  if (!session || session.saving || !writable()) return;
+  const { before, plan, isNew } = session;
+  if (!plan.name.trim()) {
+    showToast(t('schedule.plans.nameRequired'), 'danger');
+    document.querySelector<HTMLInputElement>('[name="plan-name"]')?.focus();
+    return;
+  }
+  if (isNew) { await write(() => createPlan(session!.plan)); return; }
+  if (!isChanged(before, plan)) { await leave(); return; }
+  if (needsFrom(before, plan, today)) {
+    const choices = fromChoices(before, today);
+    if (choices.length) { openFrom(choices); return; }
+  }
+  await write(() => updatePlan(before, session!.plan, null));
+}
+
+async function remove() {
+  if (!session || session.saving || session.isNew || !writable()) return;
+  const own = session;
+  const plan = own.before;
+  if (!(await confirmModal(t('schedule.plans.deleteTitle', { name: plan.name }), { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.plans.deleteDetail') }))) return;
+  if (session !== own || own.saving) return;
+  own.saving = true;
+  try {
+    await removePlan(plan);
+    // Restored as a new plan: the changes of single days do not come back, as the question said.
+    await finish({ plan, ended: null, dropped: 0, undo: async () => { await createPlan({ ...plan, id: undefined, items: plan.items }); } }, t('schedule.plans.deleted'));
+  } catch (error) {
+    own.saving = false;
+    const current = conflictOf(error);
+    if (current) {
+      showToast(t('schedule.plans.conflictReloaded'), 'danger');
+      startSession(current);
+      await reload().catch(() => {});
+      return;
+    }
+    showToast(scheduleErrorMessage(error), 'danger');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The page
+// ---------------------------------------------------------------------------
+
+async function activate({ paint }: ViewActivation) {
+  // Opened by its address, or come back to after saving: there is no draft.
+  if (!session) { await navigate(scheduleRouteForView('plans')); return; }
+  guard();
+  paint();
+  if (!planData.loaded) {
+    try { await loadPlanData(); } catch (error) { showToast(scheduleErrorMessage(error), 'danger'); }
+    renderSchedulePage();
+  }
+}
+
+function headHtml() {
+  if (!session) return '';
+  const can = writable();
+  return `<div class="sv-head__page sp-head"><button type="button" class="btn btn--ghost" data-action="plan-cancel">${esc(t(can ? 'common.cancel' : 'common.back'))}</button>`
+    + `<h2 class="sv-head__heading">${esc(session.plan.name || t('schedule.plans.new'))}</h2>`
+    + (can ? `<button type="button" class="btn btn--primary" data-action="plan-done"${session.saving ? ' disabled' : ''}>${esc(t('schedule.views.fillDone'))}</button>` : '<span></span>') + '</div>';
+}
+
+function onChange(event: UiEvent) {
+  if (!session || !writable()) return;
+  const target = event.target as HTMLInputElement;
+  if (target?.name === 'plan-name') {
+    session.plan = { ...session.plan, name: target.value };
+    const heading = document.querySelector('.sp-head .sv-head__heading');
+    if (heading) heading.textContent = target.value || t('schedule.plans.new');
+    return;
+  }
+  const key = target?.dataset?.planSwitch;
+  if (!key) return;
+  if (key === 'saturday' || key === 'sunday') { session[key] = target.checked; renderSchedulePage(); return; }
+  change({ ...session.plan, [key]: target.checked });
+}
+
+const actions = {
+  'plan-cancel': async () => {
+    if (writable() && isDirty() && !(await confirmDiscard())) return;
+    await leave();
+  },
+  'plan-done': () => save(),
+  'plan-delete': () => remove(),
+  'plan-week': (button: HTMLElement) => { if (session) { session.week = Number(button.dataset.week); renderSchedulePage(); } },
+  'plan-copy-week': () => { if (session) change(copyWeekA(session.plan, session.week)); },
+  'plan-shift-weeks': () => { if (session) change(shiftWeeks(session.plan)); },
+  'plan-kind': (button: HTMLElement) => {
+    if (!session || !writable()) return;
+    const kind = button.dataset.kind === 'times' ? 'times' : 'timetable';
+    change({ ...session.plan, kind, periods: kind === 'timetable' ? periodsFrom(PERIOD_PRESETS.school) : [], items: [] });
+  },
+  'plan-cell': (button: HTMLElement) => openCell(Number(button.dataset.day), Number(button.dataset.period)),
+  'plan-times': () => openTimes(),
+  'plan-subject-list': () => { if (session && writable()) showPanel(subjectListPanel(session.plan.user_id, renderSchedulePage)); },
+  'plan-repeat': () => openRepeat(),
+  'plan-validity': () => openValidity(),
+  'plan-item': (button: HTMLElement) => {
+    if (!session) return;
+    const entry = appointments(session.plan)[Number(button.dataset.index)] ?? null;
+    showPanel(appointmentPanel(entry));
+  },
+  'plan-holiday-settings': () => navigate('/settings/modules/calendar'),
+};
+
+export const view: ScheduleView = {
+  id: 'plan',
+  render: () => editorHtml(),
+  headHtml,
+  rail: true,
+  afterRender: (body) => fitWords(body),
+  activate,
+  reload: loadPlanData,
+  reset: () => { if (session) endSession(); },
+  onChange,
+  fabIntent: () => null,
+  actions,
+  readSafeActions: ['plan-cancel', 'plan-week', 'plan-holiday-settings'],
+  testApi: { editorHtml, startSession, editorSession, save, appointmentDays, blankItem },
+};

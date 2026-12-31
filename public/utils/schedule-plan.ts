@@ -4,7 +4,7 @@ import type { ScheduleEntry } from '/utils/schedule-types.ts';
 import { t } from '/i18n.js';
 
 const PLAN_CATEGORIES = ['school', 'university', 'vocational', 'work', 'self_employed', 'club', 'other'] as const;
-type PlanCategory = typeof PLAN_CATEGORIES[number];
+export type PlanCategory = typeof PLAN_CATEGORIES[number];
 
 export const isPlanEntry = (entry: ScheduleEntry | null | undefined) => entry?.source === 'plan';
 /** A lesson that was cancelled for this date. */
@@ -20,7 +20,7 @@ export function countsAsWork(entry: { source?: string; counts_as_work?: boolean;
 }
 
 // The keys stand written out: test:i18n only finds complete ones.
-const categoryName = (category: string) => ({
+export const categoryName = (category: string) => ({
   school: () => t('schedule.plans.category.school'),
   university: () => t('schedule.plans.category.university'),
   vocational: () => t('schedule.plans.category.vocational'),

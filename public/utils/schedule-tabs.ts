@@ -8,6 +8,9 @@ export const SCHEDULE_ROUTES = Object.freeze([
   // Behind the menu, as pages with a way back.
   '/schedule/statistics',
   '/schedule/setup',
+  '/schedule/plans',
+  '/schedule/plan',
+  '/schedule/subjects',
   // Old addresses (bookmarks, reminders, tiles): they stay routes and show the view that took their place.
   '/schedule/mine',
   '/schedule/household',
@@ -16,7 +19,7 @@ export const SCHEDULE_ROUTES = Object.freeze([
   '/schedule/patterns',
 ]);
 
-const PAGE_IDS = new Set(['day', 'week', 'month', 'statistics', 'setup']);
+const PAGE_IDS = new Set(['day', 'week', 'month', 'statistics', 'setup', 'plans', 'plan', 'subjects']);
 
 // Old address -> what shows it now. pages/schedule/index.ts rewrites the address (history.replaceState), so no
 // further history entry appears.

@@ -267,7 +267,7 @@ export function editDeleteMenu({ key, name, edit, remove }: { key: string; name:
  * Reiter mit ihrem Inhalt zurueck.
  */
 export function planningNeedsShiftTypes() {
-  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
+  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length && !state.planCount;
 }
 
 export function emptyPlanningNeedsTypesState() {

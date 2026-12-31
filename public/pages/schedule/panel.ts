@@ -22,6 +22,8 @@ export interface Panel {
   onSubmit?: (event: UiEvent, control: PanelControl) => unknown;
   onChange?: (event: UiEvent, control: PanelControl) => unknown;
   onClose?: () => void;
+  /** After the body is drawn: wires controls that need it. */
+  onPaint?: (host: HTMLElement) => void;
 }
 
 /** What the page gives: where the column is, and how to draw the page again. */
@@ -43,6 +45,7 @@ function paint(host: HTMLElement, panel: Panel) {
   host.replaceChildren();
   host.insertAdjacentHTML('beforeend', panel.body());
   window.lucide?.createIcons({ el: host });
+  panel.onPaint?.(host);
   if (key) host.querySelector<HTMLElement>(key)?.focus();
 }
 
