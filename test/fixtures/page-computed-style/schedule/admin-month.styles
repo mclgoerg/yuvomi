@@ -396,8 +396,8 @@ main#component-root
               min-width: auto
               min-height: auto
               align-items: center
-              row-gap: 0px
-              column-gap: 0px
+              row-gap: 2px
+              column-gap: 2px
               user-select: none
               span.avatar-stack__item
                 display: flex

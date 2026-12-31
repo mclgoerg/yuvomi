@@ -398,8 +398,8 @@ main#component-root
               min-width: auto
               min-height: auto
               align-items: center
-              row-gap: 0px
-              column-gap: 0px
+              row-gap: 2px
+              column-gap: 2px
               user-select: none
               span.avatar-stack__item
                 display: flex
@@ -434,7 +434,6 @@ main#component-root
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
-                margin-left: -10px
                 border-top-width: 2px
                 border-right-width: 2px
                 border-bottom-width: 2px
@@ -458,111 +457,11 @@ main#component-root
                 font-size: 11px
                 font-weight: 700
                 line-height: 16.17px
-              span.avatar-stack__item
+              span.avatar-stack__item.avatar-stack__overflow
                 display: flex
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
-                margin-left: -10px
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-color: rgb(255, 255, 255)
-                border-right-color: rgb(255, 255, 255)
-                border-bottom-color: rgb(255, 255, 255)
-                border-left-color: rgb(255, 255, 255)
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(217, 119, 6)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(0, 0, 0)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
-              span.avatar-stack__item
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                margin-left: -10px
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-color: rgb(255, 255, 255)
-                border-right-color: rgb(255, 255, 255)
-                border-bottom-color: rgb(255, 255, 255)
-                border-left-color: rgb(255, 255, 255)
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(5, 150, 105)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(0, 0, 0)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
-              span.avatar-stack__item
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                margin-left: -10px
-                border-top-width: 2px
-                border-right-width: 2px
-                border-bottom-width: 2px
-                border-left-width: 2px
-                border-top-style: solid
-                border-right-style: solid
-                border-bottom-style: solid
-                border-left-style: solid
-                border-top-color: rgb(255, 255, 255)
-                border-right-color: rgb(255, 255, 255)
-                border-bottom-color: rgb(255, 255, 255)
-                border-left-color: rgb(255, 255, 255)
-                border-top-left-radius: 9999px
-                border-top-right-radius: 9999px
-                border-bottom-right-radius: 9999px
-                border-bottom-left-radius: 9999px
-                background-color: rgb(8, 145, 178)
-                overflow-x: hidden
-                overflow-y: hidden
-                flex-shrink: 0
-                justify-content: center
-                align-items: center
-                user-select: none
-                color: rgb(0, 0, 0)
-                font-size: 11px
-                font-weight: 700
-                line-height: 16.17px
-              span.avatar-stack__item
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                margin-left: -10px
                 border-top-width: 2px
                 border-right-width: 2px
                 border-bottom-width: 2px
@@ -575,7 +474,7 @@ main#component-root
                 border-top-right-radius: 9999px
                 border-bottom-right-radius: 9999px
                 border-bottom-left-radius: 9999px
-                background-color: rgb(220, 38, 38)
+                background-color: rgb(99, 97, 91)
                 overflow-x: hidden
                 overflow-y: hidden
                 flex-shrink: 0
