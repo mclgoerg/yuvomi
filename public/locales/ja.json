@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "{{user}}の現在のスケジュールを置き換えますか？",
         "patternOverlapConfirmDetail": "新しいプランは重なる範囲で優先されます。「{{name}}」は保存されたままですが、重なっている間は表示されなくなります。",
         "patternOverlapConfirmAction": "置き換える",
-        "editOverride": "例外を編集",
         "editShiftType": "シフトの種類を編集",
         "deleteOverrideRangeTitle": "この期間を削除しますか？",
         "deleteOverrideRangeDetail": "{{user}} の {{from}} から {{to}} までのすべての登録を削除します。元に戻せません。",
-        "fillRange": "期間を埋める",
         "rangeFrom": "開始",
         "rangeTo": "終了",
         "rangeOrderError": "終了日を開始日より前にはできません。",
-        "fillRangeConfirmTitle": "この期間を埋めますか？",
-        "fillRangeConfirmDetail": "{{from}} から {{to}} までの毎日に {{type}} を設定し、その期間の既存の登録を置き換えます。",
         "statisticsRange": "期間",
         "print": "印刷",
         "workedHoursDescription": "種類ごとの予定時間。",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "パターン「{{name}}」を削除しますか？",
         "deletePatternDetail": "{{count}} 日分の周期も一緒に削除されます。元に戻せません。",
         "deletePatternDetail_one": "唯一の周期日も一緒に削除されます。元に戻せません。",
-        "extraShifts": "追加シフト",
         "editExtraShift": "追加シフトを編集",
         "extraReminderOffset": "このシフトの前に通知する",
         "extraBadgeLabel": "追加",
@@ -7596,9 +7591,6 @@
         "templateWork": "仕事",
         "templateSchool": "学校",
         "templateUniversity": "大学",
-        "overviewPeopleLabel": "メンバーを比較",
-        "overviewEmptyTitle": "比較するメンバーを選択",
-        "overviewEmptyDescription": "上で1人以上の家族メンバーを選ぶと、週間予定を並べて表示できます。",
         "presetCodes": {
             "early": "早",
             "late": "遅",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "選択した項目の一つはもう存在しません。",
         "errorPatternGone": "このシフトパターンはもう存在しません。",
         "errorEntryGone": "この項目はもう存在しません。",
-        "overviewPeopleCount": "メンバーを比較 ({{count}})",
         "freeDaysCount": "休みの日: {{count}}",
         "tabs": {
-            "mine": "マイプラン",
-            "household": "家庭",
-            "statistics": "集計",
-            "setup": "設定"
+            "statistics": "集計"
         },
         "editor": {
             "title": "月を入力",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "これらの日にはシフトが始まりません",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "世帯のシフト表",
-            "linesLabel": "1日のタイムライン",
-            "layout": "表示",
-            "layoutGrid": "グリッド",
-            "layoutLines": "タイムライン",
-            "layoutToday": "今日",
-            "free": "休み",
-            "freeHint": "時間指定のシフトなし",
-            "fromRotation": "ローテーションから",
-            "hoursWeek": "週{{hours}}",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "{{time}}まで",
-            "nothingPlanned": "予定なし",
-            "legend": "凡例",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "休み: {{names}}"
-        },
         "today": {
             "now": "今",
-            "badge": "今",
             "from": "{{time}}から",
             "then": "次は{{title}}",
             "done": "今日は終了",
-            "doneShort": "終了",
-            "freeShort": "休み",
-            "heading": "今日、{{date}}"
+            "freeShort": "休み"
         },
         "goToSetup": "設定へ",
         "deleteExtraTitle": "この追加シフトを削除しますか？",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "値は日ごとに入力します。ローテーションエディターのその日、または日の詳細の「メモとフィールド」から入力できます。",
         "mine": {
             "until": "{{time}}まで",
-            "noEntry": "記載なし",
-            "nextShift": "次のシフト",
-            "nextNone": "今後数か月はシフトの予定がありません。",
-            "setUp": "設定する",
-            "noRotation": "繰り返しのパターンはありません。シフトは1日ずつ入力します。",
-            "unlimited": "期限なし",
-            "fromDate": "{{date}}から",
-            "untilDate": "{{date}}まで",
-            "cycleDays": "{{days}}日サイクル",
-            "rotation": "ローテーション",
-            "changesIn": "{{month}}の変更",
-            "noChanges": "今月は変更なし - ローテーションが適用されます。",
             "fillMonth": "月を埋める",
-            "fill": "埋める",
-            "noExtras": "今月は追加シフトはありません。",
-            "legendChanged": "この日のみ変更",
-            "legendRotation": "ローテーションより",
-            "peopleLabel": "人",
-            "orTapDay": "または日をタップして変更",
             "backToRotation": "ローテーションに戻す",
             "revertTitle": "ローテーションに戻しますか？",
             "revertWeekDetail": "今週の {{count}} 日分の変更を削除し、ローテーションが再び適用されます。",
@@ -7784,7 +7732,6 @@
             "endsOn": "{{day}}に終了",
             "continuesFrom": "{{day}}からの続き",
             "nothing": "この日の予定はありません。",
-            "changeTo": "変更先 - 1回のタップですぐ保存",
             "extraShift": "追加シフト",
             "clearDay": "日をクリア",
             "cleared": "日をクリアしました。",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}}を{{type}}に変更しました。",
             "replaceAll": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceAll_one": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
-            "replaceConfirm": "置き換える",
-            "noteAndFields": "メモとフィールド"
+            "replaceConfirm": "置き換える"
         },
         "rotation": {
             "titleNew": "新しいローテーション",
@@ -7829,15 +7775,8 @@
             "previewTitle": "{{month}}の見え方"
         },
         "add": {
-            "title": "何を登録しますか？",
-            "singleDays": "個別の日のシフト",
-            "singleDaysText": "予定は週ごとに変わります。月の日付をタップしてください。",
             "rhythm": "繰り返しのリズム",
-            "rhythmText": "毎週または数週間ごとに同じパターン。ローテーションや時間割。",
-            "extra": "臨時のシフト",
-            "extraText": "予定に加えて入ります。たとえばトレーニング。",
-            "off": "休み／休暇",
-            "offText": "期間にわたる休暇や病欠。予定を置き換えます。"
+            "rhythmText": "毎週または数週間ごとに同じパターン。ローテーションや時間割。"
         }
     },
     "pairDisplay": {

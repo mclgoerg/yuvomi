@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Erstatt nåværende plan for {{user}}?",
         "patternOverlapConfirmDetail": "Den nye planen har forrang der begge gjelder. \"{{name}}\" forblir lagret, men slutter å vises mens de overlapper.",
         "patternOverlapConfirmAction": "Erstatt",
-        "editOverride": "Rediger overstyring",
         "editShiftType": "Rediger vakttype",
         "deleteOverrideRangeTitle": "Slett dette området?",
         "deleteOverrideRangeDetail": "Dette fjerner alle oppføringer for {{user}} fra {{from}} til {{to}}. Dette kan ikke gjøres om.",
-        "fillRange": "Fyll område",
         "rangeFrom": "Fra",
         "rangeTo": "Til",
         "rangeOrderError": "Sluttdatoen kan ikke være før startdatoen.",
-        "fillRangeConfirmTitle": "Fyll dette datoområdet?",
-        "fillRangeConfirmDetail": "Dette setter {{type}} for hver dag fra {{from}} til {{to}}, og erstatter alle eksisterende oppføringer i det området.",
         "statisticsRange": "Periode",
         "print": "Skriv ut",
         "workedHoursDescription": "Planlagte timer per vakttype.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Slett plan \"{{name}}\"?",
         "deletePatternDetail": "Dens {{count}} syklusdager fjernes sammen med den. Dette kan ikke angres.",
         "deletePatternDetail_one": "Dens ene syklusdag fjernes sammen med den. Dette kan ikke angres.",
-        "extraShifts": "Ekstravakter",
         "editExtraShift": "Rediger ekstravakt",
         "extraReminderOffset": "Påminnelse før denne vakten",
         "extraBadgeLabel": "Ekstra",
@@ -7596,9 +7591,6 @@
         "templateWork": "Arbeid",
         "templateSchool": "Skole",
         "templateUniversity": "Universitet",
-        "overviewPeopleLabel": "Sammenlign personer",
-        "overviewEmptyTitle": "Velg personer som skal sammenlignes",
-        "overviewEmptyDescription": "Velg minst ett medlem av husholdningen over for å se deres ukesplaner ved siden av hverandre.",
         "presetCodes": {
             "early": "T",
             "late": "S",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Ett av de valgte feltene finnes ikke lenger.",
         "errorPatternGone": "Denne planen finnes ikke lenger.",
         "errorEntryGone": "Denne oppføringen finnes ikke lenger.",
-        "overviewPeopleCount": "Sammenlign personer ({{count}})",
         "freeDaysCount": "Fridager: {{count}}",
         "tabs": {
-            "mine": "Min plan",
-            "household": "Husholdning",
-            "statistics": "Statistikk",
-            "setup": "Oppsett"
+            "statistics": "Statistikk"
         },
         "editor": {
             "title": "Fyll ut en måned",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Ingen skift begynner disse dagene",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Husholdningsplan",
-            "linesLabel": "Døgnlinjer",
-            "layout": "Visning",
-            "layoutGrid": "Rutenett",
-            "layoutLines": "Tidslinjer",
-            "layoutToday": "I dag",
-            "free": "Fri",
-            "freeHint": "uten skift med klokkeslett",
-            "fromRotation": "fra en rotasjon",
-            "hoursWeek": "{{hours}} per uke",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "til {{time}}",
-            "nothingPlanned": "Ingenting planlagt",
-            "legend": "Tegnforklaring",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Fri: {{names}}"
-        },
         "today": {
             "now": "Nå",
-            "badge": "nå",
             "from": "fra {{time}}",
             "then": "deretter {{title}}",
             "done": "Ferdig for i dag",
-            "doneShort": "ferdig",
-            "freeShort": "fri",
-            "heading": "I dag, {{date}}"
+            "freeShort": "fri"
         },
         "goToSetup": "Gå til Oppsett",
         "deleteExtraTitle": "Slette denne ekstravakten?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Verdiene skriver du inn per dag: i rotasjonsredigeringen på dagen, eller i dagsdetaljene under «Notat og felt».",
         "mine": {
             "until": "til {{time}}",
-            "noEntry": "Ingen oppføring",
-            "nextShift": "Neste vakt",
-            "nextNone": "Ingen vakt planlagt de neste månedene.",
-            "setUp": "Sett opp",
-            "noRotation": "Ingen gjentakende rytme. Vaktene legges inn dag for dag.",
-            "unlimited": "Uten sluttdato",
-            "fromDate": "fra {{date}}",
-            "untilDate": "til {{date}}",
-            "cycleDays": "{{days}}-dagers syklus",
-            "rotation": "Rotasjon",
-            "changesIn": "Endringer i {{month}}",
-            "noChanges": "Ingen endringer denne måneden - rotasjonen gjelder.",
             "fillMonth": "Fyll ut måneden",
-            "fill": "Fyll ut",
-            "noExtras": "Ingen ekstravakter denne måneden.",
-            "legendChanged": "endret for denne dagen",
-            "legendRotation": "fra rotasjonen",
-            "peopleLabel": "Person",
-            "orTapDay": "eller trykk på en dag for å endre den",
             "backToRotation": "Tilbake til rotasjonen",
             "revertTitle": "Tilbake til rotasjonen?",
             "revertWeekDetail": "Endringene på {{count}} dager denne uken fjernes, og rotasjonen gjelder igjen.",
@@ -7784,7 +7732,6 @@
             "endsOn": "slutter {{day}}",
             "continuesFrom": "Fortsetter fra {{day}}",
             "nothing": "Ingenting er planlagt for denne dagen.",
-            "changeTo": "Endre til - ett trykk, lagres med en gang",
             "extraShift": "Ekstravakt",
             "clearDay": "Tøm dagen",
             "cleared": "Dagen er tømt.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} endret til {{type}}.",
             "replaceAll": "Erstatter alle {{count}} oppføringene denne dagen med {{type}}.",
             "replaceAll_one": "Erstatter {{count}} oppføring denne dagen med {{type}}.",
-            "replaceConfirm": "Erstatt",
-            "noteAndFields": "Notat og felt"
+            "replaceConfirm": "Erstatt"
         },
         "rotation": {
             "titleNew": "Ny rotasjon",
@@ -7829,15 +7775,8 @@
             "previewTitle": "Slik ser {{month}} ut"
         },
         "add": {
-            "title": "Hva vil du legge inn?",
-            "singleDays": "Vakter for enkeltdager",
-            "singleDaysText": "Planen din endrer seg fra uke til uke. Trykk på dagene i en måned.",
             "rhythm": "En gjentakende rytme",
-            "rhythmText": "Samme mønster hver uke eller hver få uker - en rotasjon eller en timeplan.",
-            "extra": "En ekstra vakt",
-            "extraText": "Kommer i tillegg til det som er planlagt, for eksempel en trening.",
-            "off": "Fri / ferie",
-            "offText": "Ferie eller sykedager over en periode - erstatter planen."
+            "rhythmText": "Samme mønster hver uke eller hver få uker - en rotasjon eller en timeplan."
         }
     },
     "pairDisplay": {

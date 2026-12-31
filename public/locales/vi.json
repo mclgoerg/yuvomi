@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Thay thế lịch hiện tại của {{user}}?",
         "patternOverlapConfirmDetail": "Kế hoạch mới được ưu tiên ở bất kỳ đâu cả hai cùng áp dụng. \"{{name}}\" vẫn được lưu nhưng ngừng hiển thị khi còn chồng chéo.",
         "patternOverlapConfirmAction": "Thay thế",
-        "editOverride": "Sửa ngoại lệ",
         "editShiftType": "Sửa loại ca",
         "deleteOverrideRangeTitle": "Xóa khoảng thời gian này?",
         "deleteOverrideRangeDetail": "Thao tác này xóa mọi mục của {{user}} từ {{from}} đến {{to}}. Không thể hoàn tác.",
-        "fillRange": "Điền khoảng thời gian",
         "rangeFrom": "Từ",
         "rangeTo": "Đến",
         "rangeOrderError": "Ngày kết thúc không thể trước ngày bắt đầu.",
-        "fillRangeConfirmTitle": "Điền khoảng thời gian này?",
-        "fillRangeConfirmDetail": "Thao tác này đặt {{type}} cho mỗi ngày từ {{from}} đến {{to}} và thay thế các mục hiện có trong khoảng đó.",
         "statisticsRange": "Khoảng thời gian",
         "print": "In",
         "workedHoursDescription": "Số giờ đã lên lịch theo loại ca.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Xóa chu kỳ \"{{name}}\"?",
         "deletePatternDetail": "{{count}} ngày trong chu kỳ sẽ bị xóa cùng. Không thể hoàn tác.",
         "deletePatternDetail_one": "{{count}} ngày trong chu kỳ sẽ bị xóa cùng. Không thể hoàn tác.",
-        "extraShifts": "Ca phụ",
         "editExtraShift": "Sửa ca phụ",
         "extraReminderOffset": "Nhắc tôi trước ca này",
         "extraBadgeLabel": "Phụ",
@@ -7596,9 +7591,6 @@
         "templateWork": "Công việc",
         "templateSchool": "Trường học",
         "templateUniversity": "Đại học",
-        "overviewPeopleLabel": "So sánh mọi người",
-        "overviewEmptyTitle": "Chọn người để so sánh",
-        "overviewEmptyDescription": "Chọn phía trên ít nhất một thành viên gia đình để xem lịch trình hằng tuần cạnh nhau.",
         "presetCodes": {
             "early": "S",
             "late": "C",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Một trong các trường đã chọn không còn tồn tại.",
         "errorPatternGone": "Chu kỳ ca này không còn tồn tại.",
         "errorEntryGone": "Mục này không còn tồn tại.",
-        "overviewPeopleCount": "So sánh mọi người ({{count}})",
         "freeDaysCount": "Ngày nghỉ: {{count}}",
         "tabs": {
-            "mine": "Kế hoạch của tôi",
-            "household": "Gia đình",
-            "statistics": "Thống kê",
-            "setup": "Thiết lập"
+            "statistics": "Thống kê"
         },
         "editor": {
             "title": "Điền cả tháng",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Không có ca nào bắt đầu vào những ngày này",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Lịch ca của hộ gia đình",
-            "linesLabel": "Dòng thời gian theo ngày",
-            "layout": "Chế độ xem",
-            "layoutGrid": "Lưới",
-            "layoutLines": "Dòng thời gian",
-            "layoutToday": "Hôm nay",
-            "free": "Nghỉ",
-            "freeHint": "không có ca theo giờ",
-            "fromRotation": "từ một vòng xoay ca",
-            "hoursWeek": "{{hours}} mỗi tuần",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "đến {{time}}",
-            "nothingPlanned": "Chưa có kế hoạch",
-            "legend": "Chú giải",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Nghỉ: {{names}}"
-        },
         "today": {
             "now": "Bây giờ",
-            "badge": "bây giờ",
             "from": "từ {{time}}",
             "then": "sau đó {{title}}",
             "done": "Xong cho hôm nay",
-            "doneShort": "xong",
-            "freeShort": "nghỉ",
-            "heading": "Hôm nay, {{date}}"
+            "freeShort": "nghỉ"
         },
         "goToSetup": "Đến Thiết lập",
         "deleteExtraTitle": "Xóa ca bổ sung này?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Bạn nhập giá trị theo từng ngày: trong trình chỉnh sửa luân phiên tại ngày đó, hoặc trong chi tiết ngày ở mục “Ghi chú & trường”.",
         "mine": {
             "until": "đến {{time}}",
-            "noEntry": "Không có mục nhập",
-            "nextShift": "Ca tiếp theo",
-            "nextNone": "Không có ca nào được lên lịch trong những tháng tới.",
-            "setUp": "Thiết lập",
-            "noRotation": "Không có chu kỳ lặp lại. Các ca được nhập theo từng ngày.",
-            "unlimited": "Không có ngày kết thúc",
-            "fromDate": "từ {{date}}",
-            "untilDate": "đến {{date}}",
-            "cycleDays": "Chu kỳ {{days}} ngày",
-            "rotation": "Chu kỳ",
-            "changesIn": "Thay đổi trong {{month}}",
-            "noChanges": "Tháng này không có thay đổi - áp dụng chu kỳ.",
             "fillMonth": "Điền cả tháng",
-            "fill": "Điền",
-            "noExtras": "Tháng này không có ca phụ.",
-            "legendChanged": "đã đổi cho ngày này",
-            "legendRotation": "từ chu kỳ",
-            "peopleLabel": "Người",
-            "orTapDay": "hoặc chạm vào một ngày để đổi",
             "backToRotation": "Quay lại chu kỳ",
             "revertTitle": "Quay lại chu kỳ?",
             "revertWeekDetail": "Các thay đổi của {{count}} ngày trong tuần này sẽ bị xóa và chu kỳ được áp dụng lại.",
@@ -7784,7 +7732,6 @@
             "endsOn": "kết thúc {{day}}",
             "continuesFrom": "Tiếp tục từ {{day}}",
             "nothing": "Chưa có gì được lên lịch cho ngày này.",
-            "changeTo": "Đổi thành - một lần chạm, lưu ngay",
             "extraShift": "Ca phụ",
             "clearDay": "Xóa ngày",
             "cleared": "Đã xóa ngày.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} đã đổi thành {{type}}.",
             "replaceAll": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
             "replaceAll_one": "Thay thế tất cả {{count}} mục của ngày này bằng {{type}}.",
-            "replaceConfirm": "Thay thế",
-            "noteAndFields": "Ghi chú & trường"
+            "replaceConfirm": "Thay thế"
         },
         "rotation": {
             "titleNew": "Vòng ca mới",
@@ -7829,15 +7775,8 @@
             "previewTitle": "{{month}} trông thế này"
         },
         "add": {
-            "title": "Bạn muốn thêm gì?",
-            "singleDays": "Ca cho từng ngày riêng lẻ",
-            "singleDaysText": "Lịch của bạn thay đổi theo từng tuần. Chạm vào các ngày trong tháng.",
             "rhythm": "Một nhịp lặp lại",
-            "rhythmText": "Cùng một mẫu mỗi tuần hoặc vài tuần một lần - vòng ca hoặc thời khóa biểu.",
-            "extra": "Một ca bổ sung",
-            "extraText": "Thêm vào những gì đã lên kế hoạch, ví dụ một buổi tập.",
-            "off": "Nghỉ / nghỉ phép",
-            "offText": "Nghỉ phép hoặc nghỉ ốm trong một khoảng thời gian - thay thế kế hoạch."
+            "rhythmText": "Cùng một mẫu mỗi tuần hoặc vài tuần một lần - vòng ca hoặc thời khóa biểu."
         }
     },
     "pairDisplay": {

@@ -15,7 +15,7 @@ import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.ts';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.ts';
 import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
 import { safeHexColor } from '/utils/color.ts';
-import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours, monthKey, overview, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from './shared.ts';
+import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours,  monthKey, members, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from './shared.ts';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
 const MODES = [['month', 'schedule.stats.modeMonth'], ['trend', 'schedule.stats.modeTrend'], ['custom', 'schedule.stats.modeRange']];
@@ -81,7 +81,7 @@ function overtimeInfo(entries: ScheduleEntry[], weeklyHours = DEFAULT_WEEKLY_HOU
 // ---------------------------------------------------------------------------
 
 function statPeople() {
-  const pool = overview.people?.length ? overview.people : state.users;
+  const pool = members.length ? members : state.users;
   const people = pool
     .filter((person) => canManageOthers || Number(person.id) === Number(currentUserId))
     .map((person) => ({ ...person, display_name: person.display_name || person.username || String(person.id) }));

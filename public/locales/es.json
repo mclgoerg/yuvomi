@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "¿Reemplazar el horario actual de {{user}}?",
         "patternOverlapConfirmDetail": "El nuevo plan tiene prioridad donde ambos coincidan. \"{{name}}\" queda guardada pero deja de mostrarse mientras se solapen.",
         "patternOverlapConfirmAction": "Reemplazar",
-        "editOverride": "Editar excepción",
         "editShiftType": "Editar tipo de turno",
         "deleteOverrideRangeTitle": "¿Eliminar este periodo?",
         "deleteOverrideRangeDetail": "Esto elimina todas las entradas de {{user}} del {{from}} al {{to}}. No se puede deshacer.",
-        "fillRange": "Rellenar el periodo",
         "rangeFrom": "Desde",
         "rangeTo": "Hasta",
         "rangeOrderError": "La fecha de fin no puede ser anterior a la de inicio.",
-        "fillRangeConfirmTitle": "¿Rellenar este periodo?",
-        "fillRangeConfirmDetail": "Esto establece {{type}} para cada día del {{from}} al {{to}} y sustituye las entradas existentes en ese periodo.",
         "statisticsRange": "Periodo",
         "print": "Imprimir",
         "workedHoursDescription": "Horas planificadas por tipo de turno.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "¿Eliminar la rotación «{{name}}»?",
         "deletePatternDetail": "Sus {{count}} días de ciclo se eliminan con ella. No se puede deshacer.",
         "deletePatternDetail_one": "Su único día de ciclo se elimina con ella. No se puede deshacer.",
-        "extraShifts": "Turnos extra",
         "editExtraShift": "Editar turno extra",
         "extraReminderOffset": "Avisarme antes de este turno",
         "extraBadgeLabel": "Extra",
@@ -7596,9 +7591,6 @@
         "templateWork": "Trabajo",
         "templateSchool": "Colegio",
         "templateUniversity": "Universidad",
-        "overviewPeopleLabel": "Comparar personas",
-        "overviewEmptyTitle": "Elige personas para comparar",
-        "overviewEmptyDescription": "Selecciona arriba al menos un miembro del hogar para ver los horarios semanales uno junto al otro.",
         "presetCodes": {
             "early": "M",
             "late": "T",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Uno de los campos elegidos ya no existe.",
         "errorPatternGone": "Esta rotación ya no existe.",
         "errorEntryGone": "Esta entrada ya no existe.",
-        "overviewPeopleCount": "Comparar personas ({{count}})",
         "freeDaysCount": "Días libres: {{count}}",
         "tabs": {
-            "mine": "Mi plan",
-            "household": "Hogar",
-            "statistics": "Estadísticas",
-            "setup": "Configuración"
+            "statistics": "Estadísticas"
         },
         "editor": {
             "title": "Rellenar un mes",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Ningún turno empieza en esos días",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Plan del hogar",
-            "linesLabel": "Líneas del día",
-            "layout": "Vista",
-            "layoutGrid": "Cuadrícula",
-            "layoutLines": "Líneas",
-            "layoutToday": "Hoy",
-            "free": "Libre",
-            "freeHint": "sin turno con hora",
-            "fromRotation": "de una rotación",
-            "hoursWeek": "{{hours}} por semana",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "hasta las {{time}}",
-            "nothingPlanned": "Nada previsto",
-            "legend": "Leyenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Libre: {{names}}"
-        },
         "today": {
             "now": "Ahora",
-            "badge": "ahora",
             "from": "desde {{time}}",
             "then": "luego {{title}}",
             "done": "Terminado por hoy",
-            "doneShort": "terminado",
-            "freeShort": "libre",
-            "heading": "Hoy, {{date}}"
+            "freeShort": "libre"
         },
         "goToSetup": "Ir a Configuración",
         "deleteExtraTitle": "¿Eliminar este turno adicional?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Los valores se introducen por día: en el editor de rotación, en el día, o en el detalle del día, en «Nota y campos».",
         "mine": {
             "until": "hasta {{time}}",
-            "noEntry": "Sin entrada",
-            "nextShift": "Próximo turno",
-            "nextNone": "No hay ningún turno previsto en los próximos meses.",
-            "setUp": "Configurar",
-            "noRotation": "Sin rotación repetitiva. Los turnos se introducen día a día.",
-            "unlimited": "Sin fecha de fin",
-            "fromDate": "desde el {{date}}",
-            "untilDate": "hasta el {{date}}",
-            "cycleDays": "Ciclo de {{days}} días",
-            "rotation": "Rotación",
-            "changesIn": "Cambios en {{month}}",
-            "noChanges": "Sin cambios este mes: rige la rotación.",
             "fillMonth": "Rellenar mes",
-            "fill": "Rellenar",
-            "noExtras": "Sin turnos extra este mes.",
-            "legendChanged": "cambiado para este día",
-            "legendRotation": "de la rotación",
-            "peopleLabel": "Persona",
-            "orTapDay": "o toca un día para cambiarlo",
             "backToRotation": "Volver a la rotación",
             "revertTitle": "¿Volver a la rotación?",
             "revertWeekDetail": "Se quitan los cambios de {{count}} días de esta semana y vuelve a regir la rotación.",
@@ -7784,7 +7732,6 @@
             "endsOn": "termina {{day}}",
             "continuesFrom": "Continúa desde {{day}}",
             "nothing": "No hay nada previsto para este día.",
-            "changeTo": "Cambiar a: un toque, se guarda al instante",
             "extraShift": "Turno extra",
             "clearDay": "Vaciar día",
             "cleared": "Día vaciado.",
@@ -7794,7 +7741,6 @@
             "replaceAll": "Sustituye las {{count}} entradas de este día por {{type}}.",
             "replaceAll_one": "Sustituye la {{count}} entrada de este día por {{type}}.",
             "replaceConfirm": "Sustituir",
-            "noteAndFields": "Nota y campos",
             "replaceAll_many": "Sustituye las {{count}} entradas de este día por {{type}}."
         },
         "rotation": {
@@ -7831,15 +7777,8 @@
             "copyReplace_many": "Sustituye las entradas de {{count}} días que ya tienen contenido."
         },
         "add": {
-            "title": "¿Qué quieres registrar?",
-            "singleDays": "Turnos para días sueltos",
-            "singleDaysText": "Tu plan cambia de una semana a otra. Toca los días de un mes.",
             "rhythm": "Un ritmo que se repite",
-            "rhythmText": "El mismo patrón cada semana o cada pocas semanas: una rotación o un horario.",
-            "extra": "Un turno adicional",
-            "extraText": "Se suma a lo planificado, por ejemplo un entrenamiento.",
-            "off": "Libre / vacaciones",
-            "offText": "Vacaciones o días de baja durante un periodo: sustituye al plan."
+            "rhythmText": "El mismo patrón cada semana o cada pocas semanas: una rotación o un horario."
         }
     },
     "pairDisplay": {

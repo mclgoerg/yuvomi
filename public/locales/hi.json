@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "{{user}} का मौजूदा शेड्यूल बदलें?",
         "patternOverlapConfirmDetail": "जहाँ भी दोनों लागू होते हैं, नई योजना को प्राथमिकता मिलेगी। \"{{name}}\" सहेजा रहेगा, पर जब तक ओवरलैप रहेगा तब तक दिखना बंद रहेगा।",
         "patternOverlapConfirmAction": "बदलें",
-        "editOverride": "अपवाद संपादित करें",
         "editShiftType": "शिफ़्ट का प्रकार संपादित करें",
         "deleteOverrideRangeTitle": "यह अवधि हटाएँ?",
         "deleteOverrideRangeDetail": "इससे {{user}} की {{from}} से {{to}} तक की हर प्रविष्टि हट जाएगी। इसे वापस नहीं किया जा सकता।",
-        "fillRange": "अवधि भरें",
         "rangeFrom": "से",
         "rangeTo": "तक",
         "rangeOrderError": "समाप्ति तिथि आरंभ तिथि से पहले नहीं हो सकती।",
-        "fillRangeConfirmTitle": "यह अवधि भरें?",
-        "fillRangeConfirmDetail": "इससे {{from}} से {{to}} तक हर दिन के लिए {{type}} सेट होगा और उस अवधि की मौजूदा प्रविष्टियाँ बदल जाएँगी।",
         "statisticsRange": "अवधि",
         "print": "प्रिंट करें",
         "workedHoursDescription": "शिफ़्ट प्रकार के अनुसार नियोजित घंटे।",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "चक्र \"{{name}}\" हटाएँ?",
         "deletePatternDetail": "इसके {{count}} चक्र दिन भी इसके साथ हट जाएँगे। इसे वापस नहीं किया जा सकता।",
         "deletePatternDetail_one": "इसका {{count}} चक्र दिन भी इसके साथ हट जाएगा। इसे वापस नहीं किया जा सकता।",
-        "extraShifts": "अतिरिक्त शिफ़्टें",
         "editExtraShift": "अतिरिक्त शिफ़्ट संपादित करें",
         "extraReminderOffset": "इस शिफ़्ट से पहले मुझे याद दिलाएँ",
         "extraBadgeLabel": "अतिरिक्त",
@@ -7596,9 +7591,6 @@
         "templateWork": "काम",
         "templateSchool": "स्कूल",
         "templateUniversity": "विश्वविद्यालय",
-        "overviewPeopleLabel": "लोगों की तुलना करें",
-        "overviewEmptyTitle": "तुलना के लिए लोग चुनें",
-        "overviewEmptyDescription": "साप्ताहिक समय-सारिणी साथ-साथ देखने के लिए ऊपर कम से कम एक सदस्य चुनें।",
         "presetCodes": {
             "early": "सु",
             "late": "शा",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "चुने गए फ़ील्ड में से एक अब मौजूद नहीं है।",
         "errorPatternGone": "यह शिफ़्ट चक्र अब मौजूद नहीं है।",
         "errorEntryGone": "यह प्रविष्टि अब मौजूद नहीं है।",
-        "overviewPeopleCount": "लोगों की तुलना करें ({{count}})",
         "freeDaysCount": "छुट्टी के दिन: {{count}}",
         "tabs": {
-            "mine": "मेरी योजना",
-            "household": "घर",
-            "statistics": "आँकड़े",
-            "setup": "सेटअप"
+            "statistics": "आँकड़े"
         },
         "editor": {
             "title": "महीना भरें",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "इन दिनों कोई शिफ्ट शुरू नहीं होती",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "परिवार की रोस्टर",
-            "linesLabel": "दैनिक टाइमलाइन",
-            "layout": "दृश्य",
-            "layoutGrid": "ग्रिड",
-            "layoutLines": "टाइमलाइन",
-            "layoutToday": "आज",
-            "free": "खाली",
-            "freeHint": "समय वाली शिफ़्ट नहीं",
-            "fromRotation": "रोटेशन से",
-            "hoursWeek": "{{hours}} प्रति सप्ताह",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "{{time}} तक",
-            "nothingPlanned": "कुछ तय नहीं",
-            "legend": "संकेत सूची",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "खाली: {{names}}"
-        },
         "today": {
             "now": "अभी",
-            "badge": "अभी",
             "from": "{{time}} से",
             "then": "फिर {{title}}",
             "done": "आज के लिए पूरा",
-            "doneShort": "पूरा",
-            "freeShort": "खाली",
-            "heading": "आज, {{date}}"
+            "freeShort": "खाली"
         },
         "goToSetup": "सेटअप पर जाएँ",
         "deleteExtraTitle": "यह अतिरिक्त शिफ़्ट हटाएँ?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "मान हर दिन के लिए भरे जाते हैं: रोटेशन एडिटर में उस दिन पर, या दिन के विवरण में “नोट और फ़ील्ड” के अंतर्गत।",
         "mine": {
             "until": "{{time}} तक",
-            "noEntry": "कोई प्रविष्टि नहीं",
-            "nextShift": "अगली शिफ़्ट",
-            "nextNone": "आने वाले महीनों में कोई शिफ़्ट नियोजित नहीं है।",
-            "setUp": "सेट अप करें",
-            "noRotation": "कोई दोहराव वाला चक्र नहीं। शिफ़्टें दिन-दर-दिन दर्ज की जाती हैं।",
-            "unlimited": "कोई समाप्ति तिथि नहीं",
-            "fromDate": "{{date}} से",
-            "untilDate": "{{date}} तक",
-            "cycleDays": "{{days}}-दिन का चक्र",
-            "rotation": "चक्र",
-            "changesIn": "{{month}} में बदलाव",
-            "noChanges": "इस महीने कोई बदलाव नहीं - चक्र लागू है।",
             "fillMonth": "महीना भरें",
-            "fill": "भरें",
-            "noExtras": "इस महीने कोई अतिरिक्त शिफ़्ट नहीं।",
-            "legendChanged": "इस दिन के लिए बदला गया",
-            "legendRotation": "चक्र से",
-            "peopleLabel": "व्यक्ति",
-            "orTapDay": "या बदलने के लिए किसी दिन पर टैप करें",
             "backToRotation": "चक्र पर वापस",
             "revertTitle": "चक्र पर वापस जाएँ?",
             "revertWeekDetail": "इस सप्ताह के {{count}} दिन के बदलाव हटा दिए जाएँगे और चक्र फिर से लागू होगा।",
@@ -7784,7 +7732,6 @@
             "endsOn": "{{day}} को समाप्त",
             "continuesFrom": "{{day}} से जारी",
             "nothing": "इस दिन के लिए कुछ नियोजित नहीं है।",
-            "changeTo": "इसमें बदलें - एक टैप, तुरंत सहेजा गया",
             "extraShift": "अतिरिक्त शिफ़्ट",
             "clearDay": "दिन खाली करें",
             "cleared": "दिन खाली किया गया।",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} को {{type}} में बदला गया।",
             "replaceAll": "इस दिन की सभी {{count}} प्रविष्टियाँ {{type}} से बदल जाएँगी।",
             "replaceAll_one": "इस दिन की {{count}} प्रविष्टि {{type}} से बदल जाएगी।",
-            "replaceConfirm": "बदलें",
-            "noteAndFields": "नोट और फ़ील्ड"
+            "replaceConfirm": "बदलें"
         },
         "rotation": {
             "titleNew": "नया रोटेशन",
@@ -7829,15 +7775,8 @@
             "previewTitle": "{{month}} ऐसा दिखता है"
         },
         "add": {
-            "title": "आप क्या दर्ज करना चाहते हैं?",
-            "singleDays": "अलग-अलग दिनों के लिए शिफ़्ट",
-            "singleDaysText": "आपका शेड्यूल हर हफ़्ते बदलता है। महीने के दिनों पर टैप करें।",
             "rhythm": "एक दोहराती लय",
-            "rhythmText": "हर हफ़्ते या कुछ हफ़्तों में वही पैटर्न - रोटेशन या समय-सारणी।",
-            "extra": "एक अतिरिक्त शिफ़्ट",
-            "extraText": "योजना के ऊपर जुड़ती है, जैसे कोई प्रशिक्षण।",
-            "off": "छुट्टी / अवकाश",
-            "offText": "एक अवधि के लिए छुट्टी या बीमारी के दिन - योजना की जगह लेते हैं।"
+            "rhythmText": "हर हफ़्ते या कुछ हफ़्तों में वही पैटर्न - रोटेशन या समय-सारणी।"
         }
     },
     "pairDisplay": {

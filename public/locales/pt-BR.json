@@ -7338,16 +7338,12 @@
         "patternOverlapConfirmTitle": "Substituir a escala atual de {{user}}?",
         "patternOverlapConfirmDetail": "A nova escala terá prioridade onde houver sobreposição. \"{{name}}\" continuará salva, mas ficará oculta durante o período coincidente.",
         "patternOverlapConfirmAction": "Substituir",
-        "editOverride": "Editar exceção",
         "editShiftType": "Editar tipo de turno",
         "deleteOverrideRangeTitle": "Excluir este período?",
         "deleteOverrideRangeDetail": "Isso removerá todos os lançamentos de {{user}} de {{from}} a {{to}}. Esta ação não pode ser desfeita.",
-        "fillRange": "Preencher período",
         "rangeFrom": "De",
         "rangeTo": "Até",
         "rangeOrderError": "A data de término não pode ser anterior à de início.",
-        "fillRangeConfirmTitle": "Preencher este período?",
-        "fillRangeConfirmDetail": "Isso definirá {{type}} para todos os dias de {{from}} a {{to}}, substituindo os lançamentos existentes no intervalo.",
         "statisticsRange": "Período",
         "print": "Imprimir",
         "workedHoursDescription": "Horas programadas por tipo de turno.",
@@ -7378,7 +7374,6 @@
         "deletePatternTitle": "Excluir a escala \"{{name}}\"?",
         "deletePatternDetail": "Os seus {{count}} dias de ciclo serão excluídos junto com ela. Esta ação não pode ser desfeita.",
         "deletePatternDetail_one": "{{count}} dia de ciclo será excluído junto com ela. Esta ação não pode ser desfeita.",
-        "extraShifts": "Turnos extras",
         "editExtraShift": "Editar turno extra",
         "extraReminderOffset": "Lembrar-me antes deste turno",
         "extraBadgeLabel": "Extra",
@@ -7386,9 +7381,6 @@
         "templateWork": "Trabalho",
         "templateSchool": "Escola",
         "templateUniversity": "Faculdade",
-        "overviewPeopleLabel": "Comparar pessoas",
-        "overviewEmptyTitle": "Selecione pessoas para comparar",
-        "overviewEmptyDescription": "Selecione pelo menos um membro da família acima para comparar as escalas semanais lado a lado.",
         "presetCodes": {
             "early": "M",
             "late": "T",
@@ -7410,13 +7402,9 @@
         "errorSelectedCustomFieldGone": "Um dos campos escolhidos não existe mais.",
         "errorPatternGone": "Esta escala não existe mais.",
         "errorEntryGone": "Esta entrada não existe mais.",
-        "overviewPeopleCount": "Comparar pessoas ({{count}})",
         "freeDaysCount": "Dias de folga: {{count}}",
         "tabs": {
-            "mine": "Meu plano",
-            "household": "Casa",
-            "statistics": "Estatísticas",
-            "setup": "Configuração"
+            "statistics": "Estatísticas"
         },
         "editor": {
             "title": "Preencher um mês",
@@ -7505,34 +7493,12 @@
             "commonFreeHint": "Nenhum turno começa nesses dias",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Escala da casa",
-            "linesLabel": "Linhas do dia",
-            "layout": "Visualização",
-            "layoutGrid": "Grade",
-            "layoutLines": "Linhas do tempo",
-            "layoutToday": "Hoje",
-            "free": "Folga",
-            "freeHint": "sem turno com horário",
-            "fromRotation": "de um rodízio",
-            "hoursWeek": "{{hours}} por semana",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "até {{time}}",
-            "nothingPlanned": "Nada planejado",
-            "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Folga: {{names}}"
-        },
         "today": {
             "now": "Agora",
-            "badge": "agora",
             "from": "a partir das {{time}}",
             "then": "depois {{title}}",
             "done": "Terminou por hoje",
-            "doneShort": "terminou",
-            "freeShort": "folga",
-            "heading": "Hoje, {{date}}"
+            "freeShort": "folga"
         },
         "goToSetup": "Ir para Configuração",
         "deleteExtraTitle": "Excluir este turno extra?",
@@ -7540,25 +7506,7 @@
         "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou no detalhe do dia, em “Observação e campos”.",
         "mine": {
             "until": "até {{time}}",
-            "noEntry": "Sem registro",
-            "nextShift": "Próximo turno",
-            "nextNone": "Nenhum turno planejado nos próximos meses.",
-            "setUp": "Configurar",
-            "noRotation": "Sem escala repetitiva. Os turnos são lançados dia a dia.",
-            "unlimited": "Sem data final",
-            "fromDate": "a partir de {{date}}",
-            "untilDate": "até {{date}}",
-            "cycleDays": "Ciclo de {{days}} dias",
-            "rotation": "Escala",
-            "changesIn": "Alterações em {{month}}",
-            "noChanges": "Sem alterações neste mês - vale a escala.",
             "fillMonth": "Preencher mês",
-            "fill": "Preencher",
-            "noExtras": "Sem turnos extras neste mês.",
-            "legendChanged": "alterado para este dia",
-            "legendRotation": "da escala",
-            "peopleLabel": "Pessoa",
-            "orTapDay": "ou toque em um dia para alterá-lo",
             "backToRotation": "Voltar à escala",
             "revertTitle": "Voltar à escala?",
             "revertWeekDetail": "As alterações de {{count}} dias desta semana são removidas e a escala volta a valer.",
@@ -7574,7 +7522,6 @@
             "endsOn": "termina {{day}}",
             "continuesFrom": "Continua de {{day}}",
             "nothing": "Nada planejado para este dia.",
-            "changeTo": "Alterar para - um toque, salvo na hora",
             "extraShift": "Turno extra",
             "clearDay": "Limpar dia",
             "cleared": "Dia limpo.",
@@ -7584,7 +7531,6 @@
             "replaceAll": "Substitui os {{count}} registros deste dia por {{type}}.",
             "replaceAll_one": "Substitui o {{count}} registro deste dia por {{type}}.",
             "replaceConfirm": "Substituir",
-            "noteAndFields": "Observação e campos",
             "replaceAll_many": "Substitui os {{count}} registros deste dia por {{type}}."
         },
         "rotation": {
@@ -7621,15 +7567,8 @@
             "copyReplace_many": "Substitui os registros de {{count}} dias já preenchidos."
         },
         "add": {
-            "title": "O que você quer registrar?",
-            "singleDays": "Turnos para dias avulsos",
-            "singleDaysText": "Seu plano muda de semana para semana. Toque nos dias de um mês.",
             "rhythm": "Um ritmo recorrente",
-            "rhythmText": "O mesmo padrão toda semana ou a cada poucas semanas - uma rotação ou um horário.",
-            "extra": "Um turno adicional",
-            "extraText": "Soma-se ao que está planejado, por exemplo um treino.",
-            "off": "Folga / férias",
-            "offText": "Férias ou dias de doença em um período - substitui o plano."
+            "rhythmText": "O mesmo padrão toda semana ou a cada poucas semanas - uma rotação ou um horário."
         }
     },
     "waste": {

@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Ersätta {{user}}s nuvarande schema?",
         "patternOverlapConfirmDetail": "Den nya planen gäller före där båda gäller samtidigt. \"{{name}}\" sparas kvar men slutar visas så länge de överlappar.",
         "patternOverlapConfirmAction": "Ersätt",
-        "editOverride": "Redigera undantag",
         "editShiftType": "Redigera skifttyp",
         "deleteOverrideRangeTitle": "Ta bort den här perioden?",
         "deleteOverrideRangeDetail": "Det tar bort varje post för {{user}} från {{from}} till {{to}}. Det går inte att ångra.",
-        "fillRange": "Fyll perioden",
         "rangeFrom": "Från",
         "rangeTo": "Till",
         "rangeOrderError": "Slutdatumet får inte vara före startdatumet.",
-        "fillRangeConfirmTitle": "Fylla den här perioden?",
-        "fillRangeConfirmDetail": "Det sätter {{type}} för varje dag från {{from}} till {{to}} och ersätter befintliga poster i perioden.",
         "statisticsRange": "Period",
         "print": "Skriv ut",
         "workedHoursDescription": "Schemalagda timmar per skifttyp.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Ta bort skiftcykeln \"{{name}}\"?",
         "deletePatternDetail": "Dess {{count}} cykeldagar försvinner med den. Det går inte att ångra.",
         "deletePatternDetail_one": "Dess enda cykeldag försvinner med den. Det går inte att ångra.",
-        "extraShifts": "Extraskift",
         "editExtraShift": "Redigera extraskift",
         "extraReminderOffset": "Påminn mig före detta skift",
         "extraBadgeLabel": "Extra",
@@ -7596,9 +7591,6 @@
         "templateWork": "Arbete",
         "templateSchool": "Skola",
         "templateUniversity": "Universitet",
-        "overviewPeopleLabel": "Jämför personer",
-        "overviewEmptyTitle": "Välj personer att jämföra",
-        "overviewEmptyDescription": "Välj minst en hushållsmedlem ovan för att se veckoscheman sida vid sida.",
         "presetCodes": {
             "early": "M",
             "late": "K",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Ett av de valda fälten finns inte längre.",
         "errorPatternGone": "Den här skiftcykeln finns inte längre.",
         "errorEntryGone": "Den här posten finns inte längre.",
-        "overviewPeopleCount": "Jämför personer ({{count}})",
         "freeDaysCount": "Lediga dagar: {{count}}",
         "tabs": {
-            "mine": "Min plan",
-            "household": "Hushåll",
-            "statistics": "Statistik",
-            "setup": "Inställning"
+            "statistics": "Statistik"
         },
         "editor": {
             "title": "Fyll i en månad",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Inget pass börjar de här dagarna",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Hushållets schema",
-            "linesLabel": "Dagslinjer",
-            "layout": "Vy",
-            "layoutGrid": "Rutnät",
-            "layoutLines": "Tidslinjer",
-            "layoutToday": "I dag",
-            "free": "Ledig",
-            "freeHint": "utan pass med klockslag",
-            "fromRotation": "från en rotation",
-            "hoursWeek": "{{hours}} per vecka",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "till {{time}}",
-            "nothingPlanned": "Inget planerat",
-            "legend": "Teckenförklaring",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Ledig: {{names}}"
-        },
         "today": {
             "now": "Nu",
-            "badge": "nu",
             "from": "från {{time}}",
             "then": "sedan {{title}}",
             "done": "Klar för i dag",
-            "doneShort": "klar",
-            "freeShort": "ledig",
-            "heading": "I dag, {{date}}"
+            "freeShort": "ledig"
         },
         "goToSetup": "Till Inställning",
         "deleteExtraTitle": "Ta bort det här extrapasset?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Värdena anger du per dag: i rotationsredigeraren vid dagen eller i dagdetaljerna under ”Anteckning och fält”.",
         "mine": {
             "until": "till {{time}}",
-            "noEntry": "Ingen post",
-            "nextShift": "Nästa skift",
-            "nextNone": "Inget skift planerat de kommande månaderna.",
-            "setUp": "Ställ in",
-            "noRotation": "Ingen återkommande cykel. Skiften läggs in dag för dag.",
-            "unlimited": "Utan slutdatum",
-            "fromDate": "från {{date}}",
-            "untilDate": "till {{date}}",
-            "cycleDays": "{{days}}-dagarscykel",
-            "rotation": "Rotation",
-            "changesIn": "Ändringar i {{month}}",
-            "noChanges": "Inga ändringar den här månaden - rotationen gäller.",
             "fillMonth": "Fyll i månaden",
-            "fill": "Fyll i",
-            "noExtras": "Inga extraskift den här månaden.",
-            "legendChanged": "ändrat för den här dagen",
-            "legendRotation": "från rotationen",
-            "peopleLabel": "Person",
-            "orTapDay": "eller tryck på en dag för att ändra den",
             "backToRotation": "Tillbaka till rotationen",
             "revertTitle": "Tillbaka till rotationen?",
             "revertWeekDetail": "Ändringarna för {{count}} dagar den här veckan tas bort och rotationen gäller igen.",
@@ -7784,7 +7732,6 @@
             "endsOn": "slutar {{day}}",
             "continuesFrom": "Fortsätter från {{day}}",
             "nothing": "Inget är planerat för den här dagen.",
-            "changeTo": "Ändra till - ett tryck, sparas direkt",
             "extraShift": "Extraskift",
             "clearDay": "Töm dagen",
             "cleared": "Dagen tömd.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} ändrad till {{type}}.",
             "replaceAll": "Ersätter alla {{count}} poster den här dagen med {{type}}.",
             "replaceAll_one": "Ersätter {{count}} post den här dagen med {{type}}.",
-            "replaceConfirm": "Ersätt",
-            "noteAndFields": "Anteckning och fält"
+            "replaceConfirm": "Ersätt"
         },
         "rotation": {
             "titleNew": "Ny rotation",
@@ -7829,15 +7775,8 @@
             "previewTitle": "Så ser {{month}} ut"
         },
         "add": {
-            "title": "Vad vill du lägga in?",
-            "singleDays": "Pass för enskilda dagar",
-            "singleDaysText": "Ditt schema ändras från vecka till vecka. Tryck på dagarna i en månad.",
             "rhythm": "En återkommande rytm",
-            "rhythmText": "Samma mönster varje vecka eller var några veckor - en rotation eller ett schema.",
-            "extra": "Ett extra pass",
-            "extraText": "Kommer utöver det som är planerat, till exempel en träning.",
-            "off": "Ledigt / semester",
-            "offText": "Semester eller sjukdagar under en period - ersätter schemat."
+            "rhythmText": "Samma mönster varje vecka eller var några veckor - en rotation eller ett schema."
         }
     },
     "pairDisplay": {

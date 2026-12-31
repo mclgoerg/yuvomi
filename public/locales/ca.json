@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Vols substituir el pla de torns actual de {{user}}?",
         "patternOverlapConfirmDetail": "El pla nou té prioritat allà on s'apliquin tots dos. «{{name}}» es conserva desat, però deixa de mostrar-se mentre se superposin.",
         "patternOverlapConfirmAction": "Substitueix",
-        "editOverride": "Edita l'excepció",
         "editShiftType": "Edita el tipus de torn",
         "deleteOverrideRangeTitle": "Vols suprimir aquest interval?",
         "deleteOverrideRangeDetail": "Això suprimeix totes les entrades de {{user}} del {{from}} al {{to}}. Això no es pot desfer.",
-        "fillRange": "Omple l'interval",
         "rangeFrom": "Des del",
         "rangeTo": "Fins al",
         "rangeOrderError": "La data de fi no pot ser anterior a la data d'inici.",
-        "fillRangeConfirmTitle": "Vols omplir aquest interval de dates?",
-        "fillRangeConfirmDetail": "Això estableix {{type}} tots els dies del {{from}} al {{to}} i substitueix les entrades que ja hi hagi en aquest interval.",
         "statisticsRange": "Període",
         "print": "Imprimeix",
         "workedHoursDescription": "Hores planificades per tipus de torn.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Vols suprimir el pla de torns «{{name}}»?",
         "deletePatternDetail": "També se suprimeixen els seus {{count}} dies del cicle. Això no es pot desfer.",
         "deletePatternDetail_one": "També se suprimeix el seu únic dia del cicle. Això no es pot desfer.",
-        "extraShifts": "Torns addicionals",
         "editExtraShift": "Edita el torn addicional",
         "extraReminderOffset": "Recorda-m'ho abans d'aquest torn",
         "extraBadgeLabel": "Addicional",
@@ -7596,9 +7591,6 @@
         "templateWork": "Feina",
         "templateSchool": "Escola",
         "templateUniversity": "Universitat",
-        "overviewPeopleLabel": "Compara persones",
-        "overviewEmptyTitle": "Tria les persones que vols comparar",
-        "overviewEmptyDescription": "Selecciona com a mínim un membre de la llar de més amunt per veure els seus horaris setmanals de costat.",
         "presetCodes": {
             "early": "M",
             "late": "T",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Un dels camps que has triat ja no existeix.",
         "errorPatternGone": "Aquest pla de torns ja no existeix.",
         "errorEntryGone": "Aquesta entrada ja no existeix.",
-        "overviewPeopleCount": "Compara persones ({{count}})",
         "freeDaysCount": "Dies lliures: {{count}}",
         "tabs": {
-            "mine": "El meu pla",
-            "household": "Llar",
-            "statistics": "Estadístiques",
-            "setup": "Configuració"
+            "statistics": "Estadístiques"
         },
         "editor": {
             "title": "Omple un mes",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Aquests dies no comença cap torn",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Quadrant de la llar",
-            "linesLabel": "Línies de temps del dia",
-            "layout": "Vista",
-            "layoutGrid": "Quadrant",
-            "layoutLines": "Línies de temps",
-            "layoutToday": "Avui",
-            "free": "Lliure",
-            "freeHint": "cap torn amb horari",
-            "fromRotation": "d'una rotació",
-            "hoursWeek": "{{hours}} per setmana",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "fins a les {{time}}",
-            "nothingPlanned": "No hi ha res planificat",
-            "legend": "Llegenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Lliures: {{names}}"
-        },
         "today": {
             "now": "Ara",
-            "badge": "ara",
             "from": "des de les {{time}}",
             "then": "després {{title}}",
             "done": "Per avui ja està",
-            "doneShort": "fet",
-            "freeShort": "lliure",
-            "heading": "Avui, {{date}}"
+            "freeShort": "lliure"
         },
         "goToSetup": "Ves a Configuració",
         "deleteExtraTitle": "Vols suprimir aquest torn addicional?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Els valors s'introdueixen per dia: a l'editor de rotació, al dia corresponent, o al detall del dia a «Nota i camps».",
         "mine": {
             "until": "fins a les {{time}}",
-            "noEntry": "Cap entrada",
-            "nextShift": "Torn següent",
-            "nextNone": "No hi ha cap torn planificat els propers mesos.",
-            "setUp": "Configura",
-            "noRotation": "Sense ritme repetitiu. Els torns s'introdueixen dia a dia.",
-            "unlimited": "Sense data de final",
-            "fromDate": "des del {{date}}",
-            "untilDate": "fins al {{date}}",
-            "cycleDays": "Cicle de {{days}} dies",
-            "rotation": "Rotació",
-            "changesIn": "Canvis al mes: {{month}}",
-            "noChanges": "Aquest mes no hi ha canvis: s'aplica la rotació.",
             "fillMonth": "Omple el mes",
-            "fill": "Omple",
-            "noExtras": "Aquest mes no hi ha torns addicionals.",
-            "legendChanged": "canviat per a aquest dia",
-            "legendRotation": "de la rotació",
-            "peopleLabel": "Persona",
-            "orTapDay": "o toca un dia per canviar-lo",
             "backToRotation": "Torna a la rotació",
             "revertTitle": "Vols tornar a la rotació?",
             "revertWeekDetail": "S'eliminen els canvis de {{count}} dies d'aquesta setmana i es torna a aplicar la rotació.",
@@ -7784,7 +7732,6 @@
             "endsOn": "acaba {{day}}",
             "continuesFrom": "Continua des de {{day}}",
             "nothing": "No hi ha res planificat per a aquest dia.",
-            "changeTo": "Canvia a: un toc i es desa de seguida",
             "extraShift": "Torn addicional",
             "clearDay": "Buida el dia",
             "cleared": "S'ha buidat el dia.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} canviat a {{type}}.",
             "replaceAll": "Substitueix les {{count}} entrades d'aquest dia per {{type}}.",
             "replaceAll_one": "Substitueix {{count}} entrada d'aquest dia per {{type}}.",
-            "replaceConfirm": "Substitueix",
-            "noteAndFields": "Nota i camps"
+            "replaceConfirm": "Substitueix"
         },
         "rotation": {
             "titleNew": "Rotació nova",
@@ -7829,15 +7775,8 @@
             "previewTitle": "Com queda el mes: {{month}}"
         },
         "add": {
-            "title": "Què vols afegir?",
-            "singleDays": "Torns per a dies solts",
-            "singleDaysText": "El teu pla canvia cada setmana. Toca els dies en un mes.",
             "rhythm": "Un ritme repetitiu",
-            "rhythmText": "El mateix patró cada setmana o cada poques setmanes: una rotació o un horari de classes.",
-            "extra": "Un torn addicional",
-            "extraText": "S'afegeix al que ja està planificat, com ara una formació.",
-            "off": "Temps lliure",
-            "offText": "Vacances o dies de baixa durant un període: substitueix el pla."
+            "rhythmText": "El mateix patró cada setmana o cada poques setmanes: una rotació o un horari de classes."
         }
     },
     "pairDisplay": {

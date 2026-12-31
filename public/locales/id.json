@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Ganti jadwal {{user}} saat ini?",
         "patternOverlapConfirmDetail": "Rencana baru diutamakan di mana pun keduanya berlaku. \"{{name}}\" tetap tersimpan tapi berhenti ditampilkan selama tumpang tindih.",
         "patternOverlapConfirmAction": "Ganti",
-        "editOverride": "Edit pengecualian",
         "editShiftType": "Edit jenis shift",
         "deleteOverrideRangeTitle": "Hapus rentang ini?",
         "deleteOverrideRangeDetail": "Ini menghapus setiap entri untuk {{user}} dari {{from}} sampai {{to}}. Tidak dapat dibatalkan.",
-        "fillRange": "Isi rentang",
         "rangeFrom": "Dari",
         "rangeTo": "Sampai",
         "rangeOrderError": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
-        "fillRangeConfirmTitle": "Isi rentang tanggal ini?",
-        "fillRangeConfirmDetail": "Ini mengatur {{type}} untuk setiap hari dari {{from}} sampai {{to}} dan menggantikan entri yang ada dalam rentang tersebut.",
         "statisticsRange": "Periode",
         "print": "Cetak",
         "workedHoursDescription": "Jam terjadwal menurut jenis shift.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Hapus pola \"{{name}}\"?",
         "deletePatternDetail": "{{count}} hari siklusnya ikut terhapus. Tidak dapat dibatalkan.",
         "deletePatternDetail_one": "Satu-satunya hari siklusnya ikut terhapus. Tidak dapat dibatalkan.",
-        "extraShifts": "Shift ekstra",
         "editExtraShift": "Edit shift ekstra",
         "extraReminderOffset": "Ingatkan saya sebelum shift ini",
         "extraBadgeLabel": "Ekstra",
@@ -7596,9 +7591,6 @@
         "templateWork": "Kerja",
         "templateSchool": "Sekolah",
         "templateUniversity": "Universitas",
-        "overviewPeopleLabel": "Bandingkan orang",
-        "overviewEmptyTitle": "Pilih orang untuk dibandingkan",
-        "overviewEmptyDescription": "Pilih setidaknya satu anggota keluarga di atas untuk melihat jadwal mingguan berdampingan.",
         "presetCodes": {
             "early": "P",
             "late": "SO",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Salah satu bidang yang dipilih sudah tidak ada.",
         "errorPatternGone": "Pola shift ini sudah tidak ada.",
         "errorEntryGone": "Entri ini sudah tidak ada.",
-        "overviewPeopleCount": "Bandingkan orang ({{count}})",
         "freeDaysCount": "Hari libur: {{count}}",
         "tabs": {
-            "mine": "Rencana saya",
-            "household": "Rumah",
-            "statistics": "Statistik",
-            "setup": "Pengaturan"
+            "statistics": "Statistik"
         },
         "editor": {
             "title": "Isi satu bulan",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Tidak ada shift yang dimulai pada hari-hari ini",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Jadwal rumah tangga",
-            "linesLabel": "Lini masa harian",
-            "layout": "Tampilan",
-            "layoutGrid": "Kisi",
-            "layoutLines": "Lini masa",
-            "layoutToday": "Hari ini",
-            "free": "Libur",
-            "freeHint": "tanpa shift berjam",
-            "fromRotation": "dari rotasi",
-            "hoursWeek": "{{hours}} per minggu",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "hingga {{time}}",
-            "nothingPlanned": "Tidak ada rencana",
-            "legend": "Legenda",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Libur: {{names}}"
-        },
         "today": {
             "now": "Sekarang",
-            "badge": "sekarang",
             "from": "mulai {{time}}",
             "then": "lalu {{title}}",
             "done": "Selesai untuk hari ini",
-            "doneShort": "selesai",
-            "freeShort": "libur",
-            "heading": "Hari ini, {{date}}"
+            "freeShort": "libur"
         },
         "goToSetup": "Ke Pengaturan",
         "deleteExtraTitle": "Hapus shift tambahan ini?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Nilai diisi per hari: di editor rotasi pada hari itu, atau di detail hari di bawah “Catatan & kolom”.",
         "mine": {
             "until": "hingga {{time}}",
-            "noEntry": "Tanpa entri",
-            "nextShift": "Shift berikutnya",
-            "nextNone": "Tidak ada shift terjadwal dalam beberapa bulan ke depan.",
-            "setUp": "Atur",
-            "noRotation": "Tidak ada pola berulang. Shift dimasukkan hari demi hari.",
-            "unlimited": "Tanpa tanggal akhir",
-            "fromDate": "mulai {{date}}",
-            "untilDate": "hingga {{date}}",
-            "cycleDays": "Siklus {{days}} hari",
-            "rotation": "Pola",
-            "changesIn": "Perubahan di {{month}}",
-            "noChanges": "Tidak ada perubahan bulan ini - pola berlaku.",
             "fillMonth": "Isi bulan",
-            "fill": "Isi",
-            "noExtras": "Tidak ada shift ekstra bulan ini.",
-            "legendChanged": "diubah untuk hari ini",
-            "legendRotation": "dari pola",
-            "peopleLabel": "Orang",
-            "orTapDay": "atau ketuk sebuah hari untuk mengubahnya",
             "backToRotation": "Kembali ke pola",
             "revertTitle": "Kembali ke pola?",
             "revertWeekDetail": "Perubahan pada {{count}} hari di minggu ini dihapus dan pola berlaku lagi.",
@@ -7784,7 +7732,6 @@
             "endsOn": "berakhir {{day}}",
             "continuesFrom": "Berlanjut dari {{day}}",
             "nothing": "Tidak ada yang dijadwalkan untuk hari ini.",
-            "changeTo": "Ubah menjadi - satu ketukan, langsung tersimpan",
             "extraShift": "Shift ekstra",
             "clearDay": "Kosongkan hari",
             "cleared": "Hari dikosongkan.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} diubah menjadi {{type}}.",
             "replaceAll": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
             "replaceAll_one": "Mengganti semua {{count}} entri hari ini dengan {{type}}.",
-            "replaceConfirm": "Ganti",
-            "noteAndFields": "Catatan & kolom"
+            "replaceConfirm": "Ganti"
         },
         "rotation": {
             "titleNew": "Rotasi baru",
@@ -7829,15 +7775,8 @@
             "previewTitle": "Tampilan {{month}}"
         },
         "add": {
-            "title": "Apa yang ingin Anda catat?",
-            "singleDays": "Shift untuk hari-hari tertentu",
-            "singleDaysText": "Jadwal Anda berubah dari minggu ke minggu. Ketuk hari-hari dalam sebulan.",
             "rhythm": "Ritme yang berulang",
-            "rhythmText": "Pola yang sama setiap minggu atau setiap beberapa minggu - rotasi atau jadwal pelajaran.",
-            "extra": "Shift tambahan",
-            "extraText": "Ditambahkan di atas yang direncanakan, misalnya latihan.",
-            "off": "Libur / cuti",
-            "offText": "Cuti atau hari sakit dalam suatu rentang - menggantikan rencana."
+            "rhythmText": "Pola yang sama setiap minggu atau setiap beberapa minggu - rotasi atau jadwal pelajaran."
         }
     },
     "pairDisplay": {

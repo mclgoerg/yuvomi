@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "要替換{{user}}當前的排班嗎？",
         "patternOverlapConfirmDetail": "新排班在兩者重疊的範圍內優先生效。「{{name}}」仍會保留,但在重疊期間不再顯示。",
         "patternOverlapConfirmAction": "替換",
-        "editOverride": "編輯例外",
         "editShiftType": "編輯班次類型",
         "deleteOverrideRangeTitle": "刪除此時間段？",
         "deleteOverrideRangeDetail": "這會刪除 {{user}} 從 {{from}} 到 {{to}} 的所有記錄。此操作無法撤銷。",
-        "fillRange": "填充時間段",
         "rangeFrom": "從",
         "rangeTo": "到",
         "rangeOrderError": "結束日期不能早於開始日期。",
-        "fillRangeConfirmTitle": "填充此時間段？",
-        "fillRangeConfirmDetail": "這會將 {{from}} 到 {{to}} 的每一天設為 {{type}}，並替換該時間段內的現有記錄。",
         "statisticsRange": "時間段",
         "print": "列印",
         "workedHoursDescription": "按班次類型的計劃小時數。",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "刪除週期「{{name}}」？",
         "deletePatternDetail": "其 {{count}} 個週期日會一併刪除。此操作無法撤銷。",
         "deletePatternDetail_one": "其唯一的週期日會一併刪除。此操作無法撤銷。",
-        "extraShifts": "額外班次",
         "editExtraShift": "編輯額外班次",
         "extraReminderOffset": "在此班次前提醒我",
         "extraBadgeLabel": "額外",
@@ -7596,9 +7591,6 @@
         "templateWork": "工作",
         "templateSchool": "學校",
         "templateUniversity": "大學",
-        "overviewPeopleLabel": "比較成員",
-        "overviewEmptyTitle": "選擇要比較的成員",
-        "overviewEmptyDescription": "在上方至少選擇一名家庭成員,即可並排檢視每週時間表。",
         "presetCodes": {
             "early": "早",
             "late": "晚",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "所選欄位中有一個已不存在。",
         "errorPatternGone": "此排班週期已不存在。",
         "errorEntryGone": "此條目已不存在。",
-        "overviewPeopleCount": "比較成員 ({{count}})",
         "freeDaysCount": "休息日：{{count}}",
         "tabs": {
-            "mine": "我的計劃",
-            "household": "家庭",
-            "statistics": "統計",
-            "setup": "設定"
+            "statistics": "統計"
         },
         "editor": {
             "title": "填寫整月",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "這些日子沒有班次開始",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "家庭排班表",
-            "linesLabel": "每日時間軸",
-            "layout": "檢視",
-            "layoutGrid": "表格",
-            "layoutLines": "時間軸",
-            "layoutToday": "今天",
-            "free": "休息",
-            "freeHint": "無定時班次",
-            "fromRotation": "來自輪班週期",
-            "hoursWeek": "每週 {{hours}}",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "至 {{time}}",
-            "nothingPlanned": "沒有安排",
-            "legend": "圖例",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "休息: {{names}}"
-        },
         "today": {
             "now": "現在",
-            "badge": "現在",
             "from": "{{time}} 起",
             "then": "之後 {{title}}",
             "done": "今天已結束",
-            "doneShort": "已結束",
-            "freeShort": "休息",
-            "heading": "今天，{{date}}"
+            "freeShort": "休息"
         },
         "goToSetup": "前往設定",
         "deleteExtraTitle": "要刪除這個額外班次嗎？",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "數值依日期輸入：在輪替編輯器的該日，或在日期詳情的「備註與欄位」中。",
         "mine": {
             "until": "至 {{time}}",
-            "noEntry": "無記錄",
-            "nextShift": "下一個班次",
-            "nextNone": "未來幾個月沒有排定的班次。",
-            "setUp": "設定",
-            "noRotation": "沒有重複的週期。班次逐日輸入。",
-            "unlimited": "無結束日期",
-            "fromDate": "自 {{date}}",
-            "untilDate": "至 {{date}}",
-            "cycleDays": "{{days}} 天週期",
-            "rotation": "排班",
-            "changesIn": "{{month}}的變更",
-            "noChanges": "本月沒有變更，依排班進行。",
             "fillMonth": "填滿整月",
-            "fill": "填入",
-            "noExtras": "本月沒有額外班次。",
-            "legendChanged": "已更改此日",
-            "legendRotation": "來自排班",
-            "peopleLabel": "人員",
-            "orTapDay": "或點選某一天來更改",
             "backToRotation": "回到排班",
             "revertTitle": "回到排班？",
             "revertWeekDetail": "本週 {{count}} 天的變更將被移除，重新依排班進行。",
@@ -7784,7 +7732,6 @@
             "endsOn": "{{day}}結束",
             "continuesFrom": "延續自 {{day}}",
             "nothing": "這一天沒有排定任何事項。",
-            "changeTo": "更改為 - 點一下，立即儲存",
             "extraShift": "額外班次",
             "clearDay": "清空此日",
             "cleared": "已清空此日。",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}}已更改為{{type}}。",
             "replaceAll": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
             "replaceAll_one": "將以 {{type}} 取代這一天的全部 {{count}} 個項目。",
-            "replaceConfirm": "取代",
-            "noteAndFields": "備註與欄位"
+            "replaceConfirm": "取代"
         },
         "rotation": {
             "titleNew": "新增輪班循環",
@@ -7829,15 +7775,8 @@
             "previewTitle": "{{month}}的樣子"
         },
         "add": {
-            "title": "你想登記什麼？",
-            "singleDays": "單獨日期的班次",
-            "singleDaysText": "你的安排每週都不同。點按月份中的日期。",
             "rhythm": "重複的節奏",
-            "rhythmText": "每週或每隔幾週重複同一模式，輪班循環或課表。",
-            "extra": "額外班次",
-            "extraText": "在既有安排之外增加，例如訓練。",
-            "off": "休息 / 休假",
-            "offText": "一段時間的休假或病假，取代原有安排。"
+            "rhythmText": "每週或每隔幾週重複同一模式，輪班循環或課表。"
         }
     },
     "pairDisplay": {

@@ -5,7 +5,7 @@ import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from '
 import { formatDayMonth } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { todayKey, addLocalDays, parseLocalDateKey } from '/shared/date.ts';
-import { hasClockTimes, isFullDayShift, attachedFieldValues, canManageOthers, currentUserId, formField, isNightShift, overview, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from './shared.ts';
+import { hasClockTimes, isFullDayShift, attachedFieldValues, canManageOthers, currentUserId, formField, isNightShift, members, shiftMinutes, state, clockMinutes, weekdayShortByIndex } from './shared.ts';
 
 // Ein ROLLIERENDES 7-Tage-Fenster statt fester Kalenderwochen (Mo-So o.ae.):
 // ein Schichtblock kann eine Wochengrenze ueberspannen (z.B. Do-Mo als
@@ -354,7 +354,7 @@ export function availableTemplates(types = state.types) {
 
 /** Wer als Person waehlbar ist - dieselbe Regel wie userOptions() (shared.ts), als Liste. */
 export function ownerChoices() {
-  const eligible = new Set((overview.people ?? []).map((person) => Number(person.id)));
+  const eligible = new Set(members.map((person) => Number(person.id)));
   for (const row of [...state.patterns, ...state.overrides, ...state.extras]) eligible.add(Number(row.user_id));
   return state.users.filter((user) => eligible.has(Number(user.id)) && (canManageOthers || Number(user.id) === Number(currentUserId)));
 }

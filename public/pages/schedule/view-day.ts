@@ -1,0 +1,223 @@
+// Tag: the week strip, the common free time, then the list of the day (with the following days below) or the
+// timeline, one column a person. On a wide page both stand side by side (the list in the right-hand column).
+import type { ScheduleEntry } from './types.ts';
+import type { DayRow } from '/utils/schedule-types.ts';
+import { t } from '/i18n.js';
+import { esc } from '/utils/html.ts';
+import { dateText, dayNumberText, hourAxisText } from '/utils/date-format.ts';
+import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
+import { rowMeta, overlayLabel, hasClockTimes, clockMinutes, shiftMinutes, MINUTES_PER_DAY } from '/utils/schedule-today.ts';
+import { weekdayShortByIndex } from './shared.ts';
+import { personDay, commonFree, timelineHours, clockSpan, type PersonDay, type Span } from './model.ts';
+import {
+  blockTime, blockTitle, colorStyle, dayText, dayTitle, daySummary, disc, entryWord, entryShort, minuteText, personName,
+  shortDate, timeText, untilShort, wordHtml,
+} from './parts.ts';
+import { ui, shownIds, weekDaysOf, nowMinutes, FOLLOWING_DAYS } from './view-state.ts';
+
+const daysOf = (dateKey: string, ids: number[], now: number | null) => ids.map((id) => personDay(ui.index, dateKey, id, { nowMinutes: now }));
+
+// ---------------------------------------------------------------- week strip
+
+export function stripHtml() {
+  const today = todayKey();
+  const ids = shownIds('day');
+  const days = weekDaysOf(ui.date).map((dateKey) => {
+    const date = parseLocalDateKey(dateKey);
+    const persons = daysOf(dateKey, ids, null);
+    const marks = persons.map((day) => {
+      const type = daySummary(day).type;
+      return type ? `<span class="sv-mark"${colorStyle(type)}></span>` : '<span class="sv-mark sv-mark--free"></span>';
+    }).join('');
+    const spoken = `${dateText(dateKey, { weekday: true })}: ${persons.map((day) => `${personName(day.userId)} ${dayText(day)}`).join('; ')}`;
+    return `<button type="button" class="sv-strip__day${dateKey === today ? ' is-today' : ''}${dateKey === ui.date ? ' is-selected' : ''}" data-action="sv-date" data-date="${dateKey}" aria-pressed="${dateKey === ui.date}" aria-label="${esc(spoken)}">`
+      + `<span class="sv-strip__name" aria-hidden="true">${esc(weekdayShortByIndex(date.getDay()))}</span><span class="sv-strip__num" aria-hidden="true">${esc(dayNumberText(date.getDate()))}</span>`
+      + `<span class="sv-strip__marks" aria-hidden="true">${marks}</span></button>`;
+  }).join('');
+  return `<div class="sv-strip" role="group" aria-label="${esc(t('schedule.views.weekStrip'))}">${days}</div>`;
+}
+
+// ---------------------------------------------------------------- common free time
+
+/** "Alle frei ab ..." for two or more people shown; '' else. */
+export function freeHtml(dateKey = ui.date) {
+  const ids = shownIds('day');
+  if (ids.length < 2 || dateKey < todayKey()) return '';
+  const now = dateKey === todayKey() ? nowMinutes() : null;
+  const free = commonFree(daysOf(dateKey, ids, now), { nowMinutes: now });
+  const text = free.kind === 'allDay' ? t('schedule.views.freeAllDay')
+    : free.kind === 'never' ? t('schedule.views.neverFree')
+      : free.kind === 'from' ? t('schedule.views.freeFrom', { time: minuteText(free.from) })
+        : t('schedule.views.freeBetween', { from: minuteText(free.from, { suffix: false }), to: minuteText(free.to) });
+  return `<p class="sv-free${free.kind === 'never' ? ' sv-free--none' : ''}">${esc(text)}</p>`;
+}
+
+// ---------------------------------------------------------------- list
+
+function durationText(minutes: number) {
+  return minutes >= 60 ? t('schedule.views.hoursShort', { count: Math.floor(minutes / 60) }) : t('schedule.views.minutesShort', { count: Math.max(1, minutes) });
+}
+
+/** "läuft, noch 2 Std", "in 3 Std", "fertig": the state of a row of today against the clock. */
+export function stateText(row: DayRow | undefined, now: number | null) {
+  if (!row || now === null) return { kind: '', text: '' };
+  const type = row.entry.shift_type;
+  if (row.state === 'now' && hasClockTimes(type)) {
+    const end = row.cont ? clockMinutes(type.end_time) : clockMinutes(type.start_time) + shiftMinutes(type);
+    return { kind: 'now', text: t('schedule.views.running', { time: durationText(end - now) }) };
+  }
+  if (row.state === 'next' && hasClockTimes(type)) return { kind: 'next', text: t('schedule.views.inTime', { time: durationText(clockMinutes(type.start_time) - now) }) };
+  if (row.state === 'past') return { kind: 'done', text: t('schedule.views.done') };
+  return { kind: '', text: '' };
+}
+
+function barHtml(day: PersonDay, now: number | null) {
+  const segments = day.rows.map((row) => {
+    const span = clockSpan(row.entry, row.cont);
+    if (!span) return '';
+    return `<span class="sv-bar__seg"${segStyle(row.entry, span)}></span>`;
+  }).join('');
+  // An all-day entry has no place on the clock: no empty bar.
+  if (!segments) return '';
+  const marker = now === null ? '' : `<span class="sv-bar__now" style="inset-inline-start:${pct(now)}"></span>`;
+  return `<span class="sv-bar" aria-hidden="true">${segments}${marker}</span>`;
+}
+
+const pct = (minutes: number) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(2)}%`;
+const segStyle = (entry: ScheduleEntry, [start, end]: Span) => `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-inline-start:${pct(start)};inline-size:${pct(end - start)}"`;
+
+function extraLine(entry: ScheduleEntry, cont: boolean) {
+  const meta = [rowMeta(entry, false), entry.note].filter(Boolean).join(' \u00b7 ');
+  return `<span class="sv-line"><span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
+    + `<span class="sv-line__name">${esc(entry.shift_type?.name ?? '')}${meta ? ` <span class="sv-line__meta">${esc(meta)}</span>` : ''}</span>`
+    + `<span class="sv-line__time">${esc(cont ? untilShort(entry) : timeText(entry))}</span></span>`;
+}
+
+function lessonLine(row: DayRow) {
+  const entry = row.entry;
+  const meta = [rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
+  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
+    + `<span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
+    + `<span class="sv-lesson__name">${esc(entryWord(entry, true))}</span><span class="sv-lesson__meta">${esc(meta)}</span></span>`;
+}
+
+/**
+ * One person in a list: the word, the person, the time, today's state and the time bar; a day with several entries
+ * lists them as lines, further entries stand on their own line. The whole row opens the day of this person.
+ */
+export function personRowHtml(day: PersonDay, { now = null, compact = false }: { now?: number | null; compact?: boolean } = {}) {
+  const lead = day.main[0] ?? day.extras[0] ?? day.cont[0] ?? null;
+  const contOnly = !day.main[0] && !day.extras[0] && Boolean(day.cont[0]);
+  const name = personName(day.userId);
+  let title = t('schedule.views.free');
+  let time = '';
+  let sub: string[] = [name];
+  let lines = '';
+  const used = new Set<ScheduleEntry>();
+  if (day.timetable) {
+    title = blockTitle(day);
+    time = blockTime(day);
+    sub.push(t('schedule.views.entries', { count: day.main.length }));
+    if (!compact) lines = day.rows.filter((row) => !row.cont && day.main.includes(row.entry)).map(lessonLine).join('');
+    for (const entry of day.main) used.add(entry);
+  } else if (lead) {
+    used.add(lead);
+    title = lead.shift_type?.name ?? '';
+    const subject = overlayLabel(lead.shift_type, lead.field_values);
+    time = contOnly ? untilShort(lead) : timeText(lead);
+    sub.push(subject, rowMeta(lead, false) === subject ? '' : rowMeta(lead, false), lead.note ?? '');
+    if (contOnly) sub.push(t('schedule.day.continuesFrom', { day: shortDate(addLocalDays(day.dateKey, -1)) }));
+  }
+  const rest = day.rows.filter((row) => !used.has(row.entry)).map((row) => extraLine(row.entry, row.cont)).join('');
+  const current = day.rows.find((row) => row.state === 'now') ?? day.rows.find((row) => row.state === 'next') ?? day.rows.at(-1);
+  const status = stateText(current, now);
+  return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
+    + `<span class="sv-row__disc" aria-hidden="true">${disc(day.userId)}</span>`
+    + `<span class="sv-row__main"><span class="sv-row__title">${esc(title)}</span><span class="sv-row__sub">${esc([...new Set(sub.filter(Boolean))].join(' \u00b7 '))}</span></span>`
+    + `<span class="sv-row__end"><span class="sv-row__time">${esc(time)}</span>${status.text ? `<span class="sv-row__state sv-row__state--${status.kind}">${esc(status.text)}</span>` : ''}</span>`
+    + (compact || !lead ? '' : barHtml(day, now))
+    + (lines || rest ? `<span class="sv-row__lines">${lines}${rest}</span>` : '')
+    + '</button>';
+}
+
+/** The people of one day as one card. */
+export function dayCardHtml(dateKey: string, ids: number[], { compact = false }: { compact?: boolean } = {}) {
+  const now = dateKey === todayKey() && !compact ? nowMinutes() : null;
+  return `<div class="sv-card sv-list">${daysOf(dateKey, ids, now).map((day) => personRowHtml(day, { now, compact })).join('')}</div>`;
+}
+
+/** The heading of a day: "Morgen" and its date. */
+export const dayHeading = (dateKey: string) =>
+  `<h2 class="sv-heading">${esc(dayTitle(dateKey))} <span class="sv-heading__date">${esc(shortDate(dateKey))}</span></h2>`;
+
+export function listHtml() {
+  const ids = shownIds('day');
+  const following = Array.from({ length: FOLLOWING_DAYS }, (_, i) => addLocalDays(ui.date, i + 1))
+    .filter((dateKey) => dateKey <= ui.to)
+    .map((dateKey) => `<section class="sv-following">${dayHeading(dateKey)}${dayCardHtml(dateKey, ids, { compact: true })}</section>`).join('');
+  return `${dayCardHtml(ui.date, ids)}${following}`;
+}
+
+// ---------------------------------------------------------------- timeline
+
+/** Overlapping blocks of one person stand side by side. */
+export function lanes(spans: Span[]): { lane: number; of: number }[] {
+  const ends: number[] = [];
+  const lane = spans.map(([start, end]) => {
+    let index = ends.findIndex((taken) => taken <= start);
+    if (index < 0) index = ends.length;
+    ends[index] = end;
+    return index;
+  });
+  return lane.map((index) => ({ lane: index, of: ends.length }));
+}
+
+export function timelineHtml() {
+  const ids = shownIds('day');
+  const now = ui.date === todayKey() ? nowMinutes() : null;
+  const persons = daysOf(ui.date, ids, now);
+  const [fromHour, toHour] = timelineHours(persons);
+  const from = fromHour * 60;
+  const length = (toHour - fromHour) * 60;
+  const at = (minutes: number) => (((minutes - from) / length) * 100).toFixed(2) + '%';
+  const hours = [];
+  for (let hour = fromHour; hour < toHour; hour += 2) hours.push(`<span class="sv-axis__hour" style="inset-block-start:${at(hour * 60)}">${esc(hourAxisText(hour))}</span>`);
+  const columns = persons.map((day) => {
+    const timed = day.rows.map((row) => ({ row, span: clockSpan(row.entry, row.cont) })).filter((item) => item.span).sort((a, b) => a.span![0] - b.span![0]);
+    const placed = lanes(timed.map((item) => item.span!));
+    const blocks = timed.map(({ row, span }, i) => {
+      const entry = row.entry;
+      const [start, end] = span!;
+      const word = entryWord(entry, day.timetable);
+      const time = row.cont ? untilShort(entry) : timeText(entry);
+      const meta = rowMeta(entry, day.timetable);
+      const style = `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-block-start:${at(start)};block-size:${((Math.max(end - start, 30) / length) * 100).toFixed(2)}%;inset-inline-start:${(placed[i].lane * 100) / placed[i].of}%;inline-size:${100 / placed[i].of}%"`;
+      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' ? ' sv-shift--plan' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${word} ${time}`)}">`
+        + wordHtml(word, entryShort(entry, day.timetable))
+        + (end - start >= 100 ? `<span class="sv-block__time">${esc(time)}</span>` : '')
+        + (end - start >= 180 && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
+        + '</button>';
+    }).join('');
+    const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type)).map((row) =>
+      `<button type="button" class="sv-shift sv-allday" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">${wordHtml(row.entry.shift_type?.name ?? '', row.entry.shift_type?.short_code)}</button>`).join('');
+    return `<div class="sv-col"><div class="sv-col__head">${disc(day.userId, 24)}<span class="sv-col__name">${esc(personName(day.userId))}</span></div>`
+      + `<div class="sv-col__allday">${allDay}</div>`
+      + `<div class="sv-col__body">${blocks}</div></div>`;
+  }).join('');
+  const line = now !== null && now >= from && now <= from + length
+    ? `<span class="sv-nowline" style="inset-block-start:${at(now)}"><span class="sv-nowline__label">${esc(minuteText(now))}</span></span>` : '';
+  return `<div class="sv-timeline sv-card" style="--sv-hours:${toHour - fromHour};--sv-columns:${persons.length}">`
+    + `<div class="sv-axis" aria-hidden="true"><div class="sv-axis__body">${hours.join('')}${line}</div></div>`
+    + `<div class="sv-cols">${columns}</div></div>`;
+}
+
+export function modeHtml() {
+  const item = (mode: string, label: string) => `<button type="button" class="segmented__item${ui.dayMode === mode ? ' is-active' : ''}" data-action="sv-mode" data-mode="${mode}" aria-pressed="${ui.dayMode === mode}">${esc(label)}</button>`;
+  return `<div class="segmented sv-mode" role="group" aria-label="${esc(t('schedule.views.modeLabel'))}">${item('list', t('schedule.views.list'))}${item('timeline', t('schedule.views.timeline'))}</div>`;
+}
+
+/** The content of Tag. Wide: the timeline alone, the list stands in the right-hand column (index.ts). */
+export function renderDay(wide: boolean) {
+  if (wide) return `${stripHtml()}${timelineHtml()}`;
+  return `${stripHtml()}<div class="sv-daytools">${freeHtml()}${modeHtml()}</div>${ui.dayMode === 'timeline' ? timelineHtml() : listHtml()}`;
+}

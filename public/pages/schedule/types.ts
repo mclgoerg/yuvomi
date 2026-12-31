@@ -106,18 +106,6 @@ export interface ScheduleStatistics {
   [key: string]: any;
 }
 
-/** The household tab: who is shown, which week, and what it fetched. */
-export interface ScheduleOverview {
-  people: SchedulePerson[];
-  selectedIds: number[];
-  weekCursor: string;
-  entries: ScheduleEntry[];
-  holidays: any[];
-  loading: boolean;
-  error: any;
-  [key: string]: any;
-}
-
 /**
  * A DOM event as the page's handlers read it. `Event` is assignable to it (so it fits
  * `addEventListener`); the targets stay loose, each handler narrows with `closest()`.
@@ -196,14 +184,6 @@ export interface EditorState {
   rotationOf: (userId: number, dateKey: string) => number[];
 }
 
-/** The entries of one day as the month grid of "My plan" draws it. */
-export interface DayModel {
-  primary: ScheduleEntry[];
-  extras: ScheduleEntry[];
-  cont: ScheduleEntry[];
-  [key: string]: any;
-}
-
 /** The counts of `tally()` (shared.ts). */
 export interface Tally {
   minutes: number;
@@ -225,14 +205,7 @@ export interface ScheduleHost {
   dialogs: Record<string, (...args: any[]) => unknown>;
 }
 
-/** Where the choices of the add dialog lead (add-dialog.ts); tests pass their own. */
-export interface DialogOpeners {
-  monthEditor: (options: { userId: number | null; month: string; mode: string }) => unknown;
-  rotationEditor: (options: { userId: number | null }) => unknown;
-  dialog: (name: string, ...args: any[]) => unknown;
-}
-
-/** The open month editor (month-editor.ts). */
+/** The open month editor (fill.ts). */
 export interface MonthEditorSession {
   st: EditorState;
   people: SchedulePerson[];
@@ -249,7 +222,6 @@ export interface MonthEditorSession {
   dragging: boolean;
   suppressClick: boolean;
   saving: boolean;
-  segment: any;
 }
 
 /** How a view is (re)activated by the page (index.ts activateView()). */

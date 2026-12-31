@@ -1,5 +1,5 @@
 import type { Tally } from './types.ts';
-import type { ScheduleOverview, SchedulePageState, ScheduleStatistics } from './types.ts';
+import type { SchedulePageState, ScheduleStatistics } from './types.ts';
 import type { ScheduleHost } from './types.ts';
 import type { ScheduleEntry, SchedulePerson, ShiftType, ShiftTypeField, UiEvent } from './types.ts';
 import { api } from '/api.js';
@@ -34,7 +34,7 @@ export let canManageOthers = false;
 export const setCanManageOthers = (value: any) => { canManageOthers = value; };
 // Der Vorgabewert gilt nur, bevor jemals entschieden wurde (render() in
 // pages/schedule/index.ts entscheidet beim ersten Laden und danach nie wieder).
-export let activeView = 'mine';
+export let activeView = 'day';
 export const setActiveView = (value: any) => { activeView = value; };
 export let state: SchedulePageState = { users: [], types: [], customFields: [], patterns: [], overrides: [], extras: [], entries: [], warnings: [], reminderOffsetMinutes: null, weeklyHours: null, overtimeEnabled: true, hiddenTemplates: [] };
 export const setState = (value: any) => { state = value; };
@@ -47,20 +47,9 @@ export const setStatistics = (value: any) => { statistics = value; };
 // Ergebnis uebernehmen.
 export let statisticsRequestId = 0;
 export const bumpStatisticsRequestId = () => ++statisticsRequestId;
-// Der naechste fertige Haushalt-Zeichenvorgang rollt auf den heutigen Tag (afterRender() in household.ts) -
-// beim Oeffnen des Reiters und bei "Heute".
-export let overviewAlignPending = false;
-export const setOverviewAlignPending = (value: any) => { overviewAlignPending = value; };
-export let overviewRequestId = 0;
-export const bumpOverviewRequestId = () => ++overviewRequestId;
-
-// Zustand des Haushalt-Tabs (intern weiter `overview`, wie die Route `/schedule/overview`, die dorthin umleitet): mehrere
-// Haushaltsmitglieder nebeneinander (#1018 - Stundenplaene mehrerer Kinder). people kommt vorgefiltert vom
-// Server (GET /schedule/household-members, householdMemberSql()); selectedIds
-// ist rein clientseitig und loest nie einen Fetch aus - nur der Wochenwechsel
-// tut das (siehe refreshOverview()).
-export let overview: ScheduleOverview = { people: [], selectedIds: [], weekCursor: todayKey(), entries: [], holidays: [], loading: false, error: false };
-export const setOverview = (value: any) => { overview = value; };
+// The household members of GET /schedule/household-members, in household order.
+export let members: SchedulePerson[] = [];
+export const setMembers = (value: SchedulePerson[]) => { members = value; };
 
 // Die Huelle haengt hier ihre Neuzeichnen-/Aktivieren-Funktionen ein, damit ein
 // Reiter sie rufen kann, ohne die Huelle zu importieren (kein Importzyklus).
@@ -86,8 +75,6 @@ export async function deleteUnlessGone(path: string, reason: string) {
   }
 }
 
-/** Das Ziel des FAB auf Mein Plan/Haushalt: der Plan-Dialog, ohne Schichtart die Schichtart. */
-export const planFabIntent = () => (planningNeedsShiftTypes() ? 'setup' : 'mine');
 
 
 const SHIFT_COLOR_FALLBACK = USER_COLOR_DEFAULT;
@@ -197,7 +184,7 @@ export function typeOptions(selected: any, includeFree = true) {
  * macht niemanden waehlbar: POST /schedule/patterns lehnt so jemanden ab.
  */
 function ownerIds() {
-  const ids = new Set((overview.people ?? []).map((person) => Number(person.id)));
+  const ids = new Set((members).map((person) => Number(person.id)));
   for (const row of [...state.patterns, ...state.overrides, ...state.extras]) ids.add(Number(row.user_id));
   return ids;
 }

@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "Lecseréled {{user}} jelenlegi beosztását?",
         "patternOverlapConfirmDetail": "Az új terv élvez elsőbbséget, ahol a kettő átfedi egymást. A(z) \"{{name}}\" mentve marad, de nem jelenik meg, amíg átfedésben vannak.",
         "patternOverlapConfirmAction": "Csere",
-        "editOverride": "Kivétel szerkesztése",
         "editShiftType": "Műszaktípus szerkesztése",
         "deleteOverrideRangeTitle": "Törli ezt az időszakot?",
         "deleteOverrideRangeDetail": "Ez {{user}} minden bejegyzését eltávolítja {{from}} és {{to}} között. Nem vonható vissza.",
-        "fillRange": "Időszak kitöltése",
         "rangeFrom": "Ettől",
         "rangeTo": "Eddig",
         "rangeOrderError": "A befejezés dátuma nem lehet a kezdés dátuma előtt.",
-        "fillRangeConfirmTitle": "Kitölti ezt az időszakot?",
-        "fillRangeConfirmDetail": "Ez {{from}} és {{to}} között minden napra {{type}} értéket állít be, és felülírja az időszak meglévő bejegyzéseit.",
         "statisticsRange": "Időszak",
         "print": "Nyomtatás",
         "workedHoursDescription": "Tervezett órák műszaktípusonként.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "Törli a(z) „{{name}}” ciklust?",
         "deletePatternDetail": "A {{count}} ciklusnapja is törlődik vele. Nem vonható vissza.",
         "deletePatternDetail_one": "Az egyetlen ciklusnapja is törlődik vele. Nem vonható vissza.",
-        "extraShifts": "Extra műszakok",
         "editExtraShift": "Extra műszak szerkesztése",
         "extraReminderOffset": "Emlékeztessen erre a műszakra",
         "extraBadgeLabel": "Extra",
@@ -7596,9 +7591,6 @@
         "templateWork": "Munka",
         "templateSchool": "Iskola",
         "templateUniversity": "Egyetem",
-        "overviewPeopleLabel": "Személyek összehasonlítása",
-        "overviewEmptyTitle": "Válassz személyeket az összehasonlításhoz",
-        "overviewEmptyDescription": "Válassz fent legalább egy háztartástagot, hogy a heti beosztásokat egymás mellett lásd.",
         "presetCodes": {
             "early": "DE",
             "late": "DU",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Az egyik kiválasztott mező már nem létezik.",
         "errorPatternGone": "Ez a műszakciklus már nem létezik.",
         "errorEntryGone": "Ez a bejegyzés már nem létezik.",
-        "overviewPeopleCount": "Személyek összehasonlítása ({{count}})",
         "freeDaysCount": "Szabadnapok: {{count}}",
         "tabs": {
-            "mine": "Saját beosztás",
-            "household": "Háztartás",
-            "statistics": "Statisztika",
-            "setup": "Beállítás"
+            "statistics": "Statisztika"
         },
         "editor": {
             "title": "Hónap kitöltése",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Ezeken a napokon nem kezdődik műszak",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Háztartási beosztás",
-            "linesLabel": "Napi idővonalak",
-            "layout": "Nézet",
-            "layoutGrid": "Rács",
-            "layoutLines": "Idővonalak",
-            "layoutToday": "Ma",
-            "free": "Szabad",
-            "freeHint": "időpontos műszak nélkül",
-            "fromRotation": "forgatásból",
-            "hoursWeek": "{{hours}} hetente",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "eddig: {{time}}",
-            "nothingPlanned": "Nincs tervezve semmi",
-            "legend": "Jelmagyarázat",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Szabad: {{names}}"
-        },
         "today": {
             "now": "Most",
-            "badge": "most",
             "from": "{{time}}-tól",
             "then": "utána {{title}}",
             "done": "mára kész",
-            "doneShort": "kész",
-            "freeShort": "szabad",
-            "heading": "Ma, {{date}}"
+            "freeShort": "szabad"
         },
         "goToSetup": "A beállításokhoz",
         "deleteExtraTitle": "Törli ezt a többletműszakot?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Az értékeket napról napra adod meg: a rotációszerkesztőben az adott napnál, vagy a nap részleteinél a „Megjegyzés és mezők” alatt.",
         "mine": {
             "until": "eddig: {{time}}",
-            "noEntry": "Nincs bejegyzés",
-            "nextShift": "Következő műszak",
-            "nextNone": "A következő hónapokban nincs műszak betervezve.",
-            "setUp": "Beállítás",
-            "noRotation": "Nincs ismétlődő ciklus. A műszakokat naponta kell megadni.",
-            "unlimited": "Határozatlan ideig",
-            "fromDate": "innentől: {{date}}",
-            "untilDate": "eddig: {{date}}",
-            "cycleDays": "{{days}} napos ciklus",
-            "rotation": "Ciklus",
-            "changesIn": "Változások: {{month}}",
-            "noChanges": "Ebben a hónapban nincs változás - a ciklus érvényes.",
             "fillMonth": "Hónap kitöltése",
-            "fill": "Kitöltés",
-            "noExtras": "Ebben a hónapban nincs extra műszak.",
-            "legendChanged": "erre a napra módosítva",
-            "legendRotation": "a ciklusból",
-            "peopleLabel": "Személy",
-            "orTapDay": "vagy koppints egy napra a módosításhoz",
             "backToRotation": "Vissza a ciklushoz",
             "revertTitle": "Vissza a ciklushoz?",
             "revertWeekDetail": "A hét {{count}} napjára vonatkozó módosítások törlődnek, és újra a ciklus érvényes.",
@@ -7784,7 +7732,6 @@
             "endsOn": "vége: {{day}}",
             "continuesFrom": "{{day}} napról folytatódik",
             "nothing": "Erre a napra nincs semmi betervezve.",
-            "changeTo": "Módosítás erre - egy koppintás, azonnal mentve",
             "extraShift": "Extra műszak",
             "clearDay": "Nap törlése",
             "cleared": "Nap törölve.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} módosítva erre: {{type}}.",
             "replaceAll": "A nap mind a {{count}} bejegyzését lecseréli erre: {{type}}.",
             "replaceAll_one": "A nap {{count}} bejegyzését lecseréli erre: {{type}}.",
-            "replaceConfirm": "Csere",
-            "noteAndFields": "Megjegyzés és mezők"
+            "replaceConfirm": "Csere"
         },
         "rotation": {
             "titleNew": "Új turnus",
@@ -7829,15 +7775,8 @@
             "previewTitle": "Így néz ki: {{month}}"
         },
         "add": {
-            "title": "Mit szeretnél felvenni?",
-            "singleDays": "Műszakok egyes napokra",
-            "singleDaysText": "A beosztásod hétről hétre változik. Koppints a hónap napjaira.",
             "rhythm": "Ismétlődő ritmus",
-            "rhythmText": "Ugyanaz a minta minden héten vagy néhány hetente - turnus vagy órarend.",
-            "extra": "Egy extra műszak",
-            "extraText": "A tervezett mellé jön, például egy edzés.",
-            "off": "Szabadnap / szabadság",
-            "offText": "Szabadság vagy betegnapok egy időszakra - felülírja a beosztást."
+            "rhythmText": "Ugyanaz a minta minden héten vagy néhány hetente - turnus vagy órarend."
         }
     },
     "pairDisplay": {

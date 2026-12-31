@@ -7548,16 +7548,12 @@
         "patternOverlapConfirmTitle": "{{user}} adlı kişinin mevcut programı değiştirilsin mi?",
         "patternOverlapConfirmDetail": "Yeni plan, ikisinin çakıştığı her yerde önceliklidir. \"{{name}}\" kayıtlı kalır ama çakıştıkları sürece görünmez.",
         "patternOverlapConfirmAction": "Değiştir",
-        "editOverride": "İstisnayı düzenle",
         "editShiftType": "Vardiya türünü düzenle",
         "deleteOverrideRangeTitle": "Bu aralık silinsin mi?",
         "deleteOverrideRangeDetail": "{{user}} için {{from}} ile {{to}} arasındaki her kayıt silinir. Bu işlem geri alınamaz.",
-        "fillRange": "Aralığı doldur",
         "rangeFrom": "Başlangıç",
         "rangeTo": "Bitiş",
         "rangeOrderError": "Bitiş tarihi başlangıç tarihinden önce olamaz.",
-        "fillRangeConfirmTitle": "Bu aralık doldurulsun mu?",
-        "fillRangeConfirmDetail": "{{from}} ile {{to}} arasındaki her gün için {{type}} ayarlanır ve bu aralıktaki mevcut kayıtlar değiştirilir.",
         "statisticsRange": "Dönem",
         "print": "Yazdır",
         "workedHoursDescription": "Vardiya türüne göre planlanan saatler.",
@@ -7588,7 +7584,6 @@
         "deletePatternTitle": "\"{{name}}\" düzeni silinsin mi?",
         "deletePatternDetail": "{{count}} döngü günü onunla birlikte silinir. Bu işlem geri alınamaz.",
         "deletePatternDetail_one": "Tek döngü günü onunla birlikte silinir. Bu işlem geri alınamaz.",
-        "extraShifts": "Ek vardiyalar",
         "editExtraShift": "Ek vardiyayı düzenle",
         "extraReminderOffset": "Bu vardiyadan önce hatırlat",
         "extraBadgeLabel": "Ek",
@@ -7596,9 +7591,6 @@
         "templateWork": "İş",
         "templateSchool": "Okul",
         "templateUniversity": "Üniversite",
-        "overviewPeopleLabel": "Kişileri karşılaştır",
-        "overviewEmptyTitle": "Karşılaştırılacak kişileri seç",
-        "overviewEmptyDescription": "Haftalık programları yan yana görmek için yukarıdan en az bir hane üyesi seç.",
         "presetCodes": {
             "early": "S",
             "late": "A",
@@ -7620,13 +7612,9 @@
         "errorSelectedCustomFieldGone": "Seçilen alanlardan biri artık yok.",
         "errorPatternGone": "Bu vardiya düzeni artık yok.",
         "errorEntryGone": "Bu kayıt artık yok.",
-        "overviewPeopleCount": "Kişileri karşılaştır ({{count}})",
         "freeDaysCount": "Boş günler: {{count}}",
         "tabs": {
-            "mine": "Planım",
-            "household": "Ev",
-            "statistics": "İstatistikler",
-            "setup": "Kurulum"
+            "statistics": "İstatistikler"
         },
         "editor": {
             "title": "Bir ayı doldur",
@@ -7715,34 +7703,12 @@
             "commonFreeHint": "Bu günlerde hiçbir vardiya başlamıyor",
             "byTypeValue": "{{hours}} · {{shifts}}×"
         },
-        "household": {
-            "rosterLabel": "Hane vardiya planı",
-            "linesLabel": "Günlük zaman çizgileri",
-            "layout": "Görünüm",
-            "layoutGrid": "Izgara",
-            "layoutLines": "Zaman çizgileri",
-            "layoutToday": "Bugün",
-            "free": "Boş",
-            "freeHint": "saatli vardiya yok",
-            "fromRotation": "bir rotasyondan",
-            "hoursWeek": "haftada {{hours}}",
-            "hoursWeeks": "{{first}} · {{second}}",
-            "until": "{{time}} saatine kadar",
-            "nothingPlanned": "Planlanmış bir şey yok",
-            "legend": "Gösterge",
-            "cellLabel": "{{name}}, {{date}}: {{what}}",
-            "weekHours": "{{range}}: {{hours}}",
-            "freeNames": "Boş: {{names}}"
-        },
         "today": {
             "now": "Şimdi",
-            "badge": "şimdi",
             "from": "{{time}} itibarıyla",
             "then": "sonra {{title}}",
             "done": "Bugün için bitti",
-            "doneShort": "bitti",
-            "freeShort": "izinli",
-            "heading": "Bugün, {{date}}"
+            "freeShort": "izinli"
         },
         "goToSetup": "Kurulum'a git",
         "deleteExtraTitle": "Bu ek vardiya silinsin mi?",
@@ -7750,25 +7716,7 @@
         "fieldsValueHint": "Değerleri gün gün girersin: rotasyon düzenleyicisinde ilgili günde ya da gün ayrıntısında “Not ve alanlar” altında.",
         "mine": {
             "until": "{{time}} saatine kadar",
-            "noEntry": "Kayıt yok",
-            "nextShift": "Sonraki vardiya",
-            "nextNone": "Önümüzdeki aylarda planlanmış vardiya yok.",
-            "setUp": "Kur",
-            "noRotation": "Tekrarlayan düzen yok. Vardiyalar gün gün girilir.",
-            "unlimited": "Süresiz",
-            "fromDate": "{{date}} tarihinden itibaren",
-            "untilDate": "{{date}} tarihine kadar",
-            "cycleDays": "{{days}} günlük döngü",
-            "rotation": "Düzen",
-            "changesIn": "{{month}} ayındaki değişiklikler",
-            "noChanges": "Bu ay değişiklik yok - düzen geçerli.",
             "fillMonth": "Ayı doldur",
-            "fill": "Doldur",
-            "noExtras": "Bu ay ek vardiya yok.",
-            "legendChanged": "bu gün için değiştirildi",
-            "legendRotation": "düzenden",
-            "peopleLabel": "Kişi",
-            "orTapDay": "veya değiştirmek için bir güne dokunun",
             "backToRotation": "Düzene dön",
             "revertTitle": "Düzene dönülsün mü?",
             "revertWeekDetail": "Bu haftaki {{count}} günün değişiklikleri kaldırılır ve düzen yeniden geçerli olur.",
@@ -7784,7 +7732,6 @@
             "endsOn": "{{day}} günü biter",
             "continuesFrom": "{{day}} gününden devam ediyor",
             "nothing": "Bu gün için hiçbir şey planlanmadı.",
-            "changeTo": "Şuna değiştir - tek dokunuş, anında kaydedilir",
             "extraShift": "Ek vardiya",
             "clearDay": "Günü temizle",
             "cleared": "Gün temizlendi.",
@@ -7793,8 +7740,7 @@
             "changed": "{{date}} günü {{type}} olarak değiştirildi.",
             "replaceAll": "Bu günün tüm {{count}} kaydını {{type}} ile değiştirir.",
             "replaceAll_one": "Bu günün {{count}} kaydını {{type}} ile değiştirir.",
-            "replaceConfirm": "Değiştir",
-            "noteAndFields": "Not ve alanlar"
+            "replaceConfirm": "Değiştir"
         },
         "rotation": {
             "titleNew": "Yeni rotasyon",
@@ -7829,15 +7775,8 @@
             "previewTitle": "{{month}} böyle görünür"
         },
         "add": {
-            "title": "Ne eklemek istiyorsun?",
-            "singleDays": "Tek tek günler için vardiyalar",
-            "singleDaysText": "Planın haftadan haftaya değişir. Bir ayın günlerine dokun.",
             "rhythm": "Tekrarlanan bir düzen",
-            "rhythmText": "Her hafta veya birkaç haftada bir aynı kalıp - bir rotasyon veya ders programı.",
-            "extra": "Ek bir vardiya",
-            "extraText": "Planlananın üzerine eklenir, örneğin bir antrenman.",
-            "off": "İzin / tatil",
-            "offText": "Bir süre için tatil veya hastalık günleri - planın yerine geçer."
+            "rhythmText": "Her hafta veya birkaç haftada bir aynı kalıp - bir rotasyon veya ders programı."
         }
     },
     "pairDisplay": {
