@@ -8466,7 +8466,12 @@
             "fieldRemoved": "أُزيل {{field}} ليوم {{date}}.",
             "daySaved": "حُفظ {{date}}.",
             "notSaved": "لم يُحفظ: {{what}}.",
-            "moreTypes": "أنواع مناوبات أخرى"
+            "moreTypes": "أنواع مناوبات أخرى",
+            "freeLabel": "متفرغ",
+            "weekFree": "متفرغ طوال الأسبوع",
+            "freeAfter": "متفرغ من {{time}}",
+            "nightBefore": "من الليلة السابقة حتى {{time}}",
+            "fromTime": "من {{time}}"
         },
         "presetWords": {
             "early": "صباح",
@@ -8846,7 +8851,8 @@
             "replaced": "تم استبدال: {{what}}.",
             "nextDay": "ينتهي في اليوم التالي.",
             "endBeforeStart": "النهاية قبل البداية. أدخل وقت النهاية."
-        }
+        },
+        "openInSchedule": "فتح في الجدول"
     },
     "pairDisplay": {
         "title": "اقتران الجهاز اللوحي",

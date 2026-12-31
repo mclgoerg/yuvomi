@@ -9,7 +9,7 @@ import { dateText } from '/utils/date-format.ts';
 import { esc } from '/utils/html.ts';
 import { wirePeriodArrowKeys, swapPeriod } from '/utils/period-stepper.ts';
 import { swapContent } from '/utils/content-swap.ts';
-import { todayKey, addLocalDays, monthPeriodKeys, startOfLocalWeekKey } from '/shared/date.ts';
+import { todayKey, addLocalDays, monthPeriodKeys, startOfLocalWeekKey, toLocalDateKey, parseLocalDateKey } from '/shared/date.ts';
 import { createPageFab, setPageFabAction } from '/utils/fab.ts';
 import { mountLoadError } from '/utils/empty-state.ts';
 import { installPopoverMenus, popoverMenuHtml } from '/utils/popover-menu.ts';
@@ -263,7 +263,9 @@ function peopleHtml() {
     const faces = all.filter((person) => shown.includes(Number(person.id)));
     const names = shown.length === all.length ? t('schedule.views.everyone') : faces.map((person) => person.display_name).join(', ');
     return `<button type="button" class="sv-people sv-people--stack" data-action="sv-people" aria-haspopup="dialog" aria-label="${esc(`${t('schedule.views.people')}: ${names}`)}">`
-      + renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 24, maxVisible: 2 }) + icon('chevron-down') + '</button>';
+      // Everyone is one word; a selection keeps the faces.
+      + (shown.length === all.length ? `<span class="sv-people__all">${esc(names)}</span>` : renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 24, maxVisible: 2 }))
+      + icon('chevron-down') + '</button>';
   }
   return `<div class="sv-people" role="group" aria-label="${esc(t('schedule.views.people'))}">${all.map((person) => {
     const id = Number(person.id);
@@ -399,11 +401,24 @@ function renderShell() {
   });
 }
 
+const linkedDate = () => new URLSearchParams(window.location?.search ?? '').get('date');
+
+/** A linked day leaves the address once another one is shown: a reload stays where the person paged to. */
+function dropLinkedDate() {
+  const linked = linkedDate();
+  if (linked === null || linked === ui.date || !/^\/schedule(?:\/|$)/.test(window.location.pathname)) return;
+  const query = new URLSearchParams(window.location.search);
+  query.delete('date');
+  const path = window.location.pathname + (query.size ? `?${query}` : '');
+  history.replaceState({ path }, '', path);
+}
+
 function renderPage() {
   const body = root?.querySelector<HTMLElement>('.schedule-body');
   if (!body) return;
   const sameView = renderedView === activeView;
   renderedView = activeView;
+  dropLinkedDate();
   const oldPort = body.querySelector<HTMLElement>('.page-scrollport');
   const keep = sameView && oldPort ? { top: oldPort.scrollTop, rail: body.querySelector<HTMLElement>('.sv-rail')?.scrollTop ?? 0, across: body.querySelector<HTMLElement>('.sv-weekwrap')?.scrollLeft ?? 0 } : null;
   // The control that had the focus gets it again after the redraw.
@@ -769,6 +784,10 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   for (const page of Object.values(PAGES)) page.reset?.();
   setActiveView(view);
   if (isViewId(view)) { ui.view = view; lastView = view; }
+  // A link may name its day (the calendar's school day).
+  const linked = linkedDate();
+  // Only a day that exists, in years the range requests can take.
+  if (view === 'day' && /^(19|2\d)\d{2}-\d{2}-\d{2}$/.test(linked ?? '') && toLocalDateKey(parseLocalDateKey(linked!)) === linked) ui.date = linked!;
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleEntry') });
   root.querySelector<HTMLElement>('.schedule-page')?.appendChild(scheduleFab);

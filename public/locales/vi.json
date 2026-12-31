@@ -7856,7 +7856,12 @@
             "fieldRemoved": "Đã xóa {{field}} cho {{date}}.",
             "daySaved": "Đã lưu {{date}}.",
             "notSaved": "Chưa lưu: {{what}}.",
-            "moreTypes": "Loại ca khác"
+            "moreTypes": "Loại ca khác",
+            "freeLabel": "Rảnh",
+            "weekFree": "Rảnh cả tuần",
+            "freeAfter": "rảnh từ {{time}}",
+            "nightBefore": "trước đó đến {{time}}",
+            "fromTime": "từ {{time}}"
         },
         "presetWords": {
             "early": "Sáng",
@@ -8173,7 +8178,8 @@
             "replaced": "Đã thay thế: {{what}}.",
             "nextDay": "Kết thúc vào ngày hôm sau.",
             "endBeforeStart": "Giờ kết thúc trước giờ bắt đầu. Vui lòng nhập giờ kết thúc."
-        }
+        },
+        "openInSchedule": "Mở trong lịch làm việc"
     },
     "pairDisplay": {
         "title": "Ghép nối máy tính bảng",

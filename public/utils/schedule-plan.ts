@@ -39,9 +39,13 @@ export const CATEGORY_COLORS: Record<string, string> = {
 /** Categories whose day reads as one word ("Schule") with its lessons below. */
 const DAY_CATEGORIES = new Set(['school', 'university', 'vocational']);
 
+/** A plan of lessons (school, university, a timetable), not a club or one's own office hours. */
+export const isLessonPlan = (plan: { category?: string; kind?: string } | null | undefined) =>
+  DAY_CATEGORIES.has(plan?.category ?? '') || plan?.kind === 'timetable';
+
 /** Whether the entries of one plan on one day are drawn as one block: a day of school, or several entries. */
 export const isPlanBlock = (entries: ScheduleEntry[]) => entries.length > 1
-  || DAY_CATEGORIES.has(entries[0]?.plan?.category ?? '') || entries[0]?.plan?.kind === 'timetable';
+  || isLessonPlan(entries[0]?.plan);
 
 /** What a block is called: "Schule", "Uni", "Berufsschule", else the name of the plan. */
 export function planBlockName(entry: Pick<ScheduleEntry, 'plan'>) {

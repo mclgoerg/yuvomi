@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{field}} dihapus untuk {{date}}.",
             "daySaved": "{{date}} disimpan.",
             "notSaved": "Tidak disimpan: {{what}}.",
-            "moreTypes": "Jenis shift lainnya"
+            "moreTypes": "Jenis shift lainnya",
+            "freeLabel": "Libur",
+            "weekFree": "Libur sepanjang minggu",
+            "freeAfter": "libur mulai {{time}}",
+            "nightBefore": "sebelumnya sampai {{time}}",
+            "fromTime": "mulai {{time}}"
         },
         "presetWords": {
             "early": "Pagi",
@@ -8173,7 +8178,8 @@
             "replaced": "Diganti: {{what}}.",
             "nextDay": "Berakhir keesokan harinya.",
             "endBeforeStart": "Waktu selesai sebelum waktu mulai. Masukkan waktu selesai."
-        }
+        },
+        "openInSchedule": "Buka di jadwal"
     },
     "pairDisplay": {
         "title": "Pasangkan tablet",

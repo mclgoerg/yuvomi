@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{date}}の{{field}}を削除しました。",
             "daySaved": "{{date}}を保存しました。",
             "notSaved": "保存できませんでした: {{what}}",
-            "moreTypes": "その他のシフト種類"
+            "moreTypes": "その他のシフト種類",
+            "freeLabel": "空き",
+            "weekFree": "今週は終日空き",
+            "freeAfter": "{{time}}から空き",
+            "nightBefore": "前日分 {{time}}まで",
+            "fromTime": "{{time}}から"
         },
         "presetWords": {
             "early": "早番",
@@ -8173,7 +8178,8 @@
             "replaced": "置き換えました: {{what}}。",
             "nextDay": "翌日に終了します。",
             "endBeforeStart": "終了が開始より前です。終了時刻を入力してください。"
-        }
+        },
+        "openInSchedule": "スケジュールで開く"
     },
     "pairDisplay": {
         "title": "タブレットをペアリング",

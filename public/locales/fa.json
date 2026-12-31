@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{field}} برای {{date}} حذف شد.",
             "daySaved": "{{date}} ذخیره شد.",
             "notSaved": "ذخیره نشد: {{what}}.",
-            "moreTypes": "نوع‌های شیفت دیگر"
+            "moreTypes": "نوع‌های شیفت دیگر",
+            "freeLabel": "آزاد",
+            "weekFree": "تمام هفته آزاد",
+            "freeAfter": "آزاد از {{time}}",
+            "nightBefore": "شیفت قبل تا {{time}}",
+            "fromTime": "از {{time}}"
         },
         "presetWords": {
             "early": "صبح",
@@ -8173,7 +8178,8 @@
             "replaced": "جایگزین شد: {{what}}.",
             "nextDay": "روز بعد پایان می‌یابد.",
             "endBeforeStart": "پایان پیش از شروع است. زمان پایان را وارد کنید."
-        }
+        },
+        "openInSchedule": "باز کردن در برنامه"
     },
     "pairDisplay": {
         "title": "جفت‌سازی تبلت",

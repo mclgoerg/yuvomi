@@ -153,6 +153,12 @@ function gridClock(value: any) {
   return Number(parts[1]) < 10 && /^\p{Nd}\p{Nd}/u.test(text) ? text.slice(1) : text;
 }
 
+/** "6", "16:30", "6 AM": die dichte Uhrzeit im Satz ("ab 8 frei"), auf Wunsch mit Zeitwort ("davor bis 6 Uhr"). */
+export function shortClockText(value: unknown, { suffix = false }: { suffix?: boolean } = {}): string {
+  const time = gridClock(value);
+  return time && suffix ? withTimeSuffix(time) : time;
+}
+
 /**
  * Eine volle Stunde als Achsenbeschriftung eines Tageslineals ("0", "6", "24" in
  * 24 Stunden, "6 AM" in 12). 24 ist das Ende des Tages, nicht sein Anfang.

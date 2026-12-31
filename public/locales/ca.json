@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{field}} eliminat per al {{date}}.",
             "daySaved": "{{date}} desat.",
             "notSaved": "No s'ha desat: {{what}}.",
-            "moreTypes": "Més tipus de torn"
+            "moreTypes": "Més tipus de torn",
+            "freeLabel": "Lliure",
+            "weekFree": "Lliure tota la setmana",
+            "freeAfter": "lliure des de {{time}}",
+            "nightBefore": "abans fins a {{time}}",
+            "fromTime": "des de {{time}}"
         },
         "presetWords": {
             "early": "Matí",
@@ -8173,7 +8178,8 @@
             "replaced": "Substituït: {{what}}.",
             "nextDay": "Acaba l’endemà.",
             "endBeforeStart": "El final és anterior a l’inici. Introdueix el final."
-        }
+        },
+        "openInSchedule": "Obre a l’horari"
     },
     "pairDisplay": {
         "title": "Aparella la tauleta",

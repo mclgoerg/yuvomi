@@ -549,7 +549,7 @@
   --sv-hour: 2.25rem;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: 3rem repeat(var(--sv-columns), minmax(5.5rem, 1fr));
+  grid-template-columns: 3rem repeat(var(--sv-columns), minmax(4.5rem, 1fr));
   grid-template-rows: auto auto calc(var(--sv-hours) * var(--sv-hour));
   column-gap: var(--space-1);
   overflow-x: auto;
@@ -1071,6 +1071,13 @@
 
 .sv-month__more,
 .sv-month__cont {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 4 4;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
   color: var(--color-text-secondary);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
@@ -1401,6 +1408,8 @@
 .day-sheet__shift.is-cancelled .day-sheet__shift-name,
 .sv-cell__meta s,
 .sv-row.is-cancelled .sv-row__title,
+.sv-line.is-cancelled .sv-line__name,
+.sv-line.is-cancelled .sv-line__time,
 .sv-block.is-cancelled .sv-word,
 .sv-cell.is-cancelled .sv-cell__word,
 .sv-cell__more.is-cancelled,
@@ -1419,6 +1428,7 @@
 .sv-lesson__meta {
   flex: 0 1 auto;
   min-inline-size: 0;
+  margin-inline-start: auto;
   overflow-wrap: anywhere;
   hyphens: auto;
   hyphenate-limit-chars: 6 4 4;

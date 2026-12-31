@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{field}} verwijderd voor {{date}}.",
             "daySaved": "{{date}} opgeslagen.",
             "notSaved": "Niet opgeslagen: {{what}}.",
-            "moreTypes": "Meer diensttypes"
+            "moreTypes": "Meer diensttypes",
+            "freeLabel": "Vrij",
+            "weekFree": "Hele week vrij",
+            "freeAfter": "vrij vanaf {{time}}",
+            "nightBefore": "daarvoor tot {{time}}",
+            "fromTime": "vanaf {{time}}"
         },
         "presetWords": {
             "early": "Vroeg",
@@ -8173,7 +8178,8 @@
             "replaced": "Vervangen: {{what}}.",
             "nextDay": "Eindigt de volgende dag.",
             "endBeforeStart": "Het einde ligt vóór het begin. Voer het einde in."
-        }
+        },
+        "openInSchedule": "Openen in het rooster"
     },
     "pairDisplay": {
         "title": "Tablet koppelen",

@@ -1316,6 +1316,9 @@ test('laneBars(): Nachtschicht und 24-h-Dienst enden an 24:00 und setzen sich am
   assert.deepEqual(spans('2026-03-12', 9), [], 'die Fortsetzung einer Person landet nie bei einer anderen');
 });
 
+// The week and the timeline carry the line on their own; a list card (the day, the right-hand column) has its own.
+const freeNames = (/** @type {any} */ page, line = '.sv-freeline--loose') => all(page.container, `${line} .sv-freeline__one`).map((el) => el.querySelector('.sv-freeline__name').textContent);
+
 test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappendes rutscht in eine zweite Zeile, frei ist frei', async () => {
   const late = { id: 20, name: 'Spaet', short_code: 'S', color: '#a21caf', start_time: '14:00', end_time: '00:00', fields: [] };
   const overlap = { id: 21, name: 'Kurs', short_code: 'K', color: '#0ea5e9', start_time: '07:00', end_time: '09:00', fields: [] };
@@ -1333,7 +1336,8 @@ test('laneBars(): bis 00:00 ist keine Nacht, ganztaegig ist ein Band, Ueberlappe
     const lanes = all(columns[2], '.sv-block').map((el) => [styleOf(el, 'inset-inline-start'), styleOf(el, 'inline-size')]);
     assert.deepEqual(lanes, [['0%', '50%'], ['50%', '50%']], 'Frueh 6-14 und Kurs 7-9 liegen nebeneinander');
     await page.tap(`[data-action="sv-date"][data-date="${WEEK[1]}"]`);
-    assert.equal(all(page.container, '.sv-col')[0].querySelectorAll('.sv-block').length, 0, 'Spaetschicht bis 00:00: keine Fortsetzung');
+    assert.equal(all(page.container, '.sv-block').length, 0, 'Spaetschicht bis 00:00: keine Fortsetzung');
+    assert.equal(freeNames(page).length, 3, 'and everyone is free that day');
   });
   const { indexEntries, personDay } = await import('../public/pages/schedule/model.ts');
   const index = indexEntries(entries);
@@ -1361,7 +1365,7 @@ test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit de
 // Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
 test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
   await withViews({ entries: [entry(7, WEEK[0], 2)] }, (page) => {
-    assert.equal(textOf(cellOf(page, 7, WEEK[1]), '.sv-cell__cont'), 'schedule.mine.until{"time":"06:00"}', 'schmal steht das Ende als Text');
+    assert.equal(textOf(cellOf(page, 7, WEEK[1]), '.sv-cell__cont'), 'schedule.views.freeAfter{"time":"6"}', 'schmal steht als Text, ab wann der Tag frei ist');
     assert.match(cellOf(page, 7, WEEK[1]).getAttribute('aria-label'), /Nacht schedule\.mine\.until/, 'und der Name der Zelle nennt die Schicht');
   });
   const { eachRule } = await import('./css-rules.js');
@@ -1599,7 +1603,8 @@ test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the 
     .map(([id, from, to, subject]) => entry(8, date, lesson(id, from, to), { field_values: { 5: subject } }));
   await withViews({ path: '/schedule/day', now: '2026-10-14T10:00:00', entries: [...day(TODAY), ...day(WEEK[3]), entry(7, TODAY, 1)] }, async (page) => {
     const first = () => page.container.querySelector('.sv-list');
-    assert.equal(all(first(), '.sv-row').length, 3, 'one row per person');
+    assert.equal(all(first(), '.sv-row').length, 2, 'one row per person with something');
+    assert.deepEqual(freeNames(page, '.sv-list .sv-freeline').slice(0, 1), ['Cy Lovelace'], 'the free one stands in the line');
     assert.match(textOf(rowOf(page, 8), '.sv-row__state') ?? '', /schedule\.views\.running/, 'Bo: a lesson is running');
     assert.equal(textOf(rowOf(page, 8), '.sv-lesson.is-now .sv-lesson__name'), 'Englisch', 'the running lesson is marked');
     assert.equal(all(rowOf(page, 8), '.sv-lesson').length, 3, 'only the several-entry person has a line list');
@@ -1657,7 +1662,8 @@ test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visi
 
 // Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
 test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
-  await withViews({ answers: { '/preferences': { data: { week_start: 'sunday' } } } }, async (page) => {
+  const worked = ['2026-10-14', '2026-10-28', '2026-11-04'].map((date) => entry(7, date, 1));
+  await withViews({ entries: worked, answers: { '/preferences': { data: { week_start: 'sunday' } } } }, async (page) => {
     const days = () => all(page.container, '.sv-week tbody [data-action="sv-day-head"]').map((el) => el.getAttribute('data-date'));
     assert.deepEqual([days()[0], days()[6]], ['2026-10-11', '2026-10-17'], 'Sonntag bis Samstag');
     assert.ok(page.asked.includes('/schedule/entries?from=2026-10-10&to=2026-10-17'));
@@ -1693,7 +1699,8 @@ test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintra
 
 test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
   await withViews({ width: 1280, entries: householdFixture(WEEK) }, (page) => {
-    assert.deepEqual(all(page.container, '.sv-week tbody .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace', 'Cy Lovelace'], 'eine Zeile je Person');
+    assert.deepEqual(all(page.container, '.sv-week tbody .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace'], 'eine Zeile je Person mit Eintraegen');
+    assert.deepEqual(freeNames(page), ['Cy Lovelace'], 'wer die ganze Woche frei hat, steht in der Zeile');
     const word = (/** @type {any} */ user, /** @type {any} */ i) => textOf(cellOf(page, user, WEEK[i]), '.sv-cell__word');
     assert.equal(word(7, 0), 'Frueh');
     assert.match(cellOf(page, 7, WEEK[0]).className, /sv-shift--plan/, 'Plan');
@@ -1702,7 +1709,7 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
     assert.match(textOf(cellOf(page, 7, WEEK[4]), '.sv-cell__time') ?? '', /hoursValue\{"value":"24"\}/, 'ein 24-h-Dienst nennt seine Dauer');
     assert.equal(word(8, 0), 'schedule.views.entries{"count":2}', 'zwei Eintraege sind ein Block');
     assert.equal(word(8, 1), 'Urlaub');
-    for (const [user, i] of [[7, 3], [9, 0]]) {
+    for (const [user, i] of [[7, 3]]) {
       assert.match(cellOf(page, user, WEEK[i]).className, /sv-cell--free/, `frei: ${user}/${i}`);
       assert.equal(textOf(cellOf(page, user, WEEK[i]), '.sv-cell__free'), 'schedule.views.free');
     }
@@ -1711,15 +1718,15 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
 
 test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im Tageskopf', async () => {
   const holiday = (more = {}) => ({ '/calendar/holidays': { data: [{ start_date: TODAY, end_date: TODAY, name: 'Feiertag X', color: '#ef4444', ...more }] } });
-  await withViews({ width: 1280, answers: holiday() }, (page) => {
+  await withViews({ width: 1280, entries: [entry(7, TODAY, 1)], answers: holiday() }, (page) => {
     assert.equal(all(page.container, '.sv-week thead .sv-daycell').length, 7, 'eine Woche');
     assert.equal(all(page.container, '.sv-week thead .sv-daycell.is-today').length, 1);
-    const chip = page.container.querySelector('.sv-daycell.is-today .sv-holiday');
-    assert.equal(chip.getAttribute('title'), 'Feiertag X', 'der Feiertag steht im Tageskopf');
+    const chip = page.container.querySelector('.sv-week__bars .sv-holiday');
+    assert.equal(chip.getAttribute('title'), 'Feiertag X', 'der Feiertag steht ueber seinem Tag');
     assert.equal(styleOf(chip, '--holi-color'), '#ef4444');
   });
   // Mehrere Regionen (#3917): die eine Region steht vor dem Namen, der Titel nennt sie dahinter.
-  await withViews({ answers: holiday({ regions: ['DE-BY'] }) }, (page) => {
+  await withViews({ entries: [entry(7, TODAY, 1)], answers: holiday({ regions: ['DE-BY'] }) }, (page) => {
     const chip = page.container.querySelector('.sv-holiday');
     assert.equal(chip.getAttribute('title'), 'Feiertag X (DE-BY)');
     assert.equal(chip.textContent, 'DE-BY \u00b7 Feiertag X');
@@ -1734,7 +1741,8 @@ test('Haushalt schmal: Tage untereinander, Personen nebeneinander, Schichten als
   await withViews({ entries: householdFixture(WEEK) }, (page) => {
     assert.ok(page.container.querySelector('.sv-week--days'));
     assert.deepEqual(all(page.container, '.sv-week tbody [data-action="sv-day-head"]').map((el) => el.getAttribute('data-date')), WEEK, 'Tage untereinander');
-    assert.deepEqual(all(page.container, '.sv-week thead .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace', 'Cy Lovelace'], 'Personen nebeneinander');
+    assert.deepEqual(all(page.container, '.sv-week thead .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace'], 'Personen nebeneinander');
+    assert.deepEqual(freeNames(page), ['Cy Lovelace']);
     // Words, not letters (brief 6): the name stands, the short code is only the fallback where it does not fit.
     const word = cellOf(page, 7, WEEK[0]).querySelector('.sv-word');
     assert.deepEqual([word.textContent, word.getAttribute('data-short')], ['Frueh', 'F']);
@@ -1746,7 +1754,7 @@ test('Haushalt Auswahl: nur die gewaehlten Personen haben eine Zeile; Laden zeig
     await page.tap('[data-action="sv-person"][data-id="8"]');
     assert.deepEqual(all(page.container, '.sv-week tbody .sv-person__name').map((el) => el.textContent), ['Bo Lovelace']);
     await page.tap('[data-action="sv-person"][data-id="8"]');
-    assert.equal(all(page.container, '.sv-week tbody tr').length, 3, 'a second tap shows everyone again');
+    assert.equal(all(page.container, '.sv-week tbody tr').length + freeNames(page).length, 3, 'a second tap shows everyone again');
   });
   // While the range loads: the app's loading idiom is a skeleton in the shape of the view (DESIGN.md), and nothing
   // claims anybody is free.
@@ -1770,7 +1778,8 @@ test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 2
   await withViews({ path: '/schedule/day', now: '2026-10-13T12:00:00', entries }, async (page) => {
     await page.tap('[data-action="sv-mode"][data-mode="timeline"]');
     const columns = () => all(page.container, '.sv-col');
-    assert.deepEqual(columns().map((el) => textOf(el, '.sv-col__name')), ['Ada Lovelace', 'Bo Lovelace', 'Cy Lovelace'], 'je Person eine Spalte');
+    assert.deepEqual(columns().map((el) => textOf(el, '.sv-col__name')), ['Ada Lovelace', 'Bo Lovelace'], 'je Person mit Eintraegen eine Spalte');
+    assert.deepEqual(freeNames(page), ['Cy Lovelace']);
     assert.equal(all(columns()[0], '.sv-block').length, 1);
     await page.tap(`[data-action="sv-date"][data-date="${TODAY}"]`);
     // The axis starts at 06 and does not go back to midnight for a night: what ended by then stands above the column.
@@ -1822,7 +1831,7 @@ test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und 
 test('Schedule: the layout follows the width of the content, and crossing the threshold draws anew', async () => {
   let fire = () => {};
   const observed = class { constructor(/** @type {any} */ cb) { fire = cb; } observe() {} unobserve() {} disconnect() {} };
-  await withViews({ width: 390, globals: { ResizeObserver: observed } }, async (page) => {
+  await withViews({ width: 390, entries: [entry(7, TODAY, 1)], globals: { ResizeObserver: observed } }, async (page) => {
     assert.ok(page.container.querySelector('.sv-week--days'));
     const body = page.container.querySelector('.schedule-body');
     body.getBoundingClientRect = () => ({ width: 1280, height: 800, top: 0, left: 0, right: 1280, bottom: 800 });
@@ -2593,7 +2602,7 @@ test('every write reloads through reloadAfterWrite(), which also refreshes the c
   assert.ok((schedulePage.match(/await (?:reloadAfterSave\(\(\) => )?(?:reloadAfterWrite|requestReload)\(\)\)?;/g) || []).length >= 6, 'the save, delete and quick-start paths all go through it');
   const write = () => ({ data: { entries: [], previous: { user_id: 7, main: null } } });
   await withViews({ entries: [], write }, async (page) => {
-    await page.tap(`.sv-cell[data-user="7"][data-date="${TODAY}"]`);
+    await page.tap(`.sv-freeline__one[data-user="7"][data-date="${TODAY}"]`);
     await page.dialog();
     const before = page.asked.length;
     await page.tap('[data-panel="change"][data-type-id="1"]');
@@ -4077,9 +4086,10 @@ test('R22 D5: Kalender-Detail, Heute-Blatt, Tageszeile, Schichtplan- und Familie
       openScheduleEntryDetailModal(entry);
       assert.equal(/u-card-title u-compact">([^<]*)</.exec(detail)?.[1], label, 'Kalender-Detail');
       const [row] = shifts?.collect(/** @type {any} */ ({ myShiftsToday: [entry] }), /** @type {any} */ ({ viewer })) ?? [];
-      assert.equal(row?.title, label, 'Heute-Blatt');
+      // The overview names the shift alone: "F \u00b7 Dienst" cut the name off in its narrow row and bar.
+      assert.equal(row?.title, name, 'Heute-Blatt');
       const timeline = buildTodayTimeline(/** @type {any} */ ({ myShiftsToday: [entry] }), { now: new Date(2026, 9, 14, 12), includeShifts: true, viewer });
-      assert.deepEqual([...new Set([...JSON.stringify(timeline).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]))], [label], 'Tageszeile, auch ihre Blattzeile');
+      assert.deepEqual([...new Set([...JSON.stringify(timeline).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]))], [name], 'Tageszeile, auch ihre Blattzeile');
       const tile = parseHtml(markupOf(renderScheduleWidget({ hasTypes: true, entries: [entry], people: [viewer] }, [viewer], '2x2', { hour: 5, minute: 0 })));
       // Die Kachel des Redesigns nennt Uhrzeit und Namen ("ab 06:00 Dienst"), kein Kuerzel davor.
       const shiftLine = select(tile, '.schedule-widget-row__shift')[0]?.textContent ?? '';
@@ -4088,6 +4098,22 @@ test('R22 D5: Kalender-Detail, Heute-Blatt, Tageszeile, Schichtplan- und Familie
       const family = parseHtml(markupOf(renderFamilyWidget([viewer], /** @type {any} */ ({ schedule: { entries: [entry] } }))));
       assert.equal(select(family, '.family-member__status')[0]?.textContent.trim(), label, 'Familien-Kachel');
     }
+  } finally {
+    g.__openModal = saved;
+  }
+});
+
+test('the calendar titles a school day with its name, a single shift with the general title', async () => {
+  const { openScheduleEntryDetailModal } = await import('../public/pages/calendar/overlays.ts');
+  const g = /** @type {any} */ (globalThis);
+  const saved = g.__openModal;
+  const titles = /** @type {string[]} */ ([]);
+  g.__openModal = (/** @type {{ title: string }} */ opts) => { titles.push(opts.title); };
+  try {
+    const entry = { user_id: 1, date_key: '2026-10-14', source: 'extra', extra_id: 1, field_values: {}, shift_type: { id: 4, name: 'Schule', start_time: '08:00', end_time: '13:00', fields: [] } };
+    openScheduleEntryDetailModal(/** @type {any} */ (entry));
+    openScheduleEntryDetailModal(/** @type {any} */ ({ ...entry, source: 'plan', lessons: [entry] }));
+    assert.deepEqual(titles, ['schedule.entryDetailTitle', 'Schule']);
   } finally {
     g.__openModal = saved;
   }

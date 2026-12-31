@@ -8258,7 +8258,12 @@
             "fieldRemoved": "Видалено на {{date}}: {{field}}.",
             "daySaved": "{{date}}: збережено.",
             "notSaved": "Не збережено: {{what}}.",
-            "moreTypes": "Інші типи змін"
+            "moreTypes": "Інші типи змін",
+            "freeLabel": "Вільні",
+            "weekFree": "Вільні весь тиждень",
+            "freeAfter": "вільно з {{time}}",
+            "nightBefore": "перед тим до {{time}}",
+            "fromTime": "з {{time}}"
         },
         "presetWords": {
             "early": "Ранок",
@@ -8617,7 +8622,8 @@
             "replaced": "Замінено: {{what}}.",
             "nextDay": "Закінчується наступного дня.",
             "endBeforeStart": "Кінець раніше за початок. Укажіть час закінчення."
-        }
+        },
+        "openInSchedule": "Відкрити в розкладі"
     },
     "pairDisplay": {
         "title": "Підключення планшета",

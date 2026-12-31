@@ -70,8 +70,12 @@ test('the month editor takes lessons for no value of the day', () => {
   assert.equal(editor.buildBaseline(school, [DATE]).get(DATE)?.rows, 0);
 });
 
-test('the calendar draws no cancelled lesson', () => {
-  assert.deepEqual(calendar.scheduleForRange({ entries: /** @type {any[]} */ (school) }, DATE).entries.map((entry) => entry.plan_item_id), [1, 2]);
+test('the calendar draws no cancelled lesson of its own: a school day keeps it for its detail, outside one it is gone', () => {
+  const [day, ...rest] = calendar.scheduleForRange({ entries: /** @type {any[]} */ (school) }, DATE).entries;
+  assert.equal(rest.length, 0, 'one entry for the day');
+  assert.deepEqual(day.lessons?.map((entry) => [entry.plan_item_id, Boolean(entry.cancelled)]), [[1, false], [2, false], [3, true]]);
+  assert.equal(day.shift_type?.end_time, school[1].shift_type?.end_time, 'the span ends with the last lesson that takes place');
+  assert.deepEqual(calendar.scheduleForRange({ entries: /** @type {any[]} */ ([{ ...swim, cancelled: true }]) }, DATE).entries, []);
 });
 
 test('the day sheet of a lesson day offers no note of its own and names the plan', async () => {
@@ -111,7 +115,7 @@ test('changes are said in words: the week cell counts the block it names, the sp
     const cell = week.weekCellHtml(day, { wide: true });
     assert.match(cell, /class="sv-cell__change">schedule\.plans\.cancelledCount/);
     assert.match(cell, /class="sv-cell__change">schedule\.lesson\.changedCount/);
-    assert.match(cell, /class="sv-cell__more is-cancelled"/, 'the cancelled club date is struck through');
+    assert.match(cell, /class="sv-cell__more [^"]*is-cancelled"/, 'the cancelled club date is struck through');
     assert.match(parts.dayText(day), /Mathematics [^,]*\(schedule\.lesson\.newRoom, C3\), class test/);
     assert.match(parts.dayText(day), /Sport[^,]*\(schedule\.plans\.cancelled\)/);
     const off = week.weekCellHtml(dayOf(school.map((entry) => ({ ...entry, cancelled: true }))), { wide: true });

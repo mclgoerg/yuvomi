@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{field}} fjernet for {{date}}.",
             "daySaved": "{{date}} lagret.",
             "notSaved": "Ikke lagret: {{what}}.",
-            "moreTypes": "Flere vakttyper"
+            "moreTypes": "Flere vakttyper",
+            "freeLabel": "Fri",
+            "weekFree": "Fri hele uken",
+            "freeAfter": "fri fra {{time}}",
+            "nightBefore": "før det til {{time}}",
+            "fromTime": "fra {{time}}"
         },
         "presetWords": {
             "early": "Tidlig",
@@ -8173,7 +8178,8 @@
             "replaced": "Erstattet: {{what}}.",
             "nextDay": "Slutter neste dag.",
             "endBeforeStart": "Slutten er før starten. Skriv inn sluttidspunktet."
-        }
+        },
+        "openInSchedule": "Åpne i timeplanen"
     },
     "pairDisplay": {
         "title": "Par nettbrett",

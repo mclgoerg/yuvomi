@@ -7856,7 +7856,12 @@
             "fieldRemoved": "Inalis ang {{field}} para sa {{date}}.",
             "daySaved": "Na-save ang {{date}}.",
             "notSaved": "Hindi na-save: {{what}}.",
-            "moreTypes": "Iba pang uri ng shift"
+            "moreTypes": "Iba pang uri ng shift",
+            "freeLabel": "Libre",
+            "weekFree": "Libre buong linggo",
+            "freeAfter": "libre mula {{time}}",
+            "nightBefore": "bago nito hanggang {{time}}",
+            "fromTime": "mula {{time}}"
         },
         "presetWords": {
             "early": "Umaga",
@@ -8173,7 +8178,8 @@
             "replaced": "Pinalitan: {{what}}.",
             "nextDay": "Matatapos sa susunod na araw.",
             "endBeforeStart": "Mas maaga ang tapos kaysa sa simula. Pakilagay ang tapos."
-        }
+        },
+        "openInSchedule": "Buksan sa iskedyul"
     },
     "pairDisplay": {
         "title": "Ipares ang tablet",

@@ -7856,7 +7856,12 @@
             "fieldRemoved": "{{date}}: {{field}} törölve.",
             "daySaved": "{{date}} mentve.",
             "notSaved": "Nincs mentve: {{what}}.",
-            "moreTypes": "További műszaktípusok"
+            "moreTypes": "További műszaktípusok",
+            "freeLabel": "Szabad",
+            "weekFree": "Egész héten szabad",
+            "freeAfter": "{{time}} után szabad",
+            "nightBefore": "előtte {{time}}-ig",
+            "fromTime": "{{time}} után"
         },
         "presetWords": {
             "early": "Délelőtt",
@@ -8173,7 +8178,8 @@
             "replaced": "Lecserélve: {{what}}.",
             "nextDay": "A következő napon ér véget.",
             "endBeforeStart": "A befejezés a kezdés előtt van. Add meg a befejezést."
-        }
+        },
+        "openInSchedule": "Megnyitás a beosztásban"
     },
     "pairDisplay": {
         "title": "Táblagép párosítása",

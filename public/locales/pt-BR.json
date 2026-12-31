@@ -7648,7 +7648,12 @@
             "fieldRemoved": "{{field}} removido para {{date}}.",
             "daySaved": "{{date}} guardado.",
             "notSaved": "Não guardado: {{what}}.",
-            "moreTypes": "Mais tipos de turno"
+            "moreTypes": "Mais tipos de turno",
+            "freeLabel": "Livre",
+            "weekFree": "Livre a semana toda",
+            "freeAfter": "livre a partir das {{time}}",
+            "nightBefore": "antes até as {{time}}",
+            "fromTime": "a partir das {{time}}"
         },
         "presetWords": {
             "early": "Manhã",
@@ -7975,7 +7980,8 @@
             "replaced": "Substituído: {{what}}.",
             "nextDay": "Termina no dia seguinte.",
             "endBeforeStart": "O fim é anterior ao início. Informe o fim."
-        }
+        },
+        "openInSchedule": "Abrir na escala"
     },
     "waste": {
         "title": "Coleta de lixo",

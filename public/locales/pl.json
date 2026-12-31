@@ -8258,7 +8258,12 @@
             "fieldRemoved": "Usunięto na {{date}}: {{field}}.",
             "daySaved": "Zapisano {{date}}.",
             "notSaved": "Nie zapisano: {{what}}.",
-            "moreTypes": "Więcej rodzajów zmian"
+            "moreTypes": "Więcej rodzajów zmian",
+            "freeLabel": "Wolne",
+            "weekFree": "Wolne cały tydzień",
+            "freeAfter": "wolne od {{time}}",
+            "nightBefore": "wcześniej do {{time}}",
+            "fromTime": "od {{time}}"
         },
         "presetWords": {
             "early": "Rano",
@@ -8617,7 +8622,8 @@
             "replaced": "Zastąpiono: {{what}}.",
             "nextDay": "Kończy się następnego dnia.",
             "endBeforeStart": "Koniec jest przed początkiem. Podaj godzinę końca."
-        }
+        },
+        "openInSchedule": "Otwórz w grafiku"
     },
     "pairDisplay": {
         "title": "Sparuj tablet",

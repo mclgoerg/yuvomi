@@ -58,16 +58,8 @@
         </div>
         <div class="sv-head__people">
           <button aria-haspopup="dialog" aria-label="Personen: Alle" class="sv-people sv-people--stack" data-action="sv-people" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
-                A
-              </span>
-              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
-                CA
-              </span>
-              <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="4 weitere">
-                +4
-              </span>
+            <span class="sv-people__all">
+              Alle
             </span>
             <i aria-hidden="true" data-lucide="chevron-down">
             </i>
@@ -290,6 +282,61 @@
             </div>
           </div>
           <div class="sv-card sv-list">
+            <div aria-label="Frei" class="sv-freeline" role="group">
+              <span aria-hidden="true" class="sv-freeline__label">
+                Frei
+              </span>
+              <button aria-label="caregiver: Frei, Mi, 11.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-11" data-user="4" type="button">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    CA
+                  </span>
+                </span>
+                <span class="sv-freeline__name">
+                  caregiver
+                </span>
+              </button>
+              <button aria-label="child: Frei, Mi, 11.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-11" data-user="3" type="button">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    CH
+                  </span>
+                </span>
+                <span class="sv-freeline__name">
+                  child
+                </span>
+              </button>
+              <button aria-label="member: Frei, Mi, 11.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-11" data-user="2" type="button">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    ME
+                  </span>
+                </span>
+                <span class="sv-freeline__name">
+                  member
+                </span>
+              </button>
+              <button aria-label="member_none: Frei, Mi, 11.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-11" data-user="5" type="button">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    MM
+                  </span>
+                </span>
+                <span class="sv-freeline__name">
+                  member_none
+                </span>
+              </button>
+              <button aria-label="member_read: Frei, Mi, 11.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-11" data-user="6" type="button">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    MB
+                  </span>
+                </span>
+                <span class="sv-freeline__name">
+                  member_read
+                </span>
+              </button>
+            </div>
             <button class="sv-row" data-action="sv-open" data-date="2026-03-11" data-user="1" type="button">
               <span aria-hidden="true" class="sv-row__disc">
                 <span class="avatar-stack">
@@ -321,111 +368,6 @@
                 </span>
               </span>
             </button>
-            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="4" type="button">
-              <span aria-hidden="true" class="sv-row__disc">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
-                    CA
-                  </span>
-                </span>
-              </span>
-              <span class="sv-row__main">
-                <span class="sv-row__title">
-                  frei
-                </span>
-                <span class="sv-row__sub">
-                  caregiver
-                </span>
-              </span>
-              <span class="sv-row__end">
-                <span class="sv-row__time">
-                </span>
-              </span>
-            </button>
-            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="3" type="button">
-              <span aria-hidden="true" class="sv-row__disc">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
-                    CH
-                  </span>
-                </span>
-              </span>
-              <span class="sv-row__main">
-                <span class="sv-row__title">
-                  frei
-                </span>
-                <span class="sv-row__sub">
-                  child
-                </span>
-              </span>
-              <span class="sv-row__end">
-                <span class="sv-row__time">
-                </span>
-              </span>
-            </button>
-            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="2" type="button">
-              <span aria-hidden="true" class="sv-row__disc">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
-                    ME
-                  </span>
-                </span>
-              </span>
-              <span class="sv-row__main">
-                <span class="sv-row__title">
-                  frei
-                </span>
-                <span class="sv-row__sub">
-                  member
-                </span>
-              </span>
-              <span class="sv-row__end">
-                <span class="sv-row__time">
-                </span>
-              </span>
-            </button>
-            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="5" type="button">
-              <span aria-hidden="true" class="sv-row__disc">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
-                    MM
-                  </span>
-                </span>
-              </span>
-              <span class="sv-row__main">
-                <span class="sv-row__title">
-                  frei
-                </span>
-                <span class="sv-row__sub">
-                  member_none
-                </span>
-              </span>
-              <span class="sv-row__end">
-                <span class="sv-row__time">
-                </span>
-              </span>
-            </button>
-            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="6" type="button">
-              <span aria-hidden="true" class="sv-row__disc">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
-                    MB
-                  </span>
-                </span>
-              </span>
-              <span class="sv-row__main">
-                <span class="sv-row__title">
-                  frei
-                </span>
-                <span class="sv-row__sub">
-                  member_read
-                </span>
-              </span>
-              <span class="sv-row__end">
-                <span class="sv-row__time">
-                </span>
-              </span>
-            </button>
           </div>
           <section class="sv-following">
             <h2 class="sv-heading">
@@ -435,132 +377,71 @@
               </span>
             </h2>
             <div class="sv-card sv-list">
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="1" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+              <div aria-label="Frei" class="sv-freeline" role="group">
+                <span aria-hidden="true" class="sv-freeline__label">
+                  Frei
+                </span>
+                <button aria-label="Admin: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="1" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
                       A
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     Admin
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="4" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="caregiver: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="4" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
                       CA
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     caregiver
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="3" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="child: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="3" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
                       CH
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     child
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="2" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="2" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
                       ME
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="5" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_none: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="5" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
                       MM
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_none
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-12" data-user="6" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_read: Frei, Do, 12.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-12" data-user="6" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
                       MB
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_read
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
+                </button>
+              </div>
             </div>
           </section>
           <section class="sv-following">
@@ -571,132 +452,71 @@
               </span>
             </h2>
             <div class="sv-card sv-list">
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="1" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+              <div aria-label="Frei" class="sv-freeline" role="group">
+                <span aria-hidden="true" class="sv-freeline__label">
+                  Frei
+                </span>
+                <button aria-label="Admin: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="1" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
                       A
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     Admin
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="4" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="caregiver: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="4" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
                       CA
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     caregiver
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="3" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="child: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="3" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
                       CH
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     child
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="2" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="2" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
                       ME
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="5" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_none: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="5" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
                       MM
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_none
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-13" data-user="6" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_read: Frei, Fr, 13.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-13" data-user="6" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
                       MB
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_read
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
+                </button>
+              </div>
             </div>
           </section>
           <section class="sv-following">
@@ -707,132 +527,71 @@
               </span>
             </h2>
             <div class="sv-card sv-list">
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="1" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+              <div aria-label="Frei" class="sv-freeline" role="group">
+                <span aria-hidden="true" class="sv-freeline__label">
+                  Frei
+                </span>
+                <button aria-label="Admin: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="1" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
                       A
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     Admin
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="4" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="caregiver: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="4" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
                       CA
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     caregiver
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="3" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="child: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="3" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
                       CH
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     child
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="2" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="2" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
                       ME
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="5" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_none: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="5" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
                       MM
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_none
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
-              <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-14" data-user="6" type="button">
-                <span aria-hidden="true" class="sv-row__disc">
+                </button>
+                <button aria-label="member_read: Frei, Sa, 14.03." class="sv-freeline__one" data-action="sv-open" data-date="2026-03-14" data-user="6" type="button">
                   <span class="avatar-stack">
-                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
                       MB
                     </span>
                   </span>
-                </span>
-                <span class="sv-row__main">
-                  <span class="sv-row__title">
-                    frei
-                  </span>
-                  <span class="sv-row__sub">
+                  <span class="sv-freeline__name">
                     member_read
                   </span>
-                </span>
-                <span class="sv-row__end">
-                  <span class="sv-row__time">
-                  </span>
-                </span>
-              </button>
+                </button>
+              </div>
             </div>
           </section>
         </div>
