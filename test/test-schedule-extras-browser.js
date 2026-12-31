@@ -32,6 +32,8 @@ let raceLoads = false;
 let /** @type {any} */ timetable = false;
 let /** @type {any} */ server;
 let /** @type {any} */ baseUrl;
+/** @type {any[]} What GET /schedule/overrides answers. */
+let storedOverrides = [];
 let /** @type {any} */ browser;
 
 before(async () => {
@@ -70,6 +72,7 @@ before(async () => {
   app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
   app.get('/api/v1/schedule/shift-types', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: TYPES }));
   app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
+  app.get('/api/v1/schedule/overrides', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: storedOverrides }));
   app.post('/api/v1/schedule/overrides/fill', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['POST', '/overrides/fill', req.body]); res.json({ data: { written: 1 } }); });
   app.put('/api/v1/schedule/overrides/bulk', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', '/overrides/bulk', req.body]); res.json({ data: { written: (req.body.days ?? []).length, cleared: (req.body.clear ?? []).length } }); });
   app.put('/api/v1/schedule/overrides/:date', (/** @type {any} */ req, /** @type {any} */ res) => { calls.push(['PUT', `/overrides/${req.params.date}`, req.body]); res.json({ data: { id: 1 } }); });
@@ -406,11 +409,12 @@ test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => with
 test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaengig stellt den alten Tag her', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.day-sheet'));
-  await page.evaluate(() => {
+  storedOverrides = [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }];
+  await page.evaluate((rows) => {
     const state = /** @type {any} */ (window).__shared.state;
-    /** @type {any} */ (window).__shared.setState({ ...state, overrides: [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }] });
+    /** @type {any} */ (window).__shared.setState({ ...state, overrides: rows });
     return /** @type {any} */ (window).__open('2026-12-07');
-  });
+  }, storedOverrides);
   await page.waitForSelector('.day-sheet [data-panel="change"][data-type-id="2"]');
   // Die Notiz der Karte kommt aus den Eintraegen; das Feld traegt sie erst, wenn der Eintrag sie hat.
   await page.$eval('.day-sheet [name="note"]', (/** @type {any} */ el) => { el.value = 'Tausch mit Kim'; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -421,6 +425,7 @@ test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaeng
   await pause(300);
   const restored = calls.filter((c) => c[0] === 'PUT').at(-1);
   assert.deepEqual([restored[1], restored[2].shift_type_id, restored[2].note], ['/overrides/2026-12-07', 1, 'Tausch mit Kim']);
+  storedOverrides = [];
 }));
 
 // Endpruefung m15: ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
