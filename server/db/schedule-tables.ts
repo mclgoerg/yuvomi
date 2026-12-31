@@ -7,8 +7,11 @@
  *          clashing; a build that does not know these tables ignores them.
  *          No column is added to an upstream table. A restored older backup gets
  *          them again, because the restore opens it through init().
- * Changing a shape: the guarded statements leave an existing table as it is, so a
- *          new column needs its own idempotent ALTER here.
+ * Changing a shape: the guarded statements leave an existing table as it is.
+ *          Change TABLES (what a fresh database gets) AND append a step to
+ *          UPGRADES (what an existing one gets). The steps only add, and each
+ *          is safe to repeat. The version reached is kept in schedule_x_schema,
+ *          apart from upstream's schema_migrations.
  * Dependencies: db/tx.ts. Erasable TS syntax only.
  */
 import { withTx } from './tx.ts';
@@ -16,7 +19,7 @@ import { withTx } from './tx.ts';
 type Database = {
   readonly inTransaction: boolean;
   exec(sql: string): unknown;
-  prepare(sql: string): { get(...args: unknown[]): unknown };
+  prepare(sql: string): { get(...args: unknown[]): unknown; run(...args: unknown[]): unknown };
 };
 type Rows = {
   readonly inTransaction: boolean;
@@ -24,7 +27,26 @@ type Rows = {
   prepare(sql: string): { get(...args: unknown[]): unknown; all(): unknown[]; run(...args: unknown[]): unknown };
 };
 
-const DDL = `
+const entryTimesTable = (name: string) => `
+  CREATE TABLE IF NOT EXISTS ${name} (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    override_id INTEGER UNIQUE REFERENCES schedule_overrides(id) ON DELETE CASCADE,
+    extra_id INTEGER UNIQUE REFERENCES schedule_extra_shifts(id) ON DELETE CASCADE,
+    start_time TEXT,
+    end_time TEXT,
+    -- An override that keeps the day's lessons; may stand without own times.
+    keep_lessons INTEGER NOT NULL DEFAULT 0,
+    CHECK ((override_id IS NULL) <> (extra_id IS NULL)),
+    CHECK ((start_time IS NULL) = (end_time IS NULL))
+  );
+`;
+
+const TABLES = `
+  CREATE TABLE IF NOT EXISTS schedule_x_schema (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    version INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS schedule_x_subjects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -57,7 +79,6 @@ const DDL = `
     -- The rotation this plan was converted from, so it is not converted twice.
     source_pattern_id INTEGER REFERENCES schedule_patterns(id) ON DELETE SET NULL
   );
-  CREATE INDEX IF NOT EXISTS schedule_x_idx_plans_user ON schedule_x_plans(user_id);
 
   CREATE TABLE IF NOT EXISTS schedule_x_plan_blocks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +86,6 @@ const DDL = `
     date_from TEXT NOT NULL,
     date_to TEXT NOT NULL
   );
-  CREATE INDEX IF NOT EXISTS schedule_x_idx_blocks_plan ON schedule_x_plan_blocks(plan_id);
 
   CREATE TABLE IF NOT EXISTS schedule_x_plan_periods (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -92,8 +112,6 @@ const DDL = `
     teacher TEXT,
     color TEXT
   );
-  CREATE INDEX IF NOT EXISTS schedule_x_idx_items_plan ON schedule_x_plan_items(plan_id);
-  CREATE INDEX IF NOT EXISTS schedule_x_idx_items_subject ON schedule_x_plan_items(subject_id);
 
   CREATE TABLE IF NOT EXISTS schedule_x_day_changes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -113,19 +131,15 @@ const DDL = `
     kept_no_room INTEGER NOT NULL DEFAULT 0,
     UNIQUE (item_id, date_key)
   );
-  CREATE INDEX IF NOT EXISTS schedule_x_idx_changes_subject ON schedule_x_day_changes(subject_id);
+${entryTimesTable('schedule_x_entry_times')}`;
 
-  CREATE TABLE IF NOT EXISTS schedule_x_entry_times (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    override_id INTEGER UNIQUE REFERENCES schedule_overrides(id) ON DELETE CASCADE,
-    extra_id INTEGER UNIQUE REFERENCES schedule_extra_shifts(id) ON DELETE CASCADE,
-    start_time TEXT,
-    end_time TEXT,
-    -- An override that keeps the day's lessons; may stand without own times.
-    keep_lessons INTEGER NOT NULL DEFAULT 0,
-    CHECK ((override_id IS NULL) <> (extra_id IS NULL)),
-    CHECK ((start_time IS NULL) = (end_time IS NULL))
-  );
+// After the upgrade steps: an index may name a column a step adds.
+const INDEXES_AND_TRIGGERS = `
+  CREATE INDEX IF NOT EXISTS schedule_x_idx_plans_user ON schedule_x_plans(user_id);
+  CREATE INDEX IF NOT EXISTS schedule_x_idx_blocks_plan ON schedule_x_plan_blocks(plan_id);
+  CREATE INDEX IF NOT EXISTS schedule_x_idx_items_plan ON schedule_x_plan_items(plan_id);
+  CREATE INDEX IF NOT EXISTS schedule_x_idx_items_subject ON schedule_x_plan_items(subject_id);
+  CREATE INDEX IF NOT EXISTS schedule_x_idx_changes_subject ON schedule_x_day_changes(subject_id);
 
   -- Own times and keep_lessons belong to the shift they were set for: another
   -- type on the same row (override upsert, month editor, extra edit) drops them.
@@ -157,12 +171,56 @@ export function holdEntryTimes(database: Rows): () => void {
       SELECT @id, @override_id, @extra_id, @start_time, @end_time, @keep_lessons
       WHERE EXISTS (SELECT 1 FROM schedule_overrides WHERE id = @override_id)
          OR EXISTS (SELECT 1 FROM schedule_extra_shifts WHERE id = @extra_id)`);
-    withTx(database, () => { for (const row of held) restore.run(row); });
+    // Rows held before an upgrade lack the columns it added.
+    withTx(database, () => { for (const row of held) restore.run({ keep_lessons: 0, ...row }); });
   };
 }
 
+const hasColumn = (database: Database, table: string, column: string): boolean =>
+  database.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get(table, column) !== undefined;
+
+function addColumn(database: Database, table: string, column: string, definition: string): void {
+  if (!hasColumn(database, table, column)) database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+/** Ordered by version. Version 1 is the first shape, the one without a schedule_x_schema row. */
+const UPGRADES: { version: number; run(database: Database): void }[] = [
+  {
+    version: 2,
+    run(database) {
+      addColumn(database, 'schedule_x_plans', 'revision', 'INTEGER NOT NULL DEFAULT 1');
+      addColumn(database, 'schedule_x_plans', 'source_pattern_id', 'INTEGER REFERENCES schedule_patterns(id) ON DELETE SET NULL');
+      addColumn(database, 'schedule_x_day_changes', 'kept_color', 'TEXT');
+      addColumn(database, 'schedule_x_day_changes', 'kept_no_room', 'INTEGER NOT NULL DEFAULT 0');
+      if (hasColumn(database, 'schedule_x_entry_times', 'keep_lessons')) return;
+      // Own times become optional beside keep_lessons, which SQLite cannot alter
+      // in place. The triggers name the table, so they go first and come back
+      // with INDEXES_AND_TRIGGERS.
+      database.exec(`
+        DROP TRIGGER IF EXISTS schedule_x_trg_override_retyped;
+        DROP TRIGGER IF EXISTS schedule_x_trg_extra_retyped;
+        ${entryTimesTable('schedule_x_entry_times_new')}
+        INSERT INTO schedule_x_entry_times_new (id, override_id, extra_id, start_time, end_time)
+          SELECT id, override_id, extra_id, start_time, end_time FROM schedule_x_entry_times;
+        DROP TABLE schedule_x_entry_times;
+        ALTER TABLE schedule_x_entry_times_new RENAME TO schedule_x_entry_times;
+      `);
+    },
+  },
+];
+
 export function ensureScheduleTables(database: Database): void {
-  withTx(database, () => { database.exec(DDL); });
+  withTx(database, () => {
+    database.exec(TABLES);
+    const stored = (database.prepare('SELECT version FROM schedule_x_schema WHERE id = 1').get() as { version: number } | undefined)?.version ?? 1;
+    for (const step of UPGRADES) {
+      if (step.version > stored) step.run(database);
+    }
+    database.exec(INDEXES_AND_TRIGGERS);
+    // Never lowered: an older build leaves a newer database's version alone.
+    database.prepare('INSERT INTO schedule_x_schema (id, version) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET version = MAX(version, excluded.version)')
+      .run(UPGRADES[UPGRADES.length - 1].version);
+  });
 }
 
 /** False for a schema built from the migrations alone (tools, hand-built test databases). */

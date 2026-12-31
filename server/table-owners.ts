@@ -215,6 +215,7 @@ export const TABLE_OWNERS: Readonly<Record<string, Owner>> = Object.freeze({
   schedule_x_plan_items: 'schedule',
   schedule_x_plan_periods: 'schedule',
   schedule_x_plans: 'schedule',
+  schedule_x_schema: 'schedule',
   schedule_x_subjects: 'schedule',
   schema_migrations: 'core',
   search_index: 'core',
