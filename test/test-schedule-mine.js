@@ -143,9 +143,11 @@ test('a free marker disappears when the day carries a real shift; extras show as
 test('a 24-h duty and a night shift continue quietly on the next day, a late shift ending at midnight does not', () => {
   setUp();
   const entries = [entry('2026-11-14', DUTY), entry('2026-11-20', NIGHT), entry('2026-11-22', LATE)];
-  for (const [day, time] of [['2026-11-15', '08:00'], ['2026-11-21', '06:00']]) {
-    assert.match(weekCell(day, entries), new RegExp(`sv-cell__cont">schedule\\.mine\\.until\\{"time":"${time}"\\}<`), day);
-    assert.match(monthCell(day, entries), /sv-month__cont">schedule\.mine\.until/, day);
+  for (const [day, time] of [['2026-11-15', '8'], ['2026-11-21', '6']]) {
+    const after = new RegExp(`__cont">schedule\\.views\\.freeAfter\\{"time":"${time}"\\}<`);
+    assert.match(weekCell(day, entries), after, day);
+    assert.doesNotMatch(weekCell(day, entries), /sv-cell__free/, 'the line says it, no second "free"');
+    assert.match(monthCell(day, entries), after, day);
   }
   assert.doesNotMatch(weekCell('2026-11-23', entries), /sv-cell__cont/);
   assert.doesNotMatch(weekCell('2026-11-14', entries), /sv-cell__cont/, 'the start day itself carries the shift, not the continuation');

@@ -105,7 +105,7 @@ function lessonRowHtml(entry: CalendarScheduleEntry) {
 export function lessonDayDetailHtml(entry: CalendarScheduleEntry, owner: string): string {
   const type = entry.shift_type!;
   return '<div class="schedule-entry-detail">'
-    + `<div class="schedule-entry-detail__head"><span class="agenda-holiday__dot" style="--holi-color:${esc(type.color)}"></span><span class="u-card-title u-compact">${esc(type.name)}</span><small>${esc(lessonDayTime(entry))}</small></div>`
+    + `<div class="schedule-entry-detail__head"><span class="agenda-holiday__dot" style="--holi-color:${esc(type.color)}"></span><small>${esc(lessonDayTime(entry))}</small></div>`
     + `<p class="lesson-day__who">${esc([owner, dateText(entry.date_key, { weekday: true }), entry.plan?.name].filter(Boolean).join(' \u00b7 '))}</p>`
     + `<ul class="lesson-day">${entry.lessons!.map(lessonRowHtml).join('')}</ul>`
     + `<button type="button" class="btn btn--secondary lesson-day__open" data-action="open-schedule-day">${esc(t('schedule.openInSchedule'))}</button>`

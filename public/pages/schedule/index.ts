@@ -9,7 +9,7 @@ import { dateText } from '/utils/date-format.ts';
 import { esc } from '/utils/html.ts';
 import { wirePeriodArrowKeys, swapPeriod } from '/utils/period-stepper.ts';
 import { swapContent } from '/utils/content-swap.ts';
-import { todayKey, addLocalDays, monthPeriodKeys, startOfLocalWeekKey } from '/shared/date.ts';
+import { todayKey, addLocalDays, monthPeriodKeys, startOfLocalWeekKey, toLocalDateKey, parseLocalDateKey } from '/shared/date.ts';
 import { createPageFab, setPageFabAction } from '/utils/fab.ts';
 import { mountLoadError } from '/utils/empty-state.ts';
 import { installPopoverMenus, popoverMenuHtml } from '/utils/popover-menu.ts';
@@ -401,11 +401,24 @@ function renderShell() {
   });
 }
 
+const linkedDate = () => new URLSearchParams(window.location?.search ?? '').get('date');
+
+/** A linked day leaves the address once another one is shown: a reload stays where the person paged to. */
+function dropLinkedDate() {
+  const linked = linkedDate();
+  if (linked === null || linked === ui.date || !/^\/schedule(?:\/|$)/.test(window.location.pathname)) return;
+  const query = new URLSearchParams(window.location.search);
+  query.delete('date');
+  const path = window.location.pathname + (query.size ? `?${query}` : '');
+  history.replaceState({ path }, '', path);
+}
+
 function renderPage() {
   const body = root?.querySelector<HTMLElement>('.schedule-body');
   if (!body) return;
   const sameView = renderedView === activeView;
   renderedView = activeView;
+  dropLinkedDate();
   const oldPort = body.querySelector<HTMLElement>('.page-scrollport');
   const keep = sameView && oldPort ? { top: oldPort.scrollTop, rail: body.querySelector<HTMLElement>('.sv-rail')?.scrollTop ?? 0, across: body.querySelector<HTMLElement>('.sv-weekwrap')?.scrollLeft ?? 0 } : null;
   // The control that had the focus gets it again after the redraw.
@@ -772,8 +785,9 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   setActiveView(view);
   if (isViewId(view)) { ui.view = view; lastView = view; }
   // A link may name its day (the calendar's school day).
-  const linked = new URLSearchParams(window.location?.search ?? '').get('date');
-  if (view === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(linked ?? '')) ui.date = linked!;
+  const linked = linkedDate();
+  // Only a day that exists, in years the range requests can take.
+  if (view === 'day' && /^(19|2\d)\d{2}-\d{2}-\d{2}$/.test(linked ?? '') && toLocalDateKey(parseLocalDateKey(linked!)) === linked) ui.date = linked!;
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleEntry') });
   root.querySelector<HTMLElement>('.schedule-page')?.appendChild(scheduleFab);

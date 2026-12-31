@@ -332,7 +332,8 @@ export function findScheduleEntryByKey(key: string): CalendarScheduleEntry | und
 
 export function openScheduleEntryDetailModal(entry: CalendarScheduleEntry): void {
   openSharedModal({
-    title: t('schedule.entryDetailTitle'),
+    // A school day names itself ("Schule"); a single shift keeps the general title.
+    title: entry.lessons ? entry.shift_type!.name : t('schedule.entryDetailTitle'),
     size: 'sm',
     content: entry.lessons ? lessonDayDetailHtml(entry, scheduleOwnerName(entry)) : renderScheduleEntryDetailContent(entry),
     dirtyGuard: false,

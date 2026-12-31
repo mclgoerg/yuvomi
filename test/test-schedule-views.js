@@ -481,3 +481,39 @@ test('a line of a rotation opens the day, only a plan lesson opens itself', asyn
     assert.doesNotMatch((await page.dialog()).textContent, /schedule\.plans\.lessonGone/);
   });
 });
+
+test('only a day that exists opens from the address, and it leaves the address on paging on', async () => {
+  for (const bad of ['2027-02-30', '2026-13-45', '0000-00-00', '9999-12-31']) {
+    await withSchedule({ types: [early], path: `/schedule/day?date=${bad}` }, async () => { assert.equal(viewState.ui.date, '2026-10-14', bad); });
+  }
+  await withSchedule({ types: [early], path: '/schedule/day?date=2026-11-02&visit=1' }, async (page) => {
+    const written = /** @type {string[]} */ ([]);
+    history.replaceState = (_state, _title, url) => { written.push(String(url)); };
+    await page.tap('[data-action="sv-step"][data-direction="next"]');
+    assert.equal(written.at(-1), '/schedule/day?visit=1');
+  });
+});
+
+test('an all-free week keeps its holidays above the line', async () => {
+  await withSchedule({ width: 390, types: [early], path: '/schedule/week', answers: rows([]) }, async () => {
+    const { renderWeek } = await import('../public/pages/schedule/view-week.ts');
+    viewState.ui.date = '2026-10-14';
+    viewState.ui.filter = null;
+    viewState.ui.holidays = [{ name: 'Herbstferien', start_date: '2026-10-12', end_date: '2026-10-18', color: '#22c55e' }];
+    for (const wide of [false, true]) {
+      const html = renderWeek(wide);
+      assert.equal((await select(html, '.sv-week')).length, 0);
+      assert.equal((await select(html, '.sv-holidays--week .sv-holiday')).length, 1, `wide ${wide}`);
+    }
+  });
+});
+
+test('a cancelled school day beside another entry is struck and says so in the day list', async () => {
+  const plan = (/** @type {number} */ id, /** @type {string} */ category) => ({ source: 'plan', plan_id: id, plan_item_id: id, plan: { name: category, category, kind: category === 'school' ? 'timetable' : 'own' } });
+  const data = [entry('2026-10-14', 1, times('08:00', '13:20'), { ...plan(1, 'school'), cancelled: true }), entry('2026-10-14', 1, times('16:00', '17:30'), plan(2, 'club'))];
+  await withSchedule({ width: 390, types: [early], path: '/schedule/day', answers: rows(data) }, async () => {
+    const { dayCardHtml } = await import('../public/pages/schedule/view-day.ts');
+    const [line] = await select(dayCardHtml('2026-10-14', [1]), '.sv-line.is-cancelled');
+    assert.match(line?.textContent ?? '', /schedule\.plans\.cancelled/);
+  });
+});

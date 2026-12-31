@@ -1365,7 +1365,7 @@ test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit de
 // Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
 test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
   await withViews({ entries: [entry(7, WEEK[0], 2)] }, (page) => {
-    assert.equal(textOf(cellOf(page, 7, WEEK[1]), '.sv-cell__cont'), 'schedule.mine.until{"time":"06:00"}', 'schmal steht das Ende als Text');
+    assert.equal(textOf(cellOf(page, 7, WEEK[1]), '.sv-cell__cont'), 'schedule.views.freeAfter{"time":"6"}', 'schmal steht als Text, ab wann der Tag frei ist');
     assert.match(cellOf(page, 7, WEEK[1]).getAttribute('aria-label'), /Nacht schedule\.mine\.until/, 'und der Name der Zelle nennt die Schicht');
   });
   const { eachRule } = await import('./css-rules.js');
@@ -4098,6 +4098,22 @@ test('R22 D5: Kalender-Detail, Heute-Blatt, Tageszeile, Schichtplan- und Familie
       const family = parseHtml(markupOf(renderFamilyWidget([viewer], /** @type {any} */ ({ schedule: { entries: [entry] } }))));
       assert.equal(select(family, '.family-member__status')[0]?.textContent.trim(), label, 'Familien-Kachel');
     }
+  } finally {
+    g.__openModal = saved;
+  }
+});
+
+test('the calendar titles a school day with its name, a single shift with the general title', async () => {
+  const { openScheduleEntryDetailModal } = await import('../public/pages/calendar/overlays.ts');
+  const g = /** @type {any} */ (globalThis);
+  const saved = g.__openModal;
+  const titles = /** @type {string[]} */ ([]);
+  g.__openModal = (/** @type {{ title: string }} */ opts) => { titles.push(opts.title); };
+  try {
+    const entry = { user_id: 1, date_key: '2026-10-14', source: 'extra', extra_id: 1, field_values: {}, shift_type: { id: 4, name: 'Schule', start_time: '08:00', end_time: '13:00', fields: [] } };
+    openScheduleEntryDetailModal(/** @type {any} */ (entry));
+    openScheduleEntryDetailModal(/** @type {any} */ ({ ...entry, source: 'plan', lessons: [entry] }));
+    assert.deepEqual(titles, ['schedule.entryDetailTitle', 'Schule']);
   } finally {
     g.__openModal = saved;
   }

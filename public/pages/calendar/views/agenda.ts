@@ -57,6 +57,13 @@ function dayRowsHtml(date: string, events: CalendarEvent[], tasks: CalendarTask[
   ].sort((a, b) => a.minute - b.minute).map((row) => row.html);
 }
 
+/** A person's entries of one day by their start, whole-day ones first; the persons stay in the order they came. */
+export function byPersonAndStart(entries: CalendarScheduleEntry[]): CalendarScheduleEntry[] {
+  const persons = [...new Set(entries.map((entry) => entry.user_id))];
+  const start = (entry: CalendarScheduleEntry) => (entry.shift_type?.start_time ? timeToMinutes(entry.shift_type.start_time) : -1);
+  return [...entries].sort((a, b) => persons.indexOf(a.user_id) - persons.indexOf(b.user_id) || start(a) - start(b));
+}
+
 /** Die Zeilen eines Tages ohne Kopf: Nebenebenen, dann Termine (Farbkante) und Aufgaben (Ring). */
 export function dayGroupHtml({ date, events, tasks, holidays, schedule, waste }: AgendaDayGroup) {
   const rows = dayRowsHtml(date, events, tasks);
@@ -66,7 +73,7 @@ export function dayGroupHtml({ date, events, tasks, holidays, schedule, waste }:
         <span class="agenda-holiday__dot"></span>
         ${holidayLabelHtml(h)}
       </div>`).join('')}</div>` : ''}
-    ${schedule.length ? `<div class="agenda-holidays">${schedule.map((entry) => renderScheduleChip(entry, 'agenda-holiday')).join('')}</div>` : ''}
+    ${schedule.length ? `<div class="agenda-holidays">${byPersonAndStart(schedule).map((entry) => renderScheduleChip(entry, 'agenda-holiday')).join('')}</div>` : ''}
     ${waste.length ? `<div class="agenda-holidays">${waste.map((occ) => renderWasteChip(occ, { className: 'agenda-holiday', interactive: true })).join('')}</div>` : ''}
     ${rows.length ? `<div class="row-carrier">${rows.join('')}</div>` : ''}
   `;

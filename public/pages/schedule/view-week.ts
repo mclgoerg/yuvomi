@@ -9,7 +9,7 @@ import { shortClockText } from '/utils/date-format.ts';
 import { isCancelled } from '/utils/schedule-plan.ts';
 import { formatHours, tally, weekdayShortByIndex } from './shared.ts';
 import { personDay, splitFree, type PersonDay } from './model.ts';
-import { colorStyle, dayText, daySummary, disc, entryWord, freeLineHtml, holidayChip, holidayChips, personName, shortWord, timeText, untilShort, wordHtml, breakable } from './parts.ts';
+import { colorStyle, dayText, daySummary, disc, entryWord, freeLineHtml, holidayChip, holidayChips, personName, shortWord, timeText, freeAfterText, wordHtml, breakable } from './parts.ts';
 import { ui, shownIds, weekDaysOf } from './view-state.ts';
 
 export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
@@ -30,7 +30,8 @@ export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, r
   if (!info.first || wide) {
     for (const entry of info.cont) {
       const time = shortClockText(entry.shift_type!.end_time, { suffix: true });
-      const text = wide ? t(info.first ? 'schedule.views.nightBefore' : 'schedule.views.fromTime', { time }) : untilShort(entry);
+      // A phone says it as its month does: "ab 6 frei".
+      const text = wide ? t(info.first ? 'schedule.views.nightBefore' : 'schedule.views.fromTime', { time }) : freeAfterText(entry);
       lines.push(`<span class="sv-cell__cont">${esc(text)}</span>`);
     }
   }
@@ -43,7 +44,8 @@ export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, r
     ? wordHtml(breakable(info.word), info.short, 'sv-cell__word')
       + (info.time ? `<span class="sv-cell__time">${esc(info.time)}</span>` : '')
       + (meta ? `<span class="sv-cell__meta">${meta}</span>` : '')
-    : `<span class="sv-cell__free">${esc(t('schedule.views.free'))}</span>`;
+    // "ab 6 frei" below is the whole answer of a phone's cell.
+    : (!wide && info.cont.length ? '' : `<span class="sv-cell__free">${esc(t('schedule.views.free'))}</span>`);
   const classes = info.first ? `sv-cell sv-shift${info.plan ? ' sv-shift--plan' : ''}${info.cancelled ? ' is-cancelled' : ''}` : 'sv-cell sv-cell--free';
   return `<button type="button" class="${classes}"${info.first ? colorStyle(info.type) : ''} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" data-row="${row}" data-col="${col}" tabindex="${tabbable ? '0' : '-1'}" aria-label="${esc(label)}">${body}${lines.join('')}</button>`;
 }
@@ -100,7 +102,11 @@ export function renderWeek(wide: boolean) {
   // People with nothing all week stand in one line: above the table on a phone, below it on a wide page.
   const { busy: ids, free } = splitFree(ui.index, shownIds('week'), days);
   const freeLine = freeLineHtml(free, days.includes(todayKey()) ? todayKey() : days[0], { loose: true, ...(wide ? { label: t('schedule.views.weekFree') } : {}) });
-  if (!ids.length) return freeLine;
+  // Everyone free: no table, but the week still says which holidays it is in.
+  if (!ids.length) {
+    const chips = ui.holidays.filter((holiday: any) => holiday.start_date <= days[6] && holiday.end_date >= days[0]).map(holidayChip).join('');
+    return (chips ? `<div class="sv-holidays sv-holidays--week">${chips}</div>` : '') + freeLine;
+  }
   const rows = wide ? ids : days;
   const cols = wide ? days : ids;
   // One cell is in the tab order, the arrow keys move between the others: today's first cell, else the first.

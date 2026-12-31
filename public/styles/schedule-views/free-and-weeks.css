@@ -39,7 +39,10 @@
 }
 
 /* What is left of the night before is read, never cut. */
-.sv-week--people .sv-cell__cont { white-space: normal; }
+.sv-week .sv-cell__cont { white-space: normal; }
+
+/* The holidays of a week without a table. */
+.sv-holidays--week { flex-flow: row wrap; }
 
 /* A further entry of the day on a wide page: the name in full, its time below. */
 .sv-cell__more--wide {

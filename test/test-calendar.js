@@ -7895,6 +7895,13 @@ test('several entries of the rotation on one day are one entry too, named after 
   strict.match(scheduleForRange(/** @type {any} */ ({ entries }), '2026-10-14').entries[0].shift_type?.name ?? '', /schedule\.views\.entries/);
 });
 
+test('the agenda lists a person\'s entries of a day by their start', async () => {
+  const { byPersonAndStart } = await import('../public/pages/calendar/views/agenda.ts');
+  const item = (/** @type {number} */ user_id, /** @type {string} */ start_time) => ({ user_id, shift_type: { start_time } });
+  const sorted = byPersonAndStart(/** @type {any} */ ([item(2, '10:00'), item(1, '06:00'), item(2, '08:00')]));
+  strict.deepEqual(sorted.map((entry) => [entry.user_id, entry.shift_type?.start_time]), [[2, '08:00'], [2, '10:00'], [1, '06:00']]);
+});
+
 // --------------------------------------------------------
 // Ergebnis
 // --------------------------------------------------------

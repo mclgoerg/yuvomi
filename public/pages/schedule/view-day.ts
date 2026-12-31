@@ -91,8 +91,9 @@ const pct = (minutes: number) => `${((minutes / MINUTES_PER_DAY) * 100).toFixed(
 const segStyle = (entry: ScheduleEntry, [start, end]: Span) => `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-inline-start:${pct(start)};inline-size:${pct(end - start)}"`;
 
 function extraLine(entry: ScheduleEntry, cont: boolean) {
-  const meta = [rowMeta(entry, false), entry.note].filter(Boolean).join(' \u00b7 ');
-  return `<span class="sv-line"><span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
+  const off = isCancelled(entry);
+  const meta = [...(off ? changeWords(entry) : []), rowMeta(entry, false), entry.note].filter(Boolean).join(' \u00b7 ');
+  return `<span class="sv-line${off ? ' is-cancelled' : ''}"><span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
     + `<span class="sv-line__name">${esc(entry.shift_type?.name ?? '')}${meta ? ` <span class="sv-line__meta">${esc(meta)}</span>` : ''}</span>`
     + `<span class="sv-line__time">${esc(cont ? untilShort(entry) : timeText(entry))}</span></span>`;
 }
