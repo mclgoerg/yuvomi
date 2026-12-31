@@ -410,7 +410,7 @@ test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaeng
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.day-sheet'));
   storedOverrides = [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }];
-  await page.evaluate((rows) => {
+  await page.evaluate((/** @type {any} */ rows) => {
     const state = /** @type {any} */ (window).__shared.state;
     /** @type {any} */ (window).__shared.setState({ ...state, overrides: rows });
     return /** @type {any} */ (window).__open('2026-12-07');
