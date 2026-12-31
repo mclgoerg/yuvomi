@@ -82,3 +82,20 @@ test('the day sheet of a lesson day offers no note of its own and names the plan
     assert.match(html, /B12/);
   });
 });
+
+test('in Day the entry that runs now leads the row, not the school or lecture that starts later', async () => {
+  const lecture = lesson(1, 'Statistics', '10:15', '11:45', { plan_id: 8, plan: { name: 'Uni', category: 'university', kind: 'times' } });
+  const office = lesson(2, 'Office', '08:00', '16:30', { plan_id: 9, counts_as_work: true, plan: { name: 'Office', category: 'work', kind: 'times' } });
+  const view = await import('../public/pages/schedule/view-day.ts');
+  await withSchedule({}, () => {
+    const html = view.personRowHtml(dayOf([lecture, office], 10 * 60 + 10), { now: 10 * 60 + 10 });
+    assert.match(html, /sv-row__title">Office</, 'what runs heads the row');
+  });
+});
+
+test('a narrow box says what kind of plan it is, never "Plan" or a letter', async () => {
+  await withSchedule({}, () => {
+    assert.equal(parts.daySummary(dayOf([swim])).short.replace(/\u00AD/g, ''), 'schedule.plans.category.club');
+    assert.equal(parts.shortWord(/** @type {any} */ ({ source: 'pattern', shift_type: { name: 'Stundenplan 7b', short_code: '' } })), 'Stundenplan');
+  });
+});

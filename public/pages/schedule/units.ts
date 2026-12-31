@@ -30,9 +30,12 @@ function spanOf(entries: ScheduleEntry[]) {
 function block(lines: ScheduleEntry[], name: string, color: string | null | undefined, fromPlan: boolean): DayUnit {
   const active = lines.filter((entry) => !isCancelled(entry));
   const lead = active[0] ?? lines[0];
+  // The block names a room only when all of it takes place there.
+  const rooms = new Set((active.length ? active : lines).map((entry) => entry.lesson?.room ?? null));
   return {
     entry: {
       ...lead, field_values: {}, note: null, cancelled: !active.length,
+      ...(lead.lesson && rooms.size > 1 ? { lesson: { ...lead.lesson, room: null } } : {}),
       shift_type: { ...lead.shift_type!, name, short_code: '', fields: [], color: color ?? lead.shift_type!.color, ...spanOf(active.length ? active : lines) },
     },
     lines,

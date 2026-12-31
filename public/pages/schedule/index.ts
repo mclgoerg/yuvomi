@@ -42,7 +42,7 @@ import { openAddDialog } from './add-dialog.ts';
 import { openDaySheet, revertDays } from './day-sheet.ts';
 import { openAbsence } from './absence.ts';
 import { startFill, dropFill, isFilling, mountFill, fillHeadHtml, fillBarHtml, fillGridHtml, fillContext, cancelFill } from './fill.ts';
-import { panelHost, railPanel, dropRailPanel, railHtml, mountRail } from './panel.ts';
+import { panelHost, railPanel, dropRailPanel, railHtml, mountRail, mayDropPanel, panelHasInput, focusKey as controlKey } from './panel.ts';
 import {
   ui, isViewId, resetUi, loadRange, covers, shownIds, people, toggledFilter, rememberView, rememberDayMode,
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
@@ -379,6 +379,7 @@ function renderShell() {
     if (actionButton) void action(actionButton);
   });
   root.addEventListener('change', (event: UiEvent) => PAGES[activeView]?.onChange?.(event));
+  root.addEventListener('input', (event: UiEvent) => PAGES[activeView]?.onInput?.(event));
   root.addEventListener('keydown', (event: UiEvent) => {
     if (event.key === 'Escape' && railPanel && !isFilling()) { event.preventDefault(); closeRail(); return; }
     if (onGridKey(event)) return;
@@ -401,6 +402,8 @@ function renderPage() {
   const focused = document.activeElement && root.contains?.(document.activeElement) ? document.activeElement as HTMLElement : null;
   const focusKey = sameView && focused?.dataset?.action
     ? `[data-action="${focused.dataset.action}"]${['date', 'user', 'direction', 'id', 'view', 'mode'].filter((key) => focused.dataset[key] !== undefined).map((key) => `[data-${key}="${focused.dataset[key]}"]`).join('')}` : '';
+  const rail = body.querySelector<HTMLElement>('.sv-rail');
+  const railFocus = sameView && rail && typeof CSS !== 'undefined' ? controlKey(rail) : '';
   drawHead(activeView);
   body.replaceChildren();
   renderedWide = isWide();
@@ -445,6 +448,8 @@ function renderPage() {
     mountRail(root);
   }
   revealNow(body);
+  // The column is drawn anew with the page: the keyboard stays on the control it was on.
+  if (railFocus) root.querySelector<HTMLElement>(`.sv-rail ${railFocus}`)?.focus({ preventScroll: true });
   if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
 }
 
@@ -458,10 +463,13 @@ function markEdited(host: HTMLElement) {
 }
 
 /** Escape closes the right-hand column and goes back to the cell it was opened from. */
-function closeRail() {
+async function closeRail() {
+  if (panelHasInput() && !(await mayDropPanel())) return;
   const at = railPanel?.target?.();
+  const back = railPanel?.returnFocus?.();
   dropRailPanel();
   renderPage();
+  if (back) { root?.querySelector<HTMLElement>(back)?.focus(); return; }
   // One person's own control for that day, else the day's cell in the month.
   if (at) (root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"]`) ?? root?.querySelector<HTMLElement>(`[data-grid] [data-date="${at.dateKey}"]`))?.focus();
 }

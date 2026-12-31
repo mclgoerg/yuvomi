@@ -9,7 +9,7 @@ import { overlayLabel, rowMeta, hasClockTimes } from '/utils/schedule-today.ts';
 import { personDiscHtml, state, userName } from './shared.ts';
 import type { PersonDay } from './model.ts';
 import { dayUnits, unitTime } from './units.ts';
-import { isCancelled, isPlanEntry } from '/utils/schedule-plan.ts';
+import { categoryName, isCancelled, isPlanEntry } from '/utils/schedule-plan.ts';
 import { people } from './view-state.ts';
 
 const personOf = (userId: number): SchedulePerson =>
@@ -33,8 +33,8 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
   return `<span class="sv-word${className ? ` ${className}` : ''}"${code && code !== long ? ` data-long="${esc(long)}" data-short="${esc(code)}"` : ''}>${esc(long)}</span>`;
 }
 
-/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst". */
-export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst)(?!\p{L})/giu, '$1\u00AD$2');
+/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst", "Berufs|schule". */
+export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst|schule)(?!\p{L})/giu, '$1\u00AD$2');
 
 /**
  * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
@@ -65,6 +65,15 @@ export function entryWord(entry: ScheduleEntry, timetable = false) {
 export const entryShort = (entry: ScheduleEntry, timetable = false) =>
   (timetable && overlayLabel(entry.shift_type, entry.field_values) ? '' : (entry.shift_type?.short_code ?? ''));
 
+/**
+ * The shorter word for a box too narrow for the name: what kind of plan it is ("Schule", "Uni", "Arbeit"), else the
+ * short code, else the first word of the name (a timetable rotation is called like "Stundenplan 7b").
+ */
+export function shortWord(entry: ScheduleEntry, timetable = false) {
+  if (isPlanEntry(entry)) return categoryName(entry.plan?.category ?? 'other');
+  return entryShort(entry, timetable) || String(entry.shift_type?.name ?? '').split(/\s+/)[0];
+}
+
 export const untilShort = (entry: ScheduleEntry) => t('schedule.mine.until', { time: clockText(entry.shift_type!.end_time, { suffix: false }) });
 
 /** "06:00", "06 PM": a minute of the day in the person's time format. */
@@ -93,8 +102,8 @@ export function daySummary(day: PersonDay) {
     first,
     type: first?.shift_type ?? null,
     word: !first ? '' : entryWord(first),
-    // A timetable rotation whose name does not fit still reads as a word, never as a count.
-    short: !first ? '' : lines ? (unit.fromPlan ? '' : t('schedule.plans.category.other')) : entryShort(first),
+    // A name that does not fit still reads as a word, never as a count or a letter.
+    short: !first ? '' : lines || isPlanEntry(first) ? breakable(shortWord(first)) : entryShort(first),
     time: !first ? '' : unit ? (unit.lines || unit.cancelled ? unitTime(unit) : hasClockTimes(first.shift_type) ? timeText(first) : '') : hasClockTimes(first.shift_type) ? timeText(first) : '',
     lines,
     plan: first?.source === 'pattern' || first?.source === 'plan',

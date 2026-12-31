@@ -1473,7 +1473,7 @@ test('Schichtart-Dialog: the fields section says where values are entered; the t
   assert.ok(html.indexOf('schedule-type-fields__hint') < html.indexOf('data-type-fields-rows'), 'the hint comes before the rows');
   const de = JSON.parse(readFileSync(new URL('../public/locales/de.json', import.meta.url), 'utf8')).schedule;
   assert.equal(de.showInOverlay, 'Im Plan und Kalender anzeigen');
-  assert.match(de.fieldsValueHint, /Rotations-Editor.*„Tag ändern“/);
+  assert.match(de.fieldsValueHint, /Editor des Schichtrhythmus.*„Tag ändern“/);
   // Every control the hint quotes must exist: "Notiz & Felder" was a row of the old day sheet.
   /** @type {string[]} */
   const strings = [];

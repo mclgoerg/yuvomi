@@ -1,7 +1,8 @@
 // Plans and subjects of the household as loaded, the holiday settings the pauses depend on, and the writes: every
 // write is one at a time, carries the revision it read and can be undone.
 import { api } from '/api.js';
-import { planBody, type Plan, type Subject } from './plan-model.ts';
+import { planBody, seriesOf, type Plan, type Subject } from './plan-model.ts';
+import { todayKey } from '/shared/date.ts';
 import { mergePlan } from './plan-merge.ts';
 
 export interface PlanData {
@@ -40,9 +41,9 @@ export const plansOf = (userId: number) => planData.plans.filter((plan) => Numbe
 export const subjectsOf = (userId: number) => planData.subjects.filter((subject) => Number(subject.user_id) === Number(userId));
 export const subjectById = (id: number | null) => planData.subjects.find((subject) => subject.id === id) ?? null;
 
-/** How many lessons of this person's plans are of a subject. */
-export const subjectUse = (subject: Subject) =>
-  plansOf(subject.user_id).reduce((sum, plan) => sum + plan.items.filter((item) => item.subject_id === subject.id).length, 0);
+/** How many lessons a week are of a subject, in the parts of this person's plans that apply now or next. */
+export const subjectUse = (subject: Subject, today = todayKey()) => seriesOf(plansOf(subject.user_id), today)
+  .reduce((sum, { current }) => sum + current.items.filter((item) => item.subject_id === subject.id && !item.date && !item.week_index).length, 0);
 
 /** A plan as it stands now, without ids it no longer has: an item with an unknown id would be refused. */
 function bodyAgainst(plan: Plan, known: Plan) {

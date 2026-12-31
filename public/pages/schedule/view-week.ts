@@ -8,13 +8,13 @@ import { rowMeta } from '/utils/schedule-today.ts';
 import { isCancelled } from '/utils/schedule-plan.ts';
 import { formatHours, tally, weekdayShortByIndex } from './shared.ts';
 import { personDay, type PersonDay } from './model.ts';
-import { colorStyle, dayText, daySummary, disc, entryWord, holidayChips, personName, timeText, untilShort, wordHtml } from './parts.ts';
+import { colorStyle, dayText, daySummary, disc, entryWord, holidayChips, personName, shortWord, timeText, untilShort, wordHtml, breakable } from './parts.ts';
 import { ui, shownIds, weekDaysOf } from './view-state.ts';
 
 export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
   const info = daySummary(day);
   const lines: string[] = [];
-  for (const entry of info.more) lines.push(`<span class="sv-cell__more">+ ${wordHtml(entryWord(entry), entry.shift_type?.short_code)}${wide ? ` ${esc(timeText(entry))}` : ''}</span>`);
+  for (const entry of info.more) lines.push(`<span class="sv-cell__more">+ ${wordHtml(breakable(entryWord(entry)), shortWord(entry))}${wide ? ` ${esc(timeText(entry))}` : ''}</span>`);
   // After a night, a free day says until when; on a day with an own entry the wide cell has the room.
   if (!info.first || wide) for (const entry of info.cont) lines.push(`<span class="sv-cell__cont">${wide ? `${esc(entry.shift_type!.name)} ` : ''}${esc(untilShort(entry))}</span>`);
   const label = `${personName(day.userId)}, ${dateText(day.dateKey, { weekday: true })}: ${dayText(day)}`;
@@ -23,7 +23,7 @@ export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, r
     ? info.lines.map((entry) => (isCancelled(entry) ? `<s>${esc(entryWord(entry, true))}</s>` : esc(entryWord(entry, true)))).join(', ')
     : esc([rowMeta(info.first, false), info.first.note].filter(Boolean).join(' \u00b7 '));
   const body = info.first
-    ? wordHtml(info.word, info.short, 'sv-cell__word')
+    ? wordHtml(breakable(info.word), info.short, 'sv-cell__word')
       + (info.time ? `<span class="sv-cell__time">${esc(info.time)}</span>` : '')
       + (meta ? `<span class="sv-cell__meta">${meta}</span>` : '')
     : `<span class="sv-cell__free">${esc(t('schedule.views.free'))}</span>`;

@@ -199,7 +199,7 @@ export function setWeeks(plan: Plan, weeks: number): Plan {
 }
 
 /** Lessons that would go with a smaller number of weeks. */
-export const itemsBeyondWeeks = (plan: Plan, weeks: number) => plan.items.filter((item) => item.week_index !== null && item.week_index >= Math.max(1, weeks) && weeks > 1).length;
+export const itemsBeyondWeeks = (plan: Plan, weeks: number) => plan.items.filter((item) => item.week_index !== null && item.week_index >= Math.max(1, weeks)).length;
 
 /** "This week is week A": moves the anchor on by one week of the rotation (with two weeks: swaps A and B). */
 export const shiftWeeks = (plan: Plan): Plan => ({ ...plan, anchor_date: addLocalDays(mondayOf(plan.anchor_date), -7) });
@@ -322,6 +322,39 @@ function isRunning(plan: Plan, today: string) {
 }
 
 export const needsFrom = (before: Plan, after: Plan, today: string) => isRunning(before, today) && scheduleOf(before) !== scheduleOf(after);
+
+/** Lessons or appointments of one week: of every week and of week A. */
+export const itemsPerWeek = (plan: Pick<Plan, 'items'>) => plan.items.filter((item) => !item.date && !item.week_index).length;
+
+/** Whether two versions differ in the times, lessons or weeks, not only in their name or switches. */
+export const scheduleChanged = (a: Plan, b: Plan) => scheduleOf(a) !== scheduleOf(b);
+
+// ---------------------------------------------------------------------------
+// A series: one plan that was changed "from a date on" lives in several parts
+// ---------------------------------------------------------------------------
+
+export interface Series {
+  /** The part that applies today, else the next one. */
+  current: Plan;
+  /** The parts after it, in order. */
+  later: Plan[];
+}
+
+const startOf = (plan: Plan) => plan.valid_from ?? '';
+
+/** The plans of one person as series, ended parts left out. */
+export function seriesOf(plans: Plan[], today: string): Series[] {
+  const bySeries = new Map<number, Plan[]>();
+  for (const plan of plans) {
+    if (plan.valid_until && plan.valid_until < today) continue;
+    const key = plan.series_id ?? plan.id!;
+    bySeries.set(key, [...(bySeries.get(key) ?? []), plan]);
+  }
+  return [...bySeries.values()].map((parts) => {
+    const [current, ...later] = parts.sort((a, b) => startOf(a).localeCompare(startOf(b)));
+    return { current, later };
+  });
+}
 
 /** The Mondays "from when" offers: this week and the next, as far as the plan still runs then. */
 export function fromChoices(before: Plan, today: string) {

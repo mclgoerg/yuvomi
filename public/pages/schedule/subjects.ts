@@ -9,7 +9,8 @@ import { colorPickerHtml, familyColorOptions, wireColorPicker } from '/utils/col
 import { renderSkeletonList } from '/utils/skeleton.ts';
 import { loadErrorHTML } from '/utils/empty-state.ts';
 import { canWrite, readOnly, renderSchedulePage, scheduleErrorMessage, userName } from './shared.ts';
-import { showPanel, type Panel, type PanelControl } from './panel.ts';
+import { showPanel, mayDropPanel, type Panel, type PanelControl } from './panel.ts';
+import { setLeaveGuard } from '/utils/leave-guard.ts';
 import type { Subject } from './plan-model.ts';
 import { copySubjects, deleteSubject, loadPlanData, planData, saveSubject, subjectById, subjectUse, subjectsOf } from './plan-store.ts';
 import { choosePlanPerson, personChipsHtml, planPerson } from './plan-people.ts';
@@ -71,6 +72,7 @@ export function subjectFormPanel(userId: number, subject: Subject | null, { done
   const draft: Subject = subject ? { ...subject } : { id: 0, user_id: userId, name: '', short_name: null, room: null, teacher: null, color: next };
   let error = '';
   let busy = false;
+  const initial = JSON.stringify(draft);
   const read = (host: HTMLElement) => {
     const text = (name: string) => host.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value.trim() || null;
     return { name: text('name') ?? '', short_name: text('short_name'), room: text('room'), teacher: text('teacher'), color: text('color') };
@@ -80,6 +82,8 @@ export function subjectFormPanel(userId: number, subject: Subject | null, { done
     busy = true;
     try {
       const saved = await work();
+      // Stored: there is nothing to ask about any more.
+      Object.assign(draft, JSON.parse(initial));
       control.close();
       done(saved);
     } catch (failure) {
@@ -91,12 +95,18 @@ export function subjectFormPanel(userId: number, subject: Subject | null, { done
     title: t(subject ? 'schedule.plans.editSubject' : 'schedule.plans.newSubjectLong'),
     body: () => subjectFormHtml(draft, error, removable && Boolean(subject)),
     onPaint: (host) => wireColorPicker(host),
+    hasInput: () => JSON.stringify(draft) !== initial,
+    // What is typed is taken at once, so a redraw of the page keeps it.
+    onChange: (_event, control) => { Object.assign(draft, read(control.host)); },
     onClick: async (button, control) => {
       const action = button.dataset.panel;
       if (action === 'save') {
         Object.assign(draft, read(control.host));
         if (!draft.name) { error = t('schedule.plans.nameRequired'); control.refresh(); return; }
         const { name, short_name, room, teacher, color } = draft;
+        // A slow line shows that the tap was taken.
+        Object.assign(button as HTMLButtonElement, { disabled: true, textContent: t('common.saving') });
+        button.setAttribute('aria-busy', 'true');
         await run(control, () => saveSubject(userId, subject?.id ?? null, { name, short_name, room, teacher, color }));
       } else if (action === 'delete' && subject) {
         if (!(await control.confirm(t('schedule.plans.deleteSubjectTitle', { name: subject.name }), { danger: true, confirmLabel: t('schedule.delete') }))) return;
@@ -152,6 +162,7 @@ async function fetchSubjects() {
 }
 
 async function activate({ paint }: ViewActivation) {
+  setLeaveGuard(mayDropPanel);
   paint();
   await fetchSubjects();
   renderSchedulePage();

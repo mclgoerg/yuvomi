@@ -26,6 +26,10 @@ export interface Panel {
   onPaint?: (host: HTMLElement) => void;
   /** The day being edited, so the column's page can mark its cell. */
   target?: () => { userId: number; dateKey: string };
+  /** Something was typed or chosen that closing would drop: every way out asks first. */
+  hasInput?: () => boolean;
+  /** Where the focus goes back to when the column is closed. */
+  returnFocus?: () => string;
 }
 
 /** What the page gives: where the column is, and how to draw the page again. */
@@ -33,6 +37,13 @@ export const panelHost: { isWide: () => boolean; render: () => void } = { isWide
 
 export let railPanel: Panel | null = null;
 export const dropRailPanel = () => { railPanel?.onClose?.(); railPanel = null; };
+
+export const panelHasInput = () => Boolean(railPanel?.hasInput?.());
+
+/** Whether the column's panel may go: asks when it holds input. */
+export async function mayDropPanel() {
+  return !panelHasInput() || confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.sheetDiscardDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
+}
 
 /** A selector that finds the focused control again after a redraw. */
 export function focusKey(host: HTMLElement): string {
@@ -63,10 +74,15 @@ function wire(host: HTMLElement, panel: Panel, control: PanelControl) {
 
 export function showPanel(panel: Panel) {
   if (panelHost.isWide()) {
-    dropRailPanel();
-    railPanel = panel;
-    panelHost.render();
-    document.querySelector<HTMLElement>('.sv-rail h2')?.focus({ preventScroll: true });
+    const open = () => {
+      dropRailPanel();
+      railPanel = panel;
+      panelHost.render();
+      document.querySelector<HTMLElement>('.sv-rail h2')?.focus({ preventScroll: true });
+    };
+    // Another panel would take the column with what was typed there.
+    if (railPanel !== panel && panelHasInput()) void mayDropPanel().then((ok) => { if (ok) open(); });
+    else open();
     return;
   }
   openModal({
@@ -75,13 +91,15 @@ export function showPanel(panel: Panel) {
     dirtyGuard: false,
     content: '<div class="sv-panel"></div>',
     onClose: () => panel.onClose?.(),
+    // X, Escape, the backdrop, the swipe and the back button all come through here.
+    ...(panel.hasInput ? { beforeClose: async () => !panel.hasInput!() || confirmOverModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.sheetDiscardDetail'), confirmLabel: t('modal.discardChanges'), danger: true }) } : {}),
     onSave: (overlay: HTMLElement) => {
       const host = overlay.querySelector<HTMLElement>('.sv-panel')!;
       const context = captureModalContext();
       const control: PanelControl = {
         refresh: () => paint(host, panel),
         close: () => { void closeModal({ force: true, context }); },
-        confirm: ((title: string, options: any) => confirmOverModal(title, { confirmLabel: options.confirmLabel, closeOnConfirm: false })) as typeof confirmModal,
+        confirm: ((title: string, options: any) => confirmOverModal(title, { confirmLabel: options.confirmLabel, detail: options.detail, danger: options.danger, closeOnConfirm: false })) as typeof confirmModal,
         inSheet: true,
         host,
       };

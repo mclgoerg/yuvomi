@@ -7,7 +7,7 @@ import type { MonthEditorSession, SchedulePerson, ShiftType, UiEvent } from './t
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.ts';
-import { confirmModal, beginModalOpen } from '/components/modal/index.ts';
+import { confirmModal, beginModalOpen, openModal, closeModal } from '/components/modal/index.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { isApplePlatform } from '/shell/router/shortcuts.ts';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/shared/date.ts';
@@ -19,7 +19,7 @@ import { refocusAfterRender } from '/components/dialog-focus.ts';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
-  pendingCount, pendingByUser, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
+  pendingCount, pendingByUser, valueCounts, monthEntries, detailLoss, lessonDays, savePending, valueForKey,
 } from './month-editor-state.ts';
 import { rotationTypeIdsOn } from './rotation.ts';
 import { breakable, colorStyle, disc, wordHtml, fitWords } from './parts.ts';
@@ -74,6 +74,7 @@ function whatText(view: CellView) {
 function cellLabel(dateKey: string, view: CellView) {
   let text = whatText(view);
   if (view.source === 'pattern') text = te('cellFromPlan', { what: text });
+  if (view.lessons) text = `${text}, ${t('schedule.plans.lessonsOnDay', { count: view.lessons })}`;
   if (view.hasNote || view.hasFields) text = te('cellWithNote', { what: text });
   if (view.pending) text = te('cellPending', { what: text });
   return `${dateText(dateKey, { weekday: true, year: true })}: ${text}`;
@@ -115,6 +116,7 @@ function cellHtml(dateKey: string) {
     + ` tabindex="${dateKey === ed!.cursor ? '0' : '-1'}" aria-label="${esc(outside ? dateText(dateKey, { weekday: true, year: true }) : cellLabel(dateKey, view))}">`
     + `<span class="sv-month__num" aria-hidden="true">${esc(dayNumberText(Number(dateKey.slice(8))))}</span>`
     + (!outside && (view.hasNote || view.hasFields) ? `<i data-lucide="sticky-note" class="sv-fill__note" title="${esc(te('hasNote'))}" aria-hidden="true"></i>` : '')
+    + (!outside && view.lessons ? '<i data-lucide="graduation-cap" class="sv-fill__lessons" aria-hidden="true"></i>' : '')
     + (!outside && view.extras ? `<span class="sv-fill__extra" title="${esc(te('extraShift'))}">+${view.extras}</span>` : '')
     + `<span class="sv-month__body" aria-hidden="true">${outside ? '' : cellBody(view)}</span></button>`;
 }
@@ -398,6 +400,32 @@ async function beforeSave() {
   return parts;
 }
 
+/** "Keep the lessons" or "replace them"; closing the question writes nothing. */
+function askLessons(count: number): Promise<'keep' | 'replace' | null> {
+  return new Promise((resolve) => {
+    openModal({
+      title: t('schedule.plans.lessonsTitle'),
+      size: 'sm',
+      dirtyGuard: false,
+      pointerDeadTime: true,
+      content: `<div class="sp-sheet"><p>${esc(t('schedule.plans.lessonsQuestion', { count }))}</p>`
+        + `<button type="button" class="btn btn--primary" data-lessons="keep">${esc(t('schedule.plans.lessonsKeep'))}</button>`
+        + `<button type="button" class="btn btn--danger-outline" data-lessons="replace">${esc(t('schedule.plans.lessonsReplace'))}</button>`
+        + `<button type="button" class="btn btn--ghost" data-lessons="">${esc(t('common.cancel'))}</button></div>`,
+      // Closed by X, Escape or back: no answer. A button has answered before the sheet closes.
+      onClose: () => resolve(null),
+      onSave: (overlay: HTMLElement) => {
+        overlay.addEventListener('click', (event: UiEvent) => {
+          const button = event.target.closest?.('[data-lessons]');
+          if (!button) return;
+          resolve((button.dataset.lessons || null) as 'keep' | 'replace' | null);
+          void closeModal({ force: true });
+        });
+      },
+    });
+  });
+}
+
 async function saveFill() {
   const session = ed;
   if (!session || session.saving) return;
@@ -424,9 +452,18 @@ async function saveFill() {
     return;
   }
   if (ed !== session) return;
+  // Lessons of a plan on a day that gets a shift: kept beside it, or replaced by it. Nothing goes unasked.
+  const hit = lessonDays(session.st);
+  let keep = false;
+  if (hit.length) {
+    const choice = await askLessons(hit.length);
+    if (choice === null) { session.saving = false; refreshChrome(); return; }
+    keep = choice === 'keep';
+  }
+  if (ed !== session) return;
   try {
     const before = await beforeSave();
-    const count = await savePending(session.st, api.put);
+    const count = await savePending(session.st, api.put, keep);
     offerDaysUndo(te('saved', { count }), before, async () => { await requestReload(); renderSchedulePage(); });
     await reloadAfterSave(() => requestReload());
     if (ed === session) dropFill();

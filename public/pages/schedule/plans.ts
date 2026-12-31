@@ -16,19 +16,24 @@ import { categoryName } from '/utils/schedule-plan.ts';
 import { navigate } from '/shell/navigation.ts';
 import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
 import {
-  canWrite, openDialog, readOnly, renderSchedulePage, requestReload,
+  canWrite, currentUserId, openDialog, readOnly, renderSchedulePage, requestReload,
   root, scheduleErrorMessage, state, userName,
 } from './shared.ts';
-import { showPanel, type Panel, type PanelControl } from './panel.ts';
-import { TEMPLATES, templatePlan, type Plan, type TemplateId } from './plan-model.ts';
+import { showPanel, mayDropPanel, type Panel, type PanelControl } from './panel.ts';
+import { draftsOf, dropDraft } from './plan-drafts.ts';
+import { confirmModal } from '/components/modal/index.ts';
+import { setLeaveGuard } from '/utils/leave-guard.ts';
+import { familyColorOptions } from '/utils/color-picker.ts';
+import { refocusAfterRender } from '/components/dialog-focus.ts';
+import { TEMPLATES, templatePlan, itemsPerWeek, seriesOf, type Plan, type TemplateId } from './plan-model.ts';
 import { loadPlanData, planData, plansOf, resetPlanData, setPlanActive, subjectsOf, conflictOf } from './plan-store.ts';
-import { openEditor } from './plan-editor.ts';
+import { openEditor, resumeDraft } from './plan-editor.ts';
 import { choosePlanPerson, personChipsHtml, planPeople, planPerson, repeatText } from './plan-people.ts';
 
 let failed: unknown = null;
 
 /** "Schule · jede Woche · 26 Stunden · bis 16.07.2027 · Ferien frei" */
-function planSummary(plan: Plan, today = todayKey()) {
+function planSummary(plan: Plan, today = todayKey(), later: Plan[] = []) {
   const lessons = plan.kind === 'timetable';
   const period = plan.blocks.length ? t('schedule.plans.blockCount', { count: plan.blocks.length })
     : plan.valid_from && plan.valid_from > today ? t('schedule.plans.fromDate', { date: dateText(plan.valid_from) })
@@ -36,8 +41,9 @@ function planSummary(plan: Plan, today = todayKey()) {
   return [
     categoryName(plan.category),
     repeatText(plan.weeks),
-    t(lessons ? 'schedule.plans.lessons' : 'schedule.plans.appointments', { count: plan.items.length }),
-    period,
+    // Of one week, not of all weeks of the rotation added up.
+    t(lessons ? 'schedule.plans.lessons' : 'schedule.plans.appointments', { count: itemsPerWeek(plan) }),
+    later.length ? t('schedule.plans.changedFrom', { date: dateText(later[0].valid_from!) }) : period,
     plan.pause_school_holidays ? t('schedule.plans.holidaysOff') : '',
   ].filter(Boolean).join(' \u00b7 ');
 }
@@ -49,9 +55,6 @@ function cardHtml({ name, text, open, attrs, toggle }: { name: string; text: str
   return `<div class="sp-card"><button type="button" class="sp-card__main" data-action="${open}" ${attrs}>`
     + `<span class="sp-card__name">${esc(name)}</span><span class="sp-card__text">${esc(text)}</span></button>${toggle}</div>`;
 }
-
-/** An ended part of a plan that was changed "from a date on": it is history, not a plan of its own to show. */
-const isEnded = (plan: Plan, today: string) => Boolean(plan.valid_until && plan.valid_until < today);
 
 const rotationsOf = (userId: number) => state.patterns.filter((pattern) => Number(pattern.user_id) === userId);
 
@@ -75,9 +78,9 @@ function plansHtml(today = todayKey()) {
   const userId = planPerson();
   const writable = canWrite(userId);
   const all = plansOf(userId);
-  const current = all.filter((plan) => !isEnded(plan, today));
-  const planCards = current.map((plan) => cardHtml({
-    name: plan.name, text: planSummary(plan, today), open: 'plan-open', attrs: `data-id="${plan.id}"`,
+  // One card per plan, however often it was changed "from a date on"; it opens the part of today.
+  const planCards = seriesOf(all, today).map(({ current: plan, later }) => cardHtml({
+    name: plan.name, text: planSummary(plan, today, later), open: 'plan-open', attrs: `data-id="${plan.id}"`,
     toggle: switchHtml(t('schedule.plans.activeSwitch', { name: plan.name }), plan.active, { 'data-plan-active': String(plan.id) }, !writable),
   })).join('');
   const rotations = rotationsOf(userId).map((pattern) => cardHtml({
@@ -86,12 +89,15 @@ function plansHtml(today = todayKey()) {
   })).join('');
   const convert = writable ? convertible(userId).map((pattern) => `<div class="sp-offer"><p>${esc(t('schedule.plans.convertCard', { name: pattern.name }))}</p>`
     + `<button type="button" class="btn btn--secondary" data-action="plan-convert" data-id="${pattern.id}">${esc(t('schedule.plans.convert'))}</button></div>`).join('') : '';
+  const drafts = draftsOf(currentUserId).filter((draft) => canWrite(Number(draft.plan.user_id))).map((draft) => `<div class="sp-offer"><p>${esc(t('schedule.plans.draftText', { name: `${draft.plan.name} (${userName(Number(draft.plan.user_id))})` }))}</p><div class="sp-two">`
+    + `<button type="button" class="btn btn--secondary" data-action="plan-draft" data-key="${esc(draft.key)}">${esc(t('schedule.plans.draftResume'))}</button>`
+    + `<button type="button" class="btn btn--ghost" data-action="plan-draft-drop" data-key="${esc(draft.key)}">${esc(t('schedule.plans.draftDiscard'))}</button></div></div>`).join('');
   const empty = !planCards && !rotations
     ? `<div class="sp-empty"><b>${esc(t('schedule.plans.none'))}</b><p>${esc(t('schedule.plans.noneText', { name: userName(userId) }))}</p></div>` : '';
   const subjectCount = subjectsOf(userId).length;
   const subjects = subjectCount || all.some((plan) => plan.kind === 'timetable')
     ? `<div class="sp-rows"><button type="button" class="sp-row" data-action="plan-subjects"><span>${esc(t('schedule.plans.subjectsRooms'))}</span><span class="sp-row__end">${esc(t('schedule.plans.subjectCount', { count: subjectCount }))}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button></div>` : '';
-  return `<section class="sp-page">${personChipsHtml('plan-person', userId)}${convert}${empty}${planCards}${rotations}`
+  return `<section class="sp-page">${personChipsHtml('plan-person', userId)}${drafts}${convert}${empty}${planCards}${rotations}`
     + (writable ? `<button type="button" class="btn btn--primary sp-new" data-action="plan-new"><i data-lucide="plus" aria-hidden="true"></i>${esc(t('schedule.plans.new'))}</button>` : '')
     + subjects + `<p class="sp-note">${esc(t('schedule.plans.many'))}</p></section>`;
 }
@@ -184,14 +190,32 @@ async function reloadPlans() {
   renderSchedulePage();
 }
 
+/** Converted subjects would all carry the colour of the lesson's shift type: give the new ones their own. */
+async function colourNewSubjects(userId: number, known: Set<number>) {
+  await loadPlanData();
+  const fresh = subjectsOf(userId).filter((subject) => !known.has(subject.id));
+  const colors = familyColorOptions().slice(1);
+  for (const [index, subject] of fresh.entries()) {
+    await api.put(`/schedule/subjects/${subject.id}`, { color: colors[(known.size + index) % colors.length].value });
+  }
+  return fresh;
+}
+
 async function convert(pattern: SchedulePattern, body: Record<string, unknown>) {
+  const userId = Number(pattern.user_id);
+  const known = new Set(subjectsOf(userId).map((subject) => subject.id));
   const response = await api.post(`/schedule/patterns/${pattern.id}/convert`, body);
   const plan: Plan = response.data.plan;
+  // The conversion stands either way; a failed recolouring only leaves the colours alike.
+  const fresh = await colourNewSubjects(userId, known).catch(() => []);
   const offer = offerUndo({
     message: t('schedule.plans.converted'),
     undo: async () => {
       await api.delete(`/schedule/plans/${plan.id}?revision=${plan.revision}`);
       await api.put(`/schedule/patterns/${pattern.id}`, { is_active: true });
+      // The subjects the conversion made go with it; one that is used elsewhere by now stays.
+      for (const subject of fresh) await api.delete(`/schedule/subjects/${subject.id}`).catch(() => {});
+      await loadPlanData();
       await reloadPlans();
     },
     onError: (error) => { showToast(scheduleErrorMessage(error), 'danger'); void reloadPlans(); },
@@ -210,6 +234,8 @@ async function openConvert(pattern: SchedulePattern) {
   const teacher = preview.mapping.teacher_field_id ?? guess(/lehr|teach|prof|docent/i);
   if (room || teacher) preview = await ask({ room_field_id: room, teacher_field_id: teacher });
   let busy = false;
+  let converted = false;
+  let touched = false;
   const read = (control: PanelControl) => {
     const field = (name: string) => control.host.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? '';
     choice.name = field('name').trim() || pattern.name;
@@ -220,7 +246,10 @@ async function openConvert(pattern: SchedulePattern) {
   showPanel({
     title: t('schedule.plans.convertTitle'),
     body: () => convertHtml(preview, choice),
+    hasInput: () => touched && !converted,
     onChange: async (event: UiEvent, control) => {
+      touched = true;
+      read(control);
       if (event.type !== 'change' || !String(event.target?.name ?? '').endsWith('_field_id')) return;
       try { preview = await ask(read(control)); control.refresh(); } catch (error) { showToast(scheduleErrorMessage(error), 'danger'); }
     },
@@ -230,9 +259,14 @@ async function openConvert(pattern: SchedulePattern) {
       (button as HTMLButtonElement).disabled = true;
       try {
         const mapping = read(control);
-        control.close();
+        // The sheet stays until the answer: a second tap must not land on what lies under it.
+        button.setAttribute('aria-busy', 'true');
         await convert(pattern, { ...mapping, ...choice });
+        converted = true;
+        control.close();
       } catch (error) {
+        control.close();
+        converted = true;
         showToast(scheduleErrorMessage(error), 'danger');
         await reloadPlans().catch(() => {});
       } finally { busy = false; }
@@ -250,6 +284,8 @@ async function fetchPlans() {
 }
 
 async function activate({ paint }: ViewActivation) {
+  // A sheet in the column with input asks before the page is left.
+  setLeaveGuard(mayDropPanel);
   paint();
   await fetchPlans();
   renderSchedulePage();
@@ -268,13 +304,26 @@ async function onChange(event: UiEvent) {
   switching.add(key);
   input.disabled = true;
   try {
-    if (planId) await setPlanActive(planData.plans.find((plan) => plan.id === Number(planId))!, input.checked);
-    else await api.put(`/schedule/patterns/${rotationId}`, { is_active: input.checked });
+    if (planId) {
+      const plan = planData.plans.find((item) => item.id === Number(planId))!;
+      const series = seriesOf(plansOf(plan.user_id), todayKey()).find(({ current }) => current.id === plan.id)!;
+      for (const part of [series.current, ...series.later]) await setPlanActive(part, input.checked);
+    } else {
+      // The rotation was turned into a plan: both switched on would show every lesson twice.
+      const twins = input.checked ? planData.plans.filter((plan) => plan.active && plan.source_pattern_id === Number(rotationId)) : [];
+      if (twins.length && !(await confirmModal(t('schedule.plans.twiceTitle', { name: twins[0].name }), { detail: t('schedule.plans.twiceDetail'), confirmLabel: t('schedule.plans.twiceConfirm') }))) {
+        input.checked = false;
+        return;
+      }
+      for (const part of twins) await setPlanActive(part, false);
+      await api.put(`/schedule/patterns/${rotationId}`, { is_active: input.checked });
+    }
   } catch (error) {
     showToast(conflictOf(error) ? t('schedule.plans.conflictReloaded') : scheduleErrorMessage(error), 'danger');
   } finally {
     switching.delete(key);
     await reloadPlans().catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
+    refocusAfterRender();
     root?.querySelector<HTMLElement>(planId ? `[data-plan-active="${planId}"]` : `[data-rotation-active="${rotationId}"]`)?.focus({ preventScroll: true });
   }
 }
@@ -291,6 +340,16 @@ const actions = {
     if (pattern && canWrite(pattern.user_id)) openDialog('pattern-edit', pattern);
   },
   'plan-subjects': async () => { choosePlanPerson(planPerson()); await navigate(scheduleRouteForView('subjects')); },
+  'plan-draft': (button: HTMLElement) => {
+    const draft = draftsOf(currentUserId).find((item) => item.key === button.dataset.key);
+    if (draft) resumeDraft(draft);
+  },
+  'plan-draft-drop': async (button: HTMLElement) => {
+    if (!(await confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.discardDetail'), confirmLabel: t('schedule.plans.draftDiscard'), danger: true }))) return;
+    dropDraft(button.dataset.key!);
+    renderSchedulePage();
+    refocusAfterRender();
+  },
   'plan-convert': async (button: HTMLElement) => {
     const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
     if (pattern) await openConvert(pattern);

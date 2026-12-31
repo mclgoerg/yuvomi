@@ -173,6 +173,8 @@ export interface EditorBase {
   extraValues: string[];
   hasNote: boolean;
   hasFields: boolean;
+  /** Lessons of a plan on this day; a shift written here replaces them unless they are kept. */
+  lessons?: number;
 }
 
 /** One change of a stroke: who, which day, and the unsaved value before it. */
@@ -242,6 +244,8 @@ export interface ScheduleView {
   render: () => string;
   /** The header row of a page behind the menu; without it: back and the title. */
   headHtml?: () => string;
+  /** While typing, before the field is left. */
+  onInput?: (event: UiEvent) => void;
   /** The page has the right-hand column for its sheets. */
   rail?: boolean;
   renderNav?: () => void;

@@ -62,7 +62,9 @@ export function buildBaseline(entries: ScheduleEntry[], days: string[]) {
   for (const entry of entries ?? []) {
     const cell = map.get(entry.date_key);
     // A lesson of a plan is no value of the day: the editor writes overrides only.
-    if (!cell || entry.source === 'plan') continue;
+    if (!cell) continue;
+    // Kept apart: the lessons are not written here, but a shift on this day can replace them.
+    if (entry.source === 'plan') { if (!entry.cancelled) cell.lessons = (cell.lessons ?? 0) + 1; continue; }
     if (entry.source === 'extra') { cell.extras += 1; cell.extraValues.push(valueOfEntry(entry)); continue; }
     cell.rows += 1;
     cell.rowValues.push(valueOfEntry(entry));
@@ -100,7 +102,7 @@ function pendingMap(st: EditorState, userId: number) {
 export function viewOf(st: EditorState, userId: number, dateKey: string) {
   const base = baseOf(st, userId, dateKey);
   const value = st.pending.get(Number(userId))?.get(dateKey);
-  const common = { extras: base.extras, extraValues: base.extraValues, hasNote: base.hasNote, hasFields: base.hasFields };
+  const common = { extras: base.extras, extraValues: base.extraValues, hasNote: base.hasNote, hasFields: base.hasFields, lessons: base.lessons ?? 0 };
   if (value === undefined) return { ...common, rotationValues: undefined as string[] | undefined, value: base.value, source: base.source, rowValues: base.rowValues, pending: false };
   if (value === CLEAR) return { ...common, value: null, source: 'cleared', rowValues: [], rotationValues: (st.rotationOf?.(userId, dateKey) ?? []).map(typeValue), pending: true };
   return { ...common, rotationValues: undefined as string[] | undefined, value, source: 'override', rowValues: [value], pending: true };
@@ -214,21 +216,31 @@ export function detailLoss(st: EditorState) {
   return lost;
 }
 
+/** The unsaved days that get a shift (or "free") although lessons stand on them: [{ userId, dateKey }]. */
+export function lessonDays(st: EditorState) {
+  const hit: { userId: number; dateKey: string }[] = [];
+  for (const [userId, map] of st.pending) {
+    for (const [dateKey, value] of map) if (value !== CLEAR && baseOf(st, userId, dateKey).lessons) hit.push({ userId, dateKey });
+  }
+  return hit;
+}
+
 /**
  * Die Anfragen von PUT /schedule/overrides/bulk: EINE je Person (mehr nur, wenn
  * eine Person mehr als MAX_BULK_DAYS Tage hat). `days` setzt (FREE -> null),
  * `clear` loescht - ein freier Tag ist ein Override, "Leeren" nicht.
  */
-export function buildPayloads(st: EditorState) {
-  const payloads: { user_id: number; days: { date_key: string; shift_type_id: number | null }[]; clear: string[] }[] = [];
+export function buildPayloads(st: EditorState, keepLessons = false) {
+  const payloads: { user_id: number; days: { date_key: string; shift_type_id: number | null; keep_lessons?: boolean }[]; clear: string[] }[] = [];
   for (const [userId, map] of st.pending) {
     const entries = [...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     for (let index = 0; index < entries.length; index += MAX_BULK_DAYS) {
-      const days: { date_key: string; shift_type_id: number | null }[] = [];
+      const days: { date_key: string; shift_type_id: number | null; keep_lessons?: boolean }[] = [];
       const clear: string[] = [];
       for (const [dateKey, value] of entries.slice(index, index + MAX_BULK_DAYS)) {
         if (value === CLEAR) clear.push(dateKey);
-        else days.push({ date_key: dateKey, shift_type_id: value === FREE ? null : typeIdOf(value) });
+        // Said either way for a day with lessons: left out, the server would keep what an earlier entry said.
+        else days.push({ date_key: dateKey, shift_type_id: value === FREE ? null : typeIdOf(value), ...(baseOf(st, userId, dateKey).lessons ? { keep_lessons: keepLessons } : {}) });
       }
       payloads.push({ user_id: userId, days, clear });
     }
@@ -243,10 +255,10 @@ export function buildPayloads(st: EditorState) {
  * schickt nichts doppelt. Der Fehler traegt `savedUserIds` und `savedCount`.
  * @returns {Promise<number>} die Zahl der geschriebenen und geleerten Tage
  */
-export async function savePending(st: EditorState, write: (path: string, body: unknown) => Promise<any>) {
+export async function savePending(st: EditorState, write: (path: string, body: unknown) => Promise<any>, keepLessons = false) {
   let total = 0;
   const savedUserIds: number[] = [];
-  for (const payload of buildPayloads(st)) {
+  for (const payload of buildPayloads(st, keepLessons)) {
     try {
       const response = await write('/schedule/overrides/bulk', payload);
       total += (response?.data?.written ?? payload.days.length) + (response?.data?.cleared ?? payload.clear.length);

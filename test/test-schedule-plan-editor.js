@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withSchedule, deferred } from './schedule-harness.js';
+import { withSchedule, deferred, shiftTypeRow } from './schedule-harness.js';
 import { settle } from './overview-harness/stage.js';
 
 const model = await import('../public/pages/schedule/plan-model.ts');
@@ -193,7 +193,248 @@ test('in the column, the next cell takes over the picker: it is not left empty',
     const column = page.container.querySelector('.sv-rail');
     assert.ok(column.querySelector('[data-panel="subject"][data-id="1"]'), 'the picker of the second cell is drawn');
     await page.tap('[data-panel="subject"][data-id="1"]');
-    assert.equal(page.container.querySelector('[data-action="plan-cell"][data-day="2"]').getAttribute('aria-pressed'), 'true');
+    // The lesson was free: with its subject the picker moves on to the next one.
+    assert.equal(page.container.querySelector('[data-action="plan-cell"][data-day="3"]').getAttribute('aria-pressed'), 'true');
     assert.match(page.container.querySelector('[data-action="plan-cell"][data-day="2"]').textContent, /Maths/);
   });
+});
+
+const state = () => import('../public/pages/schedule/month-editor-state.ts');
+const editorPage = () => import('../public/pages/schedule/plan-editor.ts');
+
+const grid = (/** @type {Record<string, unknown>} */ over = {}) => plan({
+  name: 'Class', category: 'school', kind: 'timetable', weeks: 2, periods: [{ number: 1, start_time: '08:00', end_time: '08:45' }],
+  items: [item({ id: 31, start_time: null, end_time: null, period: 1, title: 'Art', week_index: 0 }), item({ id: 32, start_time: null, end_time: null, period: 1, title: 'Latin', week_index: 1 })],
+  ...over,
+});
+
+test('a reader can look at a plan and change nothing', async () => {
+  await editing({ access: 'read', stored: grid() }, async (page) => {
+    assert.equal(page.container.querySelector('[data-action="plan-done"]'), null);
+    for (const selector of ['[data-action="plan-cell"]', '[data-action="plan-repeat"]', '[data-action="plan-validity"]', '[data-action="plan-times"]', '[name="plan-name"]']) {
+      assert.ok(page.container.querySelector(selector).disabled, `${selector} is locked`);
+    }
+    assert.equal(page.container.querySelector('[data-action="plan-shift-weeks"]'), null);
+    assert.equal(page.container.querySelector('[data-action="plan-delete"]'), null);
+    await (await editorPage()).view.testApi.save();
+    assert.deepEqual(writes(page), []);
+  });
+});
+
+test('"swap" moves the week the plan starts counting from', async () => {
+  await editing({ stored: grid(), write: () => ({ data: grid({ revision: 4 }) }) }, async (page) => {
+    await page.tap('[data-action="plan-shift-weeks"]');
+    await page.tap('[data-action="plan-done"]');
+    await page.dialog();
+    await page.tap('[data-panel="from"][data-from=""]');
+    assert.equal(page.bodies[0][2].anchor_date, '2026-09-28', 'one week earlier, so A and B change places');
+  });
+});
+
+test('fewer weeks say how many lessons go, one week too', async () => {
+  assert.equal(model.itemsBeyondWeeks(/** @type {any} */ (grid()), 1), 1);
+  await editing({ stored: grid() }, async (page) => {
+    await page.tap('[data-action="plan-repeat"]');
+    await page.dialog();
+    await page.tap('[data-panel="weeks"][data-weeks="1"]');
+    assert.match(page.doc.querySelector('.sv-panel').textContent, /schedule\.plans\.dropsLessons/);
+  });
+});
+
+test('a plan in two parts is one card, and a change asks where it goes and reaches both', async () => {
+  const first = grid({ weeks: 1, valid_until: '2026-10-25', items: [item({ id: 31, start_time: null, end_time: null, period: 1, title: 'Art' })] });
+  const second = grid({ id: 6, series_id: 5, revision: 1, weeks: 1, valid_from: '2026-10-26', items: [item({ id: 41, start_time: null, end_time: null, period: 1, title: 'Art' })] });
+  const write = (/** @type {string} */ method, /** @type {string} */ path, /** @type {any} */ body) => ({ data: { ...(path.endsWith('/6') ? second : first), revision: body.revision + 1 } });
+  await editing({ stored: first, write, answers: { '/schedule/plans': { data: [first, second] } } }, async (page) => {
+    await page.tap('[data-action="plan-cell"][data-day="1"]');
+    await page.dialog();
+    await page.tap('[data-panel="subject"][data-id=""]');
+    await page.tap('[data-action="plan-done"]');
+    const sheet = await page.dialog();
+    assert.match(sheet.textContent, /schedule\.plans\.scopeHint/, 'says so before saving');
+    assert.deepEqual(writes(page), []);
+    await page.tap('[data-scope="onward"][data-from="2026-10-12"]');
+    await settle(30);
+    assert.deepEqual(writes(page), ['PUT /schedule/plans/5', 'PUT /schedule/plans/6']);
+    assert.deepEqual(page.bodies[1][2].items, [], 'the same lesson goes in the later part, though it has another id');
+  });
+  await withSchedule({ path: '/schedule/plans', answers: { '/schedule/plans': { data: [first, second] }, '/schedule/subjects': { data: [] } } }, async (page) => {
+    await settle(30);
+    assert.equal(page.container.querySelectorAll('[data-plan-active]').length, 1);
+    assert.match(String(page.container.querySelector('.sp-card')?.textContent), /schedule\.plans\.changedFrom/);
+    const input = /** @type {any} */ (page.container.querySelector('[data-plan-active]'));
+    input.checked = false;
+    input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await settle(40);
+    assert.deepEqual(writes(page), ['PUT /schedule/plans/5', 'PUT /schedule/plans/6'], 'the switch reaches every part');
+  });
+});
+
+test('an unsaved draft outlives the page, is offered again and is gone once thrown away', async () => {
+  await editing({}, async (page) => {
+    await rename(page, 'Studio');
+    // The phone closed the tab: the editor's memory is gone, the storage is not.
+    (await editorPage()).view.reset?.();
+    await page.revisit('/schedule/plans');
+    await settle(20);
+    await page.tap('[data-action="plan-draft"]');
+    assert.equal(page.navigated.at(-1), '/schedule/plan');
+    await (await shell()).update({ path: '/schedule/plan' });
+    await settle(20);
+    assert.equal(nameField(page).value, 'Studio');
+    await page.tap('[data-action="plan-cancel"]');
+    // Asked, not dropped. (Drawing twice into one container wires the tap twice here; the router never does.)
+    assert.equal(page.asks.at(-1)?.opts.detail, 'schedule.plans.discardDetail');
+    assert.equal([.../** @type {any} */ (globalThis.localStorage).map.keys()].filter((key) => key.startsWith('yuvomi-plan-draft')).length, 0);
+  });
+});
+
+test('a sheet with typed input asks before it goes; untouched it does not', async () => {
+  await editing({}, async (page) => {
+    await page.tap('[data-action="plan-item"][data-index="-1"]');
+    await page.dialog();
+    const options = /** @type {any} */ (page.opened.at(-1));
+    assert.equal(await options.beforeClose(), true);
+    assert.equal(page.confirms.length, 0);
+    const title = page.doc.querySelector('.sv-panel [name="title"]');
+    title.value = 'Exam';
+    title.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    await options.beforeClose();
+    assert.equal(page.confirms.length, 1);
+  });
+});
+
+test('undoing a conversion removes the plan, switches the rotation on and takes the new subjects along', async () => {
+  const day = (/** @type {number} */ id, /** @type {number} */ type) => ({ id, position: 0, shift_type_id: type, field_values: {} });
+  const patterns = [{ id: 7, user_id: 1, name: 'Timetable', cycle_length: 7, anchor_date: '2026-10-05', is_active: 1, days: [day(1, 1), day(2, 2)] }];
+  const made = plan({ id: 11, revision: 1, source_pattern_id: 7 });
+  let converted = false;
+  const write = (/** @type {string} */ _method, /** @type {string} */ path, /** @type {any} */ body) => {
+    if (!path.endsWith('/convert')) return { data: {} };
+    if (body.dry_run) return { data: { plan: { items: [] }, fields: [], mapping: {}, subjects: ['Art'], skipped: 0, revealed_pattern_ids: [] } };
+    converted = true;
+    return { data: { plan: made } };
+  };
+  const answers = {
+    '/schedule/plans': { data: [] }, '/schedule/patterns': { data: patterns }, '/schedule/patterns/7/days': { data: patterns[0].days },
+    '/schedule/subjects': () => ({ data: converted ? [{ id: 77, user_id: 1, name: 'Art', color: '#000000' }] : [] }),
+  };
+  await withSchedule({ path: '/schedule/plans', width: 390, write, answers }, async (page) => {
+    await settle(30);
+    await page.tap('[data-action="plan-convert"]');
+    await page.dialog();
+    await page.tap('[data-panel="convert"]');
+    await settle(40);
+    assert.ok(writes(page).includes('PUT /schedule/subjects/77'), 'a new subject gets a colour of its own');
+    const before = page.bodies.length;
+    const [, , , undo] = /** @type {any[]} */ (page.toasts.at(-1));
+    await undo();
+    await settle(40);
+    assert.deepEqual(writes(page).slice(before), ['DELETE /schedule/plans/11?revision=1', 'PUT /schedule/patterns/7', 'DELETE /schedule/subjects/77']);
+  });
+});
+
+test('month fill: a shift on a day with lessons asks, keeps them when told to, and writes nothing when closed', async () => {
+  const early = shiftTypeRow();
+  const lessonEntry = { date_key: '2026-10-21', user_id: 1, source: 'plan', plan_id: 4, shift_type_id: null, cancelled: false, plan: { name: 'Lecture', category: 'university', kind: 'times' }, shift_type: { id: null, name: 'Statistics', start_time: '10:00', end_time: '11:00', fields: [] }, field_values: {} };
+  const answers = { '/schedule/entries': { data: { entries: [lessonEntry], warnings: [] } } };
+  const filled = async (/** @type {any} */ page, /** @type {string | null} */ answer) => {
+    await page.tap('[data-action="sv-fill"]');
+    await page.tap('[data-brush="type:1"]');
+    await page.tap('.sv-fill [data-date="2026-10-21"]');
+    await page.tap('[data-fill="save"]');
+    await settle(30);
+    const asked = await page.dialog();
+    assert.match(asked.textContent, /schedule\.plans\.lessonsQuestion/);
+    assert.deepEqual(writes(page), [], 'nothing before the answer');
+    if (answer === null) /** @type {any} */ (page.opened.at(-1)).onClose();
+    else await page.tap(`[data-lessons="${answer}"]`);
+    await settle(30);
+  };
+  for (const [answer, keep] of /** @type {const} */ ([['keep', true], ['replace', false]])) {
+    await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers }, async (page) => {
+      await filled(page, answer);
+      assert.deepEqual(/** @type {any} */ (page.bodies[0][2]).days, [{ date_key: '2026-10-21', shift_type_id: 1, keep_lessons: keep }]);
+    });
+  }
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers }, async (page) => {
+    await filled(page, null);
+    assert.deepEqual(writes(page), []);
+  });
+  const S = await state();
+  const st = S.createEditorState();
+  S.setBaseline(st, 1, S.buildBaseline(/** @type {any} */ ([lessonEntry]), ['2026-10-21', '2026-10-22']));
+  S.applyValue(st, 1, '2026-10-22', 'type:1');
+  assert.deepEqual(S.lessonDays(st), [], 'a day without lessons asks nothing');
+});
+
+test('copying week A keeps a lesson\'s own room; the usual room, picked again, is not stored as an own one', async () => {
+  const source = grid({ items: [item({ id: 31, start_time: null, end_time: null, period: 1, title: null, subject_id: 1, room: 'Aula', week_index: 0 })] });
+  assert.deepEqual(model.copyWeekA(/** @type {any} */ (source), 1).items.map((i) => [i.week_index, i.room]), [[0, 'Aula'], [1, 'Aula']]);
+  const subjects = { data: [{ id: 1, user_id: 1, name: 'Maths', short_name: null, room: 'R1', teacher: null, color: null }] };
+  await editing({ stored: grid({ weeks: 1, items: [{ ...source.items[0], week_index: null }] }), answers: { '/schedule/subjects': subjects }, write: () => ({ data: grid() }) }, async (page) => {
+    await page.tap('[data-action="plan-cell"][data-day="1"]');
+    await page.dialog();
+    await page.tap('[data-panel="room"][data-room="R1"]');
+    await page.tap('[data-action="plan-done"]');
+    await page.dialog();
+    await page.tap('[data-panel="from"][data-from=""]');
+    assert.equal(page.bodies[0][2].items[0].room, undefined, 'it follows the subject from now on');
+  });
+});
+
+test('new lesson times of a running plan ask from when, and the list\'s switch sends the revision', async () => {
+  const running = grid({ weeks: 1, items: [item({ id: 31, start_time: null, end_time: null, period: 1, title: 'Art' })] });
+  assert.equal(model.needsFrom(/** @type {any} */ (running), /** @type {any} */ (model.setPeriods(/** @type {any} */ (running), [{ number: 1, start_time: '07:45', end_time: '08:30' }])), '2026-10-14'), true);
+  await withSchedule({ path: '/schedule/plans', answers: { '/schedule/plans': { data: [plan()] }, '/schedule/subjects': { data: [] } } }, async (page) => {
+    await settle(30);
+    const input = /** @type {any} */ (page.container.querySelector('[data-plan-active]'));
+    input.checked = false;
+    input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await settle(40);
+    assert.deepEqual(page.bodies[0][2], { revision: 3, active: false });
+  });
+});
+
+test('copying another person\'s subjects takes each name once', async () => {
+  const subject = (/** @type {number} */ id, /** @type {number} */ user_id, /** @type {string} */ name) => ({ id, user_id, name, short_name: null, room: null, teacher: null, color: null });
+  const store = await import('../public/pages/schedule/plan-store.ts');
+  let next = 10;
+  const write = (/** @type {string} */ _m, /** @type {string} */ _p, /** @type {any} */ body) => ({ data: subject(next++, body.user_id, body.name) });
+  await withSchedule({ write }, async (page) => {
+    store.planData.subjects = [subject(1, 2, 'Maths'), subject(2, 2, 'Art'), subject(3, 1, 'maths ')];
+    assert.equal(await store.copySubjects(2, 1), 1);
+    assert.equal(await store.copySubjects(2, 1), 0, 'a second tap makes no doubles');
+    assert.equal(page.bodies.length, 1);
+    store.resetPlanData();
+  });
+});
+
+test('a fortnightly appointment keeps its week, and "every 2 weeks" waits for "Apply"', async () => {
+  await editing({ write: () => ({ data: plan() }) }, async (page) => {
+    await page.tap('[data-action="plan-item"][data-index="-1"]');
+    await page.dialog();
+    await page.tap('[data-panel="when"][data-when="second"]');
+    assert.match(page.container.querySelector('[data-action="plan-repeat"]').textContent, /everyWeek/, 'the plan is untouched');
+    const field = (/** @type {string} */ name, /** @type {string} */ value) => { page.doc.querySelector(`.sv-panel [name="${name}"]`).value = value; };
+    field('title', 'Lab'); field('start', '10:00'); field('end', '12:00');
+    await page.tap('[data-panel="weekday"][data-day="3"]');
+    await page.tap('[data-panel="apply"]');
+    await page.tap('[data-action="plan-done"]');
+    await page.dialog();
+    await page.tap('[data-panel="from"][data-from=""]');
+    const sent = page.bodies[0][2];
+    assert.equal(sent.weeks, 2);
+    assert.equal(sent.items.find((/** @type {any} */ i) => i.title === 'Lab').week_index, model.weekIndexOf({ weeks: 2, anchor_date: sent.anchor_date }, '2026-10-14'));
+  });
+});
+
+test('two lessons of one day stay two in the calendar', async () => {
+  const { renderScheduleChip } = await import('../public/pages/calendar/overlays.ts');
+  const key = (/** @type {number} */ plan_item_id) => renderScheduleChip(/** @type {any} */ ({
+    source: 'plan', plan_id: 4, plan_item_id, user_id: 1, date_key: '2026-10-14', date: '2026-10-14',
+    shift_type: { id: null, name: 'Maths', short_code: null, color: '#336699', start_time: '08:00', end_time: '08:45' },
+  }), 'allday-holiday', { clickable: true }).match(/data-schedule-key="([^"]+)"/)?.[1];
+  assert.ok(key(1), 'the chip can be opened');
+  assert.notEqual(key(1), key(2), 'and each opens its own lesson');
 });

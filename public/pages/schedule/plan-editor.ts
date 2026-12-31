@@ -4,7 +4,7 @@ import type { ScheduleView, UiEvent, ViewActivation } from './types.ts';
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { dateText } from '/utils/date-format.ts';
-import { todayKey } from '/shared/date.ts';
+import { addLocalDays, todayKey } from '/shared/date.ts';
 import { showToast } from '/utils/toast-show.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
@@ -17,24 +17,26 @@ import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
 import { categoryName } from '/utils/schedule-plan.ts';
 import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
 import {
-  canWrite, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, userName, weekdayLongByIndex, weekdayShortByIndex,
+  canWrite, currentUserId, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, userName, weekdayLongByIndex, weekdayShortByIndex,
 } from './shared.ts';
-import { showPanel, dropRailPanel, type Panel, type PanelControl } from './panel.ts';
+import { showPanel, dropRailPanel, mayDropPanel, panelHasInput, panelHost, type Panel, type PanelControl } from './panel.ts';
+import { draftFor, draftKey, dropDraft, storeDraft, type PlanDraft } from './plan-drafts.ts';
 import { isoWeek } from './model.ts';
 import {
   appointments, blankItem, cellItem, copyWeekA, fromChoices, gridWeekdays, isChanged, itemsBeyondWeeks, 
   lessonsBeyondPeriods, mondayOf, needsFrom, nextPeriod, periodsFrom, setAppointment, setCell, setCellRoom, setPeriods,
-  setWeeks, shiftWeeks, weekIndexOf, weekLetter, MAX_BLOCKS, MAX_PERIODS, MAX_WEEKS, PERIOD_PRESETS,
+  setWeeks, shiftWeeks, weekIndexOf, scheduleChanged, seriesOf, weekLetter, MAX_BLOCKS, MAX_PERIODS, MAX_WEEKS, PERIOD_PRESETS,
   type Appointment, type AppointmentDraft, type Block, type Period, type Plan,
 } from './plan-model.ts';
 import {
   conflictOf, conflictSeries, createPlan, loadPlanData, mergeAndSave, planData, reasonOf, removePlan, subjectById, subjectsOf, updatePlan,
-  copySubjects, type Saved,
+  copySubjects, plansOf, type Saved,
 } from './plan-store.ts';
 import { subjectFormPanel, subjectListPanel } from './subjects.ts';
-import { planChanges, type PlanChange } from './plan-merge.ts';
+import { offerToClear } from './plan-hidden.ts';
+import { carryChanges, planChanges, type PlanChange } from './plan-merge.ts';
 import { fitWords } from './parts.ts';
-import { repeatText } from './plan-people.ts';
+import { choosePlanPerson, repeatText } from './plan-people.ts';
 
 interface Session {
   /** The stored plan the draft started from; for a new one the template. */
@@ -47,6 +49,9 @@ interface Session {
   sunday: boolean;
   cell: { weekday: number; period: number } | null;
   saving: boolean;
+  /** Where the unsaved draft is kept, and whether it has been. */
+  key: string;
+  stored: boolean;
 }
 
 let session: Session | null = null;
@@ -58,18 +63,58 @@ const editorSession = () => session;
 const copyOf = (plan: Plan): Plan => structuredClone(plan);
 
 function startSession(plan: Plan, { isNew = false, today = todayKey() }: { isNew?: boolean; today?: string } = {}): Session {
+  // The list shows this person when the editor closes, however it was opened.
+  choosePlanPerson(Number(plan.user_id));
   session = {
     before: copyOf(plan), plan: copyOf(plan), isNew,
     week: plan.weeks > 1 ? weekIndexOf(plan, today) : 0,
     saturday: false, sunday: false, cell: null, saving: false,
+    key: draftKey(currentUserId, plan), stored: false,
   };
   return session;
 }
 
 export function openEditor(plan: Plan, options: { isNew?: boolean } = {}) {
+  const draft = options.isNew ? null : draftFor(currentUserId, plan);
+  if (draft) { openDraftQuestion(plan, draft); return; }
   startSession(plan, options);
   void navigate(scheduleRouteForView('plan'));
 }
+
+/** Takes up a draft that was never saved. A plan changed elsewhere meanwhile asks on saving, as ever. */
+export function resumeDraft(draft: PlanDraft) {
+  const own = startSession(draft.before, { isNew: draft.isNew });
+  Object.assign(own, { plan: copyOf(draft.plan), week: draft.week, saturday: draft.saturday, sunday: draft.sunday, key: draft.key, stored: true });
+  void navigate(scheduleRouteForView('plan'));
+}
+
+function openDraftQuestion(plan: Plan, draft: PlanDraft) {
+  showPanel({
+    title: t('schedule.plans.draftTitle'),
+    body: () => `<div class="sp-sheet"><p>${esc(t('schedule.plans.draftText', { name: draft.plan.name }))}</p>`
+      + `<button type="button" class="btn btn--primary" data-panel="resume">${esc(t('schedule.plans.draftResume'))}</button>`
+      + `<button type="button" class="btn btn--danger-outline" data-panel="drop">${esc(t('schedule.plans.draftDiscard'))}</button></div>`,
+    onClick: (button, control) => {
+      const action = button.dataset.panel;
+      if (action !== 'resume' && action !== 'drop') return;
+      control.close();
+      if (action === 'resume') { resumeDraft(draft); return; }
+      dropDraft(draft.key);
+      openEditor(plan);
+    },
+  });
+}
+
+/** Keeps the draft while it differs from the stored plan; an undone change takes it away again. */
+function keep() {
+  if (!session || !writable()) return;
+  const { key, before, plan, isNew, week, saturday, sunday } = session;
+  if (isDirty()) { storeDraft({ key, before, plan, isNew, week, saturday, sunday }); session.stored = true; }
+  else if (session.stored) { dropDraft(key); session.stored = false; }
+}
+
+/** The draft was saved or thrown away. */
+const forgetDraft = () => { if (session?.stored) dropDraft(session.key); };
 
 const isDirty = () => session !== null && isChanged(session.before, session.plan);
 
@@ -91,7 +136,8 @@ const confirmDiscard = () => confirmModal(t('modal.unsavedChanges'), { detail: t
 function guard() {
   dropGuard?.();
   dropGuard = setLeaveGuard(async () => {
-    if (isDirty() && !(await confirmDiscard())) return false;
+    if ((isDirty() || panelHasInput()) && !(await confirmDiscard())) return false;
+    forgetDraft();
     endSession();
     return true;
   });
@@ -100,6 +146,7 @@ function guard() {
 
 /** Back to the list; the draft is gone. */
 async function leave() {
+  forgetDraft();
   endSession();
   dropRailPanel();
   await navigate(scheduleRouteForView('plans'));
@@ -122,7 +169,7 @@ const dayLong = (weekday: number) => weekdayLongByIndex(weekday % 7);
 
 const colorOfSubject = (id: number | null, own?: string | null) => safeHexColor(own ?? subjectById(id)?.color, USER_COLOR_DEFAULT);
 
-const row = (action: string, label: string, value = '') => `<button type="button" class="sp-row" data-action="${action}"><span>${esc(label)}</span>`
+const row = (action: string, label: string, value = '', can = true) => `<button type="button" class="sp-row" data-action="${action}"${can ? '' : ' disabled'}><span>${esc(label)}</span>`
   + `<span class="sp-row__end">${esc(value)}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button>`;
 
 const switchRow = (key: string, label: string, checked: boolean, disabled: boolean) =>
@@ -189,8 +236,10 @@ function appointmentDays(entry: Appointment) {
 
 const appointmentName = (entry: Appointment) => entry.title ?? subjectById(entry.subject_id)?.name ?? '';
 
-function listHtml(plan: Plan, can: boolean) {
+function listHtml(plan: Plan, can: boolean, week: number) {
   const rows = appointments(plan).map((entry, index) => {
+    // With several weeks the tabs show what takes place in the chosen one.
+    if (plan.weeks > 1 && !entry.dates.length && entry.week_index !== null && entry.week_index !== week) return '';
     const meta = [entry.label, appointmentDays(entry), entry.room ?? subjectById(entry.subject_id)?.room].filter(Boolean).join(' \u00b7 ');
     return `<button type="button" class="sp-item" data-action="plan-item" data-index="${index}"${can ? '' : ' disabled'}>`
       + `<span class="sp-item__time">${esc(entry.start_time)}<br>${esc(entry.end_time)}</span>`
@@ -208,11 +257,12 @@ function editorHtml(today = todayKey()) {
   const grid = plan.kind === 'timetable';
   const person = `<p class="sp-hint">${esc(t('schedule.plans.forPerson', { name: userName(plan.user_id) }))} \u00b7 ${esc(categoryName(plan.category))}</p>`;
   const name = `<label class="sp-field"><span class="form-label">${esc(t('schedule.name'))}</span><input class="form-input" name="plan-name" maxlength="100" value="${esc(plan.name)}" autocomplete="off"${can ? '' : ' disabled'}></label>`;
+  // Above the grid: whoever has weeks A and B should find it before filling one.
+  const repeat = '<div class="sp-rows">' + row('plan-repeat', t('schedule.plans.repeats'), repeatText(plan.weeks), can) + '</div>';
   const settings = '<div class="sp-rows">'
-    + row('plan-repeat', t('schedule.plans.repeats'), repeatText(plan.weeks))
-    + (grid ? row('plan-subject-list', t('schedule.plans.subjectsRooms'), t('schedule.plans.subjectCount', { count: subjectsOf(plan.user_id).length }))
-      + (plan.periods.length ? row('plan-times', t('schedule.plans.lessonTimes'), `${plan.periods[0].start_time}\u2013${plan.periods[plan.periods.length - 1].end_time}`) : '') : '')
-    + row('plan-validity', t('schedule.plans.validity'), validityText(plan))
+    + row('plan-subject-list', t('schedule.plans.subjectsRooms'), t('schedule.plans.subjectCount', { count: subjectsOf(plan.user_id).length }), can)
+    + (grid && plan.periods.length ? row('plan-times', t('schedule.plans.lessonTimes'), `${plan.periods[0].start_time}\u2013${plan.periods[plan.periods.length - 1].end_time}`, can) : '')
+    + row('plan-validity', t('schedule.plans.validity'), validityText(plan), can)
     + switchRow('pause_school_holidays', t('schedule.plans.pauseSchool'), plan.pause_school_holidays, !can)
     + switchRow('pause_public_holidays', t('schedule.plans.pausePublic'), plan.pause_public_holidays, !can)
     + (grid ? switchRow('saturday', dayLong(6), gridWeekdays(plan, session).includes(6), !can || plan.items.some((item) => item.weekday === 6))
@@ -225,8 +275,8 @@ function editorHtml(today = todayKey()) {
   // A new plan without lessons may still choose between a lesson grid and own times.
   const kind = can && session.isNew && !plan.items.length
     ? `<div class="segmented sp-kind" role="group" aria-label="${esc(t('schedule.plans.entryKind'))}">${(['timetable', 'times'] as const).map((id) => `<button type="button" class="segmented__item${plan.kind === id ? ' is-active' : ''}" data-action="plan-kind" data-kind="${id}" aria-pressed="${plan.kind === id}">${esc(t(id === 'timetable' ? 'schedule.plans.kindGrid' : 'schedule.plans.kindTimes'))}</button>`).join('')}</div>` : '';
-  return `<section class="sp-page sp-editor">${person}${name}${kind}${weekBarHtml(session, can, today)}`
-    + (grid ? gridHtml(session, can) : listHtml(plan, can))
+  return `<section class="sp-page sp-editor${session.cell ? ' is-picking' : ''}">${person}${name}${kind}${repeat}${weekBarHtml(session, can, today)}`
+    + (grid ? gridHtml(session, can) : listHtml(plan, can, session.week))
     + holidayNoteHtml(plan) + settings + remove + '</section>';
 }
 
@@ -243,13 +293,13 @@ function cellPanel(): Panel {
   let typing = false;
   const token = {};
   cellSheet = token;
-  const step = () => {
-    const { plan, cell } = session!;
+  const stepFrom = (cell: { weekday: number; period: number }) => {
+    const { plan } = session!;
     const days = gridWeekdays(plan, session!);
     const numbers = plan.periods.map((period) => period.number);
-    const at = numbers.indexOf(cell!.period);
-    if (at + 1 < numbers.length) return { weekday: cell!.weekday, period: numbers[at + 1] };
-    const day = days.indexOf(cell!.weekday);
+    const at = numbers.indexOf(cell.period);
+    if (at + 1 < numbers.length) return { weekday: cell.weekday, period: numbers[at + 1] };
+    const day = days.indexOf(cell.weekday);
     return day + 1 < days.length ? { weekday: days[day + 1], period: numbers[0] } : null;
   };
   const body = () => {
@@ -258,9 +308,11 @@ function cellPanel(): Panel {
     const item = cellItem(plan, week, cell.weekday, cell.period);
     const subjects = subjectsOf(plan.user_id);
     const subject = item ? subjectById(item.subject_id) : null;
+    // Without any subject, making one is the only useful step: the strong button.
+    const create = `<button type="button" class="btn ${subjects.length ? 'btn--ghost btn--sm' : 'btn--primary sp-cell-create'}" data-panel="new-subject">${esc(t('schedule.plans.newSubject'))}</button>`;
     const head = `<div class="sp-cellhead"><h3 class="sp-cellhead__title">${esc(t('schedule.plans.cellName', { day: dayLong(cell.weekday), period: cell.period }))}${plan.weeks > 1 ? ` \u00b7 ${esc(t('schedule.plans.weekN', { letter: weekLetter(week) }))}` : ''}</h3>`
-      + `<button type="button" class="btn btn--ghost btn--sm" data-panel="new-subject">${esc(t('schedule.plans.newSubject'))}</button>`
-      + (step() ? `<button type="button" class="btn btn--secondary btn--sm" data-panel="next">${esc(t('schedule.plans.next'))}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>` : '') + '</div>';
+      + (subjects.length ? create : '')
+      + (stepFrom(cell) ? `<button type="button" class="btn btn--secondary btn--sm" data-panel="next">${esc(t('schedule.plans.next'))}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>` : '') + '</div>';
     const tiles = subjects.map((entry) => `<button type="button" class="sp-subject sv-shift" style="--shift-color:${esc(colorOfSubject(entry.id))}" data-panel="subject" data-id="${entry.id}" aria-pressed="${item?.subject_id === entry.id}">${esc(entry.name)}</button>`).join('')
       + `<button type="button" class="sp-subject sp-subject--free" data-panel="subject" data-id="" aria-pressed="${!item}">${esc(t('schedule.day.freeShort'))}</button>`;
     // Nothing to choose yet: another person's subjects are one tap away.
@@ -277,19 +329,34 @@ function cellPanel(): Panel {
           ? `</div><form class="day-sheet__inline" data-form="room"><input class="form-input" name="room" maxlength="100" aria-label="${esc(t('schedule.plans.otherRoom'))}" value="${esc(item.room ?? '')}"><button type="submit" class="btn btn--secondary">${esc(t('schedule.plans.apply'))}</button></form>`
           : `<button type="button" class="filter-chip" data-panel="other-room">${esc(t('schedule.plans.otherRoom'))}</button></div>`);
     } else rooms = `<p class="sp-hint">${esc(t('schedule.plans.usualRoomHint'))}</p>`;
-    return `<div class="sp-sheet">${head}<div class="sp-subjects">${tiles}</div>${copy}${rooms}</div>`;
+    return `<div class="sp-sheet sp-sheet--cell">${head}${subjects.length ? '' : create}<div class="sp-subjects">${tiles}</div>${copy}${rooms}</div>`;
   };
   const redraw = (control: PanelControl) => {
     renderSchedulePage();
     if (control.inSheet) control.refresh();
+    showCell();
   };
-  const panel: Panel = {
+  /** A room typed for this lesson counts from the first letter: leaving the lesson keeps it. */
+  const takeRoom = (value: string) => {
+    if (!session?.cell) return;
+    const { weekday, period } = session.cell;
+    const item = cellItem(session.plan, session.week, weekday, period);
+    const room = value.trim();
+    session.plan = setCellRoom(session.plan, session.week, weekday, period, !room || room === subjectById(item?.subject_id ?? null)?.room ? null : room);
+    keep();
+  };
+  return {
     title: t('schedule.plans.lesson'),
     body,
+    returnFocus: () => (session?.cell ? `.sp-cell[data-day="${session.cell.weekday}"][data-period="${session.cell.period}"]` : ''),
     onClose: () => {
       if (cellSheet !== token || !session) return;
       session.cell = null;
       renderSchedulePage();
+    },
+    onChange: (event: UiEvent) => {
+      const input = event.target as HTMLInputElement;
+      if (input?.name === 'room' && writable()) takeRoom(input.value);
     },
     onClick: async (button, control) => {
       if (!session?.cell || !writable()) return;
@@ -297,8 +364,11 @@ function cellPanel(): Panel {
       const action = button.dataset.panel;
       if (action === 'subject') {
         const id = button.dataset.id ? Number(button.dataset.id) : null;
+        const wasFree = !cellItem(session.plan, session.week, weekday, period);
         typing = false;
         session.plan = setCell(session.plan, session.week, weekday, period, id);
+        // A free lesson that got its subject is done: on to the next one. A change stays, for the room.
+        if (wasFree && id !== null) session.cell = stepFrom(session.cell) ?? session.cell;
         redraw(control);
       } else if (action === 'room') {
         const room = button.dataset.room!;
@@ -310,7 +380,7 @@ function cellPanel(): Panel {
         control.refresh();
         control.host.querySelector<HTMLInputElement>('[name="room"]')?.focus();
       } else if (action === 'next') {
-        const next = step();
+        const next = stepFrom(session.cell);
         if (!next) return;
         typing = false;
         session.cell = next;
@@ -324,37 +394,41 @@ function cellPanel(): Panel {
         redraw(control);
       } else if (action === 'new-subject') {
         const cell = session.cell;
+        const next = cellItem(session.plan, session.week, weekday, period) ? null : stepFrom(cell);
         cellSheet = null;
         if (!control.inSheet) control.close();
         showPanel(subjectFormPanel(session.plan.user_id, null, {
           done: (subject) => {
             if (!session) return;
             if (subject) session.plan = setCell(session.plan, session.week, cell.weekday, cell.period, subject.id);
-            openCell(cell.weekday, cell.period);
+            const to = (subject && next) || cell;
+            void openCell(to.weekday, to.period);
           },
         }));
       }
     },
     onSubmit: (event: UiEvent, control) => {
       if (!session?.cell || !writable()) return;
-      const value = (event.target as HTMLFormElement).querySelector<HTMLInputElement>('[name="room"]')?.value.trim() ?? '';
-      const { weekday, period } = session.cell;
-      const item = cellItem(session.plan, session.week, weekday, period);
+      takeRoom((event.target as HTMLFormElement).querySelector<HTMLInputElement>('[name="room"]')?.value ?? '');
       typing = false;
-      session.plan = setCellRoom(session.plan, session.week, weekday, period, !value || value === subjectById(item?.subject_id ?? null)?.room ? null : value);
       redraw(control);
     },
   };
-  return panel;
 }
 
-function openCell(weekday: number, period: number) {
-  if (!session) return;
+/** The chosen lesson stays in sight above the sheet, which covers the lower half. */
+function showCell() {
+  document.querySelector<HTMLElement>('.sp-cell.is-selected')?.scrollIntoView({ block: panelHost.isWide() ? 'nearest' : 'start' });
+}
+
+async function openCell(weekday: number, period: number) {
+  // Asked only when there is something to lose: else the cell opens with the tap itself.
+  if (!session || (panelHasInput() && !(await mayDropPanel())) || !session) return;
   session.cell = { weekday, period };
   showPanel(cellPanel());
-  renderSchedulePage();
-  // The sheet covers the lower half: the chosen lesson moves up.
-  document.querySelector<HTMLElement>('.sp-cell.is-selected')?.scrollIntoView({ block: 'center' });
+  // The column draws the page with it; a sheet leaves the page to mark the lesson itself.
+  if (!panelHost.isWide()) renderSchedulePage();
+  showCell();
 }
 
 const field = (host: HTMLElement, name: string) => (host.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value ?? '';
@@ -371,6 +445,7 @@ function openRepeat() {
   let weeks = session!.plan.weeks;
   showPanel({
     title: t('schedule.plans.repeatTitle'),
+    hasInput: () => Boolean(session) && weeks !== session!.plan.weeks,
     body: () => {
       const dropped = itemsBeyondWeeks(session!.plan, weeks);
       return '<div class="sp-sheet"><div class="sp-templates">' + Array.from({ length: MAX_WEEKS }, (_, i) => {
@@ -394,6 +469,7 @@ function openRepeat() {
 function openValidity() {
   const draft = { from: session!.plan.valid_from ?? '', until: session!.plan.valid_until ?? '', blocks: session!.plan.blocks.map((block) => ({ ...block })) as Block[] };
   let error = '';
+  const initial = JSON.stringify(draft);
   const read = (host: HTMLElement) => {
     draft.from = field(host, 'from') || (host.querySelector('[name="from"]') as any)?.value || '';
     draft.until = (host.querySelector('[name="until"]') as any)?.value ?? draft.until;
@@ -401,6 +477,8 @@ function openValidity() {
   };
   showPanel({
     title: t('schedule.plans.validityTitle'),
+    hasInput: () => JSON.stringify(draft) !== initial,
+    onChange: (_event, control) => read(control.host),
     body: () => {
       const weeks = session!.plan.weeks;
       const blocks = draft.blocks.map((block, i) => `<div class="sp-block">${dateField(`block-from-${i}`, t('schedule.rangeFrom'), block.from)}${dateField(`block-to-${i}`, t('schedule.rangeTo'), block.to)}`
@@ -433,9 +511,12 @@ function openValidity() {
 function openTimes() {
   let periods: Period[] = session!.plan.periods.map((period) => ({ ...period }));
   let error = '';
+  const initial = JSON.stringify(periods);
   const read = (host: HTMLElement) => { periods = periods.map((period, i) => ({ ...period, start_time: field(host, `start-${i}`), end_time: field(host, `end-${i}`) })); };
   showPanel({
     title: t('schedule.plans.lessonTimes'),
+    hasInput: () => JSON.stringify(periods) !== initial,
+    onChange: (_event, control) => read(control.host),
     body: () => {
       const rows = periods.map((period, i) => `<b>${period.number}</b><input class="form-input" type="time" name="start-${i}" value="${esc(period.start_time)}" aria-label="${esc(t('schedule.plans.periodStart', { number: period.number }))}">`
         + `<input class="form-input" type="time" name="end-${i}" value="${esc(period.end_time)}" aria-label="${esc(t('schedule.plans.periodEnd', { number: period.number }))}">`).join('');
@@ -469,13 +550,14 @@ function openTimes() {
 /** The sheet of one appointment: its name, on which days, when, where. */
 function appointmentPanel(entry: Appointment | null): Panel {
   const plan = session!.plan;
-  const draft: AppointmentDraft & { single: boolean } = entry
+  const draft: AppointmentDraft & { single: boolean; fortnight?: boolean } = entry
     ? { ...entry, weekdays: [...entry.weekdays], dates: [...entry.dates], single: entry.dates.length > 0 }
     : {
       title: null, subject_id: null, label: null, room: null, teacher: null, color: null,
       start_time: '', end_time: '', week_index: null, weekdays: [], dates: [], single: false,
     };
   let error = '';
+  const initial = JSON.stringify(draft);
   const read = (host: HTMLElement) => {
     const text = (name: string) => field(host, name).trim() || null;
     draft.title = text('title');
@@ -489,15 +571,17 @@ function appointmentPanel(entry: Appointment | null): Panel {
   const chip = (attrs: string, on: boolean, label: string) => `<button type="button" class="filter-chip${on ? ' filter-chip--active' : ''}" ${attrs} aria-pressed="${on}">${esc(label)}</button>`;
   return {
     title: t(entry ? 'schedule.plans.editAppointment' : 'schedule.plans.newAppointment'),
+    hasInput: () => JSON.stringify(draft) !== initial,
+    onChange: (_event, control) => read(control.host),
     body: () => {
       const weeks = session!.plan.weeks;
       const subjects = subjectsOf(plan.user_id);
       const subject = subjects.length ? `<label class="sp-field"><span class="form-label">${esc(t('schedule.plans.subject'))}</span><select class="form-input" name="subject"><option value="">${esc(t('schedule.plans.noSubject'))}</option>`
         + subjects.map((item) => `<option value="${item.id}"${draft.subject_id === item.id ? ' selected' : ''}>${esc(item.name)}</option>`).join('') + '</select></label>' : '';
-      const when = chip('data-panel="when" data-when="every"', !draft.single && draft.week_index === null, t('schedule.plans.everyWeek'))
+      const when = chip('data-panel="when" data-when="every"', !draft.single && !draft.fortnight && draft.week_index === null, t('schedule.plans.everyWeek'))
         + (weeks > 1
           ? Array.from({ length: weeks }, (_, i) => chip(`data-panel="when" data-when="${i}"`, !draft.single && draft.week_index === i, t('schedule.plans.onlyWeek', { letter: weekLetter(i) }))).join('')
-          : chip('data-panel="when" data-when="second"', false, t('schedule.plans.everyNWeeks', { count: 2 })))
+          : chip('data-panel="when" data-when="second"', Boolean(draft.fortnight) && !draft.single, t('schedule.plans.everyNWeeks', { count: 2 })))
         + chip('data-panel="when" data-when="single"', draft.single, t('schedule.plans.singleDates'));
       const days = draft.single
         ? draft.dates.map((date, i) => `<div class="sp-block">${dateField(`date-${i}`, t('schedule.plans.day'), date)}<button type="button" class="btn btn--icon btn--ghost" data-panel="date-remove" data-index="${i}" aria-label="${esc(t('schedule.plans.removeDate'))}"><i data-lucide="x" aria-hidden="true"></i></button></div>`).join('')
@@ -520,8 +604,9 @@ function appointmentPanel(entry: Appointment | null): Panel {
         const when = button.dataset.when!;
         draft.single = when === 'single';
         if (draft.single && !draft.dates.length) draft.dates = [todayKey()];
-        if (when === 'every') draft.week_index = null;
-        else if (when === 'second') { session!.plan = setWeeks(session!.plan, 2); draft.week_index = weekIndexOf(session!.plan, todayKey()); }
+        // "Every 2 weeks" reaches the plan only with "Apply".
+        draft.fortnight = when === 'second';
+        if (when === 'every' || when === 'second') draft.week_index = null;
         else if (when !== 'single') draft.week_index = Number(when);
       } else if (action === 'weekday') {
         const day = Number(button.dataset.day);
@@ -534,12 +619,15 @@ function appointmentPanel(entry: Appointment | null): Panel {
         return;
       } else if (action === 'apply' && session) {
         const dates = draft.single ? draft.dates.filter(Boolean) : [];
-        if (!(draft.title || draft.subject_id) || !draft.start_time || !draft.end_time || !(draft.single ? dates.length : draft.weekdays.length)) {
+        if (draft.start_time && draft.start_time === draft.end_time) error = t('schedule.plans.sameTime');
+        else if (!(draft.title || draft.subject_id) || !draft.start_time || !draft.end_time || !(draft.single ? dates.length : draft.weekdays.length)) {
           error = t('schedule.plans.appointmentIncomplete');
         } else {
-          const { single: _single, ...next } = draft;
+          const { single: _single, fortnight, ...next } = draft;
           control.close();
-          change(setAppointment(session.plan, entry?.key ?? null, { ...next, dates, weekdays: draft.single ? [] : draft.weekdays }));
+          const plan = fortnight ? setWeeks(session.plan, 2) : session.plan;
+          if (fortnight) next.week_index = session.week = weekIndexOf(plan, todayKey());
+          change(setAppointment(plan, entry?.key ?? null, { ...next, dates, weekdays: draft.single ? [] : draft.weekdays }));
           return;
         }
       }
@@ -620,7 +708,7 @@ function changeListHtml(title: string, changes: PlanChange[]) {
  * Someone else saved this plan meanwhile. Says what they and I changed; the draft stays until one of the two
  * buttons that say what happens to it is tapped.
  */
-function openConflict(current: Plan, series: Plan[], from: string | null) {
+function openConflict(current: Plan, series: Plan[], from: string | null, scoped: { later: Plan[]; scope: Scope } | null = null) {
   const { before, plan } = session!;
   const theirs = planChanges(before, current);
   // They gave the plan a new part from a date on: my changes can only reach the old one.
@@ -648,13 +736,13 @@ function openConflict(current: Plan, series: Plan[], from: string | null) {
         await reload().catch(() => {});
         return;
       }
-      await write(() => mergeAndSave(before, current, session!.plan, from), from);
+      await write(() => (scoped ? saveParts(scoped.later, from, scoped.scope, current) : mergeAndSave(before, current, session!.plan, from)), from, scoped);
     },
   });
 }
 
 /** One write at a time; an outdated plan asks, a gone one stays as a new draft. */
-async function write(send: () => Promise<Saved>, from: string | null = null) {
+async function write(send: () => Promise<Saved>, from: string | null = null, series: { later: Plan[]; scope: Scope } | null = null) {
   if (!session || session.saving) return;
   const own = session;
   own.saving = true;
@@ -664,12 +752,19 @@ async function write(send: () => Promise<Saved>, from: string | null = null) {
     if (session !== own) return;
     const message = saved.ended ? t('schedule.plans.savedFrom', { date: dateText(saved.plan.valid_from!) })
       : t(own.isNew ? 'schedule.plans.created' : 'schedule.plans.saved', { name: saved.plan.name });
+    const created = own.isNew;
     await finish(saved, message);
+    if (created) void offerToClear(saved.plan).catch(() => {});
   } catch (error) {
     own.saving = false;
     renderSchedulePage();
     const current = conflictOf(error);
-    if (current) { openConflict(current, conflictSeries(error), from); return; }
+    if (current) { openConflict(current, conflictSeries(error), from, series); return; }
+    if (reasonOf(error) === 'schedule_plan_series_changed') {
+      showToast(t('schedule.plans.conflictReloaded'), 'danger');
+      await reload().catch(() => {});
+      return;
+    }
     if (reasonOf(error) === 'schedule_plan_not_found') {
       // Deleted elsewhere: the draft stays and saves as a new plan.
       own.isNew = true;
@@ -678,6 +773,59 @@ async function write(send: () => Promise<Saved>, from: string | null = null) {
     }
     showToast(scheduleErrorMessage(error), 'danger');
   }
+}
+
+/** The parts of the series after this one: a plan changed "from a date on" has them. */
+const laterParts = (plan: Plan) => seriesOf(plansOf(plan.user_id).filter((part) => (part.series_id ?? part.id) === (plan.series_id ?? plan.id)
+  && (part.valid_from ?? '') > (plan.valid_from ?? '')), '').map((series) => [series.current, ...series.later]).flat();
+
+/** Which parts a change goes to: this one and the later ones, this one only, or the later ones only. */
+type Scope = 'onward' | 'until' | 'later';
+
+/**
+ * Saves the draft into the parts the person meant. A later part that was changed meanwhile takes back what was
+ * already written, so the plan is never half changed.
+ */
+async function saveParts(later: Plan[], from: string | null, scope: Scope, current: Plan | null = null): Promise<Saved> {
+  const { before, plan } = session!;
+  const done: Saved[] = [];
+  const undo = async () => { for (const saved of [...done].reverse()) await saved.undo(); };
+  if (scope !== 'later') done.push(current ? await mergeAndSave(before, current, plan, from) : await updatePlan(before, plan, from));
+  if (scope !== 'until') {
+    for (const part of later) {
+      try { done.push(await updatePlan(part, carryChanges(before, plan, part), null)); } catch (error) {
+        await undo().catch(() => {});
+        throw conflictOf(error) ? { data: { reason: 'schedule_plan_series_changed' } } : error;
+      }
+    }
+  }
+  return { plan: done[0].plan, ended: done[0].ended, dropped: done.reduce((sum, saved) => sum + saved.dropped, 0), undo };
+}
+
+/** A plan with a later part: says where this change would end and lets the person choose. */
+function openScope(later: Plan[], today: string) {
+  const { before } = session!;
+  const next = later[0].valid_from!;
+  const until = before.valid_until ?? addLocalDays(next, -1);
+  const choices = needsFrom(before, session!.plan, today) ? fromChoices(before, today) : [];
+  const froms: (string | null)[] = choices.length ? choices : [null];
+  const option = (scope: Scope, from: string | null, title: string, text: string) =>
+    `<button type="button" class="sp-template" data-panel="scope" data-scope="${scope}" data-from="${from ?? ''}"><b>${esc(title)}</b><span>${esc(text)}</span></button>`;
+  const since = (from: string | null) => (from ? t('schedule.plans.fromDate', { date: dateText(from) }) : t('schedule.plans.fromAll'));
+  showPanel({
+    title: t('schedule.plans.fromTitle'),
+    body: () => `<div class="sp-sheet"><p class="sp-warning">${esc(t('schedule.plans.scopeHint', { date: dateText(next) }))}</p>`
+      + froms.map((from) => option('onward', from, since(from), t('schedule.plans.scopeOnward'))).join('')
+      + option('until', froms[0], t('schedule.plans.scopeUntil', { date: dateText(until) }), t('schedule.plans.scopeUntilText', { date: dateText(next) }))
+      + option('later', null, t('schedule.plans.scopeLater', { date: dateText(next) }), t('schedule.plans.scopeLaterText', { date: dateText(until) })) + '</div>',
+    onClick: async (button, control) => {
+      if (button.dataset.panel !== 'scope' || !session) return;
+      const from = button.dataset.from || null;
+      const scope = button.dataset.scope as Scope;
+      control.close();
+      await write(() => saveParts(later, from, scope), from, { later, scope });
+    },
+  });
 }
 
 function openFrom(choices: string[]) {
@@ -699,6 +847,8 @@ function openFrom(choices: string[]) {
 
 async function save(today = todayKey()) {
   if (!session || session.saving || !writable()) return;
+  // A sheet in the column with input that was not applied would go unsaid.
+  if ((panelHasInput() && !(await mayDropPanel())) || !session) return;
   const { before, plan, isNew } = session;
   if (!plan.name.trim()) {
     showToast(t('schedule.plans.nameRequired'), 'danger');
@@ -707,11 +857,26 @@ async function save(today = todayKey()) {
   }
   if (isNew) { await write(() => createPlan(session!.plan)); return; }
   if (!isChanged(before, plan)) { await leave(); return; }
+  const later = laterParts(before);
+  if (later.length) {
+    if (scheduleChanged(before, plan)) { openScope(later, today); return; }
+    // A name or a switch belongs to the whole series; its dates to this part only.
+    await write(() => saveParts(later, null, 'onward'));
+    return;
+  }
   if (needsFrom(before, plan, today)) {
     const choices = fromChoices(before, today);
     if (choices.length) { openFrom(choices); return; }
   }
   await write(() => updatePlan(before, session!.plan, null));
+}
+
+/** Makes a deleted plan again, its parts as one series: each later part is split off the one before. */
+async function restoreParts(parts: Plan[]) {
+  const last = parts[parts.length - 1].valid_until;
+  const bare = (part: Plan) => ({ ...part, valid_until: last, items: part.items.map((item) => ({ ...item, id: undefined })) });
+  let made = (await createPlan({ ...bare(parts[0]), id: undefined })).plan;
+  for (const part of parts.slice(1)) made = (await updatePlan(made, bare(part), part.valid_from)).plan;
 }
 
 async function remove() {
@@ -721,10 +886,11 @@ async function remove() {
   if (!(await confirmModal(t('schedule.plans.deleteTitle', { name: plan.name }), { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.plans.deleteDetail') }))) return;
   if (session !== own || own.saving) return;
   own.saving = true;
+  const parts = [plan, ...laterParts(plan)];
   try {
-    await removePlan(plan);
+    for (const part of parts) await removePlan(part);
     // Restored as a new plan: the changes of single days do not come back, as the question said.
-    await finish({ plan, ended: null, dropped: 0, undo: async () => { await createPlan({ ...plan, id: undefined, items: plan.items }); } }, t('schedule.plans.deleted'));
+    await finish({ plan, ended: null, dropped: 0, undo: () => restoreParts(parts) }, t('schedule.plans.deleted'));
     // The list was drawn anew after the question closed: put the focus back.
     refocusAfterRender();
   } catch (error) {
@@ -765,15 +931,20 @@ function headHtml() {
     + (can ? `<button type="button" class="btn btn--primary" data-action="plan-done"${session.saving ? ' disabled' : ''}>${esc(t('schedule.views.fillDone'))}</button>` : '<span></span>') + '</div>';
 }
 
+/** The name counts while it is typed: leaving with the keyboard open still asks. */
+function onInput(event: UiEvent) {
+  const target = event.target as HTMLInputElement;
+  if (!session || !writable() || target?.name !== 'plan-name') return;
+  session.plan = { ...session.plan, name: target.value };
+  keep();
+  const heading = document.querySelector('.sp-head .sv-head__heading');
+  if (heading) heading.textContent = target.value || t('schedule.plans.new');
+}
+
 function onChange(event: UiEvent) {
   if (!session || !writable()) return;
   const target = event.target as HTMLInputElement;
-  if (target?.name === 'plan-name') {
-    session.plan = { ...session.plan, name: target.value };
-    const heading = document.querySelector('.sp-head .sv-head__heading');
-    if (heading) heading.textContent = target.value || t('schedule.plans.new');
-    return;
-  }
+  if (target?.name === 'plan-name') { onInput(event); return; }
   const key = target?.dataset?.planSwitch;
   if (!key) return;
   if (key === 'saturday' || key === 'sunday') { session[key] = target.checked; renderSchedulePage(); return; }
@@ -782,7 +953,7 @@ function onChange(event: UiEvent) {
 
 const actions = {
   'plan-cancel': async () => {
-    if (writable() && isDirty() && !(await confirmDiscard())) return;
+    if (writable() && (isDirty() || panelHasInput()) && !(await confirmDiscard())) return;
     await leave();
   },
   'plan-done': () => save(),
@@ -810,7 +981,7 @@ const actions = {
 
 export const view: ScheduleView = {
   id: 'plan',
-  render: () => editorHtml(),
+  render: () => { keep(); return editorHtml(); },
   headHtml,
   rail: true,
   afterRender: (body) => fitWords(body),
@@ -818,6 +989,7 @@ export const view: ScheduleView = {
   reload: loadPlanData,
   reset: () => { if (session) endSession(); },
   onChange,
+  onInput,
   fabIntent: () => null,
   actions,
   readSafeActions: ['plan-cancel', 'plan-week', 'plan-holiday-settings'],

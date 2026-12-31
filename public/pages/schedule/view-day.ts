@@ -117,7 +117,9 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
   let lines = '';
   const used = new Set<ScheduleEntry>();
   const units = unitsOf(day);
-  const unit = units[0];
+  // What runs now leads the row: the state beside the times is the state of what the heading names.
+  const running = day.rows.find((row) => row.state === 'now');
+  const unit = units.find((item) => running && (item.lines ? item.lines.includes(running.entry) : item.entry === running.entry)) ?? units[0];
   let more = '';
   if (unit?.lines) {
     title = unit.entry.shift_type?.name ?? '';
@@ -135,13 +137,15 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
     if (contOnly) sub.push(t('schedule.day.continuesFrom', { day: shortDate(addLocalDays(day.dateKey, -1)) }));
   }
   // A further plan of the day stands on one line, with its own span.
-  for (const other of units.slice(1)) {
+  for (const other of units.filter((item) => item !== unit)) {
     if (!other.lines) continue;
     more += extraLine(other.entry, false);
     for (const entry of other.lines) used.add(entry);
   }
   const rest = more + day.rows.filter((row) => !used.has(row.entry)).map((row) => extraLine(row.entry, row.cont)).join('');
-  const current = day.rows.find((row) => row.state === 'now') ?? day.rows.find((row) => row.state === 'next') ?? day.rows.filter((row) => row.state !== 'cancelled').at(-1);
+  const own = unit ? day.rows.filter((row) => (unit.lines ? unit.lines.includes(row.entry) : row.entry === unit.entry)) : [];
+  const rows = own.length ? own : day.rows;
+  const current = rows.find((row) => row.state === 'now') ?? rows.find((row) => row.state === 'next') ?? rows.filter((row) => row.state !== 'cancelled').at(-1);
   const status = stateText(current, now);
   return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
     + `<span class="sv-row__disc" aria-hidden="true">${disc(day.userId)}</span>`

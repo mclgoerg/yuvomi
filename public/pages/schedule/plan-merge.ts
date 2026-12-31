@@ -55,3 +55,26 @@ export function mergePlan(before: Plan, current: Plan, draft: Plan): Plan {
   }
   return { ...merged, items: [...items, ...added] };
 }
+
+/** Single values that belong to the series as a whole; its parts differ in when they apply. */
+const PART_OWN: readonly Field[] = ['valid_from', 'valid_until'];
+
+/**
+ * The same change for another part of the series: what turned `before` into `draft`, applied to `target`. The other
+ * part has ids of its own, so a lesson is found by its place (week, day, period or start).
+ */
+export function carryChanges(before: Plan, draft: Plan, target: Plan): Plan {
+  const next: Plan = { ...target };
+  for (const field of FIELDS) if (!PART_OWN.includes(field) && !same(before[field], draft[field])) (next as any)[field] = draft[field];
+  let items = [...target.items];
+  for (const change of planChanges(before, draft)) {
+    if ('field' in change) continue;
+    const at = items.findIndex((item) => place(item) === place(change.was ?? change.item));
+    const id = at >= 0 ? items[at].id : undefined;
+    if (change.removed) { if (at >= 0) items.splice(at, 1); continue; }
+    const made = { ...change.item, id };
+    if (at >= 0) items[at] = made; else items.push(made);
+  }
+  if (next.weeks < 2) items = items.filter((item) => !item.week_index).map((item) => ({ ...item, week_index: null }));
+  return { ...next, items };
+}
