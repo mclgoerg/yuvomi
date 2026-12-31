@@ -269,7 +269,7 @@ test('holiday or sick: nothing is preselected, fast taps all count and a late an
 });
 
 test('filling the month leaves the finger free to scroll over the day cells', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync } = await import('./read-source.js');
   const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
   assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
 });
