@@ -3,11 +3,12 @@
 // the server holds it then, and written in one call (PUT /schedule/days/:dateKey), which also answers how to undo
 // it. Intents that change nothing write nothing.
 //
-// A further kind of change (a single entry: cancelled, substitute, other room or time) is one more member of
-// DayIntent and one more branch in planDay(); the body of the endpoint already carries `extras`.
+// Lessons of a plan are changed on their own (PUT /schedule/day-changes), through the same queue: the whole change
+// of a lesson is read with the day, the intent applied, and the result written.
 import { api } from '/api.js';
 import type { ScheduleEntry } from './types.ts';
 import { attachedFieldValues, state } from './shared.ts';
+import { changeOf, sameChange, withPatch, restExtras, timeOff, type LessonChange, type LessonPatch } from './lesson-change.ts';
 
 export type DayIntent =
   /** null = a day off. */
@@ -17,8 +18,13 @@ export type DayIntent =
   | { kind: 'note'; text: string }
   /** Remove the day's own entry. */
   | { kind: 'revert' }
+  /** Own times of the day's shift (null = the type's own again); `rest` is the absence for the time left open. */
+  | { kind: 'times'; start: string | null; end: string | null; rest: number | null }
+  | { kind: 'lesson'; itemId: number; name: string; patch: LessonPatch }
+  /** Cancel every lesson starting at or after `from`, or the ones named. */
+  | { kind: 'cancel-lessons'; from?: string; ids?: number[] }
   /** Write what an earlier call answered as `previous` (undo). Stands alone in its list. */
-  | { kind: 'restore'; body: DayBody };
+  | { kind: 'restore'; undo: DayUndo };
 
 interface MainBody {
   shift_type_id: number | null;
@@ -31,12 +37,20 @@ interface MainBody {
 
 interface DayBody { main?: MainBody | null; extras?: unknown }
 
+/** One lesson as it was before a write; `change` null = it had none. */
+interface ChangeBefore { item_id: number; date_key: string; change: LessonChange | null }
+
+/** What takes a write back. */
+interface DayUndo { body?: DayBody; changes?: ChangeBefore[] }
+
 /** The day as the server holds it: its own entry, and what applies (without further shifts). */
 interface FreshDay { row: any; entries: ScheduleEntry[] }
 
 interface DayPlan {
-  /** null = nothing differs. */
+  /** For PUT /days; null = nothing differs. */
   body: DayBody | null;
+  /** For PUT /day-changes; empty = no lesson differs. */
+  lessons: ChangeBefore[];
   changed: { shift: boolean; note: boolean; fields: { id: string; value: string }[] };
   /** Values that have no place any more: the shift type has no such field. `tapped` = asked for in this change. */
   dropped: { id: string; value: string; tapped: boolean }[];
@@ -45,31 +59,127 @@ interface DayPlan {
 export interface DayResult extends DayPlan {
   /** All entries of the day after the change. */
   entries: ScheduleEntry[];
-  /** The body that undoes the write; null when nothing was written. */
-  previous: DayBody | null;
+  /** What undoes the write; null when nothing was written. */
+  previous: DayUndo | null;
 }
 
-const cleared = (): DayPlan => ({ body: null, changed: { shift: false, note: false, fields: [] }, dropped: [] });
+const cleared = (): DayPlan => ({ body: null, lessons: [], changed: { shift: false, note: false, fields: [] }, dropped: [] });
 
 const filled = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
 
 const differing = (a: Record<string, string>, b: Record<string, string>) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => (a[id] ?? '') !== (b[id] ?? ''));
 
-/** Applies the intents to the fresh day. Pure apart from the shift types' fields. */
-function planDay({ row, entries }: FreshDay, intents: DayIntent[]): DayPlan {
+type TimesIntent = Extract<DayIntent, { kind: 'times' }>;
+type LessonIntent = Extract<DayIntent, { kind: 'lesson' | 'cancel-lessons' }>;
+
+const isLessonIntent = (intent: DayIntent): intent is LessonIntent => intent.kind === 'lesson' || intent.kind === 'cancel-lessons';
+
+/** Which lessons an intent means, on the day as given. */
+function lessonTargets(entries: ScheduleEntry[], intent: LessonIntent): { id: number; patch: LessonPatch }[] {
+  if (intent.kind === 'lesson') return [{ id: intent.itemId, patch: intent.patch }];
+  return entries
+    .filter((entry) => entry.source === 'plan' && !entry.cancelled
+      && (intent.ids ? intent.ids.includes(entry.plan_item_id!) : (entry.shift_type?.start_time ?? '') >= (intent.from ?? '')))
+    .map((entry) => ({ id: entry.plan_item_id!, patch: { do: 'cancel' } as LessonPatch }));
+}
+
+/** The entries of a day as they read once these intents are written: lessons and own times, for drawing at once. */
+export function withIntents(entries: ScheduleEntry[], intents: DayIntent[]): ScheduleEntry[] {
+  let shown = entries;
+  for (const intent of intents) {
+    if (isLessonIntent(intent)) {
+      for (const { id, patch } of lessonTargets(shown, intent)) {
+        shown = shown.map((entry) => (entry.source === 'plan' && entry.plan_item_id === id ? withPatch(entry, patch) : entry));
+      }
+    } else if (intent.kind === 'times') {
+      shown = shown.map((entry) => {
+        if (entry.source === 'extra' || entry.source === 'plan' || !entry.shift_type) return entry;
+        const type = entry.type_times ?? { start_time: entry.shift_type.start_time ?? null, end_time: entry.shift_type.end_time ?? null };
+        return {
+          ...entry, own_times: intent.start != null, type_times: type,
+          shift_type: { ...entry.shift_type, start_time: intent.start ?? type.start_time, end_time: intent.end ?? type.end_time },
+        };
+      });
+    }
+  }
+  return shown;
+}
+
+function planLessons(dateKey: string, entries: ScheduleEntry[], intents: LessonIntent[]): ChangeBefore[] {
+  let shown = entries;
+  const touched = new Set<number>();
+  for (const intent of intents) {
+    for (const { id, patch } of lessonTargets(shown, intent)) {
+      // Gone meanwhile: another device replaced the day or changed the plan.
+      if (!shown.some((entry) => entry.source === 'plan' && entry.plan_item_id === id)) throw new Error('lesson_gone');
+      touched.add(id);
+      shown = shown.map((entry) => (entry.source === 'plan' && entry.plan_item_id === id ? withPatch(entry, patch) : entry));
+    }
+  }
+  return [...touched].flatMap((id) => {
+    const before = entries.find((entry) => entry.source === 'plan' && entry.plan_item_id === id)!;
+    const after = shown.find((entry) => entry.source === 'plan' && entry.plan_item_id === id)!;
+    const change = changeOf(after);
+    return sameChange(changeOf(before), change) ? [] : [{ item_id: id, date_key: dateKey, change }];
+  });
+}
+
+/** Own times of the day's shift, and the absence that covers what they leave open. */
+function planTimes({ row, entries }: FreshDay, intent: TimesIntent, plan: DayPlan): DayPlan {
+  const own = entries.filter((entry) => entry.source !== 'extra' && entry.source !== 'plan');
+  const only = !row && own.length === 1 ? own[0] : null;
+  const typeId = Number((row ? row.shift_type_id : only?.shift_type?.id) ?? 0);
+  const type = state.types.find((item) => Number(item.id) === typeId);
+  if (!type?.start_time || !type.end_time) throw new Error('times_need_shift');
+  const source: any = row ?? only;
+  const old = restExtras(entries);
+  const gaps = intent.rest != null && intent.start && intent.end ? timeOff(type, intent.start, intent.end) : [];
+  const spans = (list: { shift_type_id?: unknown; start_time?: string | null; end_time?: string | null }[]) =>
+    list.map((item) => `${item.shift_type_id} ${item.start_time} ${item.end_time}`).sort().join();
+  const add = gaps.map((gap) => ({ shift_type_id: intent.rest!, ...gap }));
+  const sameRest = spans(old.map((entry) => ({ shift_type_id: entry.shift_type?.id, start_time: entry.shift_type?.start_time, end_time: entry.shift_type?.end_time }))) === spans(add);
+  if (sameRest && (row?.start_time ?? null) === intent.start && (row?.end_time ?? null) === intent.end) return plan;
+  plan.changed.shift = true;
+  plan.body = {
+    main: {
+      shift_type_id: typeId,
+      note: source?.note || null,
+      field_values: attachedFieldValues(typeId, filled(source?.field_values ?? {})),
+      // Lessons and club dates of the day stay, unless the day had replaced them already.
+      keep_lessons: row ? Boolean(row.keep_lessons) : true,
+      ...(intent.start ? { start_time: intent.start, end_time: intent.end } : {}),
+    },
+    ...(sameRest ? {} : { extras: { add, remove: old.map((entry) => entry.extra_id) } }),
+  };
+  return plan;
+}
+
+/** Applies the intents to the fresh day. Pure apart from the shift types. */
+function planDay(dateKey: string, { row, entries }: FreshDay, intents: DayIntent[]): DayPlan {
   const plan = cleared();
   const [head] = intents;
   if (head?.kind === 'restore') {
-    const main = head.body.main;
-    plan.body = main ? { ...head.body, main: { ...main, field_values: attachedFieldValues(main.shift_type_id, main.field_values) } } : head.body;
+    const { body, changes } = head.undo;
+    const main = body?.main;
+    if (body) plan.body = main ? { ...body, main: { ...main, field_values: attachedFieldValues(main.shift_type_id, main.field_values) } } : body;
+    plan.lessons = changes ?? [];
     return plan;
   }
   if (head?.kind === 'revert') {
-    if (row) plan.body = { main: null };
+    // The absence for the rest of a shortened shift goes with it.
+    const rest = row?.start_time ? restExtras(entries).map((entry) => entry.extra_id) : [];
+    if (row) plan.body = { main: null, ...(rest.length ? { extras: { remove: rest } } : {}) };
     return plan;
   }
-  const primary = entries.filter((entry) => entry.source !== 'extra');
+  if (head?.kind === 'times') return planTimes({ row, entries }, head, plan);
+  if (head && isLessonIntent(head)) {
+    plan.lessons = planLessons(dateKey, entries, intents.filter(isLessonIntent));
+    return plan;
+  }
+  // The day's own entries: lessons are never a value of the day.
+  const primary = entries.filter((entry) => entry.source !== 'extra' && entry.source !== 'plan');
+  const lessons = entries.some((entry) => entry.source === 'plan');
   const only = !row && primary.length === 1 ? primary[0] : null;
   // Several entries and no own entry of the day: there is no one note or value to keep.
   const several = !row && primary.length > 1;
@@ -115,7 +225,9 @@ function planDay({ row, entries }: FreshDay, intents: DayIntent[]): DayPlan {
   // Own times and kept lessons stay while the shift type does.
   const own = row && typeId === base.typeId
     ? { start_time: row.start_time ?? null, end_time: row.end_time ?? null, keep_lessons: Boolean(row.keep_lessons) } : {};
-  plan.body = { main: { shift_type_id: typeId, note: note || null, field_values: kept, ...own } };
+  // A note or value on the shift of a lesson day must not take the lessons with it.
+  const keeps = !row && !shifted && lessons ? { keep_lessons: true } : {};
+  plan.body = { main: { shift_type_id: typeId, note: note || null, field_values: kept, ...own, ...keeps } };
   return plan;
 }
 
@@ -137,22 +249,37 @@ export async function freshOverrides(userId: number, dates: string[]) {
 
 async function writeDay(userId: number, dateKey: string, intents: DayIntent[]): Promise<DayResult> {
   const restore = intents[0]?.kind === 'restore';
-  const [rows, read] = restore ? [[], null] : await Promise.all([
-    freshOverrides(userId, [dateKey]),
-    api.get(`/schedule/entries?from=${dateKey}&to=${dateKey}&user_id=${Number(userId)}`),
-  ]);
-  const entries: ScheduleEntry[] = ((read?.data?.entries ?? []) as ScheduleEntry[]).filter((entry) => entry.date_key === dateKey);
-  const plan = planDay({ row: rows[0] ?? null, entries }, intents);
-  if (!plan.body) return { ...plan, entries, previous: null };
-  const result = await api.put('/schedule/days/' + dateKey, { user_id: Number(userId), ...plan.body });
-  const { main } = plan.body;
-  if (main !== undefined) {
-    const same = mine(userId, new Set([dateKey]));
-    state.overrides = [...state.overrides.filter((row) => !same(row)),
-      ...(main ? [{ ...main, user_id: Number(userId), date_key: dateKey, updated_at: new Date().toISOString() } as any] : [])];
+  const readEntries = async (): Promise<ScheduleEntry[]> => {
+    const read = await api.get(`/schedule/entries?from=${dateKey}&to=${dateKey}&user_id=${Number(userId)}`);
+    return ((read?.data?.entries ?? []) as ScheduleEntry[]).filter((entry) => entry.date_key === dateKey);
+  };
+  const [rows, entries] = restore ? [[], [] as ScheduleEntry[]] : await Promise.all([freshOverrides(userId, [dateKey]), readEntries()]);
+  const plan = planDay(dateKey, { row: rows[0] ?? null, entries }, intents);
+  if (!plan.body && !plan.lessons.length) return { ...plan, entries, previous: null };
+  const previous: DayUndo = {};
+  let after = entries;
+  if (plan.body) {
+    const result = await api.put('/schedule/days/' + dateKey, { user_id: Number(userId), ...plan.body });
+    const { main } = plan.body;
+    if (main !== undefined) {
+      const same = mine(userId, new Set([dateKey]));
+      state.overrides = [...state.overrides.filter((row) => !same(row)),
+        ...(main ? [{ ...main, user_id: Number(userId), date_key: dateKey, updated_at: new Date().toISOString() } as any] : [])];
+    }
+    const { user_id: _owner, ...body } = result.data.previous;
+    previous.body = body;
+    after = result.data.entries;
   }
-  const { user_id: _owner, ...previous } = result.data.previous;
-  return { ...plan, entries: result.data.entries, previous };
+  if (plan.lessons.length) {
+    const result = await api.put('/schedule/day-changes', {
+      changes: plan.lessons.filter((row) => row.change).map(({ item_id, date_key, change }) => ({ item_id, date_key, ...change })),
+      clear: plan.lessons.filter((row) => !row.change).map(({ item_id, date_key }) => ({ item_id, date_key })),
+    });
+    previous.changes = result.data.previous;
+    // The write stands even if the day cannot be read again: then it is shown as it was asked for.
+    after = await readEntries().catch(() => withIntents(entries, intents));
+  }
+  return { ...plan, entries: after, previous };
 }
 
 const tails = new Map<string, Promise<unknown>>();

@@ -4,6 +4,7 @@ import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { todayKey, parseLocalDateKey, weekdayOrder, isWeekendKey } from '/shared/date.ts';
+import { changeCounts } from '/utils/schedule-plan.ts';
 import { weekdayShortByIndex } from './shared.ts';
 import { personDay, type PersonDay } from './model.ts';
 import { breakable, colorStyle, dayText, daySummary, disc, holidaysOn, personName, untilShort, wordHtml } from './parts.ts';
@@ -13,25 +14,37 @@ import { hasRotation } from './day-sheet.ts';
 
 const CHIPS_MAX = 4;
 
+/** A sign by its shape, not its colour: something is cancelled, something takes place differently. */
+function changeSigns(day: PersonDay) {
+  const { cancelled, changed } = daySummary(day).changes;
+  const sign = (icon: string) => `<i data-lucide="${icon}" class="sv-month__sign" aria-hidden="true"></i>`;
+  return (cancelled ? sign('ban') : '') + (changed ? sign('repeat') : '');
+}
+
 function singleBody(day: PersonDay) {
   const info = daySummary(day);
   if (!info.first) return info.cont.length ? `<span class="sv-month__cont">${esc(untilShort(info.cont[0]))}</span>` : '';
   const more = info.more.length;
-  return wordHtml(breakable(info.word), info.short, 'sv-month__word') + (more ? `<span class="sv-month__more">+${more}</span>` : '');
+  const signs = changeSigns(day);
+  return wordHtml(breakable(info.word), info.short, 'sv-month__word') + (more ? `<span class="sv-month__more">+${more}</span>` : '')
+    + (signs ? `<span class="sv-month__signs">${signs}</span>` : '');
 }
 
 function barsBody(days: PersonDay[]) {
+  const signs = days.map(changeSigns).join('');
   return `<span class="sv-month__bars" aria-hidden="true">${days.map((day) => {
     const type = daySummary(day).type;
     return type ? `<span class="sv-mark"${colorStyle(type)}></span>` : '<span class="sv-mark sv-mark--free"></span>';
-  }).join('')}</span>`;
+  }).join('')}</span>`
+    // One sign of each kind for the whole cell: whose it is stands in the day below.
+    + (signs ? `<span class="sv-month__signs" aria-hidden="true">${[...new Set(signs.match(/<i [^>]*><\/i>/g))].join('')}</span>` : '');
 }
 
 function chipsBody(days: PersonDay[]) {
   const busy = days.filter((day) => daySummary(day).first);
   const chips = busy.slice(0, CHIPS_MAX).map((day) => {
     const info = daySummary(day);
-    return `<span class="sv-chip sv-shift${info.plan ? ' sv-shift--plan' : ''}"${colorStyle(info.type)}>${disc(day.userId, 16)}${wordHtml(info.word, info.short)}</span>`;
+    return `<span class="sv-chip sv-shift${info.plan ? ' sv-shift--plan' : ''}${info.cancelled ? ' is-cancelled' : ''}"${colorStyle(info.type)}>${disc(day.userId, 16)}${wordHtml(info.word, info.short)}${changeSigns(day)}</span>`;
   }).join('');
   return `<span class="sv-month__chips" aria-hidden="true">${chips}${busy.length > CHIPS_MAX ? `<span class="sv-month__more">+${busy.length - CHIPS_MAX}</span>` : ''}</span>`;
 }
@@ -47,7 +60,7 @@ export function monthCellHtml(dateKey: string, ids: number[], { wide = false, mo
   if (isWeekendKey(dateKey)) classes.push('is-weekend');
   if (dateKey === todayKey()) classes.push('is-today');
   if (dateKey === ui.date) classes.push('is-selected');
-  if (single && info!.first) classes.push('sv-shift', ...(info!.plan ? ['sv-shift--plan'] : []));
+  if (single && info!.first) classes.push('sv-shift', ...(info!.plan ? ['sv-shift--plan'] : []), ...(info!.cancelled ? ['is-cancelled'] : []));
   // With a rotation, a day changed by hand carries a dot; the legend below the month says so.
   const changed = single && !outside && info!.first?.source === 'override' && hasRotation(ids[0]);
   if (changed) classes.push('is-changed');
@@ -71,11 +84,20 @@ function monthGridHtml(wide: boolean) {
   }
   return `<div class="sv-month${ids.length === 1 ? ' sv-month--single' : ''}" role="grid" aria-label="${esc(formatMonthYear(year, number))}" data-grid>`
     + `<div class="sv-month__week sv-month__week--head" role="row">${head}</div>${weeks}</div>`
-    + (ids.length === 1 && hasRotation(ids[0]) ? legendHtml() : '');
+    + (ids.length === 1 && hasRotation(ids[0]) ? legendHtml() : '')
+    + changeLegendHtml(days.map((dateKey) => changeCounts(ids.flatMap((id) => personDay(ui.index, dateKey, id).main))));
 }
 
 const legendHtml = () => `<p class="sv-legend"><span class="sv-legend__item"><span class="sv-legend__key sv-legend__key--plan" aria-hidden="true"></span>${esc(t('schedule.views.legendRotation'))}</span>`
   + `<span class="sv-legend__item"><span class="sv-legend__key sv-legend__key--changed" aria-hidden="true"></span>${esc(t('schedule.views.legendChanged'))}</span></p>`;
+
+/** What the signs in the cells mean; only for the ones this month shows. */
+function changeLegendHtml(counts: { cancelled: number; changed: number }[]) {
+  const item = (icon: string, text: string) => `<span class="sv-legend__item"><i data-lucide="${icon}" class="sv-month__sign" aria-hidden="true"></i>${esc(text)}</span>`;
+  const items = (counts.some((count) => count.cancelled) ? item('ban', t('schedule.plans.cancelled')) : '')
+    + (counts.some((count) => count.changed) ? item('repeat', t('schedule.lesson.substitute') + ' / ' + t('schedule.plans.otherRoom') + ' / ' + t('schedule.lesson.otherTime')) : '');
+  return items ? `<p class="sv-legend">${items}</p>` : '';
+}
 
 /** The chosen day below the calendar (wide: in the right-hand column). */
 export function monthDayHtml() {

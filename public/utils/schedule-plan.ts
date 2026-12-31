@@ -53,3 +53,24 @@ export function planBlockName(entry: Pick<ScheduleEntry, 'plan'>) {
 /** The room of a lesson (after a change), '' without one. */
 export const lessonRoom = (entry: ScheduleEntry) => (isPlanEntry(entry) ? String(entry.lesson?.room ?? '') : '');
 export const lessonTeacher = (entry: ScheduleEntry) => (isPlanEntry(entry) ? String(entry.lesson?.teacher ?? '') : '');
+
+/** How many of these entries are cancelled, and how many take place differently than planned. */
+export function changeCounts(entries: ScheduleEntry[]) {
+  const cancelled = entries.filter((entry) => isPlanEntry(entry) && isCancelled(entry)).length;
+  const changed = entries.filter((entry) => !isCancelled(entry) && changeWords(entry).length).length;
+  return { cancelled, changed };
+}
+
+/** What was changed about a lesson on this date, in words. A cancelled lesson says only that. */
+export function changeWords(entry: ScheduleEntry): string[] {
+  if (!isPlanEntry(entry)) return [];
+  if (isCancelled(entry)) return [t('schedule.plans.cancelled')];
+  const change = entry.change;
+  if (!change) return [];
+  const substitute = change.subject_id != null || Boolean(change.title);
+  return [
+    substitute ? t('schedule.lesson.substitute') : '',
+    !substitute && change.room && change.room !== entry.original?.room ? t('schedule.lesson.newRoom') : '',
+    change.start_time ? t('schedule.lesson.newTime') : '',
+  ].filter(Boolean);
+}

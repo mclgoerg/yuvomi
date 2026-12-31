@@ -1366,9 +1366,42 @@
 /* A cancelled lesson stays where it was, struck through. */
 .sv-lesson.is-cancelled :is(.sv-lesson__time, .sv-lesson__name),
 .day-sheet__shift.is-cancelled .day-sheet__shift-name,
-.sv-cell__meta s {
+.sv-cell__meta s,
+.sv-row.is-cancelled .sv-row__title,
+.sv-block.is-cancelled .sv-word,
+.sv-cell.is-cancelled .sv-cell__word,
+.sv-cell__more.is-cancelled,
+.sv-chip.is-cancelled .sv-word,
+.sv-month__day.is-cancelled .sv-month__word {
   color: var(--color-text-secondary);
   text-decoration: line-through;
+}
+
+/* A lesson line is a tap target of its own inside the row of its day. */
+.sv-lesson[data-action] {
+  min-block-size: var(--target-sm);
+  cursor: pointer;
+}
+
+.sv-cell__change {
+  display: block;
+  max-inline-size: 100%;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.sv-month__signs {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-0h);
+}
+
+.sv-month__sign {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
 }
 
 } /* @layer pages */

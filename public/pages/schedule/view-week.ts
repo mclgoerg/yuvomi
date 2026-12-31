@@ -14,7 +14,11 @@ import { ui, shownIds, weekDaysOf } from './view-state.ts';
 export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
   const info = daySummary(day);
   const lines: string[] = [];
-  for (const entry of info.more) lines.push(`<span class="sv-cell__more">+ ${wordHtml(breakable(entryWord(entry)), shortWord(entry))}${wide ? ` ${esc(timeText(entry))}` : ''}</span>`);
+  // Changes of the day in words; a day with everything cancelled already says so as its time.
+  const { cancelled, changed } = info.changes;
+  if (cancelled && !info.cancelled) lines.push(`<span class="sv-cell__change">${esc(t('schedule.plans.cancelledCount', { count: cancelled }))}</span>`);
+  if (changed) lines.push(`<span class="sv-cell__change">${esc(t('schedule.lesson.changedCount', { count: changed }))}</span>`);
+  for (const entry of info.more) lines.push(`<span class="sv-cell__more${isCancelled(entry) ? ' is-cancelled' : ''}">+ ${wordHtml(breakable(entryWord(entry)), shortWord(entry))}${wide ? ` ${esc(timeText(entry))}` : ''}</span>`);
   // After a night, a free day says until when; on a day with an own entry the wide cell has the room.
   if (!info.first || wide) for (const entry of info.cont) lines.push(`<span class="sv-cell__cont">${wide ? `${esc(entry.shift_type!.name)} ` : ''}${esc(untilShort(entry))}</span>`);
   const label = `${personName(day.userId)}, ${dateText(day.dateKey, { weekday: true })}: ${dayText(day)}`;
@@ -27,7 +31,7 @@ export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, r
       + (info.time ? `<span class="sv-cell__time">${esc(info.time)}</span>` : '')
       + (meta ? `<span class="sv-cell__meta">${meta}</span>` : '')
     : `<span class="sv-cell__free">${esc(t('schedule.views.free'))}</span>`;
-  const classes = info.first ? `sv-cell sv-shift${info.plan ? ' sv-shift--plan' : ''}` : 'sv-cell sv-cell--free';
+  const classes = info.first ? `sv-cell sv-shift${info.plan ? ' sv-shift--plan' : ''}${info.cancelled ? ' is-cancelled' : ''}` : 'sv-cell sv-cell--free';
   return `<button type="button" class="${classes}"${info.first ? colorStyle(info.type) : ''} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" data-row="${row}" data-col="${col}" tabindex="${tabbable ? '0' : '-1'}" aria-label="${esc(label)}">${body}${lines.join('')}</button>`;
 }
 

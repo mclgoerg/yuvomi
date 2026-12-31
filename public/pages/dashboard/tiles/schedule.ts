@@ -5,7 +5,7 @@ import { initials } from '/utils/initials.ts';
 import { nowFields } from '/shared/timezone.ts';
 import { continuesInto, dayRows, longSpanText, personNow, personNowText } from '/utils/schedule-today.ts';
 import type { ScheduleEntry } from '/utils/schedule-types.ts';
-import { isCancelled, isPlanEntry, planBlockName, isPlanBlock } from '/utils/schedule-plan.ts';
+import { changeWords, isCancelled, isPlanEntry, lessonRoom, planBlockName, isPlanBlock } from '/utils/schedule-plan.ts';
 import { fillRows, listRowCap, tileSpan } from '../tile-grid.ts';
 import { emptyRouteAction, widgetEmpty, widgetHeader, widgetRows } from '../tile-parts.ts';
 import { lazyImage } from '../markup.ts';
@@ -50,14 +50,16 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
   // renderDashboardLayout die geteilte Fehlerkachel (renderWidgetError) mit
   // ihrem Retry rendern.
   if (schedule === null) throw new Error('schedule widget slice failed to load');
-  const entries = (schedule?.entries ?? []).filter((entry) => !isCancelled(entry));
+  const all = schedule?.entries ?? [];
+  const entries = all.filter((entry) => !isCancelled(entry));
   const hasTypes = Boolean(schedule?.hasTypes);
   // EINE ZEILE JE PERSON: was jetzt laeuft und was danach kommt. Zur Person zaehlt, wer heute einen Eintrag hat ODER dessen
   // Nachtschicht/24-h-Dienst von gestern noch laeuft (`continuesInto`, dieselbe Regel wie Haushalt "Heute"): sonst fehlte, wer um 03:00
   // mitten in seiner Nacht steht und heute nichts mehr hat.
   const nowMinutes = clock.hour * 60 + clock.minute;
   const previous = (schedule?.previous ?? []).filter((entry) => !isCancelled(entry));
-  const ids = [...new Set([...entries, ...continuesInto(previous)].map((entry) => Number(entry.user_id)))];
+  // Somebody whose day is cancelled altogether stays on the tile, which says so.
+  const ids = [...new Set([...all, ...continuesInto(previous)].map((entry) => Number(entry.user_id)))];
   const rank: Record<string, number> = { now: 0, allday: 0, next: 1 };
   const people = ids.map((userId) => {
     const rows = dayRows(entries.filter((entry) => Number(entry.user_id) === userId), previous.filter((entry) => Number(entry.user_id) === userId), { nowMinutes });
@@ -97,6 +99,16 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
   // hat zwei Eintraege am selben Tag, aber die Ueberschrift beantwortet "wie
   // viele arbeiten heute", nicht "wie viele Schicht-Zeilen gibt es".
   const onShift = people.filter((person) => person.rows.length).length;
+  const changesOf = (userId: number) => {
+    const own = all.filter((entry) => Number(entry.user_id) === userId);
+    const names = (list: ScheduleEntry[]) => list.map((entry) => entry.shift_type?.name ?? '').join(', ');
+    const cancelled = own.filter(isCancelled);
+    const changed = own.filter((entry) => !isCancelled(entry) && changeWords(entry).length);
+    return {
+      cancelled: cancelled.length ? html`<s>${names(cancelled)}</s> ${t('schedule.plans.cancelled')}` : null,
+      changed: changed.map((entry) => `${entry.shift_type?.name ?? ''}: ${[...changeWords(entry), lessonRoom(entry)].filter(Boolean).join(', ')}`).join(' \u00b7 '),
+    };
+  };
   // Namen aus dem Verzeichnis des Ausschnitts (loadScheduleSlice): auch ein
   // bestehender Plan von Hauspersonal traegt so einen Namen. Ohne Verzeichnis
   // bleibt es bei data.users.
@@ -122,7 +134,8 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
     const badge = current?.source === 'extra' ? html`<i data-lucide="layers" class="schedule-widget-row__extra-badge" aria-label="${t('schedule.extraBadgeLabel')}"></i>` : nothing;
     const detail = [text.title, text.meta].filter(Boolean).join(' \u00b7 ');
     // Zeile 1: "Jetzt Frueh · 3B bis 14:00" | "ab 10:00 Spaet" | "Fuer heute fertig" | "Freier Tag"; Zeile 2: Spanne und Zahl (+ danach).
-    const line1 = text.kind === 'free' ? t('schedule.freeDay')
+    const changes = changesOf(userId);
+    const line1 = !personRows.length && changes.cancelled ? t('schedule.lesson.allCancelled') : text.kind === 'free' ? t('schedule.freeDay')
       : text.kind === 'done' ? text.lead
         : html`${text.lead ? html`<b>${text.lead}</b> ` : nothing}${detail}${text.trail ? html` <span class="schedule-widget-row__muted">${text.trail}</span>` : nothing}`;
     const ownEntries = personRows.filter((row) => !row.cont).map((row) => row.entry);
@@ -140,6 +153,8 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
           <span class="list-row__name schedule-widget-row__name">${user?.display_name ?? ''}</span>
           <span class="list-row__meta schedule-widget-row__shift"><span class="schedule-widget-row__dot" style="--schedule-color:${swatchColor}"></span>${icon}${line1}${badge}</span>
           ${line2 ? html`<span class="list-row__meta schedule-widget-row__sub">${line2}</span>` : nothing}
+          ${changes.cancelled ? html`<span class="list-row__meta schedule-widget-row__sub schedule-widget-row__change">${changes.cancelled}</span>` : nothing}
+          ${changes.changed ? html`<span class="list-row__meta schedule-widget-row__sub schedule-widget-row__change">${changes.changed}</span>` : nothing}
         </span>
       </div>`;
   });

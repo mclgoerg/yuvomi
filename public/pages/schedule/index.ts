@@ -638,7 +638,7 @@ const VIEW_ACTIONS: Record<string, (button: HTMLElement) => unknown> = {
   'sv-mode': (button) => { rememberDayMode(button.dataset.mode === 'timeline' ? 'timeline' : 'list'); renderPage(); },
   'sv-person': (button) => { rememberFilter(toggledFilter(Number(button.dataset.id), shownIds(ui.view))); renderPage(); },
   'sv-people': () => openPeople(),
-  'sv-open': (button) => openDaySheet({ userId: Number(button.dataset.user), dateKey: button.dataset.date! }),
+  'sv-open': (button) => openDaySheet({ userId: Number(button.dataset.user), dateKey: button.dataset.date!, lesson: button.dataset.lesson ? Number(button.dataset.lesson) : null }),
   'sv-rail-close': () => { dropRailPanel(); renderPage(); },
   'sv-fill': () => openFill(),
   'sv-revert-week': async () => {
