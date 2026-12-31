@@ -99,7 +99,7 @@ export const ALL_PRESETS = Object.freeze([...new Map(
 // wird der Code beim Anlegen; bestehende Schichtarten behalten ihren.
 const NUMERIC_PRESET_CODES = Object.freeze({ period1: '1', period2: '2', period3: '3', period4: '4', fullDay: '24' });
 
-export function presetShortCode(preset: any) {
+function presetShortCode(preset: any) {
   const numeric = (NUMERIC_PRESET_CODES as Record<string, string>)[preset.key];
   if (numeric) return numeric;
   const key = `schedule.presetCodes.${preset.key}`;

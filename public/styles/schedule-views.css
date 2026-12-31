@@ -1122,8 +1122,8 @@
   inset-inline: 0;
   inset-block-end: 0;
   z-index: calc(var(--z-nav) + 1);
-  max-block-size: 55vh;
-  max-block-size: 55dvh;
+  max-block-size: 62vh;
+  max-block-size: 62dvh;
   overflow-y: auto;
   padding: var(--space-2) var(--page-inline-pad) calc(var(--space-2) + var(--safe-area-inset-bottom));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -1132,8 +1132,8 @@
 }
 
 .sv-root.is-filling:not(.has-rail) > .sv-main {
-  padding-block-end: 60vh;
-  padding-block-end: 60dvh;
+  padding-block-end: 66vh;
+  padding-block-end: 66dvh;
 }
 
 .sv-fill__mode { display: flex; }
@@ -1170,9 +1170,25 @@
   -webkit-line-clamp: 2;
 }
 
-/* Narrow: many shift types scroll inside their own box, so the month stays in sight. */
-.sv-root.is-filling:not(.has-rail) .sv-fill__brushes {
-  max-block-size: 12rem;
+/* Narrow: every pixel counts, so that one's own brushes show without scrolling. People stand in one row. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar > * { flex: none; }
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar .day-sheet__chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: var(--space-0h);
+}
+.sv-root.is-filling:not(.has-rail) .sv-fill__bar .filter-chip { flex: none; }
+.sv-root.is-filling:not(.has-rail) .sv-fill__guide { font-size: var(--text-xs); }
+.sv-root.is-filling:not(.has-rail) .sv-brush {
+  min-block-size: var(--target-sm);
+  font-size: var(--text-xs);
+}
+
+.sv-brush--all .sv-brush__name.sv-word { overflow-wrap: anywhere; }
+
+/* All shift types opened: they scroll inside their own box, so the month stays in sight. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__brushes.is-all {
+  max-block-size: 9rem;
   overflow-y: auto;
 }
 

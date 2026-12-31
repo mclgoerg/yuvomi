@@ -319,7 +319,7 @@ test('below the month everyone stands for the chosen day, the filtered person fi
 });
 
 test('a link from outside shows the day without changing the remembered view', async () => {
-  await withSchedule({ types: [early], path: '/schedule/week' }, async (page) => {
+  await withSchedule({ types: [early], path: '/schedule/week' }, async (_page) => {
     const before = viewState.savedView();
     for (const loc of [window.location, globalThis.location]) { loc.pathname = '/schedule/day'; loc.search = '?visit=1'; }
     const { update } = await import('../public/pages/schedule/index.ts');
