@@ -4,6 +4,7 @@ import type { ScheduleEntry, ShiftType } from './types.ts';
 import type { DayRow } from '/utils/schedule-types.ts';
 import { dayRows, hasClockTimes, clockMinutes, shiftMinutes, isTimetableDay, MINUTES_PER_DAY } from '/utils/schedule-today.ts';
 import { addLocalDays } from '/shared/date.ts';
+import { isCancelled } from '/utils/schedule-plan.ts';
 
 export type DayIndex = Map<string, ScheduleEntry[]>;
 
@@ -55,7 +56,7 @@ export type Span = [start: number, end: number];
 /** Start and end of an entry in minutes of the shown day; an end past midnight stops at 24:00. null without times. */
 export function clockSpan(entry: ScheduleEntry, cont = false): Span | null {
   const type: ShiftType | null | undefined = entry.shift_type;
-  if (!hasClockTimes(type)) return null;
+  if (!hasClockTimes(type) || isCancelled(entry)) return null;
   if (cont) return [0, clockMinutes(type.end_time)];
   const start = clockMinutes(type.start_time);
   return [start, Math.min(start + shiftMinutes(type), MINUTES_PER_DAY)];

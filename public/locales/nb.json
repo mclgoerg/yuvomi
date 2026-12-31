@@ -7841,6 +7841,25 @@
             "fillDone": "Ferdig",
             "fillPaintHint": "{{name}} valgt. Trykk på dagene.",
             "fillDiscardDetail": "Dagene du har trykket på, er ikke lagret ennå. Går du ut uten å lagre, går endringene tapt, og måneden blir stående som før."
+        },
+        "plans": {
+            "category": {
+                "school": "Skole",
+                "university": "Universitet",
+                "vocational": "Yrkesskole",
+                "work": "Jobb",
+                "selfEmployed": "Selvstendig",
+                "club": "Klubb",
+                "other": "Plan"
+            },
+            "cancelled": "avlyst",
+            "cancelledCount": "{{count}} avlyst",
+            "cancelledCount_one": "{{count}} avlyst",
+            "lessons": "{{count}} timer",
+            "lessons_one": "{{count}} time",
+            "originPlan": "Fra planen «{{name}}»",
+            "room": "Rom",
+            "teacher": "Lærer"
         }
     },
     "pairDisplay": {

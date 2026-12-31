@@ -7841,6 +7841,25 @@
             "fillDone": "完了",
             "fillPaintHint": "{{name}}を選択中。日をタップしてください。",
             "fillDiscardDetail": "タップした日はまだ保存されていません。保存せずに閉じると、これらの変更はすべて失われ、この月の予定は入力を始める前の状態のまま残ります。もう一度入力するには、最初から日を選び直す必要があります。"
+        },
+        "plans": {
+            "category": {
+                "school": "学校",
+                "university": "大学",
+                "vocational": "職業学校",
+                "work": "仕事",
+                "selfEmployed": "自営業",
+                "club": "クラブ",
+                "other": "予定表"
+            },
+            "cancelled": "休講",
+            "cancelledCount": "休講 {{count}} 件",
+            "cancelledCount_one": "休講 {{count}} 件",
+            "lessons": "{{count}} コマ",
+            "lessons_one": "{{count}} コマ",
+            "originPlan": "予定表「{{name}}」から",
+            "room": "教室",
+            "teacher": "担当"
         }
     },
     "pairDisplay": {

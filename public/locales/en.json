@@ -7841,6 +7841,25 @@
             "fillDone": "Done",
             "fillPaintHint": "{{name}} selected. Tap the days.",
             "fillDiscardDetail": "The days you tapped are not saved yet. If you leave without saving, these changes are lost and the month stays as it was."
+        },
+        "plans": {
+            "category": {
+                "school": "School",
+                "university": "University",
+                "vocational": "Vocational school",
+                "work": "Work",
+                "selfEmployed": "Self-employed",
+                "club": "Club",
+                "other": "Plan"
+            },
+            "cancelled": "cancelled",
+            "cancelledCount": "{{count}} cancelled",
+            "cancelledCount_one": "{{count}} cancelled",
+            "lessons": "{{count}} lessons",
+            "lessons_one": "{{count}} lesson",
+            "originPlan": "From the plan “{{name}}”",
+            "room": "Room",
+            "teacher": "Teacher"
         }
     },
     "pairDisplay": {

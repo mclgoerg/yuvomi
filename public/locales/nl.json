@@ -7841,6 +7841,25 @@
             "fillDone": "Klaar",
             "fillPaintHint": "{{name}} gekozen. Tik op de dagen.",
             "fillDiscardDetail": "De dagen die je hebt aangetikt, zijn nog niet opgeslagen. Ga je weg zonder op te slaan, dan gaan de wijzigingen verloren."
+        },
+        "plans": {
+            "category": {
+                "school": "School",
+                "university": "Universiteit",
+                "vocational": "Beroepsschool",
+                "work": "Werk",
+                "selfEmployed": "Zelfstandig",
+                "club": "Vereniging",
+                "other": "Rooster"
+            },
+            "cancelled": "vervalt",
+            "cancelledCount": "{{count}} vervallen",
+            "cancelledCount_one": "{{count}} vervalt",
+            "lessons": "{{count}} lesuren",
+            "lessons_one": "{{count}} lesuur",
+            "originPlan": "Uit het rooster “{{name}}”",
+            "room": "Lokaal",
+            "teacher": "Docent"
         }
     },
     "pairDisplay": {

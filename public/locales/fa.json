@@ -7841,6 +7841,25 @@
             "fillDone": "انجام شد",
             "fillPaintHint": "{{name}} انتخاب شد. روزها را لمس کنید.",
             "fillDiscardDetail": "روزهایی که لمس کرده‌اید هنوز ذخیره نشده‌اند. اگر بدون ذخیره خارج شوید، این تغییرات از بین می‌رود و ماه مانند قبل می‌ماند."
+        },
+        "plans": {
+            "category": {
+                "school": "مدرسه",
+                "university": "دانشگاه",
+                "vocational": "مدرسه فنی‌حرفه‌ای",
+                "work": "کار",
+                "selfEmployed": "خویش‌فرما",
+                "club": "باشگاه",
+                "other": "برنامه"
+            },
+            "cancelled": "لغو شده",
+            "cancelledCount": "{{count}} لغو شده",
+            "cancelledCount_one": "{{count}} لغو شده",
+            "lessons": "{{count}} زنگ",
+            "lessons_one": "{{count}} زنگ",
+            "originPlan": "از برنامه «{{name}}»",
+            "room": "اتاق",
+            "teacher": "معلم"
         }
     },
     "pairDisplay": {

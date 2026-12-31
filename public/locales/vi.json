@@ -7841,6 +7841,25 @@
             "fillDone": "Xong",
             "fillPaintHint": "Đã chọn {{name}}. Chạm vào các ngày.",
             "fillDiscardDetail": "Các ngày bạn đã chạm chưa được lưu. Nếu thoát mà không lưu, những thay đổi này sẽ mất và tháng vẫn giữ nguyên như trước."
+        },
+        "plans": {
+            "category": {
+                "school": "Trường học",
+                "university": "Đại học",
+                "vocational": "Trường nghề",
+                "work": "Công việc",
+                "selfEmployed": "Tự kinh doanh",
+                "club": "Câu lạc bộ",
+                "other": "Kế hoạch"
+            },
+            "cancelled": "nghỉ",
+            "cancelledCount": "{{count}} tiết nghỉ",
+            "cancelledCount_one": "{{count}} tiết nghỉ",
+            "lessons": "{{count}} tiết",
+            "lessons_one": "{{count}} tiết",
+            "originPlan": "Từ kế hoạch “{{name}}”",
+            "room": "Phòng",
+            "teacher": "Giáo viên"
         }
     },
     "pairDisplay": {

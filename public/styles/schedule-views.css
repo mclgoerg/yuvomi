@@ -1211,4 +1211,12 @@
   font-size: var(--text-sm);
 }
 
+/* A cancelled lesson stays where it was, struck through. */
+.sv-lesson.is-cancelled :is(.sv-lesson__time, .sv-lesson__name),
+.day-sheet__shift.is-cancelled .day-sheet__shift-name,
+.sv-cell__meta s {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
 } /* @layer pages */

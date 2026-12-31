@@ -61,7 +61,8 @@ export function buildBaseline(entries: ScheduleEntry[], days: string[]) {
   const map = new Map(days.map((day) => [day, blankBase()]));
   for (const entry of entries ?? []) {
     const cell = map.get(entry.date_key);
-    if (!cell) continue;
+    // A lesson of a plan is no value of the day: the editor writes overrides only.
+    if (!cell || entry.source === 'plan') continue;
     if (entry.source === 'extra') { cell.extras += 1; cell.extraValues.push(valueOfEntry(entry)); continue; }
     cell.rows += 1;
     cell.rowValues.push(valueOfEntry(entry));

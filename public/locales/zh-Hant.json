@@ -7841,6 +7841,25 @@
             "fillDone": "完成",
             "fillPaintHint": "已選擇{{name}}。請點選日期。",
             "fillDiscardDetail": "你點選過的日期還沒有儲存。如果現在不儲存就離開，這些變更會全部遺失，這個月的班表會維持開始填寫之前的樣子。如果想再填一次，需要從頭重新選擇班別，再逐一點選每一天，已經點過的內容不會保留下來。"
+        },
+        "plans": {
+            "category": {
+                "school": "學校",
+                "university": "大學",
+                "vocational": "職業學校",
+                "work": "工作",
+                "selfEmployed": "自營",
+                "club": "社團",
+                "other": "計畫"
+            },
+            "cancelled": "停課",
+            "cancelledCount": "{{count}} 節停課",
+            "cancelledCount_one": "{{count}} 節停課",
+            "lessons": "{{count}} 節課",
+            "lessons_one": "{{count}} 節課",
+            "originPlan": "來自計畫「{{name}}」",
+            "room": "教室",
+            "teacher": "教師"
         }
     },
     "pairDisplay": {

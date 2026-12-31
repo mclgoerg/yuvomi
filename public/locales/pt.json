@@ -7843,6 +7843,25 @@
             "fillDone": "Concluído",
             "fillPaintHint": "{{name}} selecionado. Toque nos dias.",
             "fillDiscardDetail": "Os dias em que tocou ainda não foram guardados. Se sair sem guardar, estas alterações perdem-se e o mês fica como estava."
+        },
+        "plans": {
+            "category": {
+                "school": "Escola",
+                "university": "Universidade",
+                "vocational": "Ensino profissional",
+                "work": "Trabalho",
+                "selfEmployed": "Trabalhador independente",
+                "club": "Clube",
+                "other": "Plano"
+            },
+            "cancelled": "cancelada",
+            "cancelledCount": "{{count}} canceladas",
+            "cancelledCount_one": "{{count}} cancelada",
+            "lessons": "{{count}} aulas",
+            "lessons_one": "{{count}} aula",
+            "originPlan": "Do plano «{{name}}»",
+            "room": "Sala",
+            "teacher": "Professor"
         }
     },
     "pairDisplay": {

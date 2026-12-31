@@ -10,9 +10,11 @@ import { rowMeta, overlayLabel, hasClockTimes, clockMinutes, shiftMinutes, MINUT
 import { weekdayShortByIndex } from './shared.ts';
 import { personDay, commonFree, timelineHours, clockSpan, type PersonDay, type Span } from './model.ts';
 import {
-  blockTime, blockTitle, colorStyle, dayText, dayTitle, daySummary, disc, entryWord, entryShort, minuteText, personName,
+  colorStyle, dayText, unitsOf, dayTitle, daySummary, disc, entryWord, entryShort, minuteText, personName,
   shortDate, timeText, untilShort, wordHtml,
 } from './parts.ts';
+import { unitCountText, unitTime } from './units.ts';
+import { isCancelled } from '/utils/schedule-plan.ts';
 import { ui, shownIds, weekDaysOf, nowMinutes, FOLLOWING_DAYS } from './view-state.ts';
 
 const daysOf = (dateKey: string, ids: number[], now: number | null) => ids.map((id) => personDay(ui.index, dateKey, id, { nowMinutes: now }));
@@ -95,8 +97,8 @@ function extraLine(entry: ScheduleEntry, cont: boolean) {
 
 function lessonLine(row: DayRow) {
   const entry = row.entry;
-  const meta = [rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
-  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
+  const meta = [isCancelled(entry) ? t('schedule.plans.cancelled') : '', rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
+  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
     + `<span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
     + `<span class="sv-lesson__name">${esc(entryWord(entry, true))}</span><span class="sv-lesson__meta">${esc(meta)}</span></span>`;
 }
@@ -114,22 +116,32 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
   let sub: string[] = [name];
   let lines = '';
   const used = new Set<ScheduleEntry>();
-  if (day.timetable) {
-    title = blockTitle(day);
-    time = blockTime(day);
-    sub.push(t('schedule.views.entries', { count: day.main.length }));
-    if (!compact) lines = day.rows.filter((row) => !row.cont && day.main.includes(row.entry)).map(lessonLine).join('');
-    for (const entry of day.main) used.add(entry);
+  const units = unitsOf(day);
+  const unit = units[0];
+  let more = '';
+  if (unit?.lines) {
+    title = unit.entry.shift_type?.name ?? '';
+    time = unitTime(unit);
+    sub.push(unitCountText(unit));
+    if (!compact) lines = day.rows.filter((row) => !row.cont && unit.lines!.includes(row.entry)).map(lessonLine).join('');
+    for (const entry of unit.lines) used.add(entry);
   } else if (lead) {
-    used.add(lead);
-    title = lead.shift_type?.name ?? '';
-    const subject = overlayLabel(lead.shift_type, lead.field_values);
-    time = contOnly ? untilShort(lead) : timeText(lead);
-    sub.push(subject, rowMeta(lead, false) === subject ? '' : rowMeta(lead, false), lead.note ?? '');
+    const first = unit?.entry ?? lead;
+    used.add(first);
+    title = first.shift_type?.name ?? '';
+    const subject = overlayLabel(first.shift_type, first.field_values);
+    time = contOnly ? untilShort(first) : unit?.cancelled ? unitTime(unit) : timeText(first);
+    sub.push(subject, rowMeta(first, false) === subject ? '' : rowMeta(first, false), first.note ?? '');
     if (contOnly) sub.push(t('schedule.day.continuesFrom', { day: shortDate(addLocalDays(day.dateKey, -1)) }));
   }
-  const rest = day.rows.filter((row) => !used.has(row.entry)).map((row) => extraLine(row.entry, row.cont)).join('');
-  const current = day.rows.find((row) => row.state === 'now') ?? day.rows.find((row) => row.state === 'next') ?? day.rows.at(-1);
+  // A further plan of the day stands on one line, with its own span.
+  for (const other of units.slice(1)) {
+    if (!other.lines) continue;
+    more += extraLine(other.entry, false);
+    for (const entry of other.lines) used.add(entry);
+  }
+  const rest = more + day.rows.filter((row) => !used.has(row.entry)).map((row) => extraLine(row.entry, row.cont)).join('');
+  const current = day.rows.find((row) => row.state === 'now') ?? day.rows.find((row) => row.state === 'next') ?? day.rows.filter((row) => row.state !== 'cancelled').at(-1);
   const status = stateText(current, now);
   return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
     + `<span class="sv-row__disc" aria-hidden="true">${disc(day.userId)}</span>`
@@ -192,13 +204,13 @@ function timelineHtml() {
       const time = row.cont ? untilShort(entry) : timeText(entry);
       const meta = rowMeta(entry, day.timetable);
       const style = `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-block-start:${at(start)};block-size:${((Math.max(end - start, 30) / length) * 100).toFixed(2)}%;inset-inline-start:${(placed[i].lane * 100) / placed[i].of}%;inline-size:${100 / placed[i].of}%"`;
-      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' ? ' sv-shift--plan' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${word} ${time}`)}">`
+      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${word} ${time}`)}">`
         + wordHtml(word, entryShort(entry, day.timetable))
         + (end - start >= 100 ? `<span class="sv-block__time">${esc(time)}</span>` : '')
         + (end - start >= 180 && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
         + '</button>';
     }).join('');
-    const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type)).map((row) =>
+    const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type) && !isCancelled(row.entry)).map((row) =>
       `<button type="button" class="sv-shift sv-allday" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">${wordHtml(row.entry.shift_type?.name ?? '', row.entry.shift_type?.short_code)}</button>`).join('');
     return `<div class="sv-col"><div class="sv-col__head">${disc(day.userId, 24)}<span class="sv-col__name">${esc(personName(day.userId))}</span></div>`
       + `<div class="sv-col__allday">${allDay}</div>`

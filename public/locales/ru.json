@@ -8243,6 +8243,29 @@
             "fillDone": "Готово",
             "fillPaintHint": "Выбрано: {{name}}. Касайтесь дней.",
             "fillDiscardDetail": "Отмеченные дни ещё не сохранены. Если выйти без сохранения, эти изменения будут потеряны, а месяц останется таким, как был."
+        },
+        "plans": {
+            "category": {
+                "school": "Школа",
+                "university": "Университет",
+                "vocational": "Профучилище",
+                "work": "Работа",
+                "selfEmployed": "Самозанятость",
+                "club": "Клуб",
+                "other": "План"
+            },
+            "cancelled": "отменено",
+            "cancelledCount": "отменено: {{count}}",
+            "cancelledCount_one": "отменено: {{count}}",
+            "lessons": "{{count}} уроков",
+            "lessons_one": "{{count}} урок",
+            "originPlan": "Из плана «{{name}}»",
+            "room": "Кабинет",
+            "teacher": "Преподаватель",
+            "cancelledCount_few": "отменено: {{count}}",
+            "cancelledCount_many": "отменено: {{count}}",
+            "lessons_few": "{{count}} урока",
+            "lessons_many": "{{count}} уроков"
         }
     },
     "pairDisplay": {

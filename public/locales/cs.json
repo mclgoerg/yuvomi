@@ -8065,6 +8065,27 @@
             "fillDone": "Hotovo",
             "fillPaintHint": "Vybráno: {{name}}. Klepejte na dny.",
             "fillDiscardDetail": "Dny, na které jste klepli, ještě nejsou uložené. Pokud odejdete bez uložení, tyto změny se ztratí a měsíc zůstane jako dřív."
+        },
+        "plans": {
+            "category": {
+                "school": "Škola",
+                "university": "Univerzita",
+                "vocational": "Odborná škola",
+                "work": "Práce",
+                "selfEmployed": "OSVČ",
+                "club": "Spolek",
+                "other": "Rozvrh"
+            },
+            "cancelled": "odpadá",
+            "cancelledCount": "{{count}} odpadá",
+            "cancelledCount_one": "{{count}} odpadá",
+            "lessons": "{{count}} hodin",
+            "lessons_one": "{{count}} hodina",
+            "originPlan": "Z rozvrhu „{{name}}“",
+            "room": "Učebna",
+            "teacher": "Vyučující",
+            "cancelledCount_few": "{{count}} odpadají",
+            "lessons_few": "{{count}} hodiny"
         }
     },
     "pairDisplay": {

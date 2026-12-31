@@ -7841,6 +7841,25 @@
             "fillDone": "Klar",
             "fillPaintHint": "{{name}} valt. Tryck på dagarna.",
             "fillDiscardDetail": "Dagarna du har tryckt på är inte sparade än. Om du lämnar utan att spara går ändringarna förlorade och månaden är som förut."
+        },
+        "plans": {
+            "category": {
+                "school": "Skola",
+                "university": "Universitet",
+                "vocational": "Yrkesskola",
+                "work": "Arbete",
+                "selfEmployed": "Egenföretagare",
+                "club": "Förening",
+                "other": "Schema"
+            },
+            "cancelled": "inställd",
+            "cancelledCount": "{{count}} inställda",
+            "cancelledCount_one": "{{count}} inställd",
+            "lessons": "{{count}} lektioner",
+            "lessons_one": "{{count}} lektion",
+            "originPlan": "Från schemat ”{{name}}”",
+            "room": "Sal",
+            "teacher": "Lärare"
         }
     },
     "pairDisplay": {

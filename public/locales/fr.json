@@ -7843,6 +7843,25 @@
             "fillDone": "Terminé",
             "fillPaintHint": "{{name}} sélectionné. Touchez les jours.",
             "fillDiscardDetail": "Les jours touchés ne sont pas encore enregistrés. Si vous quittez sans enregistrer, ces changements sont perdus et le mois reste comme avant."
+        },
+        "plans": {
+            "category": {
+                "school": "École",
+                "university": "Université",
+                "vocational": "École professionnelle",
+                "work": "Travail",
+                "selfEmployed": "Indépendant",
+                "club": "Club",
+                "other": "Planning"
+            },
+            "cancelled": "annulé",
+            "cancelledCount": "{{count}} annulés",
+            "cancelledCount_one": "{{count}} annulé",
+            "lessons": "{{count}} cours",
+            "lessons_one": "{{count}} cours",
+            "originPlan": "Du planning « {{name}} »",
+            "room": "Salle",
+            "teacher": "Enseignant"
         }
     },
     "pairDisplay": {

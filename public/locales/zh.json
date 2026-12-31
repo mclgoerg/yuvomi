@@ -7841,6 +7841,25 @@
             "fillDone": "完成",
             "fillPaintHint": "已选择{{name}}。请点选日期。",
             "fillDiscardDetail": "你点选过的日期还没有保存。如果现在不保存就离开，这些更改会全部丢失，这个月的排班会保持开始填写之前的样子。如果想再填一次，需要从头重新选择班次，再逐一点选每一天，已经点过的内容不会保留下来。"
+        },
+        "plans": {
+            "category": {
+                "school": "学校",
+                "university": "大学",
+                "vocational": "职业学校",
+                "work": "工作",
+                "selfEmployed": "自由职业",
+                "club": "社团",
+                "other": "计划"
+            },
+            "cancelled": "停课",
+            "cancelledCount": "{{count}} 节停课",
+            "cancelledCount_one": "{{count}} 节停课",
+            "lessons": "{{count}} 节课",
+            "lessons_one": "{{count}} 节课",
+            "originPlan": "来自计划“{{name}}”",
+            "room": "教室",
+            "teacher": "教师"
         }
     },
     "pairDisplay": {

@@ -7841,6 +7841,25 @@
             "fillDone": "Selesai",
             "fillPaintHint": "{{name}} dipilih. Ketuk harinya.",
             "fillDiscardDetail": "Hari yang Anda ketuk belum disimpan. Jika keluar tanpa menyimpan, perubahan ini akan hilang dan bulan tetap seperti sebelumnya."
+        },
+        "plans": {
+            "category": {
+                "school": "Sekolah",
+                "university": "Universitas",
+                "vocational": "Sekolah kejuruan",
+                "work": "Kerja",
+                "selfEmployed": "Wiraswasta",
+                "club": "Klub",
+                "other": "Rencana"
+            },
+            "cancelled": "dibatalkan",
+            "cancelledCount": "{{count}} dibatalkan",
+            "cancelledCount_one": "{{count}} dibatalkan",
+            "lessons": "{{count}} pelajaran",
+            "lessons_one": "{{count}} pelajaran",
+            "originPlan": "Dari rencana “{{name}}”",
+            "room": "Ruang",
+            "teacher": "Pengajar"
         }
     },
     "pairDisplay": {

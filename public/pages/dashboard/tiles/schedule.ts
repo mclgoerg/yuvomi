@@ -5,6 +5,7 @@ import { initials } from '/utils/initials.ts';
 import { nowFields } from '/shared/timezone.ts';
 import { continuesInto, dayRows, longSpanText, personNow, personNowText } from '/utils/schedule-today.ts';
 import type { ScheduleEntry } from '/utils/schedule-types.ts';
+import { isCancelled, isPlanEntry, planBlockName, isPlanBlock } from '/utils/schedule-plan.ts';
 import { fillRows, listRowCap, tileSpan } from '../tile-grid.ts';
 import { emptyRouteAction, widgetEmpty, widgetHeader, widgetRows } from '../tile-parts.ts';
 import { lazyImage } from '../markup.ts';
@@ -49,13 +50,13 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
   // renderDashboardLayout die geteilte Fehlerkachel (renderWidgetError) mit
   // ihrem Retry rendern.
   if (schedule === null) throw new Error('schedule widget slice failed to load');
-  const entries = schedule?.entries ?? [];
+  const entries = (schedule?.entries ?? []).filter((entry) => !isCancelled(entry));
   const hasTypes = Boolean(schedule?.hasTypes);
   // EINE ZEILE JE PERSON: was jetzt laeuft und was danach kommt. Zur Person zaehlt, wer heute einen Eintrag hat ODER dessen
   // Nachtschicht/24-h-Dienst von gestern noch laeuft (`continuesInto`, dieselbe Regel wie Haushalt "Heute"): sonst fehlte, wer um 03:00
   // mitten in seiner Nacht steht und heute nichts mehr hat.
   const nowMinutes = clock.hour * 60 + clock.minute;
-  const previous = schedule?.previous ?? [];
+  const previous = (schedule?.previous ?? []).filter((entry) => !isCancelled(entry));
   const ids = [...new Set([...entries, ...continuesInto(previous)].map((entry) => Number(entry.user_id)))];
   const rank: Record<string, number> = { now: 0, allday: 0, next: 1 };
   const people = ids.map((userId) => {
@@ -126,8 +127,10 @@ export function renderScheduleWidget(schedule: ScheduleData | null | undefined, 
         : html`${text.lead ? html`<b>${text.lead}</b> ` : nothing}${detail}${text.trail ? html` <span class="schedule-widget-row__muted">${text.trail}</span>` : nothing}`;
     const ownEntries = personRows.filter((row) => !row.cont).map((row) => row.entry);
     const longSpan = longSpanText(ownEntries);
+    // A day of lessons of one plan is named ("Schule"), not counted.
+    const dayOfPlan = ownEntries.length && ownEntries.every((entry) => isPlanEntry(entry) && entry.plan_id === ownEntries[0].plan_id) && isPlanBlock(ownEntries);
     const spanLine = personRows.length > 1
-      ? [t('calendar.monthDayEntries', { count: personRows.length }), longSpan].filter(Boolean).join(' \u00b7 ')
+      ? [dayOfPlan ? planBlockName(ownEntries[0]) : t('calendar.monthDayEntries', { count: personRows.length }), longSpan].filter(Boolean).join(' \u00b7 ')
       : (personRows.length === 1 && !personRows[0].cont ? longSpan : '');
     const line2 = [spanLine, text.kind === 'now' ? text.then : ''].filter(Boolean).join(' \u00b7 ');
     return html`

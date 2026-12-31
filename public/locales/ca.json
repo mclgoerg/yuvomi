@@ -7841,6 +7841,25 @@
             "fillDone": "Fet",
             "fillPaintHint": "{{name}} seleccionat. Toqueu els dies.",
             "fillDiscardDetail": "Els dies que has tocat encara no s'han desat. Si surts sense desar, aquests canvis es perden i el mes queda com estava abans."
+        },
+        "plans": {
+            "category": {
+                "school": "Escola",
+                "university": "Universitat",
+                "vocational": "Formació professional",
+                "work": "Feina",
+                "selfEmployed": "Autònom",
+                "club": "Club",
+                "other": "Pla"
+            },
+            "cancelled": "anul·lada",
+            "cancelledCount": "{{count}} anul·lades",
+            "cancelledCount_one": "{{count}} anul·lada",
+            "lessons": "{{count}} classes",
+            "lessons_one": "{{count}} classe",
+            "originPlan": "Del pla «{{name}}»",
+            "room": "Aula",
+            "teacher": "Professorat"
         }
     },
     "pairDisplay": {

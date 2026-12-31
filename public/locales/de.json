@@ -7841,6 +7841,25 @@
             "fillDone": "Fertig",
             "fillPaintHint": "{{name}} gewählt. Tippe die Tage an.",
             "fillDiscardDetail": "Die angetippten Tage sind noch nicht gespeichert. Ohne Speichern gehen diese Änderungen verloren, der Monat bleibt wie vorher."
+        },
+        "plans": {
+            "category": {
+                "school": "Schule",
+                "university": "Uni",
+                "vocational": "Berufsschule",
+                "work": "Arbeit",
+                "selfEmployed": "Selbstständig",
+                "club": "Verein",
+                "other": "Plan"
+            },
+            "cancelled": "fällt aus",
+            "cancelledCount": "{{count}} fallen aus",
+            "cancelledCount_one": "{{count}} fällt aus",
+            "lessons": "{{count}} Stunden",
+            "lessons_one": "{{count}} Stunde",
+            "originPlan": "Aus dem Plan „{{name}}“",
+            "room": "Raum",
+            "teacher": "Lehrkraft"
         }
     },
     "pairDisplay": {

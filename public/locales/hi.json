@@ -7841,6 +7841,25 @@
             "fillDone": "हो गया",
             "fillPaintHint": "{{name}} चुना गया। दिनों पर टैप करें।",
             "fillDiscardDetail": "जिन दिनों पर आपने टैप किया है वे अभी सहेजे नहीं गए हैं। बिना सहेजे बाहर जाने पर ये बदलाव खो जाएँगे और महीना पहले जैसा ही रहेगा।"
+        },
+        "plans": {
+            "category": {
+                "school": "स्कूल",
+                "university": "विश्वविद्यालय",
+                "vocational": "व्यावसायिक स्कूल",
+                "work": "काम",
+                "selfEmployed": "स्व-रोज़गार",
+                "club": "क्लब",
+                "other": "योजना"
+            },
+            "cancelled": "रद्द",
+            "cancelledCount": "{{count}} रद्द",
+            "cancelledCount_one": "{{count}} रद्द",
+            "lessons": "{{count}} पीरियड",
+            "lessons_one": "{{count}} पीरियड",
+            "originPlan": "योजना “{{name}}” से",
+            "room": "कक्ष",
+            "teacher": "शिक्षक"
         }
     },
     "pairDisplay": {

@@ -7,6 +7,7 @@ type ShiftClock = Partial<ShiftType> & { start_time: string; end_time: string };
 import type { DayRow, ScheduleEntry, ShiftType, ShiftTypeField } from '/utils/schedule-types.ts';
 import { t } from '/i18n.js';
 import { clockText, shiftTimeText, shiftTimeShortText, NEXT_DAY_MARK } from '/utils/date-format.ts';
+import { isCancelled, lessonRoom } from '/utils/schedule-plan.ts';
 
 export function shiftMinutes(shiftType: ShiftClock): number;
 export function shiftMinutes(shiftType: ShiftTimes): number | null;
@@ -53,7 +54,7 @@ export function overlayLabel(type: ShiftType | null | undefined, values: Record<
 }
 
 /** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Die Regel von Mein Plan, Tagesblatt und Haushalt. */
-export const continuesInto = (previousEntries: ScheduleEntry[] = []) => previousEntries.filter((entry) => entry.shift_type && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
+export const continuesInto = (previousEntries: ScheduleEntry[] = []) => previousEntries.filter((entry) => entry.shift_type && !isCancelled(entry) && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
 
 // ---------------------------------------------------------------------------
 // "Heute auf einen Blick": der Zustand eines Eintrags gegen die Uhr, der Titel und die Spanne eines Tages. EIN Ort fuer Haushalt
@@ -64,7 +65,7 @@ const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padSt
 
 /** Fruehester Beginn und spaetestes Ende (Beginn + Dauer, ueber 1440 hinaus am Folgetag) der Eintraege mit Uhrzeit, in Minuten; null ohne. */
 function entriesSpan(list: ScheduleEntry[]) {
-  const timed = list.filter((entry: ScheduleEntry) => hasClockTimes(entry.shift_type));
+  const timed = list.filter((entry: ScheduleEntry) => hasClockTimes(entry.shift_type) && !isCancelled(entry));
   if (!timed.length) return null;
   return {
     start: Math.min(...timed.map((entry: ScheduleEntry) => clockMinutes(entry.shift_type!.start_time!))),
@@ -112,7 +113,7 @@ export function dayRows(entries: ScheduleEntry[] = [], previous: ScheduleEntry[]
     ...entries.filter((entry) => entry.shift_type).map((entry) => ({ entry, cont: false })),
   ]
     .sort((a, b) => startOf(a) - startOf(b))
-    .map((row) => ({ ...row, state: nowMinutes === null ? 'plain' : entryClockState(row.entry, { nowMinutes, cont: row.cont }) }));
+    .map((row) => ({ ...row, state: isCancelled(row.entry) ? 'cancelled' : nowMinutes === null ? 'plain' : entryClockState(row.entry, { nowMinutes, cont: row.cont }) }));
 }
 
 /** Was bei der Person JETZT los ist: `now` (mit `current` und dem naechsten), `allday`, `next`, `done` (alles vorbei) oder `free`. */
@@ -123,7 +124,7 @@ export function personNow(rows: any[]) {
   const allday = rows.find((row: any) => row.state === 'allday');
   if (allday) return { kind: 'allday', current: allday, next };
   if (next) return { kind: 'next', current: null, next };
-  return { kind: rows.length ? 'done' : 'free', current: null, next: null };
+  return { kind: rows.some((row: any) => row.state !== 'cancelled') ? 'done' : 'free', current: null, next: null };
 }
 
 /** Die Werte der Anzeigefelder (`show_in_overlay`) eines Eintrags in Feldreihenfolge; leere fallen weg. Das Tagesblatt zeigt alle Felder, Listen nur diese. */
@@ -150,6 +151,7 @@ export function rowTitle(entry: ScheduleEntry, timetable: boolean) {
 
 /** Die Meta-Zeile: die Anzeigewerte, bei einem Fach als Titel ohne das Fach selbst. */
 export function rowMeta(entry: ScheduleEntry, timetable: boolean) {
+  if (entry.source === 'plan') return lessonRoom(entry);
   const used = timetable ? overlayLabel(entry.shift_type, entry.field_values) : '';
   return overlayValueList(entry).filter((value: any) => value !== used).join(' \u00b7 ');
 }

@@ -7841,6 +7841,25 @@
             "fillDone": "Τέλος",
             "fillPaintHint": "Επιλέχθηκε: {{name}}. Αγγίξτε τις ημέρες.",
             "fillDiscardDetail": "Οι ημέρες που πατήσατε δεν έχουν αποθηκευτεί ακόμη. Αν φύγετε χωρίς αποθήκευση, οι αλλαγές χάνονται και ο μήνας μένει όπως ήταν."
+        },
+        "plans": {
+            "category": {
+                "school": "Σχολείο",
+                "university": "Πανεπιστήμιο",
+                "vocational": "Επαγγελματική σχολή",
+                "work": "Εργασία",
+                "selfEmployed": "Ελεύθερο επάγγελμα",
+                "club": "Σύλλογος",
+                "other": "Πρόγραμμα"
+            },
+            "cancelled": "ματαιώνεται",
+            "cancelledCount": "{{count}} ματαιώνονται",
+            "cancelledCount_one": "{{count}} ματαιώνεται",
+            "lessons": "{{count}} μαθήματα",
+            "lessons_one": "{{count}} μάθημα",
+            "originPlan": "Από το πρόγραμμα «{{name}}»",
+            "room": "Αίθουσα",
+            "teacher": "Καθηγητής"
         }
     },
     "pairDisplay": {

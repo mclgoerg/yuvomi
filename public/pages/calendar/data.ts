@@ -73,7 +73,8 @@ export function scheduleForRange(
   const entries = Array.isArray(answer?.entries) ? answer.entries : [];
   const warnings = Array.isArray(answer?.warnings) ? answer.warnings : [];
   return {
-    entries: entries.filter((entry) => entry.date_key >= from || scheduleCrossesMidnight(entry)),
+    // A cancelled lesson does not take place: the calendar draws none, as the ICS feed lists none.
+    entries: entries.filter((entry) => !entry.cancelled && (entry.date_key >= from || scheduleCrossesMidnight(entry))),
     warnings: warnings.filter((warning) => warning.date_key >= from),
   };
 }

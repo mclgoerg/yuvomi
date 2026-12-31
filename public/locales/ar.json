@@ -8451,6 +8451,31 @@
             "fillDone": "تم",
             "fillPaintHint": "تم اختيار {{name}}. المس الأيام.",
             "fillDiscardDetail": "الأيام التي لمستها لم تُحفظ بعد. إذا خرجت الآن دون حفظ فستضيع هذه التغييرات، وتبقى خطة الشهر كما كانت قبل ملئها."
+        },
+        "plans": {
+            "category": {
+                "school": "المدرسة",
+                "university": "الجامعة",
+                "vocational": "المدرسة المهنية",
+                "work": "العمل",
+                "selfEmployed": "عمل حر",
+                "club": "النادي",
+                "other": "خطة"
+            },
+            "cancelled": "ملغاة",
+            "cancelledCount": "{{count}} ملغاة",
+            "cancelledCount_one": "{{count}} ملغاة",
+            "lessons": "{{count}} حصص",
+            "lessons_one": "حصة واحدة ({{count}})",
+            "originPlan": "من الخطة «{{name}}»",
+            "room": "القاعة",
+            "teacher": "المعلّم",
+            "cancelledCount_two": "حصتان ملغاتان ({{count}})",
+            "cancelledCount_few": "{{count}} حصص ملغاة",
+            "cancelledCount_many": "{{count}} حصة ملغاة",
+            "lessons_two": "حصتان ({{count}})",
+            "lessons_few": "{{count}} حصص",
+            "lessons_many": "{{count}} حصة"
         }
     },
     "pairDisplay": {

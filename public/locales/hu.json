@@ -7841,6 +7841,25 @@
             "fillDone": "Kész",
             "fillPaintHint": "{{name}} kiválasztva. Koppints a napokra.",
             "fillDiscardDetail": "A megérintett napok még nincsenek elmentve. Ha mentés nélkül lép ki, ezek a módosítások elvesznek, és a hónap olyan marad, mint előtte."
+        },
+        "plans": {
+            "category": {
+                "school": "Iskola",
+                "university": "Egyetem",
+                "vocational": "Szakiskola",
+                "work": "Munka",
+                "selfEmployed": "Önálló vállalkozó",
+                "club": "Egyesület",
+                "other": "Terv"
+            },
+            "cancelled": "elmarad",
+            "cancelledCount": "{{count}} elmarad",
+            "cancelledCount_one": "{{count}} elmarad",
+            "lessons": "{{count}} óra",
+            "lessons_one": "{{count}} óra",
+            "originPlan": "A(z) „{{name}}” tervből",
+            "room": "Terem",
+            "teacher": "Tanár"
         }
     },
     "pairDisplay": {

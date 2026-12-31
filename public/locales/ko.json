@@ -7841,6 +7841,25 @@
             "fillDone": "완료",
             "fillPaintHint": "{{name}} 선택됨. 날짜를 누르세요.",
             "fillDiscardDetail": "누른 날짜는 아직 저장되지 않았습니다. 저장하지 않고 나가면 이 변경 사항은 모두 사라지고 이번 달 일정은 입력을 시작하기 전 상태 그대로 남습니다. 다시 입력하려면 처음부터 날짜를 골라야 합니다."
+        },
+        "plans": {
+            "category": {
+                "school": "학교",
+                "university": "대학교",
+                "vocational": "직업학교",
+                "work": "근무",
+                "selfEmployed": "자영업",
+                "club": "동아리",
+                "other": "계획"
+            },
+            "cancelled": "휴강",
+            "cancelledCount": "{{count}}개 휴강",
+            "cancelledCount_one": "{{count}}개 휴강",
+            "lessons": "수업 {{count}}개",
+            "lessons_one": "수업 {{count}}개",
+            "originPlan": "‘{{name}}’ 계획에서",
+            "room": "교실",
+            "teacher": "선생님"
         }
     },
     "pairDisplay": {

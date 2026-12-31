@@ -8243,6 +8243,29 @@
             "fillDone": "Gotowe",
             "fillPaintHint": "Wybrano: {{name}}. Dotykaj dni.",
             "fillDiscardDetail": "Dotknięte dni nie są jeszcze zapisane. Jeśli wyjdziesz bez zapisywania, te zmiany przepadną, a miesiąc zostanie taki jak przedtem."
+        },
+        "plans": {
+            "category": {
+                "school": "Szkoła",
+                "university": "Uczelnia",
+                "vocational": "Szkoła zawodowa",
+                "work": "Praca",
+                "selfEmployed": "Własna działalność",
+                "club": "Klub",
+                "other": "Plan"
+            },
+            "cancelled": "odwołane",
+            "cancelledCount": "{{count}} odwołanych",
+            "cancelledCount_one": "{{count}} odwołana",
+            "lessons": "{{count}} lekcji",
+            "lessons_one": "{{count}} lekcja",
+            "originPlan": "Z planu „{{name}}”",
+            "room": "Sala",
+            "teacher": "Nauczyciel",
+            "cancelledCount_few": "{{count}} odwołane",
+            "cancelledCount_many": "{{count}} odwołanych",
+            "lessons_few": "{{count}} lekcje",
+            "lessons_many": "{{count}} lekcji"
         }
     },
     "pairDisplay": {

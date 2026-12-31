@@ -7841,6 +7841,25 @@
             "fillDone": "Tapos na",
             "fillPaintHint": "Napili ang {{name}}. I-tap ang mga araw.",
             "fillDiscardDetail": "Hindi pa nase-save ang mga araw na pinindot mo. Kapag umalis ka nang hindi nagse-save, mawawala ang mga pagbabagong ito at mananatili ang buwan gaya ng dati."
+        },
+        "plans": {
+            "category": {
+                "school": "Paaralan",
+                "university": "Unibersidad",
+                "vocational": "Paaralang bokasyonal",
+                "work": "Trabaho",
+                "selfEmployed": "Sariling hanapbuhay",
+                "club": "Samahan",
+                "other": "Plano"
+            },
+            "cancelled": "kanselado",
+            "cancelledCount": "{{count}} kanselado",
+            "cancelledCount_one": "{{count}} kanselado",
+            "lessons": "{{count}} na aralin",
+            "lessons_one": "{{count}} aralin",
+            "originPlan": "Mula sa planong “{{name}}”",
+            "room": "Silid",
+            "teacher": "Guro"
         }
     },
     "pairDisplay": {

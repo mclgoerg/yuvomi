@@ -7843,6 +7843,25 @@
             "fillDone": "Listo",
             "fillPaintHint": "{{name}} seleccionado. Toca los días.",
             "fillDiscardDetail": "Los días que has tocado aún no están guardados. Si sales sin guardar, estos cambios se pierden y el mes queda como estaba."
+        },
+        "plans": {
+            "category": {
+                "school": "Colegio",
+                "university": "Universidad",
+                "vocational": "Formación profesional",
+                "work": "Trabajo",
+                "selfEmployed": "Autónomo",
+                "club": "Club",
+                "other": "Plan"
+            },
+            "cancelled": "cancelada",
+            "cancelledCount": "{{count}} canceladas",
+            "cancelledCount_one": "{{count}} cancelada",
+            "lessons": "{{count}} clases",
+            "lessons_one": "{{count}} clase",
+            "originPlan": "Del plan «{{name}}»",
+            "room": "Aula",
+            "teacher": "Profesorado"
         }
     },
     "pairDisplay": {

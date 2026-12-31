@@ -8243,6 +8243,29 @@
             "fillDone": "Готово",
             "fillPaintHint": "Вибрано: {{name}}. Торкайтеся днів.",
             "fillDiscardDetail": "Позначені дні ще не збережено. Якщо вийти без збереження, ці зміни буде втрачено, а місяць залишиться таким, як був."
+        },
+        "plans": {
+            "category": {
+                "school": "Школа",
+                "university": "Університет",
+                "vocational": "Профтехучилище",
+                "work": "Робота",
+                "selfEmployed": "Самозайнятість",
+                "club": "Клуб",
+                "other": "План"
+            },
+            "cancelled": "скасовано",
+            "cancelledCount": "скасовано: {{count}}",
+            "cancelledCount_one": "скасовано: {{count}}",
+            "lessons": "{{count}} уроків",
+            "lessons_one": "{{count}} урок",
+            "originPlan": "З плану «{{name}}»",
+            "room": "Кабінет",
+            "teacher": "Викладач",
+            "cancelledCount_few": "скасовано: {{count}}",
+            "cancelledCount_many": "скасовано: {{count}}",
+            "lessons_few": "{{count}} уроки",
+            "lessons_many": "{{count}} уроків"
         }
     },
     "pairDisplay": {
