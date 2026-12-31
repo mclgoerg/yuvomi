@@ -550,7 +550,7 @@
 ["paths /api/v1/schedule/feed/regenerate","5772789fb8cce17ef2e1d27cfdf6ef546f4311d310328032192eacba8c5712d0"],
 ["paths /api/v1/schedule/preferences","b9fd71bb6040f9dec0615253fda6e43838a61c53394503cb240a06a85d295f9e"],
 ["paths /api/v1/schedule/subjects","81174cae072564d48b34d2d67136e2dc5f4672fdcf2cc6eadc3d54f4fba67128"],
-["paths /api/v1/schedule/subjects/{id}","c6c02d2154f9b664e9b2965d51d697a510084ee541edca5b8b00c45112650e95"],
+["paths /api/v1/schedule/subjects/{id}","54b012bb20fed91d55f1de2d108ae8c32e758a241614e45d560342974573c4c5"],
 ["paths /api/v1/schedule/plans","400853bbfaac36df69b474a410e8577152b45a42552935f8a4c25df3c8519dc9"],
 ["paths /api/v1/schedule/plans/{id}","393c46cd4a82099a169b20b21700117fe82ca608657d2a3c7e96623fcb2db0cb"],
 ["paths /api/v1/schedule/day-changes","4a3f4646bd7248602287a61aa328e023781034861625344478b64ec838239bb0"],

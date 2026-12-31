@@ -8107,7 +8107,10 @@
             "clearBeside": "Mostra il piano accanto ai turni",
             "clearKeep": "Lascia così",
             "clearTooMany": "Scegli un periodo più breve, al massimo {{max}} giorni.",
-            "besideDone": "Ora il piano compare accanto ai turni."
+            "besideDone": "Ora il piano compare accanto ai turni.",
+            "twiceRotationTitle": "Disattivare anche la rotazione “{{name}}”?",
+            "twiceRotationDetail": "Questo piano è stato creato da quella rotazione. Con entrambi attivi, ogni lezione comparirebbe due volte in tutte le viste.",
+            "twiceRotationConfirm": "Disattiva la rotazione"
         }
     },
     "pairDisplay": {

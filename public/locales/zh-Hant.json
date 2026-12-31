@@ -8105,7 +8105,10 @@
             "clearBeside": "在班次旁顯示計畫",
             "clearKeep": "維持不變",
             "clearTooMany": "請選擇較短的期間，最多 {{max}} 天。",
-            "besideDone": "計畫現在與班次並列顯示。"
+            "besideDone": "計畫現在與班次並列顯示。",
+            "twiceRotationTitle": "同時關閉輪班週期「{{name}}」嗎？",
+            "twiceRotationDetail": "此計畫是由該週期建立。若兩者都開啟，每堂課會在所有檢視中出現兩次。",
+            "twiceRotationConfirm": "關閉週期"
         }
     },
     "pairDisplay": {

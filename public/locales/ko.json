@@ -8105,7 +8105,10 @@
             "clearBeside": "근무 옆에 계획 표시",
             "clearKeep": "그대로 두기",
             "clearTooMany": "기간을 더 짧게 선택하세요. 최대 {{max}}일입니다.",
-            "besideDone": "이제 계획이 근무 옆에 표시됩니다."
+            "besideDone": "이제 계획이 근무 옆에 표시됩니다.",
+            "twiceRotationTitle": "근무 로테이션 “{{name}}”도 끌까요?",
+            "twiceRotationDetail": "이 계획은 해당 로테이션에서 만들어졌습니다. 둘 다 켜면 모든 보기에서 수업이 두 번씩 표시됩니다.",
+            "twiceRotationConfirm": "로테이션 끄기"
         }
     },
     "pairDisplay": {

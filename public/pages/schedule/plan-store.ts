@@ -58,10 +58,12 @@ export interface Saved {
   undo: () => Promise<void>;
 }
 
-export async function createPlan(plan: Plan): Promise<Saved> {
+/** `key`: a repeat with the same key and plan answers the first answer again (Idempotency-Key, per account). */
+export async function createPlan(plan: Plan, key?: string): Promise<Saved> {
   const body = planBody(plan);
   // A new plan has no items yet.
-  const response = await api.post('/schedule/plans', { user_id: plan.user_id, ...body, items: body.items.map(({ id: _id, ...item }) => item) });
+  const response = await api.post('/schedule/plans', { user_id: plan.user_id, ...body, items: body.items.map(({ id: _id, ...item }) => item) },
+    key ? { headers: { 'Idempotency-Key': key } } : {});
   const made: Plan = response.data;
   return { plan: made, ended: null, dropped: 0, undo: () => removePlan(made) };
 }

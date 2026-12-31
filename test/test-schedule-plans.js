@@ -418,7 +418,7 @@ test('converting a timetable rotation keeps every lesson where and as it was', a
     run("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES ('pattern_day', ?, ?, ?)", rows[index].id, subjectField, name);
     run("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES ('pattern_day', ?, ?, ?)", rows[index].id, roomField, `R${index}`);
   });
-  await ok('POST', '/subjects', { user_id: sam, name: 'English', short_name: 'En' });
+  const english = await ok('POST', '/subjects', { user_id: sam, name: 'English', short_name: 'En' });
   const lessons = async () => (await entries('2027-01-06', '2027-03-02'))
     .filter((/** @type {any} */ entry) => entry.shift_type?.start_time)
     .map((/** @type {any} */ entry) => `${entry.date_key} ${entry.shift_type.start_time} ${(entry.lesson?.title ?? entry.field_values[subjectField]).toLowerCase()} ${entry.lesson?.room ?? entry.field_values[roomField]}`)
@@ -434,8 +434,14 @@ test('converting a timetable rotation keeps every lesson where and as it was', a
   const done = await ok('POST', `/patterns/${patternId}/convert`, { room_field_id: roomField });
   assert.equal(db.prepare('SELECT is_active FROM schedule_patterns WHERE id = ?').get(patternId).is_active, 0);
   assert.deepEqual(await lessons(), before);
-  assert.deepEqual((await ok('GET', `/subjects?user_id=${sam}`)).map((/** @type {any} */ row) => row.name), ['Art', 'English', 'Maths']);
+  const subjects = await ok('GET', `/subjects?user_id=${sam}`);
+  assert.deepEqual(subjects.map((/** @type {any} */ row) => row.name), ['Art', 'English', 'Maths']);
   assert.equal(done.plan.category, 'school');
+  // It names what it made, not what was there; an undo deletes only what nothing uses.
+  assert.deepEqual([...done.created_subject_ids].sort(), subjects.filter((/** @type {any} */ row) => row.id !== english.id).map((/** @type {any} */ row) => row.id).sort());
+  await refused('DELETE', `/subjects/${english.id}?only_unused=1`, undefined, 409, 'schedule_subject_in_use');
+  const spare = await ok('POST', '/subjects', { user_id: sam, name: 'Latin' });
+  await ok('DELETE', `/subjects/${spare.id}?only_unused=1`);
   await refused('POST', `/patterns/${patternId}/convert`, {}, 400, 'schedule_convert_inactive');
   await refused('POST', `/patterns/${rotation(sam, first, { length: 5 })}/convert`, {}, 400, 'schedule_convert_cycle_length');
   await refused('POST', `/patterns/${rotation(sam, free)}/convert`, {}, 400, 'schedule_convert_nothing');

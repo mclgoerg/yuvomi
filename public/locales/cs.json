@@ -8347,7 +8347,10 @@
             "clearBeside": "Zobrazit plán vedle směn",
             "clearKeep": "Nechat tak",
             "clearTooMany": "Zvolte kratší období, nejvýše {{max}} dnů.",
-            "besideDone": "Plán se nyní zobrazuje vedle směn."
+            "besideDone": "Plán se nyní zobrazuje vedle směn.",
+            "twiceRotationTitle": "Vypnout také cyklus směn „{{name}}“?",
+            "twiceRotationDetail": "Tento plán vznikl z tohoto cyklu. Pokud budou zapnuté oba, každá hodina se ve všech zobrazeních objeví dvakrát.",
+            "twiceRotationConfirm": "Vypnout cyklus"
         }
     },
     "pairDisplay": {

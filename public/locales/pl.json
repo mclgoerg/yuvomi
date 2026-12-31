@@ -8543,7 +8543,10 @@
             "clearBeside": "Pokaż plan obok zmian",
             "clearKeep": "Zostaw bez zmian",
             "clearTooMany": "Wybierz krótszy okres, najwyżej {{max}} dni.",
-            "besideDone": "Plan jest teraz widoczny obok zmian."
+            "besideDone": "Plan jest teraz widoczny obok zmian.",
+            "twiceRotationTitle": "Wyłączyć także rotację zmian „{{name}}”?",
+            "twiceRotationDetail": "Ten plan powstał z tej rotacji. Gdy obie pozycje są włączone, każda lekcja pojawia się dwa razy we wszystkich widokach.",
+            "twiceRotationConfirm": "Wyłącz rotację"
         }
     },
     "pairDisplay": {

@@ -8105,7 +8105,10 @@
             "clearBeside": "Hiển thị kế hoạch bên cạnh các ca",
             "clearKeep": "Giữ nguyên",
             "clearTooMany": "Hãy chọn khoảng ngắn hơn, tối đa {{max}} ngày.",
-            "besideDone": "Kế hoạch giờ hiển thị bên cạnh các ca."
+            "besideDone": "Kế hoạch giờ hiển thị bên cạnh các ca.",
+            "twiceRotationTitle": "Tắt luôn chu kỳ ca “{{name}}”?",
+            "twiceRotationDetail": "Kế hoạch này được tạo từ chu kỳ đó. Nếu cả hai đều bật, mỗi tiết học sẽ xuất hiện hai lần ở mọi chế độ xem.",
+            "twiceRotationConfirm": "Tắt chu kỳ"
         }
     },
     "pairDisplay": {

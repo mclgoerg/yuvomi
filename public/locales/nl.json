@@ -8105,7 +8105,10 @@
             "clearBeside": "Plan naast de diensten tonen",
             "clearKeep": "Zo laten",
             "clearTooMany": "Kies een kortere periode, hoogstens {{max}} dagen.",
-            "besideDone": "Het plan staat nu naast de diensten."
+            "besideDone": "Het plan staat nu naast de diensten.",
+            "twiceRotationTitle": "Ook de dienstrotatie “{{name}}” uitschakelen?",
+            "twiceRotationDetail": "Dit plan is uit die rotatie gemaakt. Staan beide aan, dan verschijnt elke les dubbel in alle weergaven.",
+            "twiceRotationConfirm": "Rotatie uitschakelen"
         }
     },
     "pairDisplay": {

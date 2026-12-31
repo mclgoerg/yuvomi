@@ -8105,7 +8105,10 @@
             "clearBeside": "Tampilkan rencana di samping shift",
             "clearKeep": "Biarkan saja",
             "clearTooMany": "Pilih rentang yang lebih pendek, paling banyak {{max}} hari.",
-            "besideDone": "Rencana kini tampil di samping shift."
+            "besideDone": "Rencana kini tampil di samping shift.",
+            "twiceRotationTitle": "Matikan juga rotasi shift “{{name}}”?",
+            "twiceRotationDetail": "Rencana ini dibuat dari rotasi tersebut. Jika keduanya aktif, setiap pelajaran muncul dua kali di semua tampilan.",
+            "twiceRotationConfirm": "Matikan rotasi"
         }
     },
     "pairDisplay": {

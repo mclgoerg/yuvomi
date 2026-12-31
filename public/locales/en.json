@@ -8105,7 +8105,10 @@
             "clearBeside": "Show the plan beside the shifts",
             "clearKeep": "Leave as it is",
             "clearTooMany": "Please choose a shorter range, at most {{max}} days.",
-            "besideDone": "The plan now shows beside the shifts."
+            "besideDone": "The plan now shows beside the shifts.",
+            "twiceRotationTitle": "Also switch the rotation “{{name}}” off?",
+            "twiceRotationDetail": "This plan was made from that rotation. With both switched on, every lesson would appear twice in all views.",
+            "twiceRotationConfirm": "Switch the rotation off"
         }
     },
     "pairDisplay": {

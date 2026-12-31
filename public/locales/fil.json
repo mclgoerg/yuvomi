@@ -8105,7 +8105,10 @@
             "clearBeside": "Ipakita ang plano sa tabi ng mga shift",
             "clearKeep": "Hayaan na lang",
             "clearTooMany": "Pumili ng mas maikling saklaw, hanggang {{max}} araw.",
-            "besideDone": "Makikita na ang plano sa tabi ng mga shift."
+            "besideDone": "Makikita na ang plano sa tabi ng mga shift.",
+            "twiceRotationTitle": "I-off din ang rotasyon ng shift na “{{name}}”?",
+            "twiceRotationDetail": "Ginawa ang planong ito mula sa rotasyong iyon. Kapag parehong naka-on, lalabas nang dalawang beses ang bawat klase sa lahat ng view.",
+            "twiceRotationConfirm": "I-off ang rotasyon"
         }
     },
     "pairDisplay": {

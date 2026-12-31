@@ -8105,7 +8105,10 @@
             "clearBeside": "シフトと並べて予定表を表示",
             "clearKeep": "このままにする",
             "clearTooMany": "期間を短くしてください(最大{{max}}日)。",
-            "besideDone": "予定表がシフトと並んで表示されます。"
+            "besideDone": "予定表がシフトと並んで表示されます。",
+            "twiceRotationTitle": "シフトローテーション「{{name}}」もオフにしますか？",
+            "twiceRotationDetail": "この予定表はそのローテーションから作られました。両方オンにすると、すべての表示で授業が二重に表示されます。",
+            "twiceRotationConfirm": "ローテーションをオフにする"
         }
     },
     "pairDisplay": {

@@ -8105,7 +8105,10 @@
             "clearBeside": "Mostra el pla al costat dels torns",
             "clearKeep": "Deixa-ho així",
             "clearTooMany": "Tria un període més curt, com a màxim {{max}} dies.",
-            "besideDone": "El pla ara es mostra al costat dels torns."
+            "besideDone": "El pla ara es mostra al costat dels torns.",
+            "twiceRotationTitle": "Vols desactivar també la rotació «{{name}}»?",
+            "twiceRotationDetail": "Aquest pla es va crear a partir d'aquesta rotació. Amb tots dos activats, cada classe apareixeria dues vegades a totes les vistes.",
+            "twiceRotationConfirm": "Desactiva la rotació"
         }
     },
     "pairDisplay": {

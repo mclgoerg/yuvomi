@@ -8107,7 +8107,10 @@
             "clearBeside": "Mostrar el plan junto a los turnos",
             "clearKeep": "Dejarlo así",
             "clearTooMany": "Elige un periodo más corto, como máximo {{max}} días.",
-            "besideDone": "El plan ahora se muestra junto a los turnos."
+            "besideDone": "El plan ahora se muestra junto a los turnos.",
+            "twiceRotationTitle": "¿Desactivar también la rotación «{{name}}»?",
+            "twiceRotationDetail": "Este plan se creó a partir de esa rotación. Con ambos activados, cada clase aparecería dos veces en todas las vistas.",
+            "twiceRotationConfirm": "Desactivar la rotación"
         }
     },
     "pairDisplay": {

@@ -672,9 +672,9 @@ function planPaths() {
       delete: op({
         ...write,
         summary: 'Delete a subject',
-        description: 'Lessons and day changes that used it keep its name as title, and the room, teacher and colour they showed.',
-        params: [pathId('id', 'Subject ID')],
-        responses: answers(204, 'Subject deleted', { ...FORBIDDEN, ...notFound('Subject') }),
+        description: 'Lessons and day changes that used it keep its name as title, and the room, teacher and colour they showed. With `only_unused=1` a subject that a lesson or a day change uses is left alone (409).',
+        params: [pathId('id', 'Subject ID'), { name: 'only_unused', in: 'query', required: false, description: 'Delete only while nothing uses the subject.', schema: { type: 'string', enum: ['1'] } }],
+        responses: answers(204, 'Subject deleted', { ...FORBIDDEN, ...notFound('Subject'), 409: { description: 'In use, with `only_unused=1`' } }),
       }),
     },
     '/api/v1/schedule/plans': {
@@ -799,7 +799,7 @@ const CASE_REASONS = {
   '/api/v1/schedule/extras/fill': { post: `${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}` },
   '/api/v1/schedule/extras/{id}': { put: `${EXTRA_GONE}, ${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}`, delete: EXTRA_GONE },
   '/api/v1/schedule/subjects': { post: '`schedule_subject_name_taken` (409)' },
-  '/api/v1/schedule/subjects/{id}': { put: '`schedule_subject_not_found` (404), `schedule_subject_name_taken` (409)', delete: '`schedule_subject_not_found` (404)' },
+  '/api/v1/schedule/subjects/{id}': { put: '`schedule_subject_not_found` (404), `schedule_subject_name_taken` (409)', delete: '`schedule_subject_not_found` (404), `schedule_subject_in_use` (409, with `only_unused`)' },
   '/api/v1/schedule/plans': {
     post: '`schedule_plan_invalid_item`, `schedule_plan_period_missing`, `schedule_plan_period_duplicate`, `schedule_subject_not_found`, `schedule_plan_item_not_found`, `schedule_plan_limit`, `schedule_plan_date_outside`, `range_reversed` (all 400)',
   },

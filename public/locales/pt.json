@@ -8117,7 +8117,10 @@
             "clearBeside": "Mostrar o plano ao lado dos turnos",
             "clearKeep": "Deixar como está",
             "clearTooMany": "Escolha um período mais curto, no máximo {{max}} dias.",
-            "besideDone": "O plano aparece agora ao lado dos turnos."
+            "besideDone": "O plano aparece agora ao lado dos turnos.",
+            "twiceRotationTitle": "Desligar também a rotação de turnos “{{name}}”?",
+            "twiceRotationDetail": "Este plano foi criado a partir dessa rotação. Com ambos ligados, cada aula apareceria duas vezes em todas as vistas.",
+            "twiceRotationConfirm": "Desligar a rotação"
         }
     },
     "pairDisplay": {

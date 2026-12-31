@@ -52,7 +52,14 @@ interface Session {
   /** Where the unsaved draft is kept, and whether it has been. */
   key: string;
   stored: boolean;
+  /** The subject whose choice just moved the picker on, and when. */
+  moved?: { id: number; at: number };
+  /** A create whose answer may not have arrived: its key and what was sent. */
+  attempt?: { key: string; plan: Plan };
 }
+
+/** A second tap on the same subject this soon after the picker moved on is the double tap, not the next lesson. */
+const DOUBLE_TAP_MS = 350;
 
 let session: Session | null = null;
 let dropGuard: (() => void) | null = null;
@@ -84,7 +91,7 @@ export function openEditor(plan: Plan, options: { isNew?: boolean } = {}) {
 /** Takes up a draft that was never saved. A plan changed elsewhere meanwhile asks on saving, as ever. */
 export function resumeDraft(draft: PlanDraft) {
   const own = startSession(draft.before, { isNew: draft.isNew });
-  Object.assign(own, { plan: copyOf(draft.plan), week: draft.week, saturday: draft.saturday, sunday: draft.sunday, key: draft.key, stored: true });
+  Object.assign(own, { plan: copyOf(draft.plan), week: draft.week, saturday: draft.saturday, sunday: draft.sunday, key: draft.key, stored: true, attempt: draft.attempt });
   void navigate(scheduleRouteForView('plan'));
 }
 
@@ -108,8 +115,8 @@ function openDraftQuestion(plan: Plan, draft: PlanDraft) {
 /** Keeps the draft while it differs from the stored plan; an undone change takes it away again. */
 function keep() {
   if (!session || !writable()) return;
-  const { key, before, plan, isNew, week, saturday, sunday } = session;
-  if (isDirty()) { storeDraft({ key, before, plan, isNew, week, saturday, sunday }); session.stored = true; }
+  const { key, before, plan, isNew, week, saturday, sunday, attempt } = session;
+  if (isDirty() || attempt) { storeDraft({ key, before, plan, isNew, week, saturday, sunday, attempt }); session.stored = true; }
   else if (session.stored) { dropDraft(key); session.stored = false; }
 }
 
@@ -364,11 +371,13 @@ function cellPanel(): Panel {
       const action = button.dataset.panel;
       if (action === 'subject') {
         const id = button.dataset.id ? Number(button.dataset.id) : null;
+        if (session.moved && session.moved.id === id && performance.now() - session.moved.at < DOUBLE_TAP_MS) return;
         const wasFree = !cellItem(session.plan, session.week, weekday, period);
         typing = false;
         session.plan = setCell(session.plan, session.week, weekday, period, id);
         // A free lesson that got its subject is done: on to the next one. A change stays, for the room.
-        if (wasFree && id !== null) session.cell = stepFrom(session.cell) ?? session.cell;
+        const next = wasFree && id !== null ? stepFrom(session.cell) : null;
+        if (next) { session.cell = next; session.moved = { id: id!, at: performance.now() }; }
         redraw(control);
       } else if (action === 'room') {
         const room = button.dataset.room!;
@@ -855,7 +864,7 @@ async function save(today = todayKey()) {
     document.querySelector<HTMLInputElement>('[name="plan-name"]')?.focus();
     return;
   }
-  if (isNew) { await write(() => createPlan(session!.plan)); return; }
+  if (isNew) { await write(createOnce); return; }
   if (!isChanged(before, plan)) { await leave(); return; }
   const later = laterParts(before);
   if (later.length) {
@@ -869,6 +878,30 @@ async function save(today = todayKey()) {
     if (choices.length) { openFrom(choices); return; }
   }
   await write(() => updatePlan(before, session!.plan, null));
+}
+
+// Not crypto.randomUUID: a self-hosted instance on a plain LAN address is no secure context.
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Creates the new plan once. When the answer is lost (or the page dies before it), the next try sends the same key
+ * with the same body and gets the first answer instead of a second plan; what was changed since goes on top.
+ */
+async function createOnce(): Promise<Saved> {
+  const own = session!;
+  const attempt = own.attempt ??= { key: newKey(), plan: copyOf(own.plan) };
+  keep();
+  let saved: Saved;
+  try {
+    saved = await createPlan(attempt.plan, attempt.key);
+  } catch (error) {
+    // A refused body wrote nothing: the next try is a new one, with what has been put right.
+    if ([400, 403, 404, 422].includes((error as { status?: number }).status ?? 0)) own.attempt = undefined;
+    throw error;
+  }
+  if (!isChanged(attempt.plan, own.plan)) return saved;
+  const made = (await updatePlan(saved.plan, { ...own.plan, id: saved.plan.id, revision: saved.plan.revision }, null)).plan;
+  return { ...saved, plan: made, undo: () => removePlan(made) };
 }
 
 /** Makes a deleted plan again, its parts as one series: each later part is split off the one before. */

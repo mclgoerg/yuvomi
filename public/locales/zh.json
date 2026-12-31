@@ -8105,7 +8105,10 @@
             "clearBeside": "在班次旁显示计划",
             "clearKeep": "保持不变",
             "clearTooMany": "请选择较短的时间段，最多 {{max}} 天。",
-            "besideDone": "计划现在与班次并列显示。"
+            "besideDone": "计划现在与班次并列显示。",
+            "twiceRotationTitle": "同时关闭轮班周期“{{name}}”吗？",
+            "twiceRotationDetail": "此计划由该周期生成。如果两者都开启，每节课会在所有视图中显示两次。",
+            "twiceRotationConfirm": "关闭周期"
         }
     },
     "pairDisplay": {

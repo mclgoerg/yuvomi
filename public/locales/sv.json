@@ -8105,7 +8105,10 @@
             "clearBeside": "Visa planen bredvid skiften",
             "clearKeep": "Låt det vara",
             "clearTooMany": "Välj en kortare period, högst {{max}} dagar.",
-            "besideDone": "Planen visas nu bredvid skiften."
+            "besideDone": "Planen visas nu bredvid skiften.",
+            "twiceRotationTitle": "Stäng även av skiftrotationen ”{{name}}”?",
+            "twiceRotationDetail": "Den här planen skapades från den rotationen. Är båda på visas varje lektion två gånger i alla vyer.",
+            "twiceRotationConfirm": "Stäng av rotationen"
         }
     },
     "pairDisplay": {

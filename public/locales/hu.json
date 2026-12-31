@@ -8105,7 +8105,10 @@
             "clearBeside": "A terv megjelenítése a műszakok mellett",
             "clearKeep": "Maradjon így",
             "clearTooMany": "Válasszon rövidebb időszakot, legfeljebb {{max}} napot.",
-            "besideDone": "A terv most a műszakok mellett látszik."
+            "besideDone": "A terv most a műszakok mellett látszik.",
+            "twiceRotationTitle": "Kikapcsolja a(z) „{{name}}” műszakciklust is?",
+            "twiceRotationDetail": "Ez a terv abból a ciklusból készült. Ha mindkettő be van kapcsolva, minden óra kétszer jelenik meg minden nézetben.",
+            "twiceRotationConfirm": "Ciklus kikapcsolása"
         }
     },
     "pairDisplay": {

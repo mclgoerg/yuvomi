@@ -180,12 +180,13 @@ export async function renderSchedule({
   };
   /** @type {string[]} */
   const asked = [];
-  /** @type {Array<[string, string, unknown]>} */
+  /** @type {any[][]} */
   const bodies = [];
   /** @param {string} method */
-  const writer = (method) => async (/** @type {string} */ p, /** @type {unknown} */ body) => {
+  const writer = (method) => async (/** @type {string} */ p, /** @type {unknown} */ body, /** @type {any} */ options) => {
     asked.push(`${method} ${p}`);
-    bodies.push([method, String(p), body]);
+    // Options show only where headers were sent (Idempotency-Key).
+    bodies.push(options?.headers ? [method, String(p), body, options] : [method, String(p), body]);
     return write(method, String(p), body);
   };
   const apiStub = {

@@ -8105,7 +8105,10 @@
             "clearBeside": "Plan neben den Schichten zeigen",
             "clearKeep": "So lassen",
             "clearTooMany": "Bitte einen kürzeren Zeitraum wählen, höchstens {{max}} Tage.",
-            "besideDone": "Der Plan steht jetzt neben den Schichten."
+            "besideDone": "Der Plan steht jetzt neben den Schichten.",
+            "twiceRotationTitle": "Auch den Schichtrhythmus „{{name}}“ ausschalten?",
+            "twiceRotationDetail": "Dieser Plan ist aus dem Schichtrhythmus entstanden. Sind beide an, erscheint jede Stunde in allen Ansichten doppelt.",
+            "twiceRotationConfirm": "Rhythmus ausschalten"
         }
     },
     "pairDisplay": {

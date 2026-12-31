@@ -7907,7 +7907,10 @@
             "clearBeside": "Mostrar o plano ao lado dos turnos",
             "clearKeep": "Deixar como está",
             "clearTooMany": "Escolha um período menor, no máximo {{max}} dias.",
-            "besideDone": "O plano agora aparece ao lado dos turnos."
+            "besideDone": "O plano agora aparece ao lado dos turnos.",
+            "twiceRotationTitle": "Desativar também o rodízio de turnos “{{name}}”?",
+            "twiceRotationDetail": "Este plano foi criado a partir desse rodízio. Com os dois ativados, cada aula apareceria duas vezes em todas as telas.",
+            "twiceRotationConfirm": "Desativar o rodízio"
         }
     },
     "waste": {

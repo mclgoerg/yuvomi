@@ -8105,7 +8105,10 @@
             "clearBeside": "Planı vardiyaların yanında göster",
             "clearKeep": "Olduğu gibi bırak",
             "clearTooMany": "Lütfen daha kısa bir aralık seçin, en fazla {{max}} gün.",
-            "besideDone": "Plan artık vardiyaların yanında görünüyor."
+            "besideDone": "Plan artık vardiyaların yanında görünüyor.",
+            "twiceRotationTitle": "“{{name}}” vardiya rotasyonu da kapatılsın mı?",
+            "twiceRotationDetail": "Bu plan o rotasyondan oluşturuldu. İkisi de açıksa her ders tüm görünümlerde iki kez görünür.",
+            "twiceRotationConfirm": "Rotasyonu kapat"
         }
     },
     "pairDisplay": {
