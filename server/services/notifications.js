@@ -110,13 +110,11 @@ export const REMINDER_ORIGINS = {
   // entity_type fuer zwei Sync-Quellen, eine Modul-Beschriftung.
   cycle_period:           { titleKey: 'health.cycle.title',     url: '/health' },
   cycle_log_nudge:        { titleKey: 'health.cycle.title',     url: '/health' },
-  // '/schedule/mine', nicht bloss '/schedule' (S-10, UX-Audit): Schedule
-  // hat inzwischen einen Tab-Deep-Link (public/utils/schedule-tabs.ts), anders
-  // als die obige Budget-Begruendung das fuer Abonnements noch feststellt -
-  // "Mein Plan" ist der Tab, auf dem die eigene Schicht samt ihren
-  // Ausnahmen/Zusatzschichten steht (die alte Adresse /schedule/patterns leitet dorthin um).
-  schedule_entry:         { titleKey: 'nav.schedule',           url: '/schedule/mine' },
-  schedule_extra_entry:   { titleKey: 'nav.schedule',           url: '/schedule/mine' },
+  // '/schedule/day', nicht bloss '/schedule' (S-10, UX-Audit): die nackte
+  // Adresse oeffnet die zuletzt gewaehlte Ansicht, die Erinnerung meint den Tag
+  // mit der eigenen Schicht (public/utils/schedule-tabs.ts; alte Adressen leiten um).
+  schedule_entry:         { titleKey: 'nav.schedule',           url: '/schedule/day' },
+  schedule_extra_entry:   { titleKey: 'nav.schedule',           url: '/schedule/day' },
   // url here is only the fallback used when waste_type_id/waste_date_key are
   // unavailable (entity deleted between sync and delivery) - the normal path
   // overrides it in reminderPayload() with the stable ?type=&date= deep link

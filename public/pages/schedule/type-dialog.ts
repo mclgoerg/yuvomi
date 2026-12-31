@@ -14,6 +14,7 @@ import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { colorField, deleteUnlessGone, formData, formField, formatHours, isFullDayShift, isNightShift, option, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, submitOnce } from './shared.ts';
 import { ALL_PRESETS, presetShortCode, shiftPresetLabel, shiftPresetOptions } from './setup.ts';
+import { colorStyle, fitWords, wordHtml } from './parts.ts';
 
 // DER SCHICHTART-DIALOG (Anlegen UND Bearbeiten, ein Dialog - Entscheidung R17,
 // E1). Oben die Vorschau, die beim Tippen und Waehlen mitgeht: wie die
@@ -26,6 +27,25 @@ import { ALL_PRESETS, presetShortCode, shiftPresetLabel, shiftPresetOptions } fr
 
 /** A named control of the dialog's form. */
 const control = (form: HTMLFormElement | null | undefined, name: string) => (form?.elements.namedItem(name) ?? null) as HTMLInputElement | null;
+
+/**
+ * The short code suggested for a new type: a word, not a letter - it stands in the narrow boxes of the week and
+ * the month when the name does not fit. The first word of the name without "-schicht"/"-dienst"/"shift"; '' when
+ * that is still longer than the field takes (nothing is cut).
+ */
+export function suggestShortWord(name: string) {
+  const first = String(name ?? '').trim().split(/[\s\-\u2013/]+/)[0] ?? '';
+  const word = first.replace(/(?<=.{3})(schicht|dienst|shift)$/i, '').replace(/\.$/, '');
+  return word.length <= 12 ? word : '';
+}
+
+/** While the short code of a new type has not been typed by hand, it follows the name. */
+function followName(form: HTMLFormElement, target: any) {
+  const code = control(form, 'short_code');
+  if (!code?.dataset) return;
+  if (target?.name === 'short_code') delete code.dataset.follow;
+  else if (target?.name === 'name' && code.dataset.follow) code.value = suggestShortWord(control(form, 'name')!.value);
+}
 
 /** Was die Vorschau und der Hinweis vom Formular wissen muessen. */
 function readTypeDraft(form: HTMLFormElement) {
@@ -69,7 +89,7 @@ function typePreviewHtml(draft: any) {
   const type = { ...draft, id: 0, name: draft.name || t('schedule.shiftType') };
   const item = (key: string, html: string) => '<span class="schedule-type-preview__item"><small>' + esc(t(`schedule.setup.preview${key}`)) + '</small>' + html + '</span>';
   return '<span class="schedule-type-preview__label">' + esc(t('schedule.setup.previewLabel')) + '</span>'
-    + item('Roster', shiftUnitHtml(type, { variant: 'block' }))
+    + item('Roster', '<span class="sv-cell sv-shift schedule-type-preview__cell"' + colorStyle(type as ShiftType) + '>' + wordHtml(type.name, type.short_code, 'sv-cell__word') + '</span>')
     + item('Calendar', shiftUnitHtml(type, { variant: 'bar' }))
     + item('Today', todayChipHtml(type));
 }
@@ -90,6 +110,7 @@ function updateTypePreview(form: HTMLFormElement) {
     preview.replaceChildren();
     preview.insertAdjacentHTML('beforeend', typePreviewHtml(draft));
     window.lucide?.createIcons({ el: preview });
+    fitWords(preview);
   }
   setHint(form.querySelector<HTMLElement>('[data-time-hint]')!, timeHint(draft));
 }
@@ -104,7 +125,9 @@ function applyShiftPreset(form: HTMLFormElement) {
   const selected = ALL_PRESETS.find((preset) => preset.key === control(form, 'shift_preset')?.value);
   if (!selected) return;
   control(form, 'name')!.value = shiftPresetLabel(selected.key);
-  control(form, 'short_code')!.value = presetShortCode(selected);
+  // A word of the preset's name; the numbered lessons keep their number.
+  const code = presetShortCode(selected);
+  control(form, 'short_code')!.value = /^\d+$/.test(code) ? code : suggestShortWord(shiftPresetLabel(selected.key)) || code;
   control(form, 'start_time')!.value = selected.startTime ?? '';
   control(form, 'end_time')!.value = selected.endTime ?? '';
   setColorPickerValue(form.querySelector<HTMLElement>('[data-color-picker]'), selected.color);
@@ -357,7 +380,9 @@ export function openTypeDialog(type: ShiftType | null = null) {
         typeDialogAction(button);
       });
       // Name, Kurzcode, Farbe (versteckter Wert), Zeiten: alles meldet input/change.
-      form.addEventListener('input', () => updateTypePreview(form));
+      const code = control(form, 'short_code');
+      if (!isEdit && code?.dataset) code.dataset.follow = '1';
+      form.addEventListener('input', (event: UiEvent) => { followName(form, event.target); updateTypePreview(form); });
       form.addEventListener('change', () => updateTypePreview(form));
       wireShiftTypeFieldSortables(form);
       form.addEventListener('submit', saveShiftType);
@@ -448,5 +473,5 @@ async function deleteTypeInDialog(type: ShiftType | null | undefined) {
 
 export const testApi = {
   shiftFields, shiftTypeFieldsEditor, shiftTypeFieldRow, availableTypeFields, syncTypeFieldPicker, setShiftIconButtonIcon,
-  typeDialogAction, typeDialogHtml, typePreviewHtml, timeHint, readTypeDraft, updateTypePreview, saveShiftType, deleteTypeInDialog,
+  typeDialogAction, typeDialogHtml, typePreviewHtml, suggestShortWord, followName, timeHint, readTypeDraft, updateTypePreview, saveShiftType, deleteTypeInDialog,
 };
