@@ -689,6 +689,9 @@ test('the lists return own times, and every edit path keeps or restores them', a
   await ok('PUT', '/overrides/2027-01-05', { ...whole, note: 'x' });
   await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: early }], clear: [] });
   assert.equal((await listed()).start_time, '07:00');
+  // keep_lessons alone leaves the times where they are.
+  await ok('PUT', '/overrides/2027-01-05', { ...whole, keep_lessons: false });
+  assert.deepEqual([(await listed()).start_time, (await listed()).keep_lessons], ['07:00', undefined]);
   // Another shift drops them; going back with them restores them.
   await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: late }], clear: [] });
   assert.equal((await listed()).start_time, undefined);
