@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{date}} के लिए {{values}} सहेजा गया।",
             "fieldRemoved": "{{date}} के लिए {{field}} हटाया गया।",
             "daySaved": "{{date}} सहेजा गया।",
-            "notSaved": "सहेजा नहीं गया: {{what}}।"
+            "notSaved": "सहेजा नहीं गया: {{what}}।",
+            "freeLabel": "खाली",
+            "weekFree": "पूरे सप्ताह खाली",
+            "freeAfter": "{{time}} से खाली",
+            "nightBefore": "पहले {{time}} तक",
+            "fromTime": "{{time}} से"
         },
         "presetWords": {
             "early": "सुबह",
@@ -8169,7 +8174,8 @@
             "replaced": "बदला गया: {{what}}।",
             "nextDay": "अगले दिन समाप्त होता है।",
             "endBeforeStart": "समाप्ति समय शुरू होने से पहले है। कृपया समाप्ति समय डालें।"
-        }
+        },
+        "openInSchedule": "समय-सारणी में खोलें"
     },
     "pairDisplay": {
         "title": "टैबलेट जोड़ें",

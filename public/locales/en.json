@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{values}} saved for {{date}}.",
             "fieldRemoved": "{{field}} removed for {{date}}.",
             "daySaved": "{{date}} saved.",
-            "notSaved": "Not saved: {{what}}."
+            "notSaved": "Not saved: {{what}}.",
+            "freeLabel": "Free",
+            "weekFree": "Free all week",
+            "freeAfter": "free from {{time}}",
+            "nightBefore": "before, until {{time}}",
+            "fromTime": "from {{time}}"
         },
         "presetWords": {
             "early": "Early",
@@ -8169,7 +8174,8 @@
             "replaced": "Replaced: {{what}}.",
             "nextDay": "Ends the next day.",
             "endBeforeStart": "The end is before the start. Please enter the end."
-        }
+        },
+        "openInSchedule": "Open in schedule"
     },
     "pairDisplay": {
         "title": "Pair tablet",

@@ -8,7 +8,6 @@ import { isSoloHousehold } from '/utils/household.ts';
 import { toggleRegion } from '/utils/collapse.ts';
 import { swapContent } from '/utils/content-swap.ts';
 import { MODULE_ICON } from '/nav-icons.ts';
-import { shiftTypeLabel } from '/utils/shift-label.ts';
 import { layoutTodayTimeline, timelineHourCovered, timelineScale } from '/utils/today-timeline.ts';
 import { hourGutterLabel } from '/utils/time-grid.ts';
 import { overviewEventSpan, overviewEventTime } from '../events.ts';
@@ -312,12 +311,14 @@ function todayShiftsForTimeline(data: OverviewData | null | undefined, viewer: O
     const end = entry.crosses_midnight || endClock <= start ? 24 * 60 : endClock;
     const startTime = String(type.start_time).slice(0, 5);
     const endTime = String(type.end_time).slice(0, 5);
+    // The name alone: with the short code in front ("Nacht \u00b7 Nachtdienst") the name itself was cut off.
+    const title = String(type.name || type.short_code || '');
     return [{
       id: type.id,
       start,
       end,
       peopleIds: [viewer.id],
-      title: shiftTypeLabel(type),
+      title,
       timeLabel: formatTime(startTime),
       endLabel: end < 24 * 60 ? formatTime(endTime) : '',
       kind: 'shift',
@@ -328,7 +329,7 @@ function todayShiftsForTimeline(data: OverviewData | null | undefined, viewer: O
         objectId: type.id ?? null,
         sortKey: startTime,
         timeLabel: `${formatTime(startTime)} - ${formatTime(endTime)}`,
-        title: shiftTypeLabel(type),
+        title,
         sub: t('nav.schedule'),
         icon: MODULE_ICON.schedule,
         tone: 'schedule',

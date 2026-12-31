@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{date}} için {{values}} kaydedildi.",
             "fieldRemoved": "{{date}} için {{field}} kaldırıldı.",
             "daySaved": "{{date}} kaydedildi.",
-            "notSaved": "Kaydedilmedi: {{what}}."
+            "notSaved": "Kaydedilmedi: {{what}}.",
+            "freeLabel": "Boş",
+            "weekFree": "Tüm hafta boş",
+            "freeAfter": "{{time}} sonrası boş",
+            "nightBefore": "öncesi {{time}} kadar",
+            "fromTime": "{{time}} sonrası"
         },
         "presetWords": {
             "early": "Sabah",
@@ -8169,7 +8174,8 @@
             "replaced": "Değiştirildi: {{what}}.",
             "nextDay": "Ertesi gün biter.",
             "endBeforeStart": "Bitiş başlangıçtan önce. Lütfen bitiş saatini girin."
-        }
+        },
+        "openInSchedule": "Programda aç"
     },
     "pairDisplay": {
         "title": "Tableti eşleştir",

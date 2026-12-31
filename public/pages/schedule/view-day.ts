@@ -8,9 +8,9 @@ import { dateText, dayNumberText, hourAxisText } from '/utils/date-format.ts';
 import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
 import { rowMeta, overlayLabel, hasClockTimes, clockMinutes, shiftMinutes, MINUTES_PER_DAY } from '/utils/schedule-today.ts';
 import { weekdayShortByIndex } from './shared.ts';
-import { personDay, commonFree, timelineHours, clockSpan, type PersonDay, type Span } from './model.ts';
+import { personDay, commonFree, timelineHours, clockSpan, splitFree, type PersonDay, type Span } from './model.ts';
 import {
-  colorStyle, dayText, unitsOf, dayTitle, daySummary, disc, entryWord, entryShort, minuteText, personName,
+  colorStyle, dayText, unitsOf, dayTitle, daySummary, disc, entryWord, entryShort, freeLineHtml, minuteText, personName,
   shortDate, timeText, untilShort, wordHtml,
 } from './parts.ts';
 import { unitCountText, unitTime } from './units.ts';
@@ -159,10 +159,11 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
     + '</button>';
 }
 
-/** The people of one day as one card. */
-export function dayCardHtml(dateKey: string, ids: number[], { compact = false }: { compact?: boolean } = {}) {
+/** The people of one day as one card: the free ones in its first line. `keep` has a row even when free. */
+export function dayCardHtml(dateKey: string, ids: number[], { compact = false, keep = null }: { compact?: boolean; keep?: number | null } = {}) {
   const now = dateKey === todayKey() && !compact ? nowMinutes() : null;
-  return `<div class="sv-card sv-list">${daysOf(dateKey, ids, now).map((day) => personRowHtml(day, { now, compact })).join('')}</div>`;
+  const { busy, free } = splitFree(ui.index, ids, [dateKey], keep);
+  return `<div class="sv-card sv-list">${freeLineHtml(free, dateKey)}${daysOf(dateKey, busy, now).map((day) => personRowHtml(day, { now, compact })).join('')}</div>`;
 }
 
 /** The heading of a day: "Morgen" and its date. */
@@ -192,9 +193,12 @@ function lanes(spans: Span[]): { lane: number; of: number }[] {
 }
 
 function timelineHtml() {
-  const ids = shownIds('day');
+  // Only people with something get a column; the free ones stand in a line above.
+  const { busy, free } = splitFree(ui.index, shownIds('day'), [ui.date]);
+  const freeLine = freeLineHtml(free, ui.date, { loose: true });
+  if (!busy.length) return freeLine;
   const now = ui.date === todayKey() ? nowMinutes() : null;
-  const persons = daysOf(ui.date, ids, now);
+  const persons = daysOf(ui.date, busy, now);
   const [fromHour, toHour] = timelineHours(persons, now);
   const from = fromHour * 60;
   const length = (toHour - fromHour) * 60;
@@ -235,7 +239,7 @@ function timelineHtml() {
   }).join('');
   const line = now !== null && now >= from && now <= from + length
     ? `<span class="sv-nowline" style="inset-block-start:${at(now)}"><span class="sv-nowline__label">${esc(minuteText(now))}</span></span>` : '';
-  return `<div class="sv-timeline sv-card" style="--sv-hours:${toHour - fromHour};--sv-columns:${persons.length}">`
+  return `${freeLine}<div class="sv-timeline sv-card" style="--sv-hours:${toHour - fromHour};--sv-columns:${persons.length}">`
     + `<div class="sv-axis" aria-hidden="true"><div class="sv-axis__body">${hours.join('')}${line}</div></div>`
     + `<div class="sv-cols">${columns}</div></div>`;
 }

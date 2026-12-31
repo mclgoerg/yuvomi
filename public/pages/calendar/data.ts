@@ -14,6 +14,7 @@ import type { CalendarEvent, CalendarHoliday, CalendarPreferences, CalendarSched
 import { addDays, getRangeForView } from './dates.ts';
 import { UP_NEXT_DAYS, scheduleEnabled, wasteEnabled } from './filters-model.ts';
 import { filterTasksForCalendar } from './day-items.ts';
+import { mergeLessonDays } from './lesson-days.ts';
 import { scheduleCrossesMidnight } from './overlays.ts';
 import { showToast } from '/utils/toast-show.ts';
 
@@ -73,8 +74,8 @@ export function scheduleForRange(
   const entries = Array.isArray(answer?.entries) ? answer.entries : [];
   const warnings = Array.isArray(answer?.warnings) ? answer.warnings : [];
   return {
-    // A cancelled lesson does not take place: the calendar draws none, as the ICS feed lists none.
-    entries: entries.filter((entry) => !entry.cancelled && (entry.date_key >= from || scheduleCrossesMidnight(entry))),
+    // A school day is one entry; what is cancelled outside one does not take place and is not drawn.
+    entries: mergeLessonDays(entries.filter((entry) => entry.date_key >= from || scheduleCrossesMidnight(entry))),
     warnings: warnings.filter((warning) => warning.date_key >= from),
   };
 }

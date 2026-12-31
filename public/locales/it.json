@@ -7856,7 +7856,12 @@
             "fieldSaved": "{{values}} salvato per {{date}}.",
             "fieldRemoved": "{{field}} rimosso per {{date}}.",
             "daySaved": "{{date}} salvato.",
-            "notSaved": "Non salvato: {{what}}."
+            "notSaved": "Non salvato: {{what}}.",
+            "freeLabel": "Liberi",
+            "weekFree": "Liberi tutta la settimana",
+            "freeAfter": "libero dalle {{time}}",
+            "nightBefore": "prima fino alle {{time}}",
+            "fromTime": "dalle {{time}}"
         },
         "presetWords": {
             "early": "Mattina",
@@ -8171,7 +8176,8 @@
             "replaced": "Sostituito: {{what}}.",
             "nextDay": "Termina il giorno dopo.",
             "endBeforeStart": "La fine è prima dell’inizio. Inserisci la fine."
-        }
+        },
+        "openInSchedule": "Apri nei turni"
     },
     "pairDisplay": {
         "title": "Associa tablet",

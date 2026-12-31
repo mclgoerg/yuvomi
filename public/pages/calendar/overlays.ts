@@ -4,7 +4,7 @@
  */
 
 import { accountKey } from '/utils/account-storage.ts';
-import { openModal as openSharedModal } from '/components/modal/index.ts';
+import { closeModal, openModal as openSharedModal } from '/components/modal/index.ts';
 import { t, getLocale, formatTime } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { initials } from '/utils/initials.ts';
@@ -16,6 +16,7 @@ import { state } from './state.ts';
 import { WASTE_VISIBLE_TYPES_KEY } from './constants.ts';
 import { addDays, timeToMinutes } from './dates.ts';
 import { passesPersonFilters } from './filters-model.ts';
+import { lessonDayDetailHtml, lessonDayTime, scheduleDayPath } from './lesson-days.ts';
 import type { CalendarScheduleEntry, CalendarShiftType, CalendarUser, CalendarWasteOccurrence } from './state.ts';
 import { navigate } from '/shell/navigation.ts';
 
@@ -176,7 +177,7 @@ function scheduleOverlayMeta(entry: CalendarScheduleEntry): string {
 
 export function scheduleEntryTitle(entry: CalendarScheduleEntry): string {
   const owner = scheduleOwnerName(entry);
-  const time = scheduleTimeLabel(entry.shift_type!);
+  const time = entry.lessons ? lessonDayTime(entry) : scheduleTimeLabel(entry.shift_type!);
   const extra = entry.source === 'extra' ? " · " + t('schedule.extraBadgeLabel') : "";
   const overlay = scheduleOverlayMeta(entry);
   return entry.shift_type!.name + (owner ? " · " + owner : "") + (time ? " · " + time : "") + extra + (overlay ? " · " + overlay : "");
@@ -228,10 +229,11 @@ function scheduleEntryMatchKey(entry: CalendarScheduleEntry): string {
 export function renderScheduleChip(entry: CalendarScheduleEntry, className = 'allday-holiday', { showFullRange = false, clickable = false }: { showFullRange?: boolean; clickable?: boolean } = {}): string {
   const type = entry.shift_type!;
   const label = clickable ? scheduleEntryShortLabel(entry) : scheduleEntryLabel(entry);
-  const start = type.start_time
-    ? '<small class="schedule-entry__start">' + esc(showFullRange ? scheduleTimeLabel(type, { suffix: false }) : formatTime(type.start_time)) + '</small>'
-    : '';
-  const detailAttrs = clickable
+  // A school day names its whole span (or that it is off) in every view, and opens its lessons from each.
+  const time = entry.lessons ? lessonDayTime(entry, { suffix: false })
+    : !type.start_time ? '' : showFullRange ? scheduleTimeLabel(type, { suffix: false }) : formatTime(type.start_time);
+  const start = time ? '<small class="schedule-entry__start">' + esc(time) + '</small>' : '';
+  const detailAttrs = clickable || entry.lessons
     ? ` role="button" tabindex="0" data-action="view-schedule-entry" data-schedule-key="${esc(scheduleEntryMatchKey(entry))}" aria-label="${esc(scheduleEntryTitle(entry))}"`
     : '';
   return `<div class="${className} schedule-entry" style="--holi-color:${esc(type.color)}" title="${esc(scheduleEntryTitle(entry))}"${detailAttrs}><span class="schedule-entry__label">${esc(label)}${scheduleEntryExtraBadge(entry)}</span>${start}</div>`;
@@ -330,7 +332,18 @@ export function findScheduleEntryByKey(key: string): CalendarScheduleEntry | und
 }
 
 export function openScheduleEntryDetailModal(entry: CalendarScheduleEntry): void {
-  openSharedModal({ title: t('schedule.entryDetailTitle'), size: 'sm', content: renderScheduleEntryDetailContent(entry), dirtyGuard: false });
+  openSharedModal({
+    title: t('schedule.entryDetailTitle'),
+    size: 'sm',
+    content: entry.lessons ? lessonDayDetailHtml(entry, scheduleOwnerName(entry)) : renderScheduleEntryDetailContent(entry),
+    dirtyGuard: false,
+    onSave(panel: HTMLElement) {
+      panel.querySelector('[data-action="open-schedule-day"]')?.addEventListener('click', async () => {
+        await closeModal({ force: true });
+        navigate(scheduleDayPath(entry.date_key));
+      });
+    },
+  });
 }
 
 /**

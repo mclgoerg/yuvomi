@@ -168,6 +168,8 @@ export interface CalendarScheduleEntry {
   plan?: { name: string; category: string; kind: string };
   lesson?: { room: string | null; teacher: string | null };
   cancelled?: boolean;
+  /** A school day as one entry (lesson-days.ts): its lessons, cancelled ones included. */
+  lessons?: CalendarScheduleEntry[];
   shift_type_id: number | null;
   shift_type: CalendarShiftType | null;
   crosses_midnight: boolean;

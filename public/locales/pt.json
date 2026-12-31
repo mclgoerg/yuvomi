@@ -7856,7 +7856,12 @@
             "fieldSaved": "{{values}} guardado para {{date}}.",
             "fieldRemoved": "{{field}} removido para {{date}}.",
             "daySaved": "{{date}} guardado.",
-            "notSaved": "Não guardado: {{what}}."
+            "notSaved": "Não guardado: {{what}}.",
+            "freeLabel": "Livre",
+            "weekFree": "Livre a semana toda",
+            "freeAfter": "livre a partir das {{time}}",
+            "nightBefore": "antes até às {{time}}",
+            "fromTime": "a partir das {{time}}"
         },
         "presetWords": {
             "early": "Manhã",
@@ -8181,7 +8186,8 @@
             "replaced": "Substituído: {{what}}.",
             "nextDay": "Termina no dia seguinte.",
             "endBeforeStart": "O fim é anterior ao início. Indica o fim."
-        }
+        },
+        "openInSchedule": "Abrir no horário"
     },
     "pairDisplay": {
         "title": "Emparelhar tablet",

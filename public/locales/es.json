@@ -7856,7 +7856,12 @@
             "fieldSaved": "{{values}} guardado para {{date}}.",
             "fieldRemoved": "{{field}} eliminado para {{date}}.",
             "daySaved": "{{date}} guardado.",
-            "notSaved": "No guardado: {{what}}."
+            "notSaved": "No guardado: {{what}}.",
+            "freeLabel": "Libre",
+            "weekFree": "Libre toda la semana",
+            "freeAfter": "libre desde {{time}}",
+            "nightBefore": "antes hasta {{time}}",
+            "fromTime": "desde {{time}}"
         },
         "presetWords": {
             "early": "Mañana",
@@ -8171,7 +8176,8 @@
             "replaced": "Sustituido: {{what}}.",
             "nextDay": "Termina al día siguiente.",
             "endBeforeStart": "El final es anterior al inicio. Introduce el final."
-        }
+        },
+        "openInSchedule": "Abrir en el horario"
     },
     "pairDisplay": {
         "title": "Vincular tableta",

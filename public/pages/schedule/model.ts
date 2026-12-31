@@ -51,6 +51,15 @@ export function personDay(index: DayIndex, dateKey: string, userId: number, { no
   };
 }
 
+/**
+ * Who of `ids` has nothing on any of `dateKeys`, nothing running over from the night before either: they stand in one
+ * line instead of taking a row or column each. One person alone, and `keep` (the one chosen), stay where they are.
+ */
+export function splitFree(index: DayIndex, ids: readonly number[], dateKeys: readonly string[], keep: number | null = null): { busy: number[]; free: number[] } {
+  const free = ids.length < 2 ? [] : ids.filter((id) => id !== keep && dateKeys.every((dateKey) => !personDay(index, dateKey, id).rows.length));
+  return { busy: ids.filter((id) => !free.includes(id)), free };
+}
+
 export type Span = [start: number, end: number];
 
 /** Start and end of an entry in minutes of the shown day; an end past midnight stops at 24:00. null without times. */

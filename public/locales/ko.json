@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{date}}에 {{values}}을(를) 저장했습니다.",
             "fieldRemoved": "{{date}}의 {{field}}을(를) 삭제했습니다.",
             "daySaved": "{{date}}을(를) 저장했습니다.",
-            "notSaved": "저장되지 않음: {{what}}."
+            "notSaved": "저장되지 않음: {{what}}.",
+            "freeLabel": "휴무",
+            "weekFree": "이번 주 내내 휴무",
+            "freeAfter": "{{time}}부터 휴무",
+            "nightBefore": "전날 근무 {{time}}까지",
+            "fromTime": "{{time}}부터"
         },
         "presetWords": {
             "early": "오전",
@@ -8169,7 +8174,8 @@
             "replaced": "대체됨: {{what}}.",
             "nextDay": "다음 날에 끝납니다.",
             "endBeforeStart": "종료 시간이 시작 시간보다 빠릅니다. 종료 시간을 입력하세요."
-        }
+        },
+        "openInSchedule": "일정표에서 열기"
     },
     "pairDisplay": {
         "title": "태블릿 페어링",

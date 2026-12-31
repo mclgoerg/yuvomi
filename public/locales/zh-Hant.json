@@ -7854,7 +7854,12 @@
             "fieldSaved": "已為 {{date}} 儲存 {{values}}。",
             "fieldRemoved": "已移除 {{date}} 的 {{field}}。",
             "daySaved": "已儲存 {{date}}。",
-            "notSaved": "未儲存：{{what}}。"
+            "notSaved": "未儲存：{{what}}。",
+            "freeLabel": "有空",
+            "weekFree": "整週有空",
+            "freeAfter": "{{time}}起有空",
+            "nightBefore": "前一班到{{time}}",
+            "fromTime": "{{time}}起"
         },
         "presetWords": {
             "early": "早班",
@@ -8169,7 +8174,8 @@
             "replaced": "已取代：{{what}}。",
             "nextDay": "隔天結束。",
             "endBeforeStart": "結束時間早於開始時間。請輸入結束時間。"
-        }
+        },
+        "openInSchedule": "在排班表中開啟"
     },
     "pairDisplay": {
         "title": "配對平板",

@@ -8256,7 +8256,12 @@
             "fieldSaved": "Сохранено на {{date}}: {{values}}.",
             "fieldRemoved": "Удалено на {{date}}: {{field}}.",
             "daySaved": "{{date}}: сохранено.",
-            "notSaved": "Не сохранено: {{what}}."
+            "notSaved": "Не сохранено: {{what}}.",
+            "freeLabel": "Свободны",
+            "weekFree": "Свободны всю неделю",
+            "freeAfter": "свободно с {{time}}",
+            "nightBefore": "до этого по {{time}}",
+            "fromTime": "с {{time}}"
         },
         "presetWords": {
             "early": "Утро",
@@ -8613,7 +8618,8 @@
             "replaced": "Заменено: {{what}}.",
             "nextDay": "Заканчивается на следующий день.",
             "endBeforeStart": "Конец раньше начала. Укажите время окончания."
-        }
+        },
+        "openInSchedule": "Открыть в расписании"
     },
     "pairDisplay": {
         "title": "Подключение планшета",

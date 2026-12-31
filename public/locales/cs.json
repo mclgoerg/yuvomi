@@ -8078,7 +8078,12 @@
             "fieldSaved": "Uloženo pro {{date}}: {{values}}.",
             "fieldRemoved": "Pro {{date}} odstraněno: {{field}}.",
             "daySaved": "{{date}} uloženo.",
-            "notSaved": "Neuloženo: {{what}}."
+            "notSaved": "Neuloženo: {{what}}.",
+            "freeLabel": "Volno",
+            "weekFree": "Volno celý týden",
+            "freeAfter": "volno od {{time}}",
+            "nightBefore": "předtím do {{time}}",
+            "fromTime": "od {{time}}"
         },
         "presetWords": {
             "early": "Ranní",
@@ -8414,7 +8419,8 @@
             "replaced": "Nahrazeno: {{what}}.",
             "nextDay": "Končí následující den.",
             "endBeforeStart": "Konec je před začátkem. Zadejte konec."
-        }
+        },
+        "openInSchedule": "Otevřít v rozvrhu"
     },
     "pairDisplay": {
         "title": "Spárovat tablet",

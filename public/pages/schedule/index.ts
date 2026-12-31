@@ -263,7 +263,9 @@ function peopleHtml() {
     const faces = all.filter((person) => shown.includes(Number(person.id)));
     const names = shown.length === all.length ? t('schedule.views.everyone') : faces.map((person) => person.display_name).join(', ');
     return `<button type="button" class="sv-people sv-people--stack" data-action="sv-people" aria-haspopup="dialog" aria-label="${esc(`${t('schedule.views.people')}: ${names}`)}">`
-      + renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 24, maxVisible: 2 }) + icon('chevron-down') + '</button>';
+      // Everyone is one word; a selection keeps the faces.
+      + (shown.length === all.length ? `<span class="sv-people__all">${esc(names)}</span>` : renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 24, maxVisible: 2 }))
+      + icon('chevron-down') + '</button>';
   }
   return `<div class="sv-people" role="group" aria-label="${esc(t('schedule.views.people'))}">${all.map((person) => {
     const id = Number(person.id);
@@ -768,6 +770,9 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   for (const page of Object.values(PAGES)) page.reset?.();
   setActiveView(view);
   if (isViewId(view)) { ui.view = view; lastView = view; }
+  // A link may name its day (the calendar's school day).
+  const linked = new URLSearchParams(window.location?.search ?? '').get('date');
+  if (view === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(linked ?? '')) ui.date = linked!;
   renderShell();
   scheduleFab = createPageFab({ id: 'schedule-fab', dockLabel: t('newLabel.scheduleEntry') });
   root.querySelector<HTMLElement>('.schedule-page')?.appendChild(scheduleFab);

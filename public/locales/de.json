@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{values}} für {{date}} gespeichert.",
             "fieldRemoved": "{{field}} für {{date}} entfernt.",
             "daySaved": "{{date}} gespeichert.",
-            "notSaved": "Nicht gespeichert: {{what}}."
+            "notSaved": "Nicht gespeichert: {{what}}.",
+            "freeLabel": "Frei",
+            "weekFree": "Ganze Woche frei",
+            "freeAfter": "ab {{time}} frei",
+            "nightBefore": "davor bis {{time}}",
+            "fromTime": "ab {{time}}"
         },
         "presetWords": {
             "early": "Früh",
@@ -8169,7 +8174,8 @@
             "replaced": "Ersetzt: {{what}}.",
             "nextDay": "Endet am nächsten Tag.",
             "endBeforeStart": "Das Ende liegt vor dem Beginn. Bitte das Ende eingeben."
-        }
+        },
+        "openInSchedule": "Im Schichtplan öffnen"
     },
     "pairDisplay": {
         "title": "Tablet koppeln",

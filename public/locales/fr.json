@@ -7856,7 +7856,12 @@
             "fieldSaved": "{{values}} enregistré pour {{date}}.",
             "fieldRemoved": "{{field}} supprimé pour {{date}}.",
             "daySaved": "{{date}} enregistré.",
-            "notSaved": "Non enregistré : {{what}}."
+            "notSaved": "Non enregistré : {{what}}.",
+            "freeLabel": "Libre",
+            "weekFree": "Libre toute la semaine",
+            "freeAfter": "libre dès {{time}}",
+            "nightBefore": "avant, jusqu’à {{time}}",
+            "fromTime": "dès {{time}}"
         },
         "presetWords": {
             "early": "Matin",
@@ -8171,7 +8176,8 @@
             "replaced": "Remplacé : {{what}}.",
             "nextDay": "Se termine le lendemain.",
             "endBeforeStart": "La fin précède le début. Saisissez la fin."
-        }
+        },
+        "openInSchedule": "Ouvrir dans le planning"
     },
     "pairDisplay": {
         "title": "Appairer la tablette",

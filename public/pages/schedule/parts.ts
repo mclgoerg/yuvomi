@@ -2,7 +2,7 @@
 import type { ScheduleEntry, SchedulePerson, ShiftType } from './types.ts';
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
-import { shiftTimeShortText, clockText, dateText, relativeDayText } from '/utils/date-format.ts';
+import { shiftTimeShortText, shortClockText, clockText, dateText, relativeDayText } from '/utils/date-format.ts';
 import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
 import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
 import { overlayLabel, rowMeta, hasClockTimes } from '/utils/schedule-today.ts';
@@ -150,13 +150,38 @@ export function holidaysOn(dateKey: string, holidays: any[]) {
   return holidays.filter((holiday) => holiday.start_date <= dateKey && holiday.end_date >= dateKey);
 }
 
+/** One holiday as a chip in its colour. */
+export function holidayChip(holiday: any) {
+  const { shown, full } = holidayName(holiday);
+  return `<span class="sv-holiday" style="--holi-color:${esc(holidayColor(holiday))}" title="${esc(full)}"><span>${esc(shown)}</span></span>`;
+}
+
+export const holidayColor = (holiday: any) => safeHexColor(holiday.color, 'var(--color-text-tertiary)');
+
+/** The name as it stands (one region in front) and in full (all regions). */
+export function holidayName(holiday: any) {
+  const regions: string[] = holiday.regions ?? [];
+  const full = regions.length ? `${holiday.name} (${regions.join(', ')})` : String(holiday.name ?? '');
+  return { full, shown: regions.length === 1 ? `${regions[0]} \u00b7 ${holiday.name}` : full };
+}
+
 /** The holiday chips of a day head, in the holiday's colour. */
 export function holidayChips(dateKey: string, holidays: any[]) {
-  const chips = holidaysOn(dateKey, holidays).map((holiday) => {
-    const regions: string[] = holiday.regions ?? [];
-    const full = regions.length ? `${holiday.name} (${regions.join(', ')})` : String(holiday.name ?? '');
-    const shown = regions.length === 1 ? `${regions[0]} \u00b7 ${holiday.name}` : full;
-    return `<span class="sv-holiday" style="--holi-color:${esc(safeHexColor(holiday.color, 'var(--color-text-tertiary)'))}" title="${esc(full)}"><span>${esc(shown)}</span></span>`;
-  }).join('');
+  const chips = holidaysOn(dateKey, holidays).map(holidayChip).join('');
   return chips ? `<span class="sv-holidays">${chips}</span>` : '';
+}
+
+/** A night or a 24 h shift reaching in from yesterday ends here: "ab 8 frei" says more than "bis 08:00". */
+export const freeAfterText = (entry: ScheduleEntry) => t('schedule.views.freeAfter', { time: shortClockText(entry.shift_type!.end_time) });
+
+/**
+ * The people with nothing, in one line: avatar and name each, a tap opens that person's day `dateKey`.
+ * `loose` stands on its own, else the line is the first of a card.
+ */
+export function freeLineHtml(ids: number[], dateKey: string, { label = t('schedule.views.freeLabel'), loose = false }: { label?: string; loose?: boolean } = {}) {
+  if (!ids.length) return '';
+  const day = dateText(dateKey, { weekday: true });
+  return `<div class="sv-freeline${loose ? ' sv-freeline--loose' : ''}" role="group" aria-label="${esc(label)}"><span class="sv-freeline__label" aria-hidden="true">${esc(label)}</span>`
+    + ids.map((id) => `<button type="button" class="sv-freeline__one" data-action="sv-open" data-user="${id}" data-date="${dateKey}" aria-label="${esc(`${personName(id)}: ${label}, ${day}`)}">${disc(id, 24)}<span class="sv-freeline__name">${esc(personName(id))}</span></button>`).join('')
+    + '</div>';
 }

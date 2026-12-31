@@ -15,7 +15,7 @@ import type { CalendarHoliday, CalendarScheduleEntry, CalendarTask, CalendarWast
 import { readOnly } from '../constants.ts';
 import { addDays, getAgendaRange, localDate, localTime, newEventDate, timeToMinutes } from '../dates.ts';
 import { agendaSegmentKind } from '../filters-model.ts';
-import { navigateToWasteOccurrence, renderScheduleChip, renderWasteChip } from '../overlays.ts';
+import { findScheduleEntryByKey, navigateToWasteOccurrence, openScheduleEntryDetailModal, renderScheduleChip, renderWasteChip } from '../overlays.ts';
 import { dayGroup, dayGroupIsEmpty, eventForChip, holidayLabelHtml, holidayTitleText, renderTaskRow } from '../day-items.ts';
 import { openTaskFromCalendar } from '../data.ts';
 import { openEventModal } from '../event-form.ts';
@@ -87,6 +87,14 @@ export function handleDayRowActivation(e: Event, { keyboard = false }: { keyboar
   if (wasteEl) {
     if (keyboard) e.preventDefault();
     navigateToWasteOccurrence(wasteEl.dataset.deepLink!);
+    return;
+  }
+  // A school day's chip opens its lessons.
+  const dayEl = (e.target as Element).closest<HTMLElement>('[data-action="view-schedule-entry"]');
+  if (dayEl) {
+    if (keyboard) e.preventDefault();
+    const entry = findScheduleEntryByKey(dayEl.dataset.scheduleKey!);
+    if (entry) openScheduleEntryDetailModal(entry);
     return;
   }
   const evEl = (e.target as Element).closest<HTMLElement>('.agenda-event');

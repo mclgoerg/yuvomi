@@ -7854,7 +7854,12 @@
             "fieldSaved": "{{values}} sparat för {{date}}.",
             "fieldRemoved": "{{field}} borttaget för {{date}}.",
             "daySaved": "{{date}} sparat.",
-            "notSaved": "Inte sparat: {{what}}."
+            "notSaved": "Inte sparat: {{what}}.",
+            "freeLabel": "Lediga",
+            "weekFree": "Lediga hela veckan",
+            "freeAfter": "ledig från {{time}}",
+            "nightBefore": "innan dess till {{time}}",
+            "fromTime": "från {{time}}"
         },
         "presetWords": {
             "early": "Morgon",
@@ -8169,7 +8174,8 @@
             "replaced": "Ersatt: {{what}}.",
             "nextDay": "Slutar nästa dag.",
             "endBeforeStart": "Sluttiden är före starttiden. Ange sluttiden."
-        }
+        },
+        "openInSchedule": "Öppna i schemat"
     },
     "pairDisplay": {
         "title": "Parkoppla platta",

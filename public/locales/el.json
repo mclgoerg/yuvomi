@@ -7854,7 +7854,12 @@
             "fieldSaved": "Αποθηκεύτηκε για {{date}}: {{values}}.",
             "fieldRemoved": "Καταργήθηκε για {{date}}: {{field}}.",
             "daySaved": "{{date}}: αποθηκεύτηκε.",
-            "notSaved": "Δεν αποθηκεύτηκε: {{what}}."
+            "notSaved": "Δεν αποθηκεύτηκε: {{what}}.",
+            "freeLabel": "Ελεύθεροι",
+            "weekFree": "Ελεύθεροι όλη την εβδομάδα",
+            "freeAfter": "ελεύθερα από {{time}}",
+            "nightBefore": "πριν έως {{time}}",
+            "fromTime": "από {{time}}"
         },
         "presetWords": {
             "early": "Πρωί",
@@ -8169,7 +8174,8 @@
             "replaced": "Αντικαταστάθηκε: {{what}}.",
             "nextDay": "Λήγει την επόμενη ημέρα.",
             "endBeforeStart": "Η λήξη είναι πριν από την έναρξη. Εισαγάγετε τη λήξη."
-        }
+        },
+        "openInSchedule": "Άνοιγμα στο πρόγραμμα"
     },
     "pairDisplay": {
         "title": "Σύζευξη tablet",
