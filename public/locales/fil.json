@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} aralin mula sa plano",
             "clearShifts": "{{count}} shift sa saklaw na ito.",
             "clearShifts_one": "{{count}} shift sa saklaw na ito.",
-            "clearFree": "{{count}} libreng araw (bakasyon, maysakit).",
-            "clearFree_one": "{{count}} libreng araw (bakasyon, maysakit).",
+            "clearFree": "{{count}} libreng araw.",
+            "clearFree_one": "{{count}} libreng araw.",
             "clearBeside": "Ipakita ang plano sa tabi ng mga shift",
             "clearKeep": "Hayaan na lang",
             "clearTooMany": "Pumili ng mas maikling saklaw, hanggang {{max}} araw.",
             "besideDone": "Makikita na ang plano sa tabi ng mga shift.",
             "twiceRotationTitle": "I-off din ang rotasyon ng shift na “{{name}}”?",
             "twiceRotationDetail": "Ginawa ang planong ito mula sa rotasyong iyon. Kapag parehong naka-on, lalabas nang dalawang beses ang bawat klase sa lahat ng view.",
-            "twiceRotationConfirm": "I-off ang rotasyon"
+            "twiceRotationConfirm": "I-off ang rotasyon",
+            "writeFailed": "Walang nabago. Pakisubukan ulit.",
+            "writeUnknown": "Hindi tiyak kung nakarating ito. Subukan ulit para matingnan.",
+            "undoFailedTitle": "Hindi nakarating ang pag-undo",
+            "undoFailedText": "Nakatago pa rito ang mga naunang entry. Subukan ulit kapag may koneksyon na.",
+            "clearChanged": "Nagbago na ang mga araw. Aalisin ang lahat ng entry ng mga araw na ito, kasama ang mga tala at field. Maaari mo itong i-undo pagkatapos."
         }
     },
     "pairDisplay": {

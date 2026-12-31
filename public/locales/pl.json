@@ -8542,17 +8542,22 @@
             "clearShifts_one": "{{count}} zmiana w tym okresie.",
             "clearShifts_few": "{{count}} zmiany w tym okresie.",
             "clearShifts_many": "{{count}} zmian w tym okresie.",
-            "clearFree": "{{count}} dni wolnych (urlop, choroba).",
-            "clearFree_one": "{{count}} dzień wolny (urlop, choroba).",
-            "clearFree_few": "{{count}} dni wolne (urlop, choroba).",
-            "clearFree_many": "{{count}} dni wolnych (urlop, choroba).",
+            "clearFree": "{{count}} dni wolnych.",
+            "clearFree_one": "{{count}} dzień wolny.",
+            "clearFree_few": "{{count}} dni wolne.",
+            "clearFree_many": "{{count}} dni wolnych.",
             "clearBeside": "Pokaż plan obok zmian",
             "clearKeep": "Zostaw bez zmian",
             "clearTooMany": "Wybierz krótszy okres, najwyżej {{max}} dni.",
             "besideDone": "Plan jest teraz widoczny obok zmian.",
             "twiceRotationTitle": "Wyłączyć także rotację zmian „{{name}}”?",
             "twiceRotationDetail": "Ten plan powstał z tej rotacji. Gdy obie pozycje są włączone, każda lekcja pojawia się dwa razy we wszystkich widokach.",
-            "twiceRotationConfirm": "Wyłącz rotację"
+            "twiceRotationConfirm": "Wyłącz rotację",
+            "writeFailed": "Nic się nie zmieniło. Spróbuj ponownie.",
+            "writeUnknown": "Nie wiadomo, czy to dotarło. Spróbuj ponownie, aby sprawdzić.",
+            "undoFailedTitle": "Cofnięcie nie dotarło",
+            "undoFailedText": "Wcześniejsze wpisy są tu nadal przechowywane. Spróbuj ponownie, gdy wróci połączenie.",
+            "clearChanged": "Te dni w międzyczasie się zmieniły. Wszystkie wpisy z tych dni zostaną usunięte wraz z notatkami i polami. Zaraz potem możesz to cofnąć."
         }
     },
     "pairDisplay": {

@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} tiết của một kế hoạch",
             "clearShifts": "{{count}} ca trong khoảng này.",
             "clearShifts_one": "{{count}} ca trong khoảng này.",
-            "clearFree": "{{count}} ngày nghỉ (phép, ốm).",
-            "clearFree_one": "{{count}} ngày nghỉ (phép, ốm).",
+            "clearFree": "{{count}} ngày nghỉ.",
+            "clearFree_one": "{{count}} ngày nghỉ.",
             "clearBeside": "Hiển thị kế hoạch bên cạnh các ca",
             "clearKeep": "Giữ nguyên",
             "clearTooMany": "Hãy chọn khoảng ngắn hơn, tối đa {{max}} ngày.",
             "besideDone": "Kế hoạch giờ hiển thị bên cạnh các ca.",
             "twiceRotationTitle": "Tắt luôn chu kỳ ca “{{name}}”?",
             "twiceRotationDetail": "Kế hoạch này được tạo từ chu kỳ đó. Nếu cả hai đều bật, mỗi tiết học sẽ xuất hiện hai lần ở mọi chế độ xem.",
-            "twiceRotationConfirm": "Tắt chu kỳ"
+            "twiceRotationConfirm": "Tắt chu kỳ",
+            "writeFailed": "Chưa có gì thay đổi. Vui lòng thử lại.",
+            "writeUnknown": "Không rõ yêu cầu đã đến chưa. Thử lại để kiểm tra.",
+            "undoFailedTitle": "Thao tác hoàn tác chưa đến nơi",
+            "undoFailedText": "Các mục trước đó vẫn được giữ ở đây. Hãy thử lại khi có kết nối.",
+            "clearChanged": "Trong lúc đó các ngày đã thay đổi. Mọi mục của những ngày này sẽ bị xóa, kèm ghi chú và trường. Bạn có thể hoàn tác ngay sau đó."
         }
     },
     "pairDisplay": {

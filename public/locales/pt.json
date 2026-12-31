@@ -8118,15 +8118,20 @@
             "lessonsOnDay_one": "{{count}} aula de um plano",
             "clearShifts": "{{count}} turnos neste período.",
             "clearShifts_one": "{{count}} turno neste período.",
-            "clearFree": "{{count}} dias livres (férias, doença).",
-            "clearFree_one": "{{count}} dia livre (férias, doença).",
+            "clearFree": "{{count}} dias livres.",
+            "clearFree_one": "{{count}} dia livre.",
             "clearBeside": "Mostrar o plano ao lado dos turnos",
             "clearKeep": "Deixar como está",
             "clearTooMany": "Escolha um período mais curto, no máximo {{max}} dias.",
             "besideDone": "O plano aparece agora ao lado dos turnos.",
             "twiceRotationTitle": "Desligar também a rotação de turnos “{{name}}”?",
             "twiceRotationDetail": "Este plano foi criado a partir dessa rotação. Com ambos ligados, cada aula apareceria duas vezes em todas as vistas.",
-            "twiceRotationConfirm": "Desligar a rotação"
+            "twiceRotationConfirm": "Desligar a rotação",
+            "writeFailed": "Nada foi alterado. Tente novamente.",
+            "writeUnknown": "Não é claro se o pedido chegou. Tente novamente para verificar.",
+            "undoFailedTitle": "A anulação não chegou",
+            "undoFailedText": "As entradas anteriores continuam guardadas aqui. Tente novamente quando a ligação voltar.",
+            "clearChanged": "Os dias mudaram entretanto. Todas as entradas destes dias são removidas, com notas e campos. Pode anular logo a seguir."
         }
     },
     "pairDisplay": {

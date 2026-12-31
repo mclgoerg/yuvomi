@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} óra egy tervből",
             "clearShifts": "{{count}} műszak ebben az időszakban.",
             "clearShifts_one": "{{count}} műszak ebben az időszakban.",
-            "clearFree": "{{count}} szabad nap (szabadság, betegség).",
-            "clearFree_one": "{{count}} szabad nap (szabadság, betegség).",
+            "clearFree": "{{count}} szabad nap.",
+            "clearFree_one": "{{count}} szabad nap.",
             "clearBeside": "A terv megjelenítése a műszakok mellett",
             "clearKeep": "Maradjon így",
             "clearTooMany": "Válasszon rövidebb időszakot, legfeljebb {{max}} napot.",
             "besideDone": "A terv most a műszakok mellett látszik.",
             "twiceRotationTitle": "Kikapcsolja a(z) „{{name}}” műszakciklust is?",
             "twiceRotationDetail": "Ez a terv abból a ciklusból készült. Ha mindkettő be van kapcsolva, minden óra kétszer jelenik meg minden nézetben.",
-            "twiceRotationConfirm": "Ciklus kikapcsolása"
+            "twiceRotationConfirm": "Ciklus kikapcsolása",
+            "writeFailed": "Semmi sem változott. Próbálja újra.",
+            "writeUnknown": "Nem tudni, megérkezett-e. Próbálja újra az ellenőrzéshez.",
+            "undoFailedTitle": "A visszavonás nem érkezett meg",
+            "undoFailedText": "A korábbi bejegyzések még itt vannak. Próbálja újra, amikor helyreállt a kapcsolat.",
+            "clearChanged": "A napok időközben megváltoztak. E napok minden bejegyzése törlődik, jegyzetekkel és mezőkkel együtt. Közvetlenül utána visszavonhatja."
         }
     },
     "pairDisplay": {

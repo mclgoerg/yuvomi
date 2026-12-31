@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} classe d'un pla",
             "clearShifts": "{{count}} torns en aquest període.",
             "clearShifts_one": "{{count}} torn en aquest període.",
-            "clearFree": "{{count}} dies lliures (vacances, baixa).",
-            "clearFree_one": "{{count}} dia lliure (vacances, baixa).",
+            "clearFree": "{{count}} dies lliures.",
+            "clearFree_one": "{{count}} dia lliure.",
             "clearBeside": "Mostra el pla al costat dels torns",
             "clearKeep": "Deixa-ho així",
             "clearTooMany": "Tria un període més curt, com a màxim {{max}} dies.",
             "besideDone": "El pla ara es mostra al costat dels torns.",
             "twiceRotationTitle": "Vols desactivar també la rotació «{{name}}»?",
             "twiceRotationDetail": "Aquest pla es va crear a partir d'aquesta rotació. Amb tots dos activats, cada classe apareixeria dues vegades a totes les vistes.",
-            "twiceRotationConfirm": "Desactiva la rotació"
+            "twiceRotationConfirm": "Desactiva la rotació",
+            "writeFailed": "No s'ha canviat res. Torna-ho a provar.",
+            "writeUnknown": "No se sap si ha arribat. Torna-ho a provar per comprovar-ho.",
+            "undoFailedTitle": "No s'ha pogut desfer",
+            "undoFailedText": "Les entrades anteriors encara es guarden aquí. Torna-ho a provar quan torni la connexió.",
+            "clearChanged": "Els dies han canviat mentrestant. S'eliminaran totes les entrades d'aquests dies, amb les notes i els camps. Ho podràs desfer just després."
         }
     },
     "pairDisplay": {

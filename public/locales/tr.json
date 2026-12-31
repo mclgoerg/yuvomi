@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "Bir plandan {{count}} ders",
             "clearShifts": "Bu aralıkta {{count}} vardiya var.",
             "clearShifts_one": "Bu aralıkta {{count}} vardiya var.",
-            "clearFree": "{{count}} boş gün (izin, hastalık).",
-            "clearFree_one": "{{count}} boş gün (izin, hastalık).",
+            "clearFree": "{{count}} boş gün.",
+            "clearFree_one": "{{count}} boş gün.",
             "clearBeside": "Planı vardiyaların yanında göster",
             "clearKeep": "Olduğu gibi bırak",
             "clearTooMany": "Lütfen daha kısa bir aralık seçin, en fazla {{max}} gün.",
             "besideDone": "Plan artık vardiyaların yanında görünüyor.",
             "twiceRotationTitle": "“{{name}}” vardiya rotasyonu da kapatılsın mı?",
             "twiceRotationDetail": "Bu plan o rotasyondan oluşturuldu. İkisi de açıksa her ders tüm görünümlerde iki kez görünür.",
-            "twiceRotationConfirm": "Rotasyonu kapat"
+            "twiceRotationConfirm": "Rotasyonu kapat",
+            "writeFailed": "Hiçbir şey değişmedi. Lütfen yeniden deneyin.",
+            "writeUnknown": "İsteğin ulaşıp ulaşmadığı belli değil. Kontrol etmek için yeniden deneyin.",
+            "undoFailedTitle": "Geri alma ulaşmadı",
+            "undoFailedText": "Önceki kayıtlar hâlâ burada tutuluyor. Bağlantı geri geldiğinde yeniden deneyin.",
+            "clearChanged": "Bu sırada günler değişti. Bu günlerin tüm kayıtları notları ve alanlarıyla birlikte kaldırılır. Hemen ardından geri alabilirsiniz."
         }
     },
     "pairDisplay": {

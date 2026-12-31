@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} Stunde aus einem Plan",
             "clearShifts": "{{count}} Schichten in diesem Zeitraum.",
             "clearShifts_one": "{{count}} Schicht in diesem Zeitraum.",
-            "clearFree": "{{count}} freie Tage (Urlaub, krank).",
-            "clearFree_one": "{{count}} freier Tag (Urlaub, krank).",
+            "clearFree": "{{count}} freie Tage.",
+            "clearFree_one": "{{count}} freier Tag.",
             "clearBeside": "Plan neben den Schichten zeigen",
             "clearKeep": "So lassen",
             "clearTooMany": "Bitte einen kürzeren Zeitraum wählen, höchstens {{max}} Tage.",
             "besideDone": "Der Plan steht jetzt neben den Schichten.",
             "twiceRotationTitle": "Auch den Schichtrhythmus „{{name}}“ ausschalten?",
             "twiceRotationDetail": "Dieser Plan ist aus dem Schichtrhythmus entstanden. Sind beide an, erscheint jede Stunde in allen Ansichten doppelt.",
-            "twiceRotationConfirm": "Rhythmus ausschalten"
+            "twiceRotationConfirm": "Rhythmus ausschalten",
+            "writeFailed": "Es wurde nichts geändert. Bitte noch einmal versuchen.",
+            "writeUnknown": "Es ist unklar, ob das angekommen ist. Erneut versuchen prüft es.",
+            "undoFailedTitle": "Rückgängig ist nicht angekommen",
+            "undoFailedText": "Die früheren Einträge sind hier noch vorgemerkt. Bitte erneut versuchen, wenn die Verbindung wieder da ist.",
+            "clearChanged": "Die Tage haben sich inzwischen geändert. Alle Einträge dieser Tage werden entfernt, mit Notizen und Feldern. Das lässt sich direkt danach rückgängig machen."
         }
     },
     "pairDisplay": {

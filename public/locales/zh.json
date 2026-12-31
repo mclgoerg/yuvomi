@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "计划中的 {{count}} 节课",
             "clearShifts": "此时间段内有 {{count}} 个班次。",
             "clearShifts_one": "此时间段内有 {{count}} 个班次。",
-            "clearFree": "{{count}} 个休息日（休假、病假）。",
-            "clearFree_one": "{{count}} 个休息日（休假、病假）。",
+            "clearFree": "{{count}} 个休息日。",
+            "clearFree_one": "{{count}} 个休息日。",
             "clearBeside": "在班次旁显示计划",
             "clearKeep": "保持不变",
             "clearTooMany": "请选择较短的时间段，最多 {{max}} 天。",
             "besideDone": "计划现在与班次并列显示。",
             "twiceRotationTitle": "同时关闭轮班周期“{{name}}”吗？",
             "twiceRotationDetail": "此计划由该周期生成。如果两者都开启，每节课会在所有视图中显示两次。",
-            "twiceRotationConfirm": "关闭周期"
+            "twiceRotationConfirm": "关闭周期",
+            "writeFailed": "未做任何更改。请重试。",
+            "writeUnknown": "不确定请求是否已送达。重试即可检查。",
+            "undoFailedTitle": "撤销未送达",
+            "undoFailedText": "之前的条目仍保留在这里。请在网络恢复后重试，重试之前请不要关闭此窗口。",
+            "clearChanged": "这些日子在此期间发生了变化。这些日子的所有条目都将被删除，包括备注和字段中填写的内容。删除之后可以立即撤销。请先确认要删除的日期范围和条目数量，确认无误后再继续操作。如果不确定，请先取消，再查看这些日子里的内容。"
         }
     },
     "pairDisplay": {

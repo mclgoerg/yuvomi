@@ -7908,15 +7908,20 @@
             "lessonsOnDay_one": "{{count}} aula de um plano",
             "clearShifts": "{{count}} turnos neste período.",
             "clearShifts_one": "{{count}} turno neste período.",
-            "clearFree": "{{count}} dias livres (férias, doença).",
-            "clearFree_one": "{{count}} dia livre (férias, doença).",
+            "clearFree": "{{count}} dias livres.",
+            "clearFree_one": "{{count}} dia livre.",
             "clearBeside": "Mostrar o plano ao lado dos turnos",
             "clearKeep": "Deixar como está",
             "clearTooMany": "Escolha um período menor, no máximo {{max}} dias.",
             "besideDone": "O plano agora aparece ao lado dos turnos.",
             "twiceRotationTitle": "Desativar também o rodízio de turnos “{{name}}”?",
             "twiceRotationDetail": "Este plano foi criado a partir desse rodízio. Com os dois ativados, cada aula apareceria duas vezes em todas as telas.",
-            "twiceRotationConfirm": "Desativar o rodízio"
+            "twiceRotationConfirm": "Desativar o rodízio",
+            "writeFailed": "Nada foi alterado. Tente novamente.",
+            "writeUnknown": "Não se sabe se o pedido chegou. Tente novamente para verificar.",
+            "undoFailedTitle": "O desfazer não chegou",
+            "undoFailedText": "Os registros anteriores continuam guardados aqui. Tente novamente quando a conexão voltar.",
+            "clearChanged": "Os dias mudaram nesse meio-tempo. Todos os registros desses dias serão removidos, com notas e campos. Você pode desfazer logo em seguida."
         }
     },
     "waste": {

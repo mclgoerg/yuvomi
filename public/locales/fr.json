@@ -8108,15 +8108,20 @@
             "lessonsOnDay_one": "{{count}} cours d'un plan",
             "clearShifts": "{{count}} services sur cette période.",
             "clearShifts_one": "{{count}} service sur cette période.",
-            "clearFree": "{{count}} jours libres (congé, maladie).",
-            "clearFree_one": "{{count}} jour libre (congé, maladie).",
+            "clearFree": "{{count}} jours libres.",
+            "clearFree_one": "{{count}} jour libre.",
             "clearBeside": "Afficher le plan à côté des services",
             "clearKeep": "Laisser tel quel",
             "clearTooMany": "Choisissez une période plus courte, {{max}} jours au maximum.",
             "besideDone": "Le plan s’affiche désormais à côté des services.",
             "twiceRotationTitle": "Désactiver aussi le roulement « {{name}} » ?",
             "twiceRotationDetail": "Ce plan a été créé à partir de ce roulement. Si les deux sont activés, chaque cours apparaît deux fois dans toutes les vues.",
-            "twiceRotationConfirm": "Désactiver le roulement"
+            "twiceRotationConfirm": "Désactiver le roulement",
+            "writeFailed": "Rien n’a été modifié. Veuillez réessayer.",
+            "writeUnknown": "On ne sait pas si la demande est arrivée. Réessayez pour vérifier.",
+            "undoFailedTitle": "L’annulation n’est pas arrivée",
+            "undoFailedText": "Les anciennes entrées sont toujours conservées ici. Réessayez quand la connexion sera revenue.",
+            "clearChanged": "Les jours ont changé entre-temps. Toutes les entrées de ces jours seront supprimées, avec leurs notes et champs. Vous pourrez annuler juste après."
         }
     },
     "pairDisplay": {

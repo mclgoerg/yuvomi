@@ -8106,15 +8106,20 @@
             "lessonsOnDay_one": "{{count}} lektion från en plan",
             "clearShifts": "{{count}} skift i den här perioden.",
             "clearShifts_one": "{{count}} skift i den här perioden.",
-            "clearFree": "{{count}} lediga dagar (semester, sjuk).",
-            "clearFree_one": "{{count}} ledig dag (semester, sjuk).",
+            "clearFree": "{{count}} lediga dagar.",
+            "clearFree_one": "{{count}} ledig dag.",
             "clearBeside": "Visa planen bredvid skiften",
             "clearKeep": "Låt det vara",
             "clearTooMany": "Välj en kortare period, högst {{max}} dagar.",
             "besideDone": "Planen visas nu bredvid skiften.",
             "twiceRotationTitle": "Stäng även av skiftrotationen ”{{name}}”?",
             "twiceRotationDetail": "Den här planen skapades från den rotationen. Är båda på visas varje lektion två gånger i alla vyer.",
-            "twiceRotationConfirm": "Stäng av rotationen"
+            "twiceRotationConfirm": "Stäng av rotationen",
+            "writeFailed": "Ingenting ändrades. Försök igen.",
+            "writeUnknown": "Det är oklart om detta kom fram. Försök igen för att kontrollera.",
+            "undoFailedTitle": "Ångringen kom inte fram",
+            "undoFailedText": "De tidigare posterna finns fortfarande kvar här. Försök igen när anslutningen är tillbaka.",
+            "clearChanged": "Dagarna har ändrats under tiden. Alla poster de här dagarna tas bort, med anteckningar och fält. Du kan ångra direkt efteråt."
         }
     },
     "pairDisplay": {
