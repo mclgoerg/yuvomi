@@ -8163,7 +8163,9 @@
             "changedCount": "{{count}} diubah",
             "changedCount_one": "{{count}} diubah",
             "shiftChanged": "Sif hari ini sudah diubah sementara itu. Tidak ada yang disimpan dan hari dimuat ulang.",
-            "replaced": "Diganti: {{what}}."
+            "replaced": "Diganti: {{what}}.",
+            "nextDay": "Berakhir keesokan harinya.",
+            "endBeforeStart": "Waktu selesai sebelum waktu mulai. Masukkan waktu selesai."
         }
     },
     "pairDisplay": {

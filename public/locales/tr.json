@@ -8163,7 +8163,9 @@
             "changedCount": "{{count}} değişiklik",
             "changedCount_one": "{{count}} değişiklik",
             "shiftChanged": "Bu günün vardiyası bu arada değiştirilmiş. Hiçbir şey kaydedilmedi ve gün yeniden yüklendi.",
-            "replaced": "Değiştirildi: {{what}}."
+            "replaced": "Değiştirildi: {{what}}.",
+            "nextDay": "Ertesi gün biter.",
+            "endBeforeStart": "Bitiş başlangıçtan önce. Lütfen bitiş saatini girin."
         }
     },
     "pairDisplay": {

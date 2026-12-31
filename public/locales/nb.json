@@ -8163,7 +8163,9 @@
             "changedCount": "{{count}} endret",
             "changedCount_one": "{{count}} endret",
             "shiftChanged": "Vakten denne dagen er endret i mellomtiden. Ingenting ble lagret, og dagen er lastet inn på nytt.",
-            "replaced": "Erstattet: {{what}}."
+            "replaced": "Erstattet: {{what}}.",
+            "nextDay": "Slutter neste dag.",
+            "endBeforeStart": "Slutten er før starten. Skriv inn sluttidspunktet."
         }
     },
     "pairDisplay": {

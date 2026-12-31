@@ -8163,7 +8163,9 @@
             "changedCount": "{{count}} geändert",
             "changedCount_one": "{{count}} geändert",
             "shiftChanged": "Die Schicht dieses Tages wurde inzwischen geändert. Nichts wurde gespeichert, der Tag wurde neu geladen.",
-            "replaced": "Ersetzt: {{what}}."
+            "replaced": "Ersetzt: {{what}}.",
+            "nextDay": "Endet am nächsten Tag.",
+            "endBeforeStart": "Das Ende liegt vor dem Beginn. Bitte das Ende eingeben."
         }
     },
     "pairDisplay": {

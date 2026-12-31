@@ -30,6 +30,9 @@ const LESSONS = [
 /** A date of another plan on the same day. */
 const CLUB = { id: 20, name: 'Handball', start: '17:00', end: '18:00', room: 'Court', plan_id: 9 };
 let club = false;
+const NEXT = '2026-12-10';
+/** What the day after holds. */
+let /** @type {any[]} */ elsewhere = [];
 const SUBJECTS = [{ id: 5, user_id: 1, name: 'English', room: 'B12', teacher: 'Lind' }];
 const DAY = '2026-12-09';
 const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,7 +76,7 @@ function lessonEntry(/** @type {any} */ lesson) {
 }
 const entries = () => [
   ...(override ? [shiftEntry(override, 'override', {})] : rotation ? [shiftEntry({ shift_type_id: 1 }, 'pattern', { pattern_id: 3 })] : []),
-  ...(!override || override.keep_lessons ? [...LESSONS, ...(club ? [CLUB] : [])].map(lessonEntry) : []),
+  ...(!override || override.keep_lessons ? [...(club ? [CLUB] : []), ...LESSONS].map(lessonEntry) : []),
   ...extras.map((row) => shiftEntry(row, 'extra', { extra_id: row.id })),
 ];
 /** A lesson's stored change in short: only what differs from nothing. */
@@ -92,7 +95,7 @@ before(async () => {
       next();
     });
   });
-  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: req.query.from <= DAY && req.query.to >= DAY ? entries() : [], warnings: [] } }));
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: [...(req.query.from <= DAY && req.query.to >= DAY ? entries() : []), ...(req.query.from <= NEXT && req.query.to >= NEXT ? elsewhere : [])], warnings: [] } }));
   app.get('/api/v1/schedule/overrides', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: override ? [override] : [] }));
   app.put('/api/v1/schedule/day-changes', (/** @type {any} */ req, /** @type {any} */ res) => {
     const previous = [];
@@ -167,6 +170,7 @@ async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promis
   extras = [];
   rotation = false;
   club = false;
+  elsewhere = [];
   setup();
   writes.length = 0;
   delay = 0;
@@ -460,3 +464,128 @@ for (const [width, expected] of /** @type {const} */ ([[1280, ['inline', 'none']
     assert.deepEqual(shown, expected);
   }, { width }));
 }
+
+const valueOf = (/** @type {any} */ page, /** @type {string} */ selector) => page.$eval(selector, (/** @type {any} */ el) => el.value);
+const shown = (/** @type {any} */ page, /** @type {string} */ selector) => page.$eval(selector, (/** @type {any} */ el) => (getComputedStyle(el).display === 'none' ? '' : el.textContent.trim()));
+const typeTimes = async (/** @type {any} */ page) => {
+  await tap(page, panel('mode-times'));
+  await fill(page, '[data-form="times"] [name="start"]', '07:00');
+  await fill(page, '[data-form="times"] [name="end"]', '10:00');
+};
+
+test('a shift chosen in the sheet while the times form is open is nobody else\'s change: the typed times are saved on it', () => onPage(100, async (page) => {
+  await typeTimes(page);
+  await tap(page, '[data-panel="change"][data-type-id="2"]');
+  await answer(page, 'Replace');
+  await settled();
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([override.shift_type_id, override.start_time, override.end_time], [2, '07:00', '10:00']);
+  assert.doesNotMatch(await toasts(page), /changed in the meantime/);
+}, { setup: officeDay }));
+
+test('times that came back from a failed save keep their shift, whatever form was opened on another day', () => onPage(100, async (page) => {
+  await typeTimes(page);
+  fails = (path) => path.startsWith('PUT /schedule/days/');
+  await save(page, 'times');
+  // Away before the answer: the failure finds another day in the sheet.
+  await tap(page, panel('day-next'));
+  await settled();
+  fails = () => false;
+  await tap(page, panel('mode-times'));
+  await tap(page, panel('mode-times'));
+  await tap(page, panel('day-prev'));
+  await settled();
+  assert.equal(await valueOf(page, '[data-form="times"] [name="end"]'), '10:00');
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([override.shift_type_id, override.start_time], [1, '07:00']);
+}, { setup: () => { officeDay(); elsewhere = [{ ...shiftEntry({ shift_type_id: 2 }, 'pattern', { pattern_id: 3 }), date_key: NEXT }]; } }));
+
+test('a new start moves the end of a lesson along; an end set by hand stays, and one before the start is asked for', () => onPage(0, async (page) => {
+  const start = '[data-form="time"] [name="start"]';
+  const end = '[data-form="time"] [name="end"]';
+  const hint = '[data-form="time"] .day-lesson__overnight';
+  await tap(page, panel('mode-time'));
+  await fill(page, start, '10:00');
+  assert.deepEqual([await valueOf(page, end), await shown(page, hint)], ['10:45', '']);
+  await fill(page, end, '09:00');
+  assert.match(await shown(page, hint), /before the start/);
+  await save(page, 'time');
+  await settled();
+  assert.deepEqual([writes.length, held(11)], [0, null]);
+  await fill(page, start, '08:20');
+  assert.deepEqual([await valueOf(page, end), await shown(page, hint)], ['09:00', '']);
+  await save(page, 'time');
+  await settled();
+  assert.deepEqual(held(11), { start_time: '08:20', end_time: '09:00' });
+}, { lesson: 11 }));
+
+test('a night shift is one field: the end moves with the start and is said to be on the next day', () => onPage(0, async (page) => {
+  await tap(page, panel('mode-times'));
+  await fill(page, '[data-form="times"] [name="start"]', '22:00');
+  assert.equal(await valueOf(page, '[data-form="times"] [name="end"]'), '06:00');
+  assert.match(await shown(page, '[data-form="times"] .day-lesson__overnight'), /next day/);
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([override.start_time, override.end_time], ['22:00', '06:00']);
+}, { setup: officeDay }));
+
+test('the lessons and dates of a day stand by their start', () => onPage(0, async (page) => {
+  const names = await page.$$eval('.day-sheet__cards [data-panel="lesson"], .day-sheet__cards .day-sheet__shift', (/** @type {any[]} */ all) => all.map((el) => el.textContent));
+  const at = ['Maths', 'German', 'Sport', 'Handball'].map((name) => names.findIndex((/** @type {string} */ text) => text.includes(name)));
+  assert.deepEqual(at, [...at].sort((a, b) => a - b), String(at));
+  assert.ok(at.every((index) => index >= 0));
+}, { setup: () => { club = true; } }));
+
+test('what was typed into one lesson form is still there after another was saved, and after the whole day', () => onPage(100, async (page) => {
+  const subject = '[data-form="substitute"] [name="subject"]';
+  await tap(page, panel('mode-substitute'));
+  await page.waitForSelector(panel('subject'));
+  await fill(page, subject, 'Film');
+  await tap(page, panel('mode-time'));
+  await fill(page, '[data-form="time"] [name="start"]', '10:00');
+  await save(page, 'time');
+  await settled();
+  assert.deepEqual(held(11), { start_time: '10:00', end_time: '10:45' });
+  assert.equal(await valueOf(page, subject), 'Film', 'shown again, not saved');
+  await tap(page, panel('mode-room'));
+  await fill(page, '[data-form="room"] [name="room"]', 'C3');
+  await tap(page, panel('lesson-back'));
+  await tap(page, '[data-panel="lesson"][data-item="11"]');
+  await tap(page, panel('mode-room'));
+  assert.equal(await valueOf(page, '[data-form="room"] [name="room"]'), 'C3');
+  await tap(page, panel('mode-substitute'));
+  assert.equal(await valueOf(page, subject), 'Film');
+  await save(page, 'substitute');
+  await settled();
+  assert.deepEqual([held(11)?.title, held(11)?.start_time], ['Film', '10:00']);
+}, { lesson: 11 }));
+
+test('a shift change taken back while the times form is open is nobody else\'s change either', () => onPage(100, async (page) => {
+  await typeTimes(page);
+  await tap(page, '[data-panel="change"][data-type-id="2"]');
+  await answer(page, 'Replace');
+  await settled();
+  await undo(page);
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([override.shift_type_id, override.start_time], [1, '07:00']);
+}, { setup: officeDay }));
+
+test('times that came back still say so when somebody else changed the shift since', () => onPage(100, async (page) => {
+  await typeTimes(page);
+  fails = (path) => path.startsWith('PUT /schedule/days/');
+  await save(page, 'times');
+  await tap(page, panel('day-next'));
+  await settled();
+  fails = () => false;
+  override = { ...override, shift_type_id: 2 };
+  await tap(page, panel('day-prev'));
+  await settled();
+  writes.length = 0;
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([writes.length, override.start_time], [0, null]);
+  assert.match(await toasts(page), /changed in the meantime/);
+}, { setup: officeDay }));

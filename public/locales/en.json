@@ -8163,7 +8163,9 @@
             "changedCount": "{{count}} changed",
             "changedCount_one": "{{count}} changed",
             "shiftChanged": "The shift of this day was changed in the meantime. Nothing was saved, and the day has been reloaded.",
-            "replaced": "Replaced: {{what}}."
+            "replaced": "Replaced: {{what}}.",
+            "nextDay": "Ends the next day.",
+            "endBeforeStart": "The end is before the start. Please enter the end."
         }
     },
     "pairDisplay": {

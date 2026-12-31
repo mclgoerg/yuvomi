@@ -8607,7 +8607,9 @@
             "changedCount_few": "{{count}} zmiany",
             "changedCount_many": "{{count}} zmian",
             "shiftChanged": "Zmiana tego dnia została w międzyczasie zmieniona. Nic nie zapisano, a dzień wczytano ponownie.",
-            "replaced": "Zastąpiono: {{what}}."
+            "replaced": "Zastąpiono: {{what}}.",
+            "nextDay": "Kończy się następnego dnia.",
+            "endBeforeStart": "Koniec jest przed początkiem. Podaj godzinę końca."
         }
     },
     "pairDisplay": {

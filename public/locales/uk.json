@@ -8607,7 +8607,9 @@
             "changedCount_few": "{{count}} зміни",
             "changedCount_many": "{{count}} змін",
             "shiftChanged": "Зміну цього дня тим часом змінили. Нічого не збережено, день завантажено знову.",
-            "replaced": "Замінено: {{what}}."
+            "replaced": "Замінено: {{what}}.",
+            "nextDay": "Закінчується наступного дня.",
+            "endBeforeStart": "Кінець раніше за початок. Укажіть час закінчення."
         }
     },
     "pairDisplay": {

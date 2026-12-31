@@ -8408,7 +8408,9 @@
             "changedCount_one": "{{count}} změna",
             "changedCount_few": "{{count}} změny",
             "shiftChanged": "Směna tohoto dne se mezitím změnila. Nic se neuložilo a den byl znovu načten.",
-            "replaced": "Nahrazeno: {{what}}."
+            "replaced": "Nahrazeno: {{what}}.",
+            "nextDay": "Končí následující den.",
+            "endBeforeStart": "Konec je před začátkem. Zadejte konec."
         }
     },
     "pairDisplay": {
