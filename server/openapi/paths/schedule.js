@@ -147,6 +147,20 @@ const ownTime = (/** @type {string} */ description) => ({
 const ownTimeFields = { start_time: ownTime('Own start of this day.'), end_time: ownTime('Own end of this day.') };
 const keepLessons = { type: 'boolean', description: 'The override replaces the rotation only; the lessons of plans stay. Left out: kept as stored, true when the override gets own times for the first time.' };
 
+// PUT /days writes the override whole: what `main` leaves out is removed.
+const mainTime = (/** @type {string} */ description) => ({
+  ...ownTime(description),
+  description: `${description} \`HH:MM\`, only together with the other one; left out, \`null\` or \`""\` removes the own times and the shift type's apply.`,
+});
+const mainProperties = {
+  shift_type_id: bodyId('The shift type; `null` is an explicit day off.', { nullable: true }),
+  note: text(MAX_SCHEDULE_NOTE, true, 'A note; left out, `null` or `""` removes the stored one.'),
+  field_values: { ...fieldValues, description: `${fieldValues.description} Left out, the stored values stay while the shift type does, else they are removed.` },
+  start_time: mainTime('Own start of this day.'),
+  end_time: mainTime('Own end of this day.'),
+  keep_lessons: { type: 'boolean', description: 'The override replaces the rotation only; the lessons of plans stay. Left out: true when the body gives own times, else false.' },
+};
+
 const overrideFields = {
   user_id: userIdField,
   shift_type_id: optionalShiftTypeId,
@@ -727,7 +741,7 @@ function planPaths() {
       put: withIdempotencyHeader(op({
         ...write,
         summary: 'Write the override and extra shifts of one day at once',
-        description: `One transaction and one reminder resync. \`main\` is the whole override (left out = untouched, \`null\` = removed; \`start_time\`/\`end_time\` left out = the shift type's, \`keep_lessons\` left out = true when times are given); \`extras\` adds, changes and removes extra shifts of that person and day. Answers \`entries\` (the day as in GET /schedule/entries) and \`previous\`, a body for this same endpoint that undoes the write. Accepts an \`Idempotency-Key\`.${OWNER_NOTE}`,
+        description: `One transaction and one reminder resync. \`main\` is the whole override (\`main\` itself left out = untouched, \`null\` = removed). Inside it, left out means removed: \`note\`, and \`start_time\`/\`end_time\` (the shift type's times apply); \`keep_lessons\` left out = true when times are given, else false; \`field_values\` left out stay while the shift type does; \`extras\` adds, changes and removes extra shifts of that person and day. Answers \`entries\` (the day as in GET /schedule/entries) and \`previous\`, a body for this same endpoint that undoes the write. Accepts an \`Idempotency-Key\`.${OWNER_NOTE}`,
         params: [dayKeyParam],
         requestBody: body({
           properties: {
@@ -735,7 +749,7 @@ function planPaths() {
             main: {
               type: ['object', 'null'],
               required: ['shift_type_id'],
-              properties: { shift_type_id: bodyId('The shift type; `null` is an explicit day off.', { nullable: true }), note: noteField, field_values: fieldValues, ...ownTimeFields, keep_lessons: keepLessons },
+              properties: mainProperties,
             },
             extras: {
               type: 'object',

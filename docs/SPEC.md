@@ -6344,7 +6344,8 @@ API (and therefore MCP) only.
 `schedule_x_plan_periods`, `schedule_x_plan_items`, `schedule_x_day_changes`,
 `schedule_x_entry_times`. They are **not** part of the numbered migrations: `ensureScheduleTables()`
 (`server/db/schedule-tables.ts`) creates whatever is missing at every start, also after a restore, and
-no column is added to an existing table. A database that holds them opens in a build that does not know
+upgrades existing ones by its own ordered steps (only adding, each safe to repeat; the version reached is
+in `schedule_x_schema`). No column is added to a table of the numbered migrations. A database that holds them opens in a build that does not know
 them. A migration that rebuilds one of the two shift tables with foreign keys on would delete the own
 times by cascade, so `holdEntryTimes()` reads them before `migrate()` and puts them back after. A build
 without these tables cannot do that.

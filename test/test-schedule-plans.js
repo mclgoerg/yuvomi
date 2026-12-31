@@ -25,6 +25,7 @@ const { buildScheduleFeed } = await import('../server/services/schedule-ics.js')
 const { syncScheduleRemindersForUser } = await import('../server/services/schedule-reminders.js');
 const { scheduleOverviewSlice } = await import('../server/services/schedule-slices.ts');
 const { processDueNotifications } = await import('../server/services/notifications.js');
+const { schedulePaths } = await import('../server/openapi/paths/schedule.js');
 const { removeUser } = await import('../server/services/user-removal.js');
 const { defaultEmptyBody } = await import('../server/middleware/empty-body.js');
 const { createErrorHandler } = await import('../server/middleware/error-handler.js');
@@ -758,4 +759,13 @@ test('the push for a shift with own times names that time', async () => {
   const pushService = /** @type {any} */ ({ sendPushToUser: async (/** @type {any} */ _db, /** @type {any} */ _user, /** @type {any} */ payload) => { sent.push(payload.body); return 1; } });
   await processDueNotifications(db, { pushService, now: new Date('2027-01-05T15:00:00Z') });
   assert.deepEqual(sent.map((body) => body.slice(-5)).sort(), ['09:00', '15:00']);
+});
+
+// ---- the contract text
+
+test('the API description says that main in PUT /days removes what it leaves out', () => {
+  const main = schedulePaths()['/api/v1/schedule/days/{dateKey}'].put.requestBody.content['application/json'].schema.properties.main.properties;
+  for (const key of ['start_time', 'end_time', 'note']) assert.match(main[key].description, /left out, .*removes/i, key);
+  assert.match(main.keep_lessons.description, /else false/);
+  for (const [key, value] of Object.entries(main)) assert.doesNotMatch(/** @type {any} */ (value).description, /left out keeps|kept as stored/i, key);
 });
