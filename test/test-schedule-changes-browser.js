@@ -533,7 +533,7 @@ test('a night shift is one field: the end moves with the start and is said to be
 
 test('the lessons and dates of a day stand by their start', () => onPage(0, async (page) => {
   const names = await page.$$eval('.day-sheet__cards [data-panel="lesson"], .day-sheet__cards .day-sheet__shift', (/** @type {any[]} */ all) => all.map((el) => el.textContent));
-  const at = ['Maths', 'German', 'Sport', 'Handball'].map((name) => names.findIndex((text) => text.includes(name)));
+  const at = ['Maths', 'German', 'Sport', 'Handball'].map((name) => names.findIndex((/** @type {string} */ text) => text.includes(name)));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), String(at));
   assert.ok(at.every((index) => index >= 0));
 }, { setup: () => { club = true; } }));
