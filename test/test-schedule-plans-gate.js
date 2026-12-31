@@ -83,4 +83,11 @@ test('write: the member changes their own plan', async () => {
   const again = await member('PUT', '/schedule/days/2027-01-06', add, { 'Idempotency-Key': 'day-1' });
   assert.deepEqual(again.body, first.body);
   assert.equal((await member('GET', '/schedule/extras?from=2027-01-06&to=2027-01-06')).body.data.length, 1);
+  // Express also routes these spellings here, so the key has to hold on them.
+  for (const [day, spelled] of [['2027-01-07', '/schedule/days/2027-01-07/'], ['2027-01-08', '/Schedule/Days/2027-01-08']]) {
+    const once = await member('PUT', spelled, add, { 'Idempotency-Key': `key-${day}` });
+    assert.equal(once.status, 200, spelled);
+    assert.deepEqual((await member('PUT', spelled, add, { 'Idempotency-Key': `key-${day}` })).body, once.body);
+    assert.equal((await member('GET', `/schedule/extras?from=${day}&to=${day}`)).body.data.length, 1, spelled);
+  }
 });

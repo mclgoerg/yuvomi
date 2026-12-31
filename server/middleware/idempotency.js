@@ -50,7 +50,8 @@ const IN_FLIGHT_TIMEOUT_SECONDS = 60;
  * @param {any} req
  */
 function addsRowsByPut(req) {
-  return req.method === 'PUT' && /^\/schedule\/days\/[^/]+$/.test(req.path);
+  // Express takes any case and a trailing slash, so this does too.
+  return req.method === 'PUT' && /^\/schedule\/days\/[^/]+\/?$/i.test(req.path);
 }
 
 /**
