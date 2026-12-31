@@ -654,6 +654,8 @@
 /* ------------------------------------------------------------------ Woche */
 
 .sv-weekwrap {
+  /* Holds the screen-reader texts of the cells inside the scrolling box. */
+  position: relative;
   max-inline-size: 100%;
   overflow-x: auto;
 }
