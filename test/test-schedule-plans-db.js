@@ -137,10 +137,17 @@ test('a backup of the first shape restores and is upgraded', async () => {
   assertUpgradedWithData();
 });
 
-test('the steps are safe to repeat', () => {
+// The merged build before the version table has every column and no row.
+test('the steps are safe to repeat on a database that already has their columns', () => {
   const db = dbmod.get();
-  db.exec('UPDATE schedule_x_schema SET version = 1');
+  db.exec('UPDATE schedule_x_entry_times SET keep_lessons = 1 WHERE override_id = 1');
+  db.exec('UPDATE schedule_x_plans SET revision = 3');
+  const rows = () => [db.prepare('SELECT * FROM schedule_x_plans').all(), db.prepare('SELECT * FROM schedule_x_day_changes').all(), db.prepare('SELECT * FROM schedule_x_entry_times ORDER BY id').all()];
+  const before = rows();
+  db.exec('DELETE FROM schedule_x_schema');
   ensureScheduleTables(db);
   ensureScheduleTables(db);
-  assertUpgradedWithData();
+  assert.deepEqual(rows(), before);
+  assert.equal(db.prepare('SELECT version FROM schedule_x_schema').get().version, 2);
+  assert.deepEqual(named('trigger'), TRIGGERS);
 });
