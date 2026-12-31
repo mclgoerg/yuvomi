@@ -1170,7 +1170,7 @@
   gap: var(--space-2);
 }
 
-/* Narrow: the brush bar is the bottom of the screen, over the navigation - filling is its own mode. */
+/* Narrow: the brush bar is the bottom of the screen; the navigation is gone meanwhile (layout/bottom-zone.css). */
 .sv-root.is-filling:not(.has-rail) .sv-fill__bar {
   position: fixed;
   inset-inline: 0;
@@ -1268,6 +1268,11 @@
   border: 0;
   background: var(--color-fill-well);
   color: var(--color-text-primary);
+}
+
+/* The bar is raised, and in the dark a raised surface has the colour of a well: a tint of the text shows in both. */
+.sv-root.is-filling:not(.has-rail) .sv-brush:not(.sv-shift) {
+  background: color-mix(in srgb, var(--color-text-primary) 12%, var(--color-surface-elevated));
 }
 
 .sv-brush[aria-pressed="true"] {

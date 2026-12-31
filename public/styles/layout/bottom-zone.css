@@ -93,6 +93,12 @@ html:has(.app-page.is-selecting) {
   html:has(.app-page.is-selecting) .nav-bottom {
     display: none;
   }
+
+  /* Filling the month (schedule) is a mode of its own as well: its brush bar takes the bottom of the screen. A higher
+   * z-index is not enough, iOS Safari stacks the capsule over a fixed bar inside a scrolling page. */
+  html:has(.sv-root.is-filling:not(.has-rail)) .nav-bottom {
+    display: none;
+  }
 }
 
 .toast-container,

@@ -356,3 +356,23 @@ test('Fuellen fuer eine Person ohne Schreibrecht oeffnet nichts', () => withProb
   assert.equal(await page.$('.sv-fill'), null);
   assert.ok(await page.$('.sv-month'), 'der Monat steht unveraendert');
 }));
+
+test('On a phone the navigation is gone while filling, every brush can be tapped, and it is back afterwards', () => withProbe(async (/** @type {any} */ page) => {
+  await page.setViewport({ width: 393, height: 710 });
+  // The probe page has no shell: the capsule stands in for it. iOS Safari draws it over a fixed bar whatever the z-index says.
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<nav class="nav-bottom"><div class="nav-bottom__items">x</div></nav>'));
+  const navShown = () => page.$eval('.nav-bottom', (/** @type {any} */ el) => getComputedStyle(el).display !== 'none');
+  assert.equal(await navShown(), true);
+  await page.evaluate(() => /** @type {any} */ (window).__open({ userId: 1, month: '2026-12' }));
+  await page.waitForSelector('.sv-fill [data-date="2026-12-08"]');
+  assert.equal(await navShown(), false);
+  const covered = await page.$$eval('[data-brush]', (/** @type {any[]} */ list) => list.filter((el) => el.offsetParent).filter((el) => {
+    el.scrollIntoView({ block: 'nearest' });
+    const box = el.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }).map((el) => el.textContent.trim()));
+  assert.deepEqual(covered, []);
+  await page.click('[data-fill="cancel"]');
+  await closed(page);
+  assert.equal(await navShown(), true);
+}));
