@@ -265,11 +265,7 @@ export function daySheetHtml(draft: DayDraft) {
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-prev" aria-label="' + esc(t('schedule.views.prevDay')) + '"><i data-lucide="chevron-left" class="sv-flip" aria-hidden="true"></i></button>'
     + '<span aria-live="polite">' + esc(dateText(dateKey, { weekday: true })) + '</span>'
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-next" aria-label="' + esc(t('schedule.views.nextDay')) + '"><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button></div>';
-  // Where a rotation runs, each entry says whether it comes from it or was changed for this day.
-  const rotation = hasRotation(userId);
-  const originLine = (entry: ScheduleEntry) => (!rotation || (entry.source !== 'override' && entry.source !== 'pattern') ? ''
-    : '<p class="day-sheet__origin">' + esc(t(entry.source === 'override' ? 'schedule.views.legendChanged' : 'schedule.views.legendRotation')) + '</p>');
-  const cards = (primary.length ? primary.map((entry: ScheduleEntry) => shiftCard(entry, dateKey) + originLine(entry)).join('') : '')
+  const cards = (primary.length ? primary.map((entry: ScheduleEntry) => shiftCard(entry, dateKey)).join('') : '')
     + continuesInto(previous).map((entry) => shiftCard(entry, dateKey, { cont: true })).join('')
     + extras.map((entry: ScheduleEntry) => shiftCard(entry, dateKey, { extra: true })).join('');
   // An entry without a shift is a day off: it then no longer follows a rhythm entered later.

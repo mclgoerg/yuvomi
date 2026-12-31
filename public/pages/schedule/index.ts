@@ -440,7 +440,8 @@ function closeRail() {
   const at = railPanel?.target?.();
   dropRailPanel();
   renderPage();
-  if (at) root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"], [data-grid] [data-date="${at.dateKey}"]`)?.focus();
+  // One person's own control for that day, else the day's cell in the month.
+  if (at) (root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"]`) ?? root?.querySelector<HTMLElement>(`[data-grid] [data-date="${at.dateKey}"]`))?.focus();
 }
 
 let nowShown = false;
@@ -648,7 +649,7 @@ function onGridKey(event: UiEvent) {
   }
   const date = cell.dataset.date;
   // Enter on a day of the month goes on into its list.
-  if (event.key === 'Enter' && !isImeComposing(event)) {
+  if (event.key === 'Enter' && !isImeComposing(event as unknown as KeyboardEvent)) {
     event.preventDefault();
     void showDate(date).then(() => root?.querySelector<HTMLElement>('.sv-following [data-action]')?.focus());
     return true;

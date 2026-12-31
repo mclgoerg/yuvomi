@@ -9,6 +9,7 @@ import { personDay, type PersonDay } from './model.ts';
 import { breakable, colorStyle, dayText, daySummary, disc, holidaysOn, personName, untilShort, wordHtml } from './parts.ts';
 import { ui, people, shownIds, monthGridOf, weekStart } from './view-state.ts';
 import { dayCardHtml, dayHeading } from './view-day.ts';
+import { hasRotation } from './day-sheet.ts';
 
 const CHIPS_MAX = 4;
 
@@ -47,7 +48,10 @@ export function monthCellHtml(dateKey: string, ids: number[], { wide = false, mo
   if (dateKey === todayKey()) classes.push('is-today');
   if (dateKey === ui.date) classes.push('is-selected');
   if (single && info!.first) classes.push('sv-shift', ...(info!.plan ? ['sv-shift--plan'] : []));
-  const spoken = `${dateText(dateKey, { weekday: true })}: ${holidays.length ? `${holidays.map((h) => h.name).join(', ')}. ` : ''}${days.map((day) => `${single ? '' : `${personName(day.userId)} `}${dayText(day)}`).join('; ')}`;
+  // With a rotation, a day changed by hand carries a dot; the legend below the month says so.
+  const changed = single && !outside && info!.first?.source === 'override' && hasRotation(ids[0]);
+  if (changed) classes.push('is-changed');
+  const spoken = `${dateText(dateKey, { weekday: true })}: ${changed ? `${t('schedule.views.legendChanged')}. ` : ''}${holidays.length ? `${holidays.map((h) => h.name).join(', ')}. ` : ''}${days.map((day) => `${single ? '' : `${personName(day.userId)} `}${dayText(day)}`).join('; ')}`;
   const body = single ? singleBody(days[0]) : wide ? chipsBody(days) : barsBody(days);
   return `<button type="button" role="gridcell" class="${classes.join(' ')}"${single && info!.first ? colorStyle(info!.type) : ''} data-action="sv-month-day" data-date="${dateKey}" tabindex="${dateKey === ui.date ? '0' : '-1'}" aria-selected="${dateKey === ui.date}" aria-label="${esc(spoken)}"${dateKey === todayKey() ? ' aria-current="date"' : ''}>`
     + `<span class="sv-month__num" aria-hidden="true">${esc(dayNumberText(parseLocalDateKey(dateKey).getDate()))}</span>`
@@ -66,8 +70,12 @@ function monthGridHtml(wide: boolean) {
     weeks += `<div class="sv-month__week" role="row">${days.slice(i, i + 7).map((dateKey) => monthCellHtml(dateKey, ids, { wide, month })).join('')}</div>`;
   }
   return `<div class="sv-month${ids.length === 1 ? ' sv-month--single' : ''}" role="grid" aria-label="${esc(formatMonthYear(year, number))}" data-grid>`
-    + `<div class="sv-month__week sv-month__week--head" role="row">${head}</div>${weeks}</div>`;
+    + `<div class="sv-month__week sv-month__week--head" role="row">${head}</div>${weeks}</div>`
+    + (ids.length === 1 && hasRotation(ids[0]) ? legendHtml() : '');
 }
+
+const legendHtml = () => `<p class="sv-legend"><span class="sv-legend__item"><span class="sv-legend__key sv-legend__key--plan" aria-hidden="true"></span>${esc(t('schedule.views.legendRotation'))}</span>`
+  + `<span class="sv-legend__item"><span class="sv-legend__key sv-legend__key--changed" aria-hidden="true"></span>${esc(t('schedule.views.legendChanged'))}</span></p>`;
 
 /** The chosen day below the calendar (wide: in the right-hand column). */
 export function monthDayHtml() {

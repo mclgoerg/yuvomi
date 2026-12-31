@@ -328,3 +328,29 @@ test('a link from outside shows the day without changing the remembered view', a
     assert.equal(viewState.savedView(), before);
   });
 });
+
+test('the week names the hours per person and the month marks a day changed against the rotation', async () => {
+  const held = [entry('2026-10-14', 1, early), entry('2026-10-15', 1, early, { source: 'pattern', pattern_id: 1 })];
+  const patterns = [{ id: 1, user_id: 1, name: 'R', is_active: 1, cycle_length: 1, days: [] }];
+  const answers = { '/schedule/entries': answerEntries(held), '/schedule/patterns': { data: patterns }, '/schedule/patterns/1/days': { data: [] } };
+  await withSchedule({ width: 390, types: [early], path: '/schedule/week', answers }, async (page) => {
+    assert.match(page.container.querySelector('.sv-person__hours')?.textContent ?? '', /schedule\.hoursValue\{"value":"16"\}/);
+  });
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers }, async (page) => {
+    assert.ok(page.container.querySelector('.sv-legend'));
+    assert.deepEqual([...page.container.querySelectorAll('.sv-month__day.is-changed')].map((el) => el.getAttribute('data-date')), ['2026-10-14']);
+  });
+});
+
+test('a short window shows the brushes this person uses first, the rest behind one button', async () => {
+  const other = shiftTypeRow({ id: 5, name: 'Lesson', short_code: 'L5' });
+  const patterns = [{ id: 1, user_id: 1, name: 'R', is_active: 1, cycle_length: 1, days: [{ position: 0, shift_type_id: 1 }] }];
+  await withSchedule({ width: 390, types: [other, early], path: '/schedule/month', answers: { '/schedule/patterns': { data: patterns }, '/schedule/patterns/1/days': { data: patterns[0].days } } }, async (page) => {
+    await page.tap('[data-action="sv-fill"]');
+    const brushes = [...page.container.querySelectorAll('[data-brush]')];
+    assert.deepEqual(brushes.map((el) => el.getAttribute('data-brush')), ['free', 'clear', 'type:1', 'type:5']);
+    assert.deepEqual(brushes.map((el) => el.classList.contains('sv-brush--more')), [false, false, false, true]);
+    await page.tap('[data-all-brushes]');
+    assert.ok(page.container.querySelector('.sv-fill__brushes.is-all'));
+  });
+});

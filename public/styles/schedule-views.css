@@ -736,6 +736,8 @@
   background: color-mix(in srgb, var(--color-text-primary) var(--tint-wash), var(--color-bg));
 }
 
+.sv-week tbody .sv-week__holiday td { block-size: auto; }
+
 /* The name of a holiday stays in sight while the people scroll sideways. */
 .sv-week__holiday .sv-holidays {
   position: sticky;
@@ -958,6 +960,48 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sv-month__day.is-changed { position: relative; }
+
+.sv-month__day.is-changed::after,
+.sv-legend__key--changed {
+  inline-size: var(--space-1h);
+  block-size: var(--space-1h);
+  border-radius: var(--radius-full);
+  background: currentcolor;
+}
+
+.sv-month__day.is-changed::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+}
+
+.sv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.sv-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sv-legend__key { display: inline-block; }
+
+.sv-legend__key--plan {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-accent) var(--tint-wash), var(--color-surface));
+}
+
 .sv-month__day.is-today .sv-month__num {
   background: var(--color-accent);
   color: var(--color-text-on-accent);
@@ -1023,14 +1067,14 @@
 .sv-chip {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-0h);
   min-inline-size: 0;
-  padding: 1px var(--space-1);
+  padding: 1px var(--space-0h);
   border-radius: var(--radius-xs);
   font-size: var(--text-xs);
 }
 
-.sv-chip > .sv-word { flex: 1 1 auto; min-inline-size: 0; text-align: start; }
+.sv-chip > .sv-word { flex: 1 1 auto; min-inline-size: 0; text-align: start; text-overflow: clip; }
 
 .has-rail .sv-month__day,
 .sv-month:not(.sv-month--single) .sv-month__chips { min-inline-size: 0; }
