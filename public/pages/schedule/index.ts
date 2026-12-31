@@ -44,6 +44,7 @@ import {
   ui, isViewId, resetUi, loadRange, covers, shownIds, people, toggledFilter, rememberView, rememberDayMode,
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
 } from './view-state.ts';
+import { isImeComposing } from '/utils/tactile.ts';
 import { fitWords, personName, disc, dayTitle, shortDate } from './parts.ts';
 import { renderDay, freeHtml, dayCardHtml, dayHeading } from './view-day.ts';
 import { renderWeek } from './view-week.ts';
@@ -362,6 +363,7 @@ function renderShell() {
   });
   root.addEventListener('change', (event: UiEvent) => PAGES[activeView]?.onChange?.(event));
   root.addEventListener('keydown', (event: UiEvent) => {
+    if (event.key === 'Escape' && railPanel && !isFilling()) { event.preventDefault(); closeRail(); return; }
     if (onGridKey(event)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target.closest('[role="button"][data-action]');
@@ -416,11 +418,29 @@ function renderPage() {
     fitWords(root);
     if (isFilling()) mountFill(root);
     mountRail(root);
+    markEdited(root);
     const mode = body.querySelector<HTMLElement>('.sv-mode');
     if (mode) attachSegmentIndicator(mode, { key: 'schedule-day-mode' });
   } else if (!needsShiftTypes(activeView)) PAGES[activeView].afterRender?.(body);
   revealNow(body);
   if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
+}
+
+/** The week cell whose day stands in the right-hand column: marked, and scrolled back into sight. */
+function markEdited(host: HTMLElement) {
+  const at = railPanel?.target?.();
+  if (!at) return;
+  const cell = host.querySelector<HTMLElement>(`.sv-week .sv-cell[data-user="${at.userId}"][data-date="${at.dateKey}"]`);
+  cell?.classList.add('is-edited');
+  cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
+/** Escape closes the right-hand column and goes back to the cell it was opened from. */
+function closeRail() {
+  const at = railPanel?.target?.();
+  dropRailPanel();
+  renderPage();
+  if (at) root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"], [data-grid] [data-date="${at.dateKey}"]`)?.focus();
 }
 
 let nowShown = false;
@@ -494,6 +514,7 @@ async function openFill({ userId = null, month = null }: { userId?: number | nul
   if (activeView !== 'month') await navigate(scheduleRouteForView('month'));
   if (!(await startFill({ userId: person, month: startMonth }))) return;
   await showRange();
+  root?.querySelector<HTMLElement>('[data-brush][aria-pressed="true"]')?.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -626,6 +647,12 @@ function onGridKey(event: UiEvent) {
     return true;
   }
   const date = cell.dataset.date;
+  // Enter on a day of the month goes on into its list.
+  if (event.key === 'Enter' && !isImeComposing(event)) {
+    event.preventDefault();
+    void showDate(date).then(() => root?.querySelector<HTMLElement>('.sv-following [data-action]')?.focus());
+    return true;
+  }
   const steps: Record<string, number> = { ArrowLeft: -rtl, ArrowRight: rtl, ArrowUp: -7, ArrowDown: 7 };
   let target: string | null = null;
   if (steps[event.key!] !== undefined) target = addLocalDays(date, steps[event.key!]);

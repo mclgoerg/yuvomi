@@ -219,6 +219,8 @@ export interface MonthEditorSession {
   weekStart: number;
   loaded: Set<string>;
   sequenceDone: boolean;
+  /** Phone: the brush bar shows every shift type, not only the person's own. */
+  allBrushes: boolean;
   dragging: boolean;
   suppressClick: boolean;
   saving: boolean;

@@ -711,6 +711,50 @@
   font-size: var(--text-sm);
 }
 
+.sv-person__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.sv-week--people tbody .sv-person__text { align-items: flex-start; }
+
+.sv-person__hours {
+  color: var(--color-text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sv-week td.is-weekend,
+.sv-week th.sv-daycell.is-weekend,
+.sv-month__day.is-weekend:not(.sv-shift, .is-outside) {
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-text-primary) var(--tint-wash), var(--color-bg));
+}
+
+/* The name of a holiday stays in sight while the people scroll sideways. */
+.sv-week__holiday .sv-holidays {
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 2 * var(--page-inline-pad));
+}
+
+.sv-week__holiday .sv-holiday,
+.sv-week__holiday .sv-holiday > span { white-space: normal; }
+
+/* The cell whose day is open in the right-hand column. */
+.sv-cell.is-edited {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.sv-week--people .sv-cell { scroll-margin-inline-start: 7rem; }
+
 .sv-person__name {
   max-inline-size: 100%;
   overflow: hidden;
@@ -1081,7 +1125,7 @@
   max-block-size: 55vh;
   max-block-size: 55dvh;
   overflow-y: auto;
-  padding: var(--space-3) var(--page-inline-pad) calc(var(--space-3) + var(--safe-area-inset-bottom));
+  padding: var(--space-2) var(--page-inline-pad) calc(var(--space-2) + var(--safe-area-inset-bottom));
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-surface-elevated);
   box-shadow: 0 -4px 24px color-mix(in srgb, var(--color-text-primary) var(--tint-state), transparent);
@@ -1107,14 +1151,28 @@
 
 .sv-fill__brushes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
   gap: var(--space-2);
   padding: var(--space-1);
 }
 
+/* Narrow: first what this person uses, the other shift types behind one button. */
+.sv-root.is-filling:not(.has-rail) .sv-fill__brushes:not(.is-all) .sv-brush--more:not([aria-pressed="true"]) { display: none; }
+.has-rail .sv-brush--all { display: none; }
+
+.sv-brush__name.sv-word {
+  display: -webkit-box;
+  text-align: center;
+  white-space: normal;
+  hyphens: auto;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* Narrow: many shift types scroll inside their own box, so the month stays in sight. */
 .sv-root.is-filling:not(.has-rail) .sv-fill__brushes {
-  max-block-size: 10.5rem;
+  max-block-size: 12rem;
   overflow-y: auto;
 }
 

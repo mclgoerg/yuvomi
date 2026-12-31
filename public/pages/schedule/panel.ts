@@ -22,6 +22,8 @@ export interface Panel {
   onSubmit?: (event: UiEvent, control: PanelControl) => unknown;
   onChange?: (event: UiEvent, control: PanelControl) => unknown;
   onClose?: () => void;
+  /** The day being edited, so the column's page can mark its cell. */
+  target?: () => { userId: number; dateKey: string };
 }
 
 /** What the page gives: where the column is, and how to draw the page again. */
