@@ -6332,6 +6332,84 @@ carries a `user_id`.
   `overviewFetchRange()`); no new migration. The old `/schedule/overview` route redirects to
   `/schedule/household`.
 
+#### Plans, subjects and single-entry changes
+
+A second source of entries beside rotations: a **plan** is a dated timetable or set of fixed times of
+one person (school, university, vocational school, work, self-employment, club, other). Rotations,
+overrides and extra shifts keep their tables and their behaviour; a household without any of the data
+below gets the same answers as before. There is **no screen for this yet**: it is reachable through the
+API (and therefore MCP) only.
+
+**Tables.** `schedule_x_subjects`, `schedule_x_plans`, `schedule_x_plan_blocks`,
+`schedule_x_plan_periods`, `schedule_x_plan_items`, `schedule_x_day_changes`,
+`schedule_x_entry_times`. They are **not** part of the numbered migrations: `ensureScheduleTables()`
+(`server/db/schedule-tables.ts`) creates whatever is missing at every start, also after a restore, and
+upgrades existing ones by its own ordered steps (only adding, each safe to repeat; the version reached is
+in `schedule_x_schema`). No column is added to a table of the numbered migrations. A database that holds them opens in a build that does not know
+them. A migration that rebuilds one of the two shift tables with foreign keys on would delete the own
+times by cascade, so `holdEntryTimes()` reads them before `migrate()` and puts them back after. A build
+without these tables cannot do that.
+
+| Table | Holds |
+|---|---|
+| subjects | per person: name (unique per person), short name, usual room, teacher, colour |
+| plans | person, `series_id`, name, category, kind (`timetable`/`times`), `weeks` 1-8, anchor Monday, `valid_from`/`valid_until`, `active`, `only_without_others`, `pause_school_holidays`, `pause_public_holidays`, `counts_as_work`, `revision`, `source_pattern_id` |
+| plan_blocks | date ranges; a plan with blocks applies only inside them |
+| plan_periods | lesson number, start, end |
+| plan_items | a week of the rotation (or every week) and a weekday, or one date; a period or own times; subject or title; label, room, teacher, colour |
+| day_changes | one per lesson and date: cancelled, or other subject, title, room, teacher, times; plus a note (and what a deleted substitute subject showed) |
+| entry_times | own start and end of one override or one extra shift; `keep_lessons` of an override |
+
+**Resolution** (`scheduleData()`): a day override replaces the whole day, lessons included; one with
+`keep_lessons` replaces the rotation only and the lessons stay. Otherwise
+rotation, plus every active plan that applies on that day, plus extra shifts. A plan applies inside its
+validity and blocks, unless a holiday pauses it, and, with `only_without_others`, only when the person
+has no lesson or shift that day from a rotation or a plan without that switch (a cancelled lesson
+counts, an extra shift does not). A rotation's free marker is left out on a day with lessons. Pauses
+follow the primary holiday region and only work while that holiday layer is switched on. The week of a
+plan is counted in weeks from its anchor, so it runs on across a year change.
+
+A lesson is an entry with `source: "plan"`, `plan_id`, `plan_item_id`, `cancelled`, `change`,
+`counts_as_work`, a `lesson` object with the effective subject, room and teacher, and a `shift_type`
+shaped object with `id: null`.
+
+**Changing a plan** with `effective_from` (a Monday) ends it the day before and starts a copy with the
+changes, sharing `series_id`; day changes from that Monday move along. Without it all weeks change.
+Item ids are stable, so a day change stays with its lesson. `PUT /day-changes` writes and clears many
+in one transaction and returns what was there, for undo.
+
+**Saving over an older copy.** Every plan has a `revision`, raised by each write to it, and `PUT` and
+`DELETE` name the one they read. Another value writes nothing and answers 409 `schedule_plan_changed`
+with the plan and all parts of its series. Parts of a series never overlap. A one-off item that is added
+or moved must lie inside the validity and blocks, and before `effective_from` it is refused rather than
+dropped. The answer of a save counts the day changes it removed (`dropped_day_changes`).
+
+**Converting** a rotation used as a timetable (`POST /patterns/{id}/convert`, with `dry_run`) builds a
+plan from its rows, creates the missing subjects and switches the rotation off without deleting it. The
+cycle must be a multiple of seven days, at most eight weeks, and at most 400 lessons. The preview names
+older rotations that apply again (`revealed_pattern_ids`) and newer ones beside which the lessons will
+show (`overlapping_pattern_ids`). While the plan exists, its rotation is not converted again.
+
+**Own times** (leaving early, half a day of holiday) are `start_time`/`end_time` on the override and extra
+routes and in their lists; left out keeps them, `null` removes them, and a change of shift type drops them.
+The entry then carries `own_times: true`, the type's `type_times` and `absence`. **A type without clock
+times is an absence:** it never counts as working time, a shift or a night, also with own times, and gets
+no start reminder. An override that gets own times keeps the day's lessons unless `keep_lessons` says
+otherwise; `POST /overrides/fill` writes whole days and removes both.
+
+**One day in one write:** `PUT /days/{dateKey}` sets or removes the override and adds, changes and removes
+extra shifts in one transaction. It answers the day and `previous`, a body for the same route that undoes
+it, and takes an `Idempotency-Key` (the one `PUT` that does, because it adds rows).
+
+**Rights** are those of patterns: `read` sees every plan and subject, writing needs `write` and is the
+person's own data, admins anyone's. Deleting a person removes their plans and subjects; deleting a
+subject writes its name, room, teacher and colour into the lessons that used it.
+
+**Other readers.** The ICS feed writes lessons with a stable UID per item and date, room as location,
+and leaves cancelled ones out; own times apply there, to shift-start reminders and to the time the push
+message names. **Lessons get no reminders.** The dashboard overview lists lessons with `source: "plan"` and a negative `shift_type.id`,
+cancelled ones left out.
+
 ### Member Availability (migration v287, #1591)
 
 One status per person that always ends. Behaviour and surfaces are described under the overview's family widget.

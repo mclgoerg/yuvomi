@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Plans, subjects and single-lesson changes for the Schedule, over the API.** A person can have
+  dated timetables or fixed times beside their rotations (week rotations, block periods, holiday
+  pauses, "from this Monday on"), cancel or change one lesson on one day, give one shift its own
+  times, and turn a rotation used as a timetable into a plan. There is no screen for it yet; the
+  Schedule looks and answers as before until someone creates such data.
 - **Day, Week and Month in the Schedule.** One switch replaces My plan and Household. **Day** shows a week strip,
   when everyone is free, and the day as a list or a timeline with what runs now; **Week** shows days and people in one
   grid; **Month** shows a calendar with the chosen day below. A tap on the title returns to today, a tap on a person

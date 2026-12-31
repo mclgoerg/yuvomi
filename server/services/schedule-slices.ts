@@ -44,11 +44,15 @@ type ScheduleEntry = {
   crosses_midnight: unknown;
   shift_type?: ShiftType | null;
   is_free?: unknown;
+  cancelled?: boolean;
+  absence?: boolean;
+  plan_item_id?: number;
 };
 type TodayShift = {
   date_key: unknown;
   source: unknown;
   crosses_midnight: unknown;
+  absence?: true;
   shift_type: Required<ShiftType>;
 };
 
@@ -84,13 +88,16 @@ export function scheduleOverviewSlice(
   const { userId } = options;
   const myShiftsToday = guard('myShiftsToday', (): TodayShift[] => (
     scheduleData(db, ctx.today, ctx.today, userId).entries as ScheduleEntry[])
-    .filter((entry) => entry.shift_type && !entry.is_free)
+    .filter((entry) => entry.shift_type && !entry.is_free && !entry.cancelled)
     .map((entry) => ({
       date_key: entry.date_key,
       source: entry.source,
       crosses_midnight: entry.crosses_midnight,
+      ...(entry.absence ? { absence: true as const } : {}),
       shift_type: {
-        id: entry.shift_type!.id,
+        // A lesson has no shift type. Installed apps require a whole number and
+        // the today view tells rows apart by it: the negated plan item id.
+        id: entry.source === 'plan' ? -entry.plan_item_id! : entry.shift_type!.id,
         name: entry.shift_type!.name,
         short_code: entry.shift_type!.short_code ?? null,
         start_time: entry.shift_type!.start_time ?? null,
