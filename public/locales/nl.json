@@ -7931,7 +7931,7 @@
             "tplItem": {
                 "vocational": "Lessen",
                 "office": "Kantoor",
-                "club": "Training"
+                "club": "Clubavond"
             },
             "forPerson": "Voor {{name}}",
             "cellName": "{{day}}, lesuur {{period}}",

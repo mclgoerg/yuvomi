@@ -7342,8 +7342,9 @@ One page module with nine deep-link routes (pattern like Settings, not like the 
 ### Schedule (`/schedule`)
 
 Off by default. One switch with three views, **Tag | Woche | Monat** (`/schedule/day`, `/schedule/week`,
-`/schedule/month`), and a **⋯ menu** for everything else: fill in a month, rotations, shift types and custom fields,
-statistics. Statistics (`/schedule/statistics`) and shift types/rotations (`/schedule/setup`) are pages with a way back.
+`/schedule/month`), and a **⋯ menu** for everything else: fill in a month, plans, shift types and custom fields,
+statistics. Statistics (`/schedule/statistics`), shift types/rotations (`/schedule/setup`), plans (`/schedule/plans`)
+and subjects (`/schedule/subjects`) are pages with a way back; the plan editor (`/schedule/plan`) holds a draft.
 Every address is its own route (`public/utils/schedule-tabs.ts`), soft-navigated through the page module's `update()`.
 
 **Start view.** The bare `/schedule` opens the view last used by this account; without one, the day. The choices of
@@ -7351,7 +7352,7 @@ the former tabs carry over (household layout "Heute"/"Leisten" to the day, "Rast
 Month/Week switch). List or timeline and the people filter are kept per account too. **Old addresses redirect**
 (history is replaced): `mine` and `patterns` to the month, `household` and `overview` to the week (`?view=today` to the
 day), `shifts` to `setup`. The dashboard tile and reminder and notification links point at `/schedule/day`. Without a
-shift type every view shows the empty state that leads to the shift types.
+shift type and without any plan every view shows the empty state that leads to the shift types (and offers a plan).
 
 **Header.** ‹ title ›; a tap on the title returns to today (the subtitle says "heute" when away). People: up to four
 avatars - a tap shows only that person, a second tap everyone - and from five people one stacked button that opens a
@@ -7382,6 +7383,17 @@ header has no page title (the `h1` stays for screen readers) and the people shar
 - **Timetables.** An entry's visible name is its **overlay label** (the first filled value of an attached field with
   `show_in_overlay`) on a day with two or more rotation entries; such a day is one block named after the rotation
   with its span, and a one-tap change on it asks first, naming how many entries it replaces.
+- **Plans** (`plans.ts`, `plan-editor.ts`, `subjects.ts`): per person, each plan and rotation with its switch; the
+  templates (school, university, vocational school, fixed hours, shift work = rotation editor, self-employed, club,
+  empty). A new plan is a draft until "Done". *Lesson grid:* a cell opens the subjects of that person; another subject
+  takes its usual room, a room set for one lesson is underlined; one to eight weeks, lesson times, Saturday and
+  Sunday on demand. *Own times:* appointments on weekdays, in one week of the rotation or on single dates. Validity
+  and blocks, the holiday pauses (with a note and a link when the household has no holidays set up), counts as work,
+  only on otherwise empty days. Leaving with changes asks. A change of lessons in a running plan asks from which
+  Monday; a split's undo and a deletion's undo say that changes of single days do not come back. On
+  `schedule_plan_changed` a sheet lists what the others and this draft changed; applying merges the draft onto theirs
+  (`plan-merge.ts`, this draft wins only where both changed the same thing), nothing is dropped unasked. A rotation
+  used as a timetable offers the conversion with preview, field mapping and warnings.
 - **Statistik:** *Month* (hours, shifts, nights, 24-hour duties, weekends per shift type, a day strip, weekly target
   and overtime), *Trend* and *Range* for one person or - for admins - **All** for the household.
 - **Shift types and rotations** (`setup`): the day map of the shift types, the rotations with a week strip, the custom

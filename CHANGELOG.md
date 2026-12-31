@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Plans in the Schedule: everything that repeats.** Under ⋯ → Plans, each person has their plans with a switch.
+  Templates cover school, university, vocational school, fixed working hours, shift work, self-employment and clubs.
+  A lesson grid takes a subject per tap with its usual room, rotates over one to eight weeks and pauses in school
+  and public holidays; other plans are a list of appointments, weekly or on single dates. A change to a running plan
+  asks from which week it applies. If someone else saved the plan meanwhile, the page shows both changes and keeps
+  yours until you decide. Subjects with room and teacher belong to a person and can be copied from another one. A
+  rotation used as a timetable can be turned into one, with a preview.
 - **Day, Week and Month in the Schedule.** One switch replaces My plan and Household. **Day** shows a week strip,
   when everyone is free, and the day as a list or a timeline with what runs now; **Week** shows days and people in one
   grid; **Month** shows a calendar with the chosen day below. A tap on the title returns to today, a tap on a person
@@ -23,8 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Plans, subjects and single-lesson changes for the Schedule, over the API.** A person can have
   dated timetables or fixed times beside their rotations (week rotations, block periods, holiday
   pauses, "from this Monday on"), cancel or change one lesson on one day, give one shift its own
-  times, and turn a rotation used as a timetable into a plan. There is no screen for it yet; the
-  Schedule looks and answers as before until someone creates such data.
+  times, and turn a rotation used as a timetable into a plan. Nothing looks or answers
+  differently until someone creates such data.
 - **Today at a glance on a phone.** The Schedule answers "what is on today?" without tapping:
   Household has a third view, **Heute** (a "Jetzt" strip with one chip per person, a card per person with the running and
   next entry, and the day's lessons as a list; the default on a phone until you choose another view), My plan has a
