@@ -20,6 +20,7 @@ import {
   MAX_BULK_OVERRIDE_DAYS, MAX_CUSTOM_FIELD_NAME, MAX_CYCLE_LENGTH, MAX_FIELD_VALUE_LENGTH, MAX_SCHEDULE_NOTE, MAX_SHORT_CODE, MIN_CYCLE_LENGTH,
 } from '../services/schedule-fields.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
+import { hasScheduleTables } from '../db/schedule-tables.ts';
 
 // Seit #2810 prueft validateRequest() jede Anfrage gegen das Schema ihrer
 // Operation (server/openapi/paths/schedule.js), bevor ein Handler laeuft. Was
@@ -85,6 +86,7 @@ export function rejectedScheduleOwner(database, userId) {
     SELECT 1 FROM schedule_patterns WHERE user_id = @id
     UNION SELECT 1 FROM schedule_overrides WHERE user_id = @id
     UNION SELECT 1 FROM schedule_extra_shifts WHERE user_id = @id
+    ${hasScheduleTables(database) ? 'UNION SELECT 1 FROM schedule_x_plans WHERE user_id = @id UNION SELECT 1 FROM schedule_x_subjects WHERE user_id = @id' : ''}
   `).get({ id: userId });
   return newNonMembers(database, [userId], { stored: owns ? [userId] : [] }).length > 0;
 }

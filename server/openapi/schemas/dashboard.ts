@@ -454,7 +454,7 @@ export const dashboardSchemas = {
     type: 'object',
     properties: {
       date_key: { type: 'string', format: 'date' },
-      source: { type: 'string', enum: ['pattern', 'override', 'extra'] },
+      source: { type: 'string', enum: ['pattern', 'override', 'extra', 'plan'], description: '`plan` is a lesson of a schedule plan; its `shift_type.id` is the negated plan item id.' },
       crosses_midnight: { type: 'boolean' },
       shift_type: {
         type: 'object',

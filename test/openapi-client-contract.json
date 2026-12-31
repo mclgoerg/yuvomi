@@ -843,6 +843,7 @@
       "response 200.myShiftsToday[].source = \"extra\"",
       "response 200.myShiftsToday[].source = \"override\"",
       "response 200.myShiftsToday[].source = \"pattern\"",
+      "response 200.myShiftsToday[].source = \"plan\"",
       "response 200.pinnedNotes[].categories[].scope = \"household\"",
       "response 200.pinnedNotes[].categories[].scope = \"personal\"",
       "response 200.pinnedNotes[].locked = 0",
