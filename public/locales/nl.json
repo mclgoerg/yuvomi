@@ -7847,6 +7847,18 @@
             "legendChanged": "voor deze dag gewijzigd",
             "legendRotation": "uit de rotatie",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Vroeg",
+            "late": "Laat",
+            "night": "Nacht",
+            "day": "Dag",
+            "vacation": "Vakantie",
+            "sick": "Ziek",
+            "exam": "Examen",
+            "lecture": "College",
+            "seminar": "Seminar",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

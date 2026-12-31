@@ -7847,6 +7847,18 @@
             "legendChanged": "endret for denne dagen",
             "legendRotation": "fra rotasjonen",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Tidlig",
+            "late": "Sen",
+            "night": "Natt",
+            "day": "Dag",
+            "vacation": "Ferie",
+            "sick": "Syk",
+            "exam": "Eksamen",
+            "lecture": "Forelesning",
+            "seminar": "Seminar",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

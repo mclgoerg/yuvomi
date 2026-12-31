@@ -7847,6 +7847,18 @@
             "legendChanged": "diubah untuk hari ini",
             "legendRotation": "dari pola",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Pagi",
+            "late": "Sore",
+            "night": "Malam",
+            "day": "Siang",
+            "vacation": "Cuti",
+            "sick": "Sakit",
+            "exam": "Ujian",
+            "lecture": "Kuliah",
+            "seminar": "Seminar",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

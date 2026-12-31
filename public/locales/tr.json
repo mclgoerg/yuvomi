@@ -7847,6 +7847,18 @@
             "legendChanged": "bu gün için değiştirildi",
             "legendRotation": "düzenden",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Sabah",
+            "late": "Akşam",
+            "night": "Gece",
+            "day": "Gündüz",
+            "vacation": "İzin",
+            "sick": "Hasta",
+            "exam": "Sınav",
+            "lecture": "Ders",
+            "seminar": "Seminer",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

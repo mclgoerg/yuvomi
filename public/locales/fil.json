@@ -7847,6 +7847,18 @@
             "legendChanged": "binago para sa araw na ito",
             "legendRotation": "mula sa pattern",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Umaga",
+            "late": "Hapon",
+            "night": "Gabi",
+            "day": "Araw",
+            "vacation": "Bakasyon",
+            "sick": "May sakit",
+            "exam": "Pagsusulit",
+            "lecture": "Lektura",
+            "seminar": "Seminar",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

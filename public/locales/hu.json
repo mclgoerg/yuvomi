@@ -7847,6 +7847,18 @@
             "legendChanged": "erre a napra módosítva",
             "legendRotation": "a ciklusból",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Délelőtt",
+            "late": "Délután",
+            "night": "Éjszaka",
+            "day": "Nappal",
+            "vacation": "Szabadság",
+            "sick": "Beteg",
+            "exam": "Vizsga",
+            "lecture": "Előadás",
+            "seminar": "Szeminárium",
+            "lab": "Labor"
         }
     },
     "pairDisplay": {

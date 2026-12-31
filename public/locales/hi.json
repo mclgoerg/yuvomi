@@ -7847,6 +7847,18 @@
             "legendChanged": "इस दिन के लिए बदला गया",
             "legendRotation": "चक्र से",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "सुबह",
+            "late": "शाम",
+            "night": "रात",
+            "day": "दिन",
+            "vacation": "छुट्टी",
+            "sick": "बीमार",
+            "exam": "परीक्षा",
+            "lecture": "लेक्चर",
+            "seminar": "सेमिनार",
+            "lab": "लैब"
         }
     },
     "pairDisplay": {

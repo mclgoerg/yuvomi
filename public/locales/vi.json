@@ -7847,6 +7847,18 @@
             "legendChanged": "đã đổi cho ngày này",
             "legendRotation": "từ chu kỳ",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Sáng",
+            "late": "Chiều",
+            "night": "Đêm",
+            "day": "Ngày",
+            "vacation": "Nghỉ phép",
+            "sick": "Ốm",
+            "exam": "Thi",
+            "lecture": "Giảng",
+            "seminar": "Hội thảo",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

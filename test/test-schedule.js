@@ -3894,9 +3894,18 @@ test('R20: jede Sprache hat eigene Kurzcodes, eindeutig in jeder Vorlage', async
   const period = __test.PRESET_TEMPLATES.school.find((p) => p.key === 'period1');
   assert.equal(__test.presetShortCode(period), '1');
   const src = /** @type {any} */ (scheduleSource)();
-  assert.match(src, /short_code: code,/, 'der Quickstart speichert den lokalisierten Code');
-  // The single preset in the form suggests a word, not a letter (schedule views, step 1); numbers stay.
-  assert.match(src, /const code = presetShortCode\(selected\);\s*\n\s*control\(form, 'short_code'\)\.value = \/\^\\d\+\$\/\.test\(code\) \? code : suggestShortWord\(shiftPresetLabel\(selected\.key\)\) \|\| code;/, 'die Einzelvorlage im Formular: ein Wort, sonst der lokalisierte Code');
+  assert.match(src, /short_code: code,/, 'der Quickstart speichert, was er ermittelt hat');
+  // New types get a word, not a letter (schedule views, step 1); numbers stay.
+  assert.match(src, /const code = presetShortWord\(preset\);/, 'der Quickstart speichert das Wort');
+  assert.match(src, /control\(form, 'short_code'\)!?\.value = presetShortWord\(selected\);/, 'die Einzelvorlage im Formular ebenso');
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    const words = JSON.parse(readFileSync(new URL(file, dir), 'utf8')).schedule.presetWords;
+    for (const [name, template] of Object.entries(__test.PRESET_TEMPLATES)) {
+      const list = template.map((preset) => __test.NUMERIC_PRESET_CODES[preset.key] ?? words?.[preset.key]);
+      assert.ok(list.every((w) => typeof w === 'string' && w.length > 0 && w.length <= 12), `${file}/${name}: jede Vorlage hat ein Wort (${list})`);
+      assert.equal(new Set(list).size, list.length, `${file}/${name}: Woerter eindeutig (${list})`);
+    }
+  }
 });
 
 // R20 (Re-Critique 2026-10-17 a3 P3): die Schichtarten standen lexikalisch -

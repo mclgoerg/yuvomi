@@ -7847,6 +7847,18 @@
             "legendChanged": "canviat per a aquest dia",
             "legendRotation": "de la rotació",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Matí",
+            "late": "Tarda",
+            "night": "Nit",
+            "day": "Dia",
+            "vacation": "Vacances",
+            "sick": "Baixa",
+            "exam": "Examen",
+            "lecture": "Classe",
+            "seminar": "Seminari",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

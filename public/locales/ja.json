@@ -7847,6 +7847,18 @@
             "legendChanged": "この日のみ変更",
             "legendRotation": "ローテーションより",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "早番",
+            "late": "遅番",
+            "night": "夜勤",
+            "day": "日勤",
+            "vacation": "休暇",
+            "sick": "病欠",
+            "exam": "試験",
+            "lecture": "講義",
+            "seminar": "ゼミ",
+            "lab": "実習"
         }
     },
     "pairDisplay": {

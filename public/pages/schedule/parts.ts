@@ -31,13 +31,28 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
   return `<span class="sv-word${className ? ` ${className}` : ''}"${code && code !== long ? ` data-long="${esc(long)}" data-short="${esc(code)}"` : ''}>${esc(long)}</span>`;
 }
 
-/** Puts the short code where the name does not fit its box. Reads all widths first, then writes. */
+/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst". */
+export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst)(?!\p{L})/giu, '$1\u00AD$2');
+
+/**
+ * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
+ * measures all.
+ */
 export function fitWords(root: ParentNode | null | undefined) {
   const words = [...(root?.querySelectorAll?.<HTMLElement>('.sv-word[data-short]') ?? [])];
-  for (const word of words) if (word.textContent !== word.dataset.long) word.textContent = word.dataset.long ?? '';
-  // A box that allows two lines (a week cell) is too small when the name needs a third one.
-  const narrow = words.filter((word) => word.scrollWidth > word.clientWidth + 0.5 || word.scrollHeight > word.clientHeight + 1);
-  for (const word of narrow) word.textContent = word.dataset.short ?? '';
+  for (const word of words) {
+    word.classList?.remove('is-small');
+    if (word.textContent !== word.dataset.long) word.textContent = word.dataset.long ?? '';
+  }
+  // A box that allows two lines is too small when the name needs a third one.
+  const tooBig = (word: HTMLElement) => word.scrollWidth > word.clientWidth + 0.5 || word.scrollHeight > word.clientHeight + 1;
+  const wide = words.filter(tooBig);
+  for (const word of wide) word.classList?.add('is-small');
+  const narrow = wide.filter(tooBig);
+  for (const word of narrow) {
+    word.classList?.remove('is-small');
+    word.textContent = word.dataset.short ?? '';
+  }
 }
 
 /** What an entry is called: at a timetable day the subject (the first overlay value), else the shift type. */

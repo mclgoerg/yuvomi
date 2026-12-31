@@ -6,7 +6,7 @@ import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { todayKey, parseLocalDateKey, weekdayOrder, isWeekendKey } from '/shared/date.ts';
 import { weekdayShortByIndex } from './shared.ts';
 import { personDay, type PersonDay } from './model.ts';
-import { colorStyle, dayText, daySummary, disc, holidaysOn, personName, untilShort, wordHtml } from './parts.ts';
+import { breakable, colorStyle, dayText, daySummary, disc, holidaysOn, personName, untilShort, wordHtml } from './parts.ts';
 import { ui, shownIds, monthGridOf, weekStart } from './view-state.ts';
 import { dayCardHtml, dayHeading } from './view-day.ts';
 
@@ -16,7 +16,7 @@ function singleBody(day: PersonDay) {
   const info = daySummary(day);
   if (!info.first) return info.cont.length ? `<span class="sv-month__cont">${esc(untilShort(info.cont[0]))}</span>` : '';
   const more = info.more.length;
-  return wordHtml(info.word, info.short, 'sv-month__word') + (more ? `<span class="sv-month__more">+${more}</span>` : '');
+  return wordHtml(breakable(info.word), info.short, 'sv-month__word') + (more ? `<span class="sv-month__more">+${more}</span>` : '');
 }
 
 function barsBody(days: PersonDay[]) {

@@ -22,7 +22,7 @@ import {
   pendingCount, pendingByUser, valueCounts, monthEntries, detailLoss, savePending, valueForKey,
 } from './month-editor-state.ts';
 import { rotationTypeIdsOn } from './rotation.ts';
-import { colorStyle, disc, wordHtml, fitWords } from './parts.ts';
+import { breakable, colorStyle, disc, wordHtml, fitWords } from './parts.ts';
 
 type CellView = ReturnType<typeof viewOf>;
 const EDITOR_NS = 'schedule.editor.';
@@ -85,7 +85,7 @@ function cellBody(view: CellView) {
   if (view.source === 'cleared') return `<span class="sv-month__cont" title="${esc(te('backToPlan'))}"><i data-lucide="rotate-ccw" aria-hidden="true"></i></span>`;
   const values: string[] = view.rowValues;
   const type = typeOfValue(values[0]);
-  const word = type ? wordHtml(type.name, type.short_code, 'sv-month__word') : values[0] === FREE ? wordHtml(t('schedule.day.freeShort'), '', 'sv-month__word') : '';
+  const word = type ? wordHtml(breakable(type.name), type.short_code, 'sv-month__word') : values[0] === FREE ? wordHtml(t('schedule.day.freeShort'), '', 'sv-month__word') : '';
   return word + (values.length > 1 ? `<span class="sv-month__more">+${values.length - 1}</span>` : '');
 }
 

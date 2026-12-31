@@ -7847,6 +7847,18 @@
             "legendChanged": "άλλαξε για αυτή τη μέρα",
             "legendRotation": "από τον κύκλο",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Πρωί",
+            "late": "Απόγ.",
+            "night": "Νύχτα",
+            "day": "Ημέρα",
+            "vacation": "Άδεια",
+            "sick": "Ασθένεια",
+            "exam": "Εξέταση",
+            "lecture": "Διάλεξη",
+            "seminar": "Σεμινάριο",
+            "lab": "Εργαστήριο"
         }
     },
     "pairDisplay": {

@@ -7847,6 +7847,18 @@
             "legendChanged": "برای این روز تغییر کرده",
             "legendRotation": "از چرخه",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "صبح",
+            "late": "عصر",
+            "night": "شب",
+            "day": "روز",
+            "vacation": "مرخصی",
+            "sick": "بیمار",
+            "exam": "آزمون",
+            "lecture": "کلاس",
+            "seminar": "سمینار",
+            "lab": "آزمایشگاه"
         }
     },
     "pairDisplay": {

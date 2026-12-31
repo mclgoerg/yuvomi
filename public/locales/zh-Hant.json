@@ -7847,6 +7847,18 @@
             "legendChanged": "已更改此日",
             "legendRotation": "來自排班",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "早班",
+            "late": "晚班",
+            "night": "夜班",
+            "day": "白班",
+            "vacation": "休假",
+            "sick": "病假",
+            "exam": "考試",
+            "lecture": "講課",
+            "seminar": "研討",
+            "lab": "實驗"
         }
     },
     "pairDisplay": {

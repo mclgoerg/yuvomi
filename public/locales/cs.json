@@ -8071,6 +8071,18 @@
             "legendChanged": "změněno pro tento den",
             "legendRotation": "z cyklu",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Ranní",
+            "late": "Odpol.",
+            "night": "Noční",
+            "day": "Denní",
+            "vacation": "Dovolená",
+            "sick": "Nemoc",
+            "exam": "Zkouška",
+            "lecture": "Přednáška",
+            "seminar": "Seminář",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

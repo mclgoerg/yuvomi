@@ -7847,6 +7847,18 @@
             "legendChanged": "ändrat för den här dagen",
             "legendRotation": "från rotationen",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Morgon",
+            "late": "Kväll",
+            "night": "Natt",
+            "day": "Dag",
+            "vacation": "Semester",
+            "sick": "Sjuk",
+            "exam": "Prov",
+            "lecture": "Föreläsning",
+            "seminar": "Seminarium",
+            "lab": "Labb"
         }
     },
     "pairDisplay": {

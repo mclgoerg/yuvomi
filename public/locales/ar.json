@@ -8457,6 +8457,18 @@
             "legendChanged": "تم تغييره لهذا اليوم",
             "legendRotation": "من الدورة",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "صباح",
+            "late": "مساء",
+            "night": "ليل",
+            "day": "نهار",
+            "vacation": "إجازة",
+            "sick": "مرض",
+            "exam": "امتحان",
+            "lecture": "محاضرة",
+            "seminar": "ندوة",
+            "lab": "مختبر"
         }
     },
     "pairDisplay": {

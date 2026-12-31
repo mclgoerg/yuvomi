@@ -108,6 +108,18 @@ export function presetShortCode(preset: any) {
 }
 
 /**
+ * The short code a preset is saved with: a word ("Early"), not a letter, so the month can show it. Numbers (lessons,
+ * 24 h) stay. Matching what a household already has keeps using the letters of before.
+ */
+export function presetShortWord(preset: any) {
+  const code = presetShortCode(preset);
+  if (/^\d+$/.test(code)) return code;
+  const key = `schedule.presetWords.${preset.key}`;
+  const word = t(key);
+  return word && word !== key ? word : code;
+}
+
+/**
  * Hat der Haushalt diese Vorlage schon? Ja bei ihrem Code von heute, dem
  * englischen von frueher (vor R20 angelegt), ihrem Namen in der eigenen
  * Sprache - ODER Symbol und Farbe der Vorlage. Code und Name allein reichen
@@ -122,7 +134,7 @@ function presetAlreadyThere(preset: any, types = state.types) {
   const codes = new Set(types.map((type) => type.short_code));
   const names = new Set(types.map((type) => String(type.name ?? '').trim().toLowerCase()));
   const looks = new Set(types.map((type) => `${type.icon ?? ''}|${String(type.color ?? '').toUpperCase()}`));
-  return codes.has(presetShortCode(preset)) || codes.has(preset.shortCode)
+  return codes.has(presetShortWord(preset)) || codes.has(presetShortCode(preset)) || codes.has(preset.shortCode)
     || names.has(shiftPresetLabel(preset.key).trim().toLowerCase())
     || looks.has(`${preset.icon}|${preset.color.toUpperCase()}`);
 }
@@ -484,7 +496,7 @@ const actions = {
       for (const preset of template) {
         // Schon da: presetAlreadyThere() - Code, Name oder Symbol und Farbe.
         if (presetAlreadyThere(preset, existing)) continue;
-        const code = presetShortCode(preset);
+        const code = presetShortWord(preset);
         await api.post('/schedule/shift-types', {
           name: shiftPresetLabel(preset.key),
           short_code: code,

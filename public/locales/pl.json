@@ -8249,6 +8249,18 @@
             "legendChanged": "zmieniono na ten dzień",
             "legendRotation": "z cyklu",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Rano",
+            "late": "Popoł.",
+            "night": "Noc",
+            "day": "Dzień",
+            "vacation": "Urlop",
+            "sick": "Chory",
+            "exam": "Egzamin",
+            "lecture": "Wykład",
+            "seminar": "Seminarium",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {

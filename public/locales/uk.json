@@ -8249,6 +8249,18 @@
             "legendChanged": "змінено на цей день",
             "legendRotation": "із циклу",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Ранок",
+            "late": "Вечір",
+            "night": "Ніч",
+            "day": "День",
+            "vacation": "Відпустка",
+            "sick": "Лікарняний",
+            "exam": "Іспит",
+            "lecture": "Лекція",
+            "seminar": "Семінар",
+            "lab": "Лаб."
         }
     },
     "pairDisplay": {

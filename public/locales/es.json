@@ -7849,6 +7849,18 @@
             "legendChanged": "cambiado para este día",
             "legendRotation": "de la rotación",
             "weekHours": "{{range}}: {{hours}}"
+        },
+        "presetWords": {
+            "early": "Mañana",
+            "late": "Tarde",
+            "night": "Noche",
+            "day": "Día",
+            "vacation": "Vacaciones",
+            "sick": "Enfermo",
+            "exam": "Examen",
+            "lecture": "Clase",
+            "seminar": "Seminario",
+            "lab": "Lab"
         }
     },
     "pairDisplay": {
