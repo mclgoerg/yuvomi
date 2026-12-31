@@ -4,7 +4,7 @@ import { api } from '/api.js';
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { showToast } from '/utils/toast-show.ts';
-import { todayKey } from '/shared/date.ts';
+import { todayKey, addLocalDays } from '/shared/date.ts';
 import { openModal, closeModal, captureModalContext, dialogInitialFocus } from '/components/modal/index.ts';
 import { reportFieldError, reportFieldErrors, constraintErrors } from '/components/form-feedback.ts';
 import { formSwitchRowHtml } from '/components/toggle-row.ts';
@@ -125,6 +125,8 @@ export function openExtraGroupEditModal(group: any, { onClose }: { onClose?: () 
   const content = '<form id="schedule-create-form" novalidate class="form-stack schedule-modal-form" data-form="extra-edit-range">'
     + '<input type="hidden" name="ids" value="' + esc(group.ids.join(',')) + '">'
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
+    // Own times of the shifts (leaving early): they stay as long as the shift type does.
+    + (group.start_time ? '<input type="hidden" name="own_times" value="' + esc(`${group.shift_type_id} ${group.start_time} ${group.end_time}`) + '">' : '')
     + formField(t('schedule.owner'), '<input class="form-input" readonly value="' + esc(userName(group.user_id)) + '">')
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(group.from) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(group.to) + '"></yuvomi-datepicker>')
@@ -240,7 +242,11 @@ async function saveCreatedScheduleNow(event: UiEvent) {
     if (form.dataset.form === 'extra-edit-range') {
       // Extras have no ON CONFLICT: first the new rows for the (moved) range, then the old ids. A failed second
       // step costs a duplicate at worst, never data.
-      if (data.from === data.to) await api.post('/schedule/extras', { ...payload(), date_key: data.from });
+      const [ownType, start_time, end_time] = (data.own_times ?? '').split(' ');
+      // The range route takes no own times: such shifts are written day by day.
+      if (ownType === data.shift_type_id) {
+        for (let day = data.from; day <= data.to; day = addLocalDays(day, 1)) await api.post('/schedule/extras', { ...payload(), date_key: day, start_time, end_time });
+      } else if (data.from === data.to) await api.post('/schedule/extras', { ...payload(), date_key: data.from });
       else await api.post('/schedule/extras/fill', { ...payload(), from: data.from, to: data.to });
       for (const id of data.ids.split(',')) await api.delete(`/schedule/extras/${id}`);
     }

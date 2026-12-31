@@ -160,6 +160,7 @@ export async function renderSchedule({
     '/schedule/patterns': { data: [] },
     '/schedule/overrides': { data: [] },
     '/schedule/extras': { data: [] },
+    '/schedule/plans': { data: [] },
     '/schedule/custom-fields': { data: [] },
     '/calendar/holidays': { data: [] },
     '/preferences': { data: {} },

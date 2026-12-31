@@ -108,7 +108,7 @@ test('eine waehrend des Ladens verlassene Seite schreibt die naechste Adresse ni
 test('drei Ansichten in fester Reihenfolge, der Rest im Menue; der Warnungs-Slot steht vor dem Inhalt', async () => {
   await withSchedule({ types: [shiftTypeRow()] }, async (page) => {
     assert.deepEqual(segmentOf(page.container).map((view) => view.id), ['day', 'week', 'month']);
-    const menu = ['sv-fill', 'sv-rotations', 'sv-types', 'sv-statistics'];
+    const menu = ['sv-fill', 'sv-plans', 'sv-types', 'sv-statistics'];
     for (const action of menu) at(page.container, `[data-action="${action}"]`);
     at(page.container, '.sv-head .page-toolbar__title');
     const slot = at(page.container, '.schedule-page > .schedule-today-slot');

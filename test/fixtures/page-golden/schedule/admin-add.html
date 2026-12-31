@@ -11,6 +11,7 @@
 # GET /api/v1/schedule/patterns 200
 # GET /api/v1/schedule/patterns/1/days 200
 # GET /api/v1/schedule/patterns/2/days 200
+# GET /api/v1/schedule/plans 200
 # GET /api/v1/schedule/preferences 200
 # GET /api/v1/schedule/shift-types 200
 <main data-popover-menus="true" id="component-root">
@@ -85,11 +86,11 @@
                 Monat ausfüllen
               </span>
             </button>
-            <button class="popover-menu__item" data-action="sv-rotations" role="menuitem" type="button">
+            <button class="popover-menu__item" data-action="sv-plans" role="menuitem" type="button">
               <i aria-hidden="true" class="icon-md" data-lucide="repeat">
               </i>
               <span>
-                Rotationen
+                Pläne
               </span>
             </button>
             <button class="popover-menu__item" data-action="sv-types" role="menuitem" type="button">
@@ -482,7 +483,7 @@
                     Ein wiederkehrender Rhythmus
                   </b>
                   <span>
-                    Dasselbe Muster jede Woche oder alle paar Wochen - eine Rotation oder ein Stundenplan.
+                    Dasselbe Muster jede Woche oder alle paar Wochen - ein Schichtrhythmus oder ein Stundenplan.
                   </span>
                 </span>
               </button>

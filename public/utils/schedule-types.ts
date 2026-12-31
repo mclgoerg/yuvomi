@@ -30,7 +30,7 @@ export interface ShiftType {
 export interface ScheduleEntry {
   date_key: string;
   user_id: number;
-  source: 'pattern' | 'override' | 'extra' | string;
+  source: 'pattern' | 'override' | 'extra' | 'plan' | string;
   shift_type?: ShiftType | null;
   shift_type_id?: number | null;
   pattern_id?: number | null;
@@ -38,6 +38,20 @@ export interface ScheduleEntry {
   override_id?: number | null;
   extra_id?: number | null;
   note?: string | null;
+  /** Plan entries (source 'plan'): which lesson of which plan, and what was changed for this date. */
+  plan_id?: number;
+  plan_item_id?: number;
+  plan?: { name: string; category: string; kind: string };
+  lesson?: { subject_id: number | null; title: string; label: string | null; room: string | null; teacher: string | null; period: number | null; week_index: number | null };
+  cancelled?: boolean;
+  change?: Record<string, any> | null;
+  original?: Record<string, any> | null;
+  counts_as_work?: boolean;
+  /** An override or extra with its own times. */
+  own_times?: boolean;
+  type_times?: { start_time: string | null; end_time: string | null };
+  absence?: boolean;
+  keep_lessons?: boolean;
   field_values?: Record<string, string>;
   [key: string]: any;
 }

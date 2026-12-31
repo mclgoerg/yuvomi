@@ -16,6 +16,7 @@ import { colorPickerHtml } from '/utils/color-picker.ts';
 import { renderAvatarStack } from '/components/user-multi-select.ts';
 import { timeGridDayHeadHtml } from '/utils/time-grid.ts';
 import { errorSentence, isAlreadyDeleted } from '/utils/friendly-error.ts';
+import { countsAsWork } from '/utils/schedule-plan.ts';
 import { shiftMinutes, MINUTES_PER_DAY, clockMinutes, hasClockTimes, isFullDayShift, isNightShift, overlayLabel, continuesInto, compactSpanText, longSpanText, entryClockState, dayRows, personNow, rowTitle, rowMeta, rowSpokenName, isTimetableDay, personNowText } from '/utils/schedule-today.ts';
 export {
   shiftMinutes, MINUTES_PER_DAY, clockMinutes, hasClockTimes, isFullDayShift, isNightShift, overlayLabel, continuesInto, compactSpanText, longSpanText, entryClockState, dayRows, personNow, rowTitle, rowMeta, rowSpokenName, isTimetableDay, personNowText,
@@ -268,7 +269,7 @@ export function editDeleteMenu({ key, name, edit, remove }: { key: string; name:
  * Reiter mit ihrem Inhalt zurueck.
  */
 export function planningNeedsShiftTypes() {
-  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length;
+  return !state.types.length && !state.patterns.length && !state.overrides.length && !state.extras.length && !state.planCount;
 }
 
 export function emptyPlanningNeedsTypesState() {
@@ -414,20 +415,36 @@ export function dayHeadHtml(dateKey: string, { today = todayKey(), className = '
  *   perType         je Schichtart `{ type, count, minutes, hours }`, haeufigste zuerst
  *   freeDays        Eintraege ohne Schichtart (freie Tage)
  */
-export function tally(entries: readonly { date_key: string; shift_type?: ShiftType | null }[]) {
+export function tally(entries: readonly { date_key: string; shift_type?: ShiftType | null; source?: string; plan_id?: number; user_id?: number; counts_as_work?: boolean; cancelled?: boolean; absence?: boolean }[]) {
   const result: Tally = { minutes: 0, hours: 0, shifts: 0, nights: 0, full24: 0, weekends: 0, otherDays: 0, freeDays: 0, perType: [] };
   const byType = new Map();
+  // A day of lessons is one shift (and one weekend day), however many lessons it has.
+  const planDays = new Set<string>();
   for (const entry of entries ?? []) {
     const type = entry?.shift_type;
     if (!type) { result.freeDays += 1; continue; }
-    const id = Number(type.id);
+    // A lesson that is no working time (school, a club) and a cancelled one count nothing, and are no free day.
+    if (entry.source === 'plan' && !countsAsWork(entry)) continue;
+    // Lessons have no shift type: they group by their name.
+    const id = type.id == null ? type.name : Number(type.id);
     const item = byType.get(id) ?? { type, count: 0, minutes: 0, hours: 0 };
     item.count += 1;
     byType.set(id, item);
-    if (!hasClockTimes(type)) { result.otherDays += 1; continue; }
+    // An absence adds no time, also with own times (half a day of holiday).
+    if (!hasClockTimes(type) || entry.absence) { result.otherDays += 1; continue; }
     const minutes = shiftMinutes(type);
     item.minutes += minutes;
     result.minutes += minutes;
+    if (entry.source === 'plan') {
+      const day = `${entry.user_id}:${entry.date_key}:${entry.plan_id}`;
+      if (isNightShift(type)) result.nights += 1;
+      if (planDays.has(day)) continue;
+      planDays.add(day);
+      result.shifts += 1;
+      const weekdayOfPlan = parseLocalDateKey(entry.date_key).getDay();
+      if (weekdayOfPlan === 0 || weekdayOfPlan === 6) result.weekends += 1;
+      continue;
+    }
     result.shifts += 1;
     if (isFullDayShift(type)) result.full24 += 1;
     else if (isNightShift(type)) result.nights += 1;

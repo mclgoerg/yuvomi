@@ -28,6 +28,9 @@ import {
 } from './shared.ts';
 import { view as statisticsView } from './statistics.ts';
 import { view as setupView } from './setup.ts';
+import { view as plansView, openTemplates } from './plans.ts';
+import { view as planView } from './plan-editor.ts';
+import { view as subjectsView } from './subjects.ts';
 import { openTypeDialog, testApi as typeDialogTestApi } from './type-dialog.ts';
 import { testApi as rotationTestApi } from './rotation.ts';
 import { openRotationEditor, saveRotation } from './rotation-editor.ts';
@@ -39,7 +42,7 @@ import { openAddDialog } from './add-dialog.ts';
 import { openDaySheet, revertDays } from './day-sheet.ts';
 import { openAbsence } from './absence.ts';
 import { startFill, dropFill, isFilling, mountFill, fillHeadHtml, fillBarHtml, fillGridHtml, fillContext, cancelFill } from './fill.ts';
-import { panelHost, railPanel, dropRailPanel, railHtml, mountRail, railInUse, patchAround, twinOf } from './panel.ts';
+import { panelHost, railPanel, dropRailPanel, railHtml, mountRail, railInUse, patchAround, twinOf, mayDropPanel, panelHasInput, focusKey as controlKey } from './panel.ts';
 import {
   ui, isViewId, resetUi, loadRange, covers, shownIds, people, toggledFilter, rememberView, rememberDayMode,
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
@@ -51,11 +54,14 @@ import { renderWeek } from './view-week.ts';
 import { renderMonth, monthDayHtml } from './view-month.ts';
 import { isoWeek } from './model.ts';
 
-// The two pages behind the menu (descriptors in their files).
-const PAGES: Record<string, ScheduleView> = { statistics: statisticsView, setup: setupView };
+// The pages behind the menu (descriptors in their files).
+const PAGES: Record<string, ScheduleView> = { statistics: statisticsView, setup: setupView, plans: plansView, plan: planView, subjects: subjectsView };
+// Where "back" leads from a page that belongs to another one; else to the last of Tag, Woche, Monat.
+const BACK: Record<string, string> = { subjects: 'plans' };
 
-// Without a shift type every view but the shift types shows the empty state and draws nothing else.
-const needsShiftTypes = (view: string) => planningNeedsShiftTypes() && view !== 'setup';
+// Without a shift type every view but the shift types and the plans (which need none) shows the empty state.
+const NO_TYPES_NEEDED = new Set(['setup', 'plans', 'plan', 'subjects']);
+const needsShiftTypes = (view: string) => planningNeedsShiftTypes() && !NO_TYPES_NEEDED.has(view);
 
 registerScheduleHost({
   renderPage,
@@ -71,6 +77,7 @@ registerScheduleHost({
     'extra-edit': openExtraGroupEditModal,
     'shift-type-edit': openTypeDialog,
     'custom-field': openCustomFieldModal,
+    'plan-new': openTemplates,
   },
 });
 
@@ -83,7 +90,8 @@ const AVATARS_MAX = 4;
 const contentWidth = () => root?.querySelector<HTMLElement>('.schedule-body')?.clientWidth || (typeof window === 'undefined' ? 0 : window.innerWidth) || 0;
 const isWide = () => contentWidth() >= WIDE_MIN;
 
-panelHost.isWide = () => isViewId(activeView) && isWide() && !isFilling();
+const hasRail = () => isViewId(activeView) || Boolean(PAGES[activeView]?.rail);
+panelHost.isWide = () => hasRail() && isWide() && !isFilling();
 panelHost.render = () => renderPage();
 
 let scheduleFab: HTMLButtonElement | null = null;
@@ -108,7 +116,7 @@ let loadSeq = 0;
 async function load() {
   const seq = ++loadSeq;
   const day = todayKey();
-  const [users, types, customFields, patternResult, overrides, extras, entries, preferences, householdPrefs, householdMembers] = await Promise.all([
+  const [users, types, customFields, patternResult, overrides, extras, entries, preferences, householdPrefs, householdMembers, plans] = await Promise.all([
     api.get('/auth/users'),
     api.get('/schedule/shift-types'),
     api.get('/schedule/custom-fields'),
@@ -120,6 +128,7 @@ async function load() {
     api.get('/preferences').catch(() => ({ data: {} })),
     // Already filtered (householdMemberSql()): helpers and guests get no column of their own.
     api.get('/schedule/household-members').catch(() => ({ data: [] })),
+    api.get('/schedule/plans').catch(() => ({ data: [] })),
   ]);
   const patterns = patternResult.data ?? [];
   const days = await Promise.all(patterns.map((pattern: SchedulePattern) => api.get(`/schedule/patterns/${pattern.id}/days`)));
@@ -138,6 +147,7 @@ async function load() {
     overtimeEnabled: preferences.data?.overtimeEnabled !== false,
     hiddenTemplates: Array.isArray(householdPrefs.data?.schedule_hidden_templates) ? householdPrefs.data.schedule_hidden_templates : [],
     weekStartPref: householdPrefs.data?.week_start ?? null,
+    planCount: (plans.data ?? []).length,
   });
   // The fresh value for the date picker too, which reads it from i18n.js (#2533).
   if (state.weekStartPref) setWeekStart(state.weekStartPref);
@@ -159,7 +169,7 @@ async function showRange({ step = null, reload = false, blend = 0 }: { step?: nu
   else renderPage();
 }
 
-const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup'];
+const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup', 'plans', 'subjects', 'plan'];
 
 /** The old "today at a glance" link opens the day for this visit only (#3600: the stored choice is the user's). */
 /** A link from the dashboard or a reminder shows a view without making it the remembered one. */
@@ -206,7 +216,8 @@ async function reloadDays() {
 
 const icon = (name: string, className = '') => `<i data-lucide="${name}"${className ? ` class="${className}"` : ''} aria-hidden="true"></i>`;
 
-const pageTitle = (view: string) => (view === 'statistics' ? t('schedule.tabs.statistics') : t('schedule.views.setupTitle'));
+const PAGE_TITLES: Record<string, string> = { statistics: 'schedule.tabs.statistics', setup: 'schedule.views.setupTitle', plans: 'schedule.plans.title', subjects: 'schedule.plans.subjectsRooms' };
+const pageTitle = (view: string) => t(PAGE_TITLES[view]);
 
 /** The one person shown, else null. */
 const onlyShown = () => { const ids = shownIds(ui.view); return ids.length === 1 ? ids[0] : null; };
@@ -280,7 +291,7 @@ function menuHtml() {
     items: [
       ...(write ? [{ action: 'sv-fill', icon: 'calendar-range', label: t('schedule.mine.fillMonth') }] : []),
       ...(write && weekOverrides().length ? [{ action: 'sv-revert-week', icon: 'undo-2', label: t('schedule.views.revertWeek') }] : []),
-      { action: 'sv-rotations', icon: 'repeat', label: t('schedule.setup.rotations') },
+      { action: 'sv-plans', icon: 'repeat', label: t('schedule.plans.title') },
       { action: 'sv-types', icon: 'shapes', label: t('schedule.views.typesAndFields') },
       { action: 'sv-statistics', icon: 'chart-column', label: t('schedule.tabs.statistics') },
     ],
@@ -303,6 +314,8 @@ const headShell = () => `<header class="page-toolbar sv-head">
 function headHtml(view: string) {
   if (isViewId(view) && isFilling()) return fillHeadHtml();
   if (!isViewId(view)) {
+    const own = PAGES[view]?.headHtml?.();
+    if (own) return `${own}<div class="schedule-nav"></div>`;
     return `<div class="sv-head__page"><button type="button" class="btn btn--ghost sv-back" data-action="sv-back">${icon('chevron-left', 'sv-flip')}${esc(t('common.back'))}</button>`
       + `<h2 class="sv-head__heading">${esc(pageTitle(view))}</h2></div><div class="schedule-nav"></div>`;
   }
@@ -341,7 +354,11 @@ const loadingHtml = () => `<div role="status"><span class="sr-only">${esc(t('com
 
 function viewHtml() {
   const wide = isWide();
-  if (needsShiftTypes(activeView)) return { main: `<section class="schedule-library schedule-library--empty">${emptyPlanningNeedsTypesState()}</section>`, rail: '' };
+  if (needsShiftTypes(activeView)) {
+    // Lessons and fixed times need no shift type: the way to them stands under the first action.
+    const plans = readOnly() ? '' : `<button type="button" class="btn btn--ghost sp-orplan" data-action="sv-plans">${esc(t('schedule.plans.orPlan'))}</button>`;
+    return { main: `<section class="schedule-library schedule-library--empty">${emptyPlanningNeedsTypesState()}${plans}</section>`, rail: '' };
+  }
   if (isFilling()) {
     return wide ? { main: fillGridHtml(), rail: fillBarHtml() } : { main: fillGridHtml() + fillBarHtml(), rail: '' };
   }
@@ -370,6 +387,7 @@ function renderShell() {
     if (actionButton) void action(actionButton);
   });
   root.addEventListener('change', (event: UiEvent) => PAGES[activeView]?.onChange?.(event));
+  root.addEventListener('input', (event: UiEvent) => PAGES[activeView]?.onInput?.(event));
   root.addEventListener('keydown', (event: UiEvent) => {
     if (event.key === 'Escape' && railPanel && !isFilling()) { event.preventDefault(); closeRail(); return; }
     if (onGridKey(event)) return;
@@ -392,6 +410,8 @@ function renderPage() {
   const focused = document.activeElement && root.contains?.(document.activeElement) ? document.activeElement as HTMLElement : null;
   const focusKey = sameView && focused?.dataset?.action
     ? `[data-action="${focused.dataset.action}"]${['date', 'user', 'direction', 'id', 'view', 'mode'].filter((key) => focused.dataset[key] !== undefined).map((key) => `[data-${key}="${focused.dataset[key]}"]`).join('')}` : '';
+  const rail = body.querySelector<HTMLElement>('.sv-rail');
+  const railFocus = sameView && rail && typeof CSS !== 'undefined' ? controlKey(rail) : '';
   drawHead(activeView);
   // Somebody types in the right-hand column: the page is drawn around that box, which stays where it is.
   const inUse = sameView && isViewId(activeView) && isWide() ? railInUse(body) : null;
@@ -412,7 +432,9 @@ function renderPage() {
   } else {
     const page = PAGES[activeView];
     const panel = needsShiftTypes(activeView) ? `<section class="schedule-library schedule-library--empty">${emptyPlanningNeedsTypesState()}</section>` : page.render();
-    body.insertAdjacentHTML('beforeend', `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`);
+    const content = `<div class="schedule-content page-scrollport" data-scroll-port="schedule">${panel}</div>`;
+    const rail = page.rail && railPanel && isWide() ? railHtml('') : '';
+    body.insertAdjacentHTML('beforeend', rail ? `<div class="sv-root sv-root--page has-rail">${content.replace('schedule-content ', 'schedule-content sv-main ')}<aside class="sv-rail">${rail}</aside></div>` : content);
     if (!needsShiftTypes(activeView)) page.renderNav?.();
   }
   const slot = root.querySelector<HTMLElement>('.schedule-today-slot');
@@ -434,8 +456,13 @@ function renderPage() {
     markEdited(root);
     const mode = body.querySelector<HTMLElement>('.sv-mode');
     if (mode) attachSegmentIndicator(mode, { key: 'schedule-day-mode' });
-  } else if (!needsShiftTypes(activeView)) PAGES[activeView].afterRender?.(body);
+  } else if (!needsShiftTypes(activeView)) {
+    PAGES[activeView].afterRender?.(body);
+    mountRail(root);
+  }
   revealNow(body);
+  // The column is drawn anew with the page: the keyboard stays on the control it was on.
+  if (railFocus) root.querySelector<HTMLElement>(`.sv-rail ${railFocus}`)?.focus({ preventScroll: true });
   if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
 }
 
@@ -449,10 +476,13 @@ function markEdited(host: HTMLElement) {
 }
 
 /** Escape closes the right-hand column and goes back to the cell it was opened from. */
-function closeRail() {
+async function closeRail() {
+  if (panelHasInput() && !(await mayDropPanel())) return;
   const at = railPanel?.target?.();
+  const back = railPanel?.returnFocus?.();
   dropRailPanel();
   renderPage();
+  if (back) { root?.querySelector<HTMLElement>(back)?.focus(); return; }
   // One person's own control for that day, else the day's cell in the month.
   if (at) (root?.querySelector<HTMLElement>(`[data-action][data-date="${at.dateKey}"][data-user="${at.userId}"]`) ?? root?.querySelector<HTMLElement>(`[data-grid] [data-date="${at.dateKey}"]`))?.focus();
 }
@@ -479,7 +509,7 @@ function watchWidth() {
   if (!body) return;
   let width = body.clientWidth;
   widthObserver = new ResizeObserver(() => {
-    if (!isViewId(activeView) || body.clientWidth === width) return;
+    if (!hasRail() || body.clientWidth === width) return;
     width = body.clientWidth;
     if (isWide() !== renderedWide) { if (!isWide()) dropRailPanel(); renderPage(); }
     else fitWords(root);
@@ -498,12 +528,16 @@ function scheduleFabIntent(view = activeView) {
   return { view: PAGES[view]?.fabIntent() ?? null };
 }
 
+const FAB_LABELS: Record<string, string> = { plans: 'schedule.plans.new', subjects: 'schedule.plans.newSubjectLong' };
+
 function updateScheduleFab() {
   if (!scheduleFab) return;
   const intent = scheduleFabIntent(activeView).view;
   setPageFabAction(scheduleFab, {
     label: intent === 'setup' ? t('schedule.createShiftType') : t('schedule.addEntry'),
     dockLabel: intent === 'setup' ? t('newLabel.scheduleShiftType') : t('newLabel.scheduleEntry'),
+    // The plan pages name what their "+" makes.
+    ...(intent && FAB_LABELS[intent] ? { label: t(FAB_LABELS[intent]), dockLabel: t(FAB_LABELS[intent]) } : {}),
     hidden: readOnly() || intent === null || isFilling(),
     onClick: () => openCreateEntry(scheduleFabIntent(activeView).view ?? 'entry'),
   });
@@ -515,6 +549,8 @@ function openCreateEntry(view: string, options: { mode?: string; userId?: number
   if (options.mode === 'pattern') return openRotationEditor({ userId: options.userId ?? null });
   if (options.mode === 'add') return openExtraCreate({ userId: options.userId, dateKey: options.dateKey });
   if (view === 'setup') return openTypeDialog();
+  if (view === 'plans') return openTemplates();
+  if (view === 'subjects') return void subjectsView.actions['subject-new'](null as unknown as HTMLElement);
   return openAddDialog({ userId: onlyShown(), dateKey: ui.date });
 }
 
@@ -584,13 +620,10 @@ async function goTo(view: string, search = '') {
 
 const VIEW_ACTIONS: Record<string, (button: HTMLElement) => unknown> = {
   'sv-view': (button) => goTo(button.dataset.view!),
-  'sv-back': () => goTo(lastView),
+  'sv-back': () => goTo(BACK[activeView] ?? lastView),
+  'sv-plans': () => goTo('plans'),
   'sv-statistics': () => goTo('statistics'),
   'sv-types': () => goTo('setup'),
-  'sv-rotations': async () => {
-    await goTo('setup');
-    root?.querySelector<HTMLElement>('.schedule-library--rotations')?.scrollIntoView({ block: 'start' });
-  },
   'go-to-shift-types': () => goTo('setup'),
   'sv-step': (button) => {
     const delta = button.dataset.direction === 'prev' ? -1 : 1;
@@ -627,7 +660,7 @@ async function action(button: HTMLElement) {
   if (readOnly() && !READ_SAFE_ACTIONS.has(name)) return;
   try {
     if (VIEW_ACTIONS[name]) { await VIEW_ACTIONS[name](button); return; }
-    const pageAction = PAGES.setup.actions[name] ?? PAGES.statistics.actions[name];
+    const pageAction = PAGES[activeView]?.actions[name] ?? PAGES.setup.actions[name] ?? PAGES.statistics.actions[name];
     if (pageAction) {
       // `{ reload: true, asked }`: a deletion is through - load, draw, say.
       const result = await pageAction(button);
@@ -749,6 +782,8 @@ export async function update({ path }: { path?: string } = {}) {
   const visit = isTodayLink(`${path || window.location.pathname}${window.location?.search ?? ''}`);
   normaliseUrl(next);
   if (next !== activeView) {
+    // A sheet of the page that is left does not travel along.
+    dropRailPanel();
     if (next !== 'month') dropFill();
     await activateView(next, { visit });
     return 'own-scroll';

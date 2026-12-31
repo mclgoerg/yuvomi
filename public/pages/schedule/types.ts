@@ -88,6 +88,8 @@ export interface SchedulePageState {
   overtimeEnabled: boolean;
   hiddenTemplates: string[];
   weekStartPref?: string | null;
+  /** How many plans the household has: with one, the views need no shift type. */
+  planCount?: number;
 }
 
 /** The statistics tab: owner, range and the entries it last fetched. */
@@ -111,6 +113,7 @@ export interface ScheduleStatistics {
  * `addEventListener`); the targets stay loose, each handler narrows with `closest()`.
  */
 export interface UiEvent {
+  type?: string;
   target: any;
   currentTarget: any;
   preventDefault: () => void;
@@ -170,6 +173,8 @@ export interface EditorBase {
   extraValues: string[];
   hasNote: boolean;
   hasFields: boolean;
+  /** Lessons of a plan on this day; a shift written here replaces them unless they are kept. */
+  lessons?: number;
 }
 
 /** One change of a stroke: who, which day, and the unsaved value before it. */
@@ -238,6 +243,12 @@ export interface ViewActivation {
 export interface ScheduleView {
   id: string;
   render: () => string;
+  /** The header row of a page behind the menu; without it: back and the title. */
+  headHtml?: () => string;
+  /** While typing, before the field is left. */
+  onInput?: (event: UiEvent) => void;
+  /** The page has the right-hand column for its sheets. */
+  rail?: boolean;
   renderNav?: () => void;
   activate?: (activation: ViewActivation) => unknown;
   afterLoad?: (loaded: { householdMembers: SchedulePerson[] }) => void;

@@ -4075,12 +4075,17 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
   `.schedule-nav`, siehe "EIN Wochenraster"). Auswertung: Person und Zeitraum nebeneinander ohne
   Kartenflaeche, die Aktionen darunter (257 -> 104px). Feld-Labels, die dabei weichen,
   bleiben im Baum (geclippt), nie `display: none`.
-- **Schichtplan: ein Schalter Tag | Woche | Monat.** Alles andere (Monat ausfuellen, Rotationen, Schichtarten und
+- **Schichtplan: ein Schalter Tag | Woche | Monat.** Alles andere (Monat ausfuellen, Plaene, Schichtarten und
   Felder, Statistik) steht im ⋯-Menue; Statistik und Schichtarten sind Seiten mit Rueckweg. Am Telefon hat der Kopf
   keine Titelzeile (die `h1` bleibt fuer Vorlesegeraete): Zeile 1 Ansicht und ⋯, Zeile 2 ‹ Zeitraum › und die
   Personen - auch bei sechs Personen bei 320px EINE Zeile (ab fuenf ein gestapelter Knopf mit Namensliste). Ein Tipp
   auf den Titel fuehrt zu heute. Breit (Container) steht alles in einer Zeile und der gewaehlte Tag samt Editoren in
   der rechten Spalte, nicht im Modal (`pages/schedule/panel.ts`: dasselbe Markup in Blatt und Spalte).
+- **Schichtplan: Plaene sind Seiten, ihr Editor haelt einen Entwurf** (`sp-*` in `schedule-views.css`). Kopf
+  „Abbrechen | Name | Fertig"; Einstellungen als Zeilengruppe, Auswahl als Blatt bzw. rechte Spalte (`showPanel`).
+  Im Stundenraster ist jede Zelle ein Ziel: Fach und Raum, ein abweichender Raum unterstrichen und fett. Ein
+  Schultag liest sich in Woche und Monat als Wort mit Spanne, nie als Zahl. Ein Konflikt beim Speichern zeigt
+  beide Aenderungen und verwirft nichts ungefragt.
 - **Woerter statt Buchstaben.** Eine schmale Zelle zeigt den Namen, solange er gemessen passt (`wordHtml()` +
   `fitWords()`; in der Wochenzelle auch auf zwei Zeilen), sonst den Kurzcode; nie nach Zeichenzahl gekuerzt. Neue
   Schichtarten bekommen als Kurzcode ein Wort des Namens.

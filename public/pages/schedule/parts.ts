@@ -5,9 +5,11 @@ import { esc } from '/utils/html.ts';
 import { shiftTimeShortText, clockText, dateText, relativeDayText } from '/utils/date-format.ts';
 import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
 import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
-import { overlayLabel, rowMeta, compactSpanText, hasClockTimes } from '/utils/schedule-today.ts';
+import { overlayLabel, rowMeta, hasClockTimes } from '/utils/schedule-today.ts';
 import { personDiscHtml, state, userName } from './shared.ts';
 import type { PersonDay } from './model.ts';
+import { dayUnits, unitTime } from './units.ts';
+import { categoryName, isCancelled, isPlanEntry } from '/utils/schedule-plan.ts';
 import { people } from './view-state.ts';
 
 const personOf = (userId: number): SchedulePerson =>
@@ -31,8 +33,8 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
   return `<span class="sv-word${className ? ` ${className}` : ''}"${code && code !== long ? ` data-long="${esc(long)}" data-short="${esc(code)}"` : ''}>${esc(long)}</span>`;
 }
 
-/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst". */
-export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst)(?!\p{L})/giu, '$1\u00AD$2');
+/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst", "Berufs|schule". */
+export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst|schule)(?!\p{L})/giu, '$1\u00AD$2');
 
 /**
  * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
@@ -63,6 +65,15 @@ export function entryWord(entry: ScheduleEntry, timetable = false) {
 export const entryShort = (entry: ScheduleEntry, timetable = false) =>
   (timetable && overlayLabel(entry.shift_type, entry.field_values) ? '' : (entry.shift_type?.short_code ?? ''));
 
+/**
+ * The shorter word for a box too narrow for the name: what kind of plan it is ("Schule", "Uni", "Arbeit"), else the
+ * short code, else the first word of the name (a timetable rotation is called like "Stundenplan 7b").
+ */
+export function shortWord(entry: ScheduleEntry, timetable = false) {
+  if (isPlanEntry(entry)) return categoryName(entry.plan?.category ?? 'other');
+  return entryShort(entry, timetable) || String(entry.shift_type?.name ?? '').split(/\s+/)[0];
+}
+
 export const untilShort = (entry: ScheduleEntry) => t('schedule.mine.until', { time: clockText(entry.shift_type!.end_time, { suffix: false }) });
 
 /** "06:00", "06 PM": a minute of the day in the person's time format. */
@@ -71,34 +82,33 @@ export const minuteText = (minutes: number, { suffix = true }: { suffix?: boolea
 
 export const timeText = (entry: ScheduleEntry) => (hasClockTimes(entry.shift_type) ? shiftTimeShortText(entry.shift_type) : t('schedule.allDay'));
 
-/** The name of a day with several entries: the plan it comes from, else how many there are. */
-export function blockTitle(day: PersonDay) {
-  const pattern = state.patterns.find((item) => Number(item.id) === Number(day.main[0]?.pattern_id));
-  return pattern?.name || t('schedule.views.entries', { count: day.main.length });
-}
+/** The name of a timetable rotation's day: the rotation it comes from, else how many entries there are. */
+const rotationName = (entry: ScheduleEntry, count: number) =>
+  state.patterns.find((item) => Number(item.id) === Number(entry?.pattern_id))?.name || t('schedule.views.entries', { count });
 
-export const blockTime = (day: PersonDay) => compactSpanText(day.main);
+export const unitsOf = (day: PersonDay) => dayUnits(day, (entry) => rotationName(entry, day.main.filter((item) => !isPlanEntry(item)).length));
 
 /**
  * What a narrow box (a week cell, a month cell) says for a day: the word, the time below it, the further entries and
  * what reaches in from yesterday. `type` colours the box; null is a free day.
  */
 export function daySummary(day: PersonDay) {
-  const main = day.main;
-  const first = main[0] ?? day.extras[0] ?? null;
-  const extras = main[0] ? day.extras : day.extras.slice(1);
-  const also = main.length > 1 && !day.timetable ? main.slice(1) : [];
-  const word = !first ? '' : !day.timetable ? entryWord(first) : main.length === 1 ? entryWord(first, true) : blockTitle(day);
+  const units = unitsOf(day);
+  const unit = units[0];
+  const first = unit?.entry ?? day.extras[0] ?? null;
+  const extras = unit ? day.extras : day.extras.slice(1);
+  const lines = unit?.lines ?? null;
   return {
     first,
     type: first?.shift_type ?? null,
-    word,
-    // A lesson day without a plan name: its count, where "6 entries" does not fit.
-    short: !first ? '' : !day.timetable ? entryShort(first) : main.length > 1 ? String(main.length) : '',
-    time: !first ? '' : day.timetable ? blockTime(day) : hasClockTimes(first.shift_type) ? timeText(first) : '',
-    plan: first?.source === 'pattern',
-    meta: first && !day.timetable ? rowMeta(first, false) : '',
-    more: [...also, ...extras],
+    word: !first ? '' : entryWord(first),
+    // A name that does not fit still reads as a word, never as a count or a letter.
+    short: !first ? '' : lines || isPlanEntry(first) ? breakable(shortWord(first)) : entryShort(first),
+    time: !first ? '' : unit ? (unit.lines || unit.cancelled ? unitTime(unit) : hasClockTimes(first.shift_type) ? timeText(first) : '') : hasClockTimes(first.shift_type) ? timeText(first) : '',
+    lines,
+    plan: first?.source === 'pattern' || first?.source === 'plan',
+    meta: first && !lines ? rowMeta(first, false) : '',
+    more: [...units.slice(1).map((item) => item.entry), ...extras],
     cont: day.cont,
   };
 }
@@ -109,7 +119,8 @@ export function dayText(day: PersonDay) {
     const entry = row.entry;
     const name = [entry.shift_type?.name, overlayLabel(entry.shift_type, entry.field_values)].filter(Boolean).join(', ');
     if (row.cont) return `${name} ${untilShort(entry)}`;
-    return `${name} ${timeText(entry)}${entry.source === 'extra' ? ` (${t('schedule.extraBadgeLabel')})` : ''}`;
+    const note = isCancelled(entry) ? t('schedule.plans.cancelled') : entry.source === 'extra' ? t('schedule.extraBadgeLabel') : '';
+    return `${name} ${timeText(entry)}${note ? ` (${note})` : ''}`;
   });
   return parts.length ? parts.join(', ') : t('schedule.views.free');
 }

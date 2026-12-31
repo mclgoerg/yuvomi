@@ -15,6 +15,7 @@ import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.ts';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.ts';
 import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
 import { safeHexColor } from '/utils/color.ts';
+import { countsAsWork } from '/utils/schedule-plan.ts';
 import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours,  monthKey, members, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from './shared.ts';
 
 // Die drei Ansichten der Auswertung - EINE Liste fuer Segment und Zustand.
@@ -54,9 +55,11 @@ const daysIn = (bounds: DayBounds) => Math.round((Number(parseLocalDateKey(bound
 // einen eigenen Wert gesetzt hat; die Markierung bleibt ein Hinweis, kein
 // Urteil - es gibt keine Ablehnung, nur eine Zahl neben einer anderen.
 const DEFAULT_WEEKLY_HOURS = 40;
+const typeKey = (type: any) => (type.id == null ? String(type.name) : Number(type.id));
 
 function overtimeInfo(entries: ScheduleEntry[], weeklyHours = DEFAULT_WEEKLY_HOURS) {
   const days = entries
+    .filter(countsAsWork)
     .map((entry: ScheduleEntry) => ({ day: parseLocalDateKey(entry.date_key).getTime(), minutes: entry.shift_type ? (shiftMinutes(entry.shift_type) ?? 0) : 0 }))
     .sort((a, b) => a.day - b.day);
   const sixDaysMs = 6 * 86400000;
@@ -198,9 +201,9 @@ function heatLevel(minutes: number) {
 function monthHeatHtml(entries: ScheduleEntry[], bounds: DayBounds) {
   const byDay = new Map();
   for (const entry of entries) {
-    if (!entry.shift_type) continue;
+    if (!entry.shift_type || (entry.source === 'plan' && !countsAsWork(entry))) continue;
     const day = byDay.get(entry.date_key) ?? { minutes: 0, types: [] };
-    day.minutes += shiftMinutes(entry.shift_type) ?? 0;
+    day.minutes += countsAsWork(entry) ? (shiftMinutes(entry.shift_type) ?? 0) : 0;
     day.types.push(entry.shift_type);
     byDay.set(entry.date_key, day);
   }
@@ -311,13 +314,13 @@ function trendChartHtml(rows: any[]) {
   const barWidth = Math.min(slot * 0.55, geo.H === CHART.H ? 14 : 36);
   // Reihenfolge der Schichtarten im Stapel: gleich in jedem Monat (haeufigste Stunden unten).
   const typeMinutes = new Map();
-  for (const row of rows) for (const item of row.counts.perType) typeMinutes.set(Number(item.type.id), (typeMinutes.get(Number(item.type.id)) ?? 0) + item.minutes);
+  for (const row of rows) for (const item of row.counts.perType) typeMinutes.set(typeKey(item.type), (typeMinutes.get(typeKey(item.type)) ?? 0) + item.minutes);
   const order = [...typeMinutes.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   const unit = t('schedule.hoursValue', { value: '' }).trim();
   const bars = rows.map((row: any, index: number) => {
     const cx = left + slot * (index + 0.5);
     let base = 0;
-    const stack = [...row.counts.perType].filter((item) => item.minutes > 0).sort((a, b) => order.indexOf(Number(a.type.id)) - order.indexOf(Number(b.type.id)));
+    const stack = [...row.counts.perType].filter((item) => item.minutes > 0).sort((a, b) => order.indexOf(typeKey(a.type)) - order.indexOf(typeKey(b.type)));
     const segments = stack.map((item, at) => {
       const y1 = chartY(base, 0, axis.max, geo);
       base += item.hours;
@@ -334,7 +337,7 @@ function trendChartHtml(rows: any[]) {
     return segments + target + label;
   }).join('');
   // Nur Arten mit Balken (wie die Segmente: Stunden > 0).
-  const present = order.map((id) => rows.flatMap((row: any) => row.counts.perType).find((item: any) => Number(item.type.id) === id && item.minutes > 0)?.type).filter(Boolean);
+  const present = order.map((id) => rows.flatMap((row: any) => row.counts.perType).find((item: any) => typeKey(item.type) === id && item.minutes > 0)?.type).filter(Boolean);
   const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill' }) + '</li>').join('')
     + (rows.some((row: any) => row.target != null) ? '<li class="schedule-stat-chart__legend-target"><svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" class="schedule-stat-chart__target" vector-effect="non-scaling-stroke"/></svg>' + esc(t('schedule.stats.targetLine')) + '</li>' : '');
   const summary = rows.map((row: any) => monthShort(row.month) + ' ' + formatHours(row.counts.minutes)).join(', ');

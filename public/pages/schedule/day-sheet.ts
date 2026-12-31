@@ -12,6 +12,7 @@ import { shiftTypeLabel } from '/utils/shift-label.ts';
 import { memberRanks, memberRankOf } from '/utils/member-order.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { confirmModal, confirmOverModal, closeModal, captureModalContext } from '/components/modal/index.ts';
+import { isCancelled, isPlanEntry, lessonRoom, lessonTeacher } from '/utils/schedule-plan.ts';
 import { showPanel, typingIn, type Panel, type PanelControl } from './panel.ts';
 import { recentFieldValues } from './model.ts';
 import { enqueueDay, daySettled, freshOverrides, pendingIntents, type DayIntent, type DayResult } from './day-queue.ts';
@@ -74,6 +75,7 @@ export function dayOrigin(userId: number, entries: ScheduleEntry[]) {
   const first = primary[0];
   if (!first) return { kind: 'none' };
   if (first.source === 'override') return { kind: hasRotation(userId) ? 'changed' : 'entered' };
+  if (first.source === 'plan') return { kind: 'plan', name: [...new Set(primary.filter(isPlanEntry).map((entry) => entry.plan?.name ?? ''))].join(', ') };
   const pattern = state.patterns.find((item) => Number(item.id) === Number(first.pattern_id));
   return { kind: 'rotation', name: pattern?.name ?? '' };
 }
@@ -81,6 +83,7 @@ export function dayOrigin(userId: number, entries: ScheduleEntry[]) {
 function originText(origin: any, writable = true) {
   // Who may not change anything reads no hint about changes.
   if (origin.kind === 'rotation') return t(writable ? 'schedule.day.originRotation' : 'schedule.day.originRotationRead', { name: origin.name });
+  if (origin.kind === 'plan') return t('schedule.plans.originPlan', { name: origin.name });
   if (origin.kind === 'changed') return t('schedule.day.originChanged');
   if (origin.kind === 'entered') return t('schedule.day.originEntered');
   return t('schedule.day.originNone');
@@ -102,10 +105,13 @@ function shiftCard(entry: ScheduleEntry, dateKey: string, { extra = false, cont 
     ? '<span class="day-sheet__ends">' + esc(t('schedule.day.endsOn', { day: dateText(addLocalDays(dateKey, 1), { weekday: true }) })) + '</span>' : '';
   const badge = extra ? '<span class="day-sheet__badge">' + esc(t('schedule.extraBadgeLabel')) + '</span>' : '';
   const note = entry.note && !cont ? '<span class="day-sheet__note">' + esc(entry.note) + '</span>' : '';
+  // A lesson says where and with whom; a cancelled one says so, and its name is struck through.
+  const lesson = isPlanEntry(entry) ? [isCancelled(entry) ? t('schedule.plans.cancelled') : '', lessonRoom(entry), lessonTeacher(entry)].filter(Boolean).join(' \u00b7 ') : '';
+  const where = lesson ? '<span class="day-sheet__note">' + esc(lesson) + '</span>' : '';
   // From the rotation = dashed edge, as in the cells.
-  return '<div class="day-sheet__shift sv-shift' + (entry.source === 'pattern' || cont ? ' sv-shift--plan' : '') + (cont ? ' day-sheet__shift--cont' : '') + '"' + colorStyle(type) + '>'
+  return '<div class="day-sheet__shift sv-shift' + (entry.source === 'pattern' || entry.source === 'plan' || cont ? ' sv-shift--plan' : '') + (cont ? ' day-sheet__shift--cont' : '') + (isCancelled(entry) ? ' is-cancelled' : '') + '"' + colorStyle(type) + '>'
     + '<span class="day-sheet__shift-name">' + esc(name) + badge + '</span>'
-    + (time ? '<span class="day-sheet__shift-time">' + esc(time) + '</span>' : '') + ends + note
+    + (time ? '<span class="day-sheet__shift-time">' + esc(time) + '</span>' : '') + ends + where + note
     + (type && !cont ? '<span class="day-sheet__tags">' + fieldTags(entry) + '</span>' : '')
     + (extra && canWrite(entry.user_id) ? extraActions(entry) : '') + '</div>';
 }
@@ -141,12 +147,14 @@ export function extraGroups(extras = state.extras, people = state.users) {
       && Number(last.shift_type_id) === Number(row.shift_type_id)
       && (last.note ?? '') === (row.note ?? '')
       && (last.reminder_offset_minutes ?? null) === (row.reminder_offset_minutes ?? null)
-      && sameFieldValues(last.field_values, row.field_values);
+      && sameFieldValues(last.field_values, row.field_values)
+      && (last.start_time ?? null) === (row.start_time ?? null)
+      && (last.end_time ?? null) === (row.end_time ?? null);
     if (sameSeries && addLocalDays(last.to, 1) === row.date_key) {
       last.to = row.date_key;
       last.ids.push(row.id);
     } else {
-      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, from: row.date_key, to: row.date_key, ids: [row.id] });
+      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time } : {}), from: row.date_key, to: row.date_key, ids: [row.id] });
     }
   }
   return groups;
@@ -182,11 +190,18 @@ export const newDayDraft = (userId: number, dateKey: string, entries: ScheduleEn
 
 const primaryOf = (draft: DayDraft) => draft.entries.filter((entry: ScheduleEntry) => entry.source !== 'extra');
 
-/** The one entry the note and the field chips belong to: a day with several entries has none. */
+// The day's own entries (rotation or override) and its lessons: a lesson is changed on its own, never by an override.
+const ownOf = (draft: DayDraft) => primaryOf(draft).filter((entry) => !isPlanEntry(entry));
+const lessonsOf = (draft: DayDraft) => primaryOf(draft).filter(isPlanEntry);
+
+/** The one entry the note and the field chips belong to: a day with several own entries has none. */
 function onlyEntry(draft: DayDraft) {
-  const primary = primaryOf(draft);
-  return primary.length === 1 ? primary[0] : null;
+  const own = ownOf(draft);
+  return own.length === 1 ? own[0] : null;
 }
+
+/** Whether the day itself takes a note; a day of lessons only has its notes on the lessons. */
+const holdsNote = (draft: DayDraft) => outlook(draft).shifted || ownOf(draft).length === 1 || primaryOf(draft).length === 0;
 
 /** The day as it will be once the queue is through: what is marked and filled in. */
 function outlook(draft: DayDraft) {
@@ -241,7 +256,7 @@ function tile(type: ShiftType | null, selected: boolean) {
 function typeTiles(draft: DayDraft) {
   const primary = primaryOf(draft);
   const marked = outlook(draft);
-  const current = marked.shifted || primary.length === 1 ? marked.typeId : null;
+  const current = marked.shifted || ownOf(draft).length === 1 ? marked.typeId : null;
   const free = marked.shifted ? marked.typeId == null : primary.length > 0 && primary.every((entry) => !entry.shift_type);
   const every = shiftTypeGroups().flatMap((group) => group.types);
   let shown = every;
@@ -293,7 +308,7 @@ export function daySheetHtml(draft: DayDraft) {
     + extras.map((entry: ScheduleEntry) => shiftCard(entry, dateKey, { extra: true })).join('');
   // An entry without a shift is a day off: it then no longer follows a rhythm entered later.
   const noteHint = primary.length ? '' : '<p class="form-hint">' + esc(t('schedule.views.noteMakesFree')) + '</p>';
-  const note = primary.length > 1 && !outlook(draft).shifted ? ''
+  const note = !holdsNote(draft) ? ''
     : '<form class="day-sheet__field" data-form="note"><label class="day-sheet__label" for="day-sheet-note">' + esc(t('schedule.note')) + '</label>'
       + '<div class="day-sheet__inline" data-dialog-actions><input class="form-input" id="day-sheet-note" name="note" maxlength="5000" autocomplete="off" value="' + esc(noteOf(draft)) + '">'
       + '<button type="submit" class="btn btn--secondary" data-note-save' + (isDirty(draft) ? '' : ' hidden') + '>' + esc(t('schedule.save')) + '</button></div>' + noteHint + '</form>';
@@ -361,6 +376,9 @@ export async function restoreOverrides(userId: number, rows: any[]) {
         shift_type_id: row.shift_type_id ?? null,
         note: row.note ?? null,
         field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+        // Own times and "the lessons stay" come back with the row.
+        ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time } : {}),
+        ...(row.keep_lessons ? { keep_lessons: true } : {}),
       });
     } catch (error) { failures.push({ row, error }); }
   }
@@ -644,9 +662,10 @@ async function leave(draft: DayDraft) {
 
 async function setShift(draft: DayDraft, control: PanelControl, typeId: number | null) {
   const { userId, dateKey } = draft;
-  // A day with several entries: a replacement removes them all, so a tap asks once and names the number.
+  // A day with several entries: a replacement removes them all, so a tap asks once and names the number. Lessons
+  // go even when it is a single one: the override stands for the whole day.
   const replaced = outlook(draft).shifted ? 0 : primaryOf(draft).filter((entry) => entry.shift_type).length;
-  if (replaced >= 2) {
+  if (replaced >= 2 || (!outlook(draft).shifted && lessonsOf(draft).length)) {
     const sure = await control.confirm(t('schedule.day.replaceAll', { count: replaced, type: typeName(typeId) }), { confirmLabel: t('schedule.day.replaceConfirm') });
     if (!sure) return;
   }

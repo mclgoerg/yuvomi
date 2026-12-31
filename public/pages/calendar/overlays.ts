@@ -171,7 +171,7 @@ function scheduleEntryShortLabel(entry: CalendarScheduleEntry): string {
 // eigene, unabhaengige Kopie statt schedule.js komplett zu importieren.
 function scheduleOverlayMeta(entry: CalendarScheduleEntry): string {
   const overlayFields = (entry.shift_type?.fields ?? []).filter((field) => field.show_in_overlay && entry.field_values?.[field.id]);
-  return [entry.note, ...overlayFields.map((field) => `${field.name}: ${entry.field_values[field.id]}`)].filter(Boolean).join(" · ");
+  return [entry.lesson?.room, entry.lesson?.teacher, entry.note, ...overlayFields.map((field) => `${field.name}: ${entry.field_values[field.id]}`)].filter(Boolean).join(" · ");
 }
 
 export function scheduleEntryTitle(entry: CalendarScheduleEntry): string {
@@ -211,7 +211,7 @@ function scheduleEntryExtraBadge(entry: CalendarScheduleEntry): string {
 // einen gerenderten Chip/Block wieder auf genau dieses Objekt zurueckzufuehren.
 function scheduleEntryMatchKey(entry: CalendarScheduleEntry): string {
   const sourceId = entry.source === 'pattern' ? (entry.pattern_day_id ?? `p${entry.pattern_id}`)
-    : entry.source === 'override' ? entry.override_id : entry.extra_id;
+    : entry.source === 'override' ? entry.override_id : entry.source === 'plan' ? entry.plan_item_id : entry.extra_id;
   return [entry.date_key, entry.user_id, entry.source, sourceId].join(':');
 }
 
@@ -275,8 +275,15 @@ export function scheduleLegendHtml(): string {
 
 export function monthShiftMarksHtml(entries: CalendarScheduleEntry[]): string {
   if (!entries.length) return '';
-  const shown = entries.slice(0, MONTH_SHIFT_MARKS);
-  const rest = entries.length - shown.length;
+  // The lessons of one person's plan are one mark: a school day is one thing, not six.
+  const seen = new Set<string>();
+  const marks = entries.filter((entry) => {
+    if (entry.source !== 'plan') return true;
+    const key = `${entry.user_id}:${entry.plan_id}`;
+    return !seen.has(key) && Boolean(seen.add(key));
+  });
+  const shown = marks.slice(0, MONTH_SHIFT_MARKS);
+  const rest = marks.length - shown.length;
   return `<div class="month-day__shifts">${shown.map((entry) => `<span class="month-day__shift" style="--holi-color:${esc(entry.shift_type!.color)}"></span>`).join('')}${rest > 0 ? `<span class="month-day__shifts-more">+${rest}</span>` : ''}</div>`;
 }
 
@@ -293,6 +300,7 @@ export function monthShiftMarksHtml(entries: CalendarScheduleEntry[]): string {
 function scheduleEntryOriginLabel(entry: CalendarScheduleEntry): string {
   if (entry.source === 'pattern') return t('schedule.pattern');
   if (entry.source === 'override') return t('schedule.override');
+  if (entry.source === 'plan') return entry.plan?.name ?? '';
   return t('schedule.extraBadgeLabel');
 }
 
@@ -310,6 +318,8 @@ function renderScheduleEntryDetailContent(entry: CalendarScheduleEntry): string 
     + '<dl class="schedule-entry-detail__rows">'
     + (owner ? '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.owner')) + '</dt><dd>' + esc(owner) + '</dd></div>' : '')
     + (entry.note ? '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.note')) + '</dt><dd>' + esc(entry.note) + '</dd></div>' : '')
+    + (entry.lesson?.room ? '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.plans.room')) + '</dt><dd>' + esc(entry.lesson.room) + '</dd></div>' : '')
+    + (entry.lesson?.teacher ? '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.plans.teacher')) + '</dt><dd>' + esc(entry.lesson.teacher) + '</dd></div>' : '')
     + fieldRows
     + '<div class="schedule-entry-detail__row"><dt>' + esc(t('schedule.origin')) + '</dt><dd>' + esc(scheduleEntryOriginLabel(entry)) + '</dd></div>'
     + '</dl></div>';

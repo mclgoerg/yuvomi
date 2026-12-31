@@ -161,7 +161,13 @@ export interface CalendarShiftType {
 export interface CalendarScheduleEntry {
   user_id: number | null;
   date_key: string;
-  source: 'pattern' | 'override' | 'extra';
+  source: 'pattern' | 'override' | 'extra' | 'plan';
+  /** A lesson of a plan: ids, the plan it comes from, its room and teacher. */
+  plan_id?: number;
+  plan_item_id?: number;
+  plan?: { name: string; category: string; kind: string };
+  lesson?: { room: string | null; teacher: string | null };
+  cancelled?: boolean;
   shift_type_id: number | null;
   shift_type: CalendarShiftType | null;
   crosses_midnight: boolean;
