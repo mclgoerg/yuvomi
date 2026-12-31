@@ -8142,7 +8142,9 @@
             "changedCount": "{{count}} تغییر",
             "changedCount_one": "{{count}} تغییر",
             "shiftChanged": "شیفت این روز در این فاصله تغییر کرده است. چیزی ذخیره نشد و روز دوباره بارگیری شد.",
-            "replaced": "جایگزین شد: {{what}}."
+            "replaced": "جایگزین شد: {{what}}.",
+            "nextDay": "روز بعد پایان می‌یابد.",
+            "endBeforeStart": "پایان پیش از شروع است. زمان پایان را وارد کنید."
         }
     },
     "pairDisplay": {

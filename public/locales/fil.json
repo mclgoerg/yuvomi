@@ -8142,7 +8142,9 @@
             "changedCount": "{{count}} binago",
             "changedCount_one": "{{count}} binago",
             "shiftChanged": "Nabago na pala ang shift ng araw na ito. Walang na-save, at ni-load muli ang araw.",
-            "replaced": "Pinalitan: {{what}}."
+            "replaced": "Pinalitan: {{what}}.",
+            "nextDay": "Matatapos sa susunod na araw.",
+            "endBeforeStart": "Mas maaga ang tapos kaysa sa simula. Pakilagay ang tapos."
         }
     },
     "pairDisplay": {

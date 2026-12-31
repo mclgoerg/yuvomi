@@ -8809,7 +8809,9 @@
             "changedCount_few": "{{count}} تغييرات",
             "changedCount_many": "{{count}} تغييرًا",
             "shiftChanged": "تغيّرت وردية هذا اليوم في هذه الأثناء. لم يُحفظ شيء، وأُعيد تحميل اليوم.",
-            "replaced": "تم استبدال: {{what}}."
+            "replaced": "تم استبدال: {{what}}.",
+            "nextDay": "ينتهي في اليوم التالي.",
+            "endBeforeStart": "النهاية قبل البداية. أدخل وقت النهاية."
         }
     },
     "pairDisplay": {

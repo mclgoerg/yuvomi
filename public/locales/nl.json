@@ -8142,7 +8142,9 @@
             "changedCount": "{{count}} gewijzigd",
             "changedCount_one": "{{count}} gewijzigd",
             "shiftChanged": "De dienst van deze dag is intussen gewijzigd. Er is niets opgeslagen en de dag is opnieuw geladen.",
-            "replaced": "Vervangen: {{what}}."
+            "replaced": "Vervangen: {{what}}.",
+            "nextDay": "Eindigt de volgende dag.",
+            "endBeforeStart": "Het einde ligt vóór het begin. Voer het einde in."
         }
     },
     "pairDisplay": {

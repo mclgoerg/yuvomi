@@ -8142,7 +8142,9 @@
             "changedCount": "{{count}} canvis",
             "changedCount_one": "{{count}} canvi",
             "shiftChanged": "El torn d’aquest dia s’ha canviat mentrestant. No s’ha desat res i s’ha tornat a carregar el dia.",
-            "replaced": "Substituït: {{what}}."
+            "replaced": "Substituït: {{what}}.",
+            "nextDay": "Acaba l’endemà.",
+            "endBeforeStart": "El final és anterior a l’inici. Introdueix el final."
         }
     },
     "pairDisplay": {

@@ -8154,7 +8154,9 @@
             "changedCount": "{{count}} alterações",
             "changedCount_one": "{{count}} alteração",
             "shiftChanged": "O turno deste dia foi alterado entretanto. Nada foi guardado e o dia foi recarregado.",
-            "replaced": "Substituído: {{what}}."
+            "replaced": "Substituído: {{what}}.",
+            "nextDay": "Termina no dia seguinte.",
+            "endBeforeStart": "O fim é anterior ao início. Indica o fim."
         }
     },
     "pairDisplay": {

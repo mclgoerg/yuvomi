@@ -8142,7 +8142,9 @@
             "changedCount": "변경 {{count}}건",
             "changedCount_one": "변경 {{count}}건",
             "shiftChanged": "그사이에 이 날의 근무가 변경되었습니다. 아무것도 저장하지 않았고 날짜를 다시 불러왔습니다.",
-            "replaced": "대체됨: {{what}}."
+            "replaced": "대체됨: {{what}}.",
+            "nextDay": "다음 날에 끝납니다.",
+            "endBeforeStart": "종료 시간이 시작 시간보다 빠릅니다. 종료 시간을 입력하세요."
         }
     },
     "pairDisplay": {

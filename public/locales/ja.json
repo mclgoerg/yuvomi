@@ -8142,7 +8142,9 @@
             "changedCount": "変更 {{count}}件",
             "changedCount_one": "変更 {{count}}件",
             "shiftChanged": "この日のシフトは途中で変更されました。何も保存せず、日を再読み込みしました。",
-            "replaced": "置き換えました: {{what}}。"
+            "replaced": "置き換えました: {{what}}。",
+            "nextDay": "翌日に終了します。",
+            "endBeforeStart": "終了が開始より前です。終了時刻を入力してください。"
         }
     },
     "pairDisplay": {

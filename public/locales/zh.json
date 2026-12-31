@@ -8142,7 +8142,9 @@
             "changedCount": "{{count}} 项更改",
             "changedCount_one": "{{count}} 项更改",
             "shiftChanged": "这一天的班次在此期间已被更改。未保存任何内容，已重新加载当天。",
-            "replaced": "已替换：{{what}}。"
+            "replaced": "已替换：{{what}}。",
+            "nextDay": "次日结束。",
+            "endBeforeStart": "结束时间早于开始时间。请输入结束时间。"
         }
     },
     "pairDisplay": {
