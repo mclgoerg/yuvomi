@@ -663,7 +663,7 @@ test('a plan deleted elsewhere while editing saves as new, under a new key', asy
 });
 
 /** The hidden-plan sheet over a small server that can lose answers. */
-async function lossy(/** @type {(page: any, server: any) => unknown} */ fn) {
+async function lossy(/** @type {(page: any, server: any) => unknown} */ fn, { confirm = true } = {}) {
   const { offerToClear } = await import('../public/pages/schedule/plan-hidden.ts');
   const server = { rows: new Map(filledRows().map((row) => [row.date_key, row])), lose: 0, refuse: 0 };
   const write = (/** @type {string} */ _method, /** @type {string} */ _path, /** @type {any} */ body) => {
@@ -674,13 +674,22 @@ async function lossy(/** @type {(page: any, server: any) => unknown} */ fn) {
     return { data: {} };
   };
   const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': () => ({ data: structuredClone([...server.rows.values()].sort((a, b) => a.date_key.localeCompare(b.date_key))) }), '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
-  await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers, write }, async (page) => {
+  await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers, write, confirm }, async (page) => {
     await offerToClear(/** @type {any} */ (plan({ pause_public_holidays: false })));
     await settle(20);
     await page.dialog();
+    // The shell's own toast surface: the offer that stays lives there.
+    const surface = page.doc.createElement('div');
+    surface.id = 'toast-container-assertive';
+    page.doc.body.appendChild(surface);
     await fn(page, server);
   });
 }
+const offered = (/** @type {any} */ page) => page.doc.querySelector('#toast-container-assertive .sp-retry');
+const press = async (/** @type {any} */ page, /** @type {string} */ which) => {
+  offered(page).querySelector(which).dispatchEvent(new globalThis.Event('click', { bubbles: true }));
+  await settle(30);
+};
 const clearNow = async (/** @type {any} */ page) => { await page.tap('[data-panel="clear"]'); await settle(30); };
 
 test('a lost answer to clearing still offers the undo; a write that did not arrive says so', async () => {
@@ -700,19 +709,69 @@ test('a lost answer to clearing still offers the undo; a write that did not arri
   });
 });
 
-test('an undo that does not arrive stays offered, and a later try leaves newer days alone', async () => {
+test('an undo that does not arrive stays offered, opens nothing, and a later try leaves newer days alone', async () => {
   await lossy(async (page, server) => {
     await clearNow(page);
     server.refuse = 1;
+    const dialogs = page.opened.length;
     await undoLast(page);
     assert.equal(server.rows.size, 0);
-    assert.match((await page.dialog()).textContent, /undoFailedText/);
+    assert.equal(page.opened.length, dialogs, 'nothing is put over what is open');
+    assert.match(offered(page).textContent, /undoFailedText/);
+    assert.ok('toastPersistent' in offered(page).dataset && 'toastKeep' in offered(page).dataset, 'it stays, and no reminder takes its place');
+    await (await shell()).update({ path: '/schedule/day' });
+    server.refuse = 1;
+    await press(page, '[data-retry]');
+    assert.ok(offered(page), 'still there after a try that failed');
     server.rows.set('2026-10-15', { user_id: 1, date_key: '2026-10-15', shift_type_id: 1, note: 'written since' });
-    await page.tap('[data-panel="retry"]');
-    await settle(30);
+    await press(page, '[data-retry]');
     assert.equal(server.rows.size, 3);
     assert.equal(server.rows.get('2026-10-15').note, 'written since');
     assert.equal(server.rows.get('2026-10-14').note, 'swap with Kim');
+    assert.ok(!offered(page));
+  });
+});
+
+test('closing the offer asks first', async () => {
+  // The confirm of clearing is answered before the answers are changed: only the one of closing says no.
+  for (const close of [true, false]) {
+    await lossy(async (page, server) => {
+      await clearNow(page);
+      server.refuse = 1;
+      await undoLast(page);
+      if (!close) /** @type {any} */ (globalThis).__confirmOverModal = async (/** @type {string} */ question, /** @type {any} */ opts) => { page.asks.push({ kind: 'over', question, opts }); return false; };
+      await press(page, '[data-drop]');
+      assert.equal(page.asks.at(-1).opts.detail, 'schedule.plans.undoDropDetail');
+      assert.equal(Boolean(offered(page)), !close);
+    });
+  }
+});
+
+test('a reminder that needs room never removes the offer', async () => {
+  const { capPersistentToasts } = await import('../public/utils/toast-surface.ts');
+  const removed = /** @type {string[]} */ ([]);
+  const toast = (/** @type {string} */ name, /** @type {boolean} */ keep) => ({
+    classList: { contains: () => true }, matches: (/** @type {string} */ selector) => selector !== '[data-toast-keep]' || keep, remove: () => removed.push(name),
+  });
+  capPersistentToasts({ children: [toast('offer', true), toast('old', false), toast('new', false)] }, 3);
+  assert.deepEqual(removed, ['old']);
+});
+
+test('back to the rotation with the answer lost: its plan is still switched off', async () => {
+  const patterns = [{ id: 7, user_id: 1, name: 'Timetable', cycle_length: 7, anchor_date: '2026-10-05', is_active: 0, days: [] }];
+  const write = (/** @type {string} */ _method, /** @type {string} */ path, /** @type {any} */ body) => {
+    if (!path.includes('/patterns/')) return { data: {} };
+    patterns[0].is_active = body.is_active ? 1 : 0;
+    throw offline();
+  };
+  const answers = { '/schedule/plans': { data: [plan({ source_pattern_id: 7 })] }, '/schedule/subjects': { data: [] }, '/schedule/patterns': () => ({ data: structuredClone(patterns) }), '/schedule/patterns/7/days': { data: [] } };
+  await withSchedule({ path: '/schedule/plans', width: 390, answers, write }, async (page) => {
+    await settle(30);
+    const input = /** @type {any} */ (page.container.querySelector('[data-rotation-active="7"]'));
+    input.checked = true;
+    input.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+    await settle(60);
+    assert.deepEqual(writes(page), ['PUT /schedule/patterns/7', 'PUT /schedule/plans/5']);
   });
 });
 

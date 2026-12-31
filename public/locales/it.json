@@ -8113,9 +8113,11 @@
             "twiceRotationConfirm": "Disattiva la rotazione",
             "writeFailed": "Non è stato modificato nulla. Riprova.",
             "writeUnknown": "Non è chiaro se la richiesta sia arrivata. Riprova per controllare.",
-            "undoFailedTitle": "L’annullamento non è arrivato",
-            "undoFailedText": "Le voci precedenti sono ancora conservate qui. Riprova quando torna la connessione.",
-            "clearChanged": "Nel frattempo i giorni sono cambiati. Tutte le voci di questi giorni vengono rimosse, con note e campi. Puoi annullare subito dopo."
+            "undoFailedText": "L’annullamento non è arrivato. Le voci precedenti sono ancora conservate qui.",
+            "clearChanged": "Nel frattempo i giorni sono cambiati. Tutte le voci di questi giorni vengono rimosse, con note e campi. Puoi annullare subito dopo.",
+            "undoDropTitle": "Rinunciare alle voci precedenti?",
+            "undoDropDetail": "Le voci rimosse sono conservate solo in questo messaggio. Se lo chiudi, non potranno più essere recuperate.",
+            "undoDropConfirm": "Rinuncia"
         }
     },
     "pairDisplay": {

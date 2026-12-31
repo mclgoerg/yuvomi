@@ -8111,9 +8111,11 @@
             "twiceRotationConfirm": "Tắt chu kỳ",
             "writeFailed": "Chưa có gì thay đổi. Vui lòng thử lại.",
             "writeUnknown": "Không rõ yêu cầu đã đến chưa. Thử lại để kiểm tra.",
-            "undoFailedTitle": "Thao tác hoàn tác chưa đến nơi",
-            "undoFailedText": "Các mục trước đó vẫn được giữ ở đây. Hãy thử lại khi có kết nối.",
-            "clearChanged": "Trong lúc đó các ngày đã thay đổi. Mọi mục của những ngày này sẽ bị xóa, kèm ghi chú và trường. Bạn có thể hoàn tác ngay sau đó."
+            "undoFailedText": "Thao tác hoàn tác chưa đến nơi. Các mục trước đó vẫn được giữ ở đây.",
+            "clearChanged": "Trong lúc đó các ngày đã thay đổi. Mọi mục của những ngày này sẽ bị xóa, kèm ghi chú và trường. Bạn có thể hoàn tác ngay sau đó.",
+            "undoDropTitle": "Từ bỏ các mục trước đó?",
+            "undoDropDetail": "Các mục đã xóa chỉ còn được giữ trong thông báo này. Nếu bạn đóng nó, sẽ không thể khôi phục lại được.",
+            "undoDropConfirm": "Từ bỏ"
         }
     },
     "pairDisplay": {

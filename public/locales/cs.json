@@ -8353,9 +8353,11 @@
             "twiceRotationConfirm": "Vypnout cyklus",
             "writeFailed": "Nic se nezměnilo. Zkuste to prosím znovu.",
             "writeUnknown": "Není jasné, zda požadavek dorazil. Zkuste to znovu pro kontrolu.",
-            "undoFailedTitle": "Vrácení zpět nedorazilo",
-            "undoFailedText": "Dřívější záznamy jsou tu stále uložené. Zkuste to znovu, až bude spojení zpět.",
-            "clearChanged": "Dny se mezitím změnily. Všechny záznamy těchto dnů budou odstraněny i s poznámkami a poli. Hned poté to můžete vrátit zpět."
+            "undoFailedText": "Vrácení zpět nedorazilo. Dřívější záznamy jsou tu stále uložené.",
+            "clearChanged": "Dny se mezitím změnily. Všechny záznamy těchto dnů budou odstraněny i s poznámkami a poli. Hned poté to můžete vrátit zpět.",
+            "undoDropTitle": "Vzdát se dřívějších záznamů?",
+            "undoDropDetail": "Odstraněné záznamy jsou uložené už jen v této zprávě. Pokud ji zavřete, nebude možné je obnovit.",
+            "undoDropConfirm": "Vzdát se"
         }
     },
     "pairDisplay": {

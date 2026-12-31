@@ -8111,9 +8111,11 @@
             "twiceRotationConfirm": "Matikan rotasi",
             "writeFailed": "Tidak ada yang berubah. Silakan coba lagi.",
             "writeUnknown": "Belum jelas apakah permintaan sampai. Coba lagi untuk memeriksa.",
-            "undoFailedTitle": "Pembatalan tidak sampai",
-            "undoFailedText": "Entri sebelumnya masih disimpan di sini. Coba lagi saat koneksi kembali.",
-            "clearChanged": "Hari-hari ini telah berubah sementara itu. Semua entri pada hari ini dihapus, beserta catatan dan bidangnya. Anda dapat membatalkannya segera setelahnya."
+            "undoFailedText": "Pembatalan tidak sampai. Entri sebelumnya masih disimpan di sini.",
+            "clearChanged": "Hari-hari ini telah berubah sementara itu. Semua entri pada hari ini dihapus, beserta catatan dan bidangnya. Anda dapat membatalkannya segera setelahnya.",
+            "undoDropTitle": "Relakan entri sebelumnya?",
+            "undoDropDetail": "Entri yang dihapus hanya tersimpan di pesan ini. Jika Anda menutupnya, entri tersebut tidak dapat dikembalikan.",
+            "undoDropConfirm": "Relakan"
         }
     },
     "pairDisplay": {

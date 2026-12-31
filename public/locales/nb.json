@@ -8111,9 +8111,11 @@
             "twiceRotationConfirm": "Slå av turnusen",
             "writeFailed": "Ingenting ble endret. Prøv igjen.",
             "writeUnknown": "Det er uklart om dette kom fram. Prøv igjen for å sjekke.",
-            "undoFailedTitle": "Angringen kom ikke fram",
-            "undoFailedText": "De tidligere oppføringene er fortsatt tatt vare på her. Prøv igjen når forbindelsen er tilbake.",
-            "clearChanged": "Dagene er endret i mellomtiden. Alle oppføringer på disse dagene fjernes, med notater og felt. Du kan angre rett etterpå."
+            "undoFailedText": "Angringen kom ikke fram. De tidligere oppføringene er fortsatt tatt vare på her.",
+            "clearChanged": "Dagene er endret i mellomtiden. Alle oppføringer på disse dagene fjernes, med notater og felt. Du kan angre rett etterpå.",
+            "undoDropTitle": "Gi opp de tidligere oppføringene?",
+            "undoDropDetail": "De fjernede oppføringene er bare tatt vare på i denne meldingen. Lukker du den, kan de ikke hentes tilbake.",
+            "undoDropConfirm": "Gi opp"
         }
     },
     "pairDisplay": {

@@ -8111,9 +8111,11 @@
             "twiceRotationConfirm": "Stäng av rotationen",
             "writeFailed": "Ingenting ändrades. Försök igen.",
             "writeUnknown": "Det är oklart om detta kom fram. Försök igen för att kontrollera.",
-            "undoFailedTitle": "Ångringen kom inte fram",
-            "undoFailedText": "De tidigare posterna finns fortfarande kvar här. Försök igen när anslutningen är tillbaka.",
-            "clearChanged": "Dagarna har ändrats under tiden. Alla poster de här dagarna tas bort, med anteckningar och fält. Du kan ångra direkt efteråt."
+            "undoFailedText": "Ångringen kom inte fram. De tidigare posterna finns fortfarande kvar här.",
+            "clearChanged": "Dagarna har ändrats under tiden. Alla poster de här dagarna tas bort, med anteckningar och fält. Du kan ångra direkt efteråt.",
+            "undoDropTitle": "Ge upp de tidigare posterna?",
+            "undoDropDetail": "De borttagna posterna finns bara kvar i det här meddelandet. Stänger du det går de inte att få tillbaka.",
+            "undoDropConfirm": "Ge upp"
         }
     },
     "pairDisplay": {
