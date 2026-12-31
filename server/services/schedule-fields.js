@@ -51,3 +51,5 @@ export const MAX_PLAN_BLOCKS = 60;
 export const MAX_PLANS_PER_PERSON = 50;
 export const MAX_DAY_CHANGES = 200;
 export const PLAN_CATEGORIES = Object.freeze(['school', 'university', 'vocational', 'work', 'self_employed', 'club', 'other']);
+/** Extra shifts one PUT /days may add, change or remove, each. */
+export const MAX_DAY_EXTRAS = 20;

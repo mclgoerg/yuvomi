@@ -20,6 +20,7 @@ const dbmod = await import('../server/db.js');
 const { default: scheduleRouter } = await import('../server/routes/schedule.js');
 const { default: extrasRouter } = await import('../server/routes/schedule-extras.js');
 const { default: plansRouter } = await import('../server/routes/schedule-plans.ts');
+const { default: daysRouter } = await import('../server/routes/schedule-days.ts');
 const { buildScheduleFeed } = await import('../server/services/schedule-ics.js');
 const { syncScheduleRemindersForUser } = await import('../server/services/schedule-reminders.js');
 const { scheduleOverviewSlice } = await import('../server/services/schedule-slices.ts');
@@ -48,13 +49,27 @@ app.use(defaultEmptyBody);
 app.use((/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => { req.authUserId = actor; req.authRole = actor === admin ? 'admin' : 'member'; req.sessionModuleAccess = actor === admin ? null : {}; req.authScopes = null; next(); });
 app.use('/api/v1/schedule/extras', extrasRouter);
 app.use('/api/v1/schedule', plansRouter);
+app.use('/api/v1/schedule', daysRouter);
 app.use('/api/v1/schedule', scheduleRouter);
 app.use(createErrorHandler({ warn: () => {}, error: () => {} }));
 const server = app.listen(0, '127.0.0.1');
 await new Promise((resolve) => server.on('listening', resolve));
 server.unref();
 
-async function call(/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ body = undefined) {
+/**
+ * A save of a plan names the revision it read. The tests that are not about that
+ * get the current one; `revision` given (also as `null`) is sent as it is.
+ */
+function withRevision(/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ body) {
+  const planId = /^\/plans\/(\d+)$/.exec(path)?.[1];
+  if (!planId || (method !== 'PUT' && method !== 'DELETE')) return [path, body];
+  const revision = db.prepare('SELECT revision FROM schedule_x_plans WHERE id = ?').get(planId)?.revision ?? 1;
+  if (method === 'DELETE') return [`${path}?revision=${revision}`, body];
+  return [path, body.revision === undefined ? { revision, ...body } : body];
+}
+
+async function call(/** @type {any} */ method, /** @type {any} */ target, /** @type {any} */ sent = undefined) {
+  const [path, body] = withRevision(method, target, sent);
   const res = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/schedule${path}`, {
     method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
   });
@@ -70,6 +85,15 @@ async function refused(/** @type {any} */ method, /** @type {any} */ path, /** @
   assert.equal(res.status, status, `${method} ${path} -> ${JSON.stringify(res.body)}`);
   if (reason) assert.equal(res.body.reason, reason, JSON.stringify(res.body));
 }
+
+/**
+ * Own times through the single routes: an override is written whole, an extra in part.
+ * @returns {[string, string, any]}
+ */
+const overrideTimes = (/** @type {any} */ dateKey, /** @type {any} */ userId, /** @type {any} */ times) => {
+  const row = db.prepare('SELECT * FROM schedule_overrides WHERE user_id = ? AND date_key = ?').get(userId, dateKey);
+  return ['PUT', `/overrides/${dateKey}`, { user_id: userId, shift_type_id: row.shift_type_id, note: row.note, field_values: {}, ...times }];
+};
 
 beforeEach(() => {
   actor = admin;
@@ -316,13 +340,13 @@ test('own times of an override and an extra reach entries, reminders, feed and d
   await ok('PUT', '/overrides/2027-01-05', { user_id: sam, shift_type_id: early, note: null, field_values: {} });
   const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-05', shift_type_id: holiday, reminder_offset_minutes: 60 });
   run('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?', sam);
-  await ok('PUT', '/overrides/2027-01-05/times', { user_id: sam, start_time: '07:00', end_time: '10:00' });
-  await ok('PUT', `/extras/${extra.id}/times`, { start_time: '10:00', end_time: '14:00' });
+  await ok(...overrideTimes('2027-01-05', sam, { start_time: '07:00', end_time: '10:00' }));
+  await ok('PUT', `/extras/${extra.id}`, { start_time: '10:00', end_time: '14:00' });
 
   const [main, half] = await entries('2027-01-05');
   assert.deepEqual([main.own_times, main.shift_type.start_time, main.shift_type.end_time, main.type_times], [true, '07:00', '10:00', { start_time: '06:00', end_time: '14:00' }]);
   assert.deepEqual([half.shift_type.start_time, half.type_times], ['10:00', { start_time: null, end_time: null }]);
-  assert.deepEqual(db.prepare('SELECT remind_at FROM reminders ORDER BY remind_at').all().map((/** @type {any} */ row) => row.remind_at), ['2027-01-05T06:30', '2027-01-05T09:00']);
+  assert.deepEqual(db.prepare('SELECT remind_at FROM reminders ORDER BY remind_at').all().map((/** @type {any} */ row) => row.remind_at), ['2027-01-05T06:30']);
   const feed = buildScheduleFeed(db, sam, NOW);
   assert.match(feed, /DTSTART:20270105T070000Z\r\nDTEND:20270105T100000Z/);
   assert.match(feed, /DTSTART:20270105T100000Z\r\nDTEND:20270105T140000Z/);
@@ -339,21 +363,21 @@ test('own times of an override and an extra reach entries, reminders, feed and d
 });
 
 test('own times go with their row and need a shift', async () => {
-  const early = type('Early');
-  await refused('PUT', '/overrides/2027-01-05/times', { user_id: sam, start_time: '07:00', end_time: '10:00' }, 404, 'schedule_override_not_found');
+  const early = type('Early', '06:00', '14:00');
   await ok('PUT', '/overrides/2027-01-05', { user_id: sam, shift_type_id: null, note: null, field_values: {} });
-  await refused('PUT', '/overrides/2027-01-05/times', { user_id: sam, start_time: '07:00', end_time: '10:00' }, 400, 'schedule_times_need_shift');
+  await refused(...overrideTimes('2027-01-05', sam, { start_time: '07:00', end_time: '10:00' }), 400, 'schedule_times_need_shift');
   await ok('PUT', '/overrides/2027-01-06', { user_id: sam, shift_type_id: early, note: null, field_values: {} });
-  await ok('PUT', '/overrides/2027-01-06/times', { user_id: sam, start_time: '07:00', end_time: '10:00' });
-  await ok('DELETE', `/overrides/2027-01-06/times?user_id=${sam}`);
+  await refused(...overrideTimes('2027-01-06', sam, { start_time: '07:00' }), 400);
+  await ok(...overrideTimes('2027-01-06', sam, { start_time: '07:00', end_time: '10:00' }));
+  await ok(...overrideTimes('2027-01-06', sam, { start_time: null, end_time: null }));
   assert.equal((await entries('2027-01-06'))[0].own_times, undefined);
-  await ok('PUT', '/overrides/2027-01-06/times', { user_id: sam, start_time: '07:00', end_time: '10:00' });
+  assert.equal(count('schedule_x_entry_times'), 0);
+  await ok(...overrideTimes('2027-01-06', sam, { start_time: '07:00', end_time: '10:00' }));
   await ok('DELETE', `/overrides/2027-01-06?user_id=${sam}`);
-  const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-07', shift_type_id: early });
-  await ok('PUT', `/extras/${extra.id}/times`, { start_time: '07:00', end_time: '10:00' });
+  const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-07', shift_type_id: early, start_time: '07:00', end_time: '10:00' });
+  assert.deepEqual([extra.start_time, extra.end_time, extra.keep_lessons], ['07:00', '10:00', undefined]);
   await ok('DELETE', `/extras/${extra.id}`);
   assert.equal(count('schedule_x_entry_times'), 0);
-  // Nothing else holds the type now.
   await ok('DELETE', '/overrides/2027-01-05?user_id=' + sam);
   await ok('DELETE', `/shift-types/${early}`);
 });
@@ -431,10 +455,10 @@ test('a member writes only their own plans, subjects, changes and times; an admi
     ['PUT', `/plans/${created.id}`, { name: 'x' }],
     ['DELETE', `/plans/${created.id}`],
     ['PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: '2027-01-11', cancelled: true }] }],
-    ['PUT', '/overrides/2027-01-05/times', { user_id: sam, ...times }],
-    ['DELETE', `/overrides/2027-01-05/times?user_id=${sam}`],
-    ['PUT', `/extras/${extra.id}/times`, times],
-    ['DELETE', `/extras/${extra.id}/times`],
+    ['PUT', '/overrides/2027-01-05', { user_id: sam, shift_type_id: early, note: null, field_values: {}, ...times }],
+    ['PUT', `/extras/${extra.id}`, times],
+    ['PUT', '/days/2027-01-05', { user_id: sam, main: { shift_type_id: early, ...times } }],
+    ['PUT', '/days/2027-01-05', { user_id: sam, extras: { remove: [extra.id] } }],
     ['POST', `/patterns/${patternId}/convert`, {}],
   ]) await refused(method, path, body, 403);
   assert.equal((await ok('GET', `/plans?user_id=${sam}`)).length, 1);
@@ -459,10 +483,260 @@ test('deleting a plan or a person leaves no rows behind', async () => {
   await ok('PUT', '/day-changes', { changes: [{ item_id: theirs.items[0].id, date_key: '2027-01-11', cancelled: true }] });
   const early = type('Early');
   await ok('PUT', '/overrides/2027-01-05', { user_id: leaver, shift_type_id: early, note: null, field_values: {} });
-  await ok('PUT', '/overrides/2027-01-05/times', { user_id: leaver, start_time: '07:00', end_time: '10:00' });
+  await ok(...overrideTimes('2027-01-05', leaver, { start_time: '07:00', end_time: '10:00' }));
   assert.equal(removeUser(db, leaver).outcome, 'deleted', 'a schedule of one\'s own is no trace');
   for (const table of ['schedule_x_subjects', 'schedule_x_plans', 'schedule_x_plan_blocks', 'schedule_x_plan_periods', 'schedule_x_plan_items', 'schedule_x_day_changes', 'schedule_x_entry_times']) {
     assert.equal(count(table), 0, table);
   }
   assert.deepEqual(db.pragma('foreign_key_check'), []);
+});
+
+// ---- revisions and parts of a series
+
+test('a save from an older copy writes nothing and learns how the plan stands', async () => {
+  const { plan: opened, first, second } = await school();
+  assert.equal(opened.revision, 1);
+  const a = await call('PUT', `/plans/${opened.id}`, { revision: 1, items: [first, second, item(2, 'Added by A')] });
+  assert.equal(a.body.data.revision, 2);
+  const added = a.body.data.items.find((/** @type {any} */ row) => row.title === 'Added by A');
+  await ok('PUT', '/day-changes', { changes: [{ item_id: added.id, date_key: '2027-01-12', cancelled: true }] });
+
+  const b = await call('PUT', `/plans/${opened.id}`, { revision: 1, items: [first, { ...second, room: 'Z' }] });
+  assert.deepEqual([b.status, b.body.reason, b.body.data.plan.revision, b.body.data.plan.items.length, b.body.data.series.length], [409, 'schedule_plan_changed', 2, 3, 1]);
+  assert.equal(count('schedule_x_plan_items'), 3);
+  assert.equal(count('schedule_x_day_changes'), 1);
+  await refused('PUT', `/plans/${opened.id}`, { revision: null, name: 'x' }, 400, 'validation');
+  // `call` adds the current revision to a DELETE, so the stale one goes past it.
+  const stale = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/schedule/plans/${opened.id}?revision=1`, { method: 'DELETE' });
+  assert.equal(stale.status, 409);
+  assert.equal(count('schedule_x_plans'), 1);
+});
+
+test('a split raises the revision of the ended part, and no part can be reopened into the next', async () => {
+  const { plan: opened } = await school();
+  const res = await call('PUT', `/plans/${opened.id}`, { effective_from: '2027-02-01', name: 'New' });
+  assert.deepEqual([res.body.ended_plan.revision, res.body.data.revision], [2, 1]);
+  // The other device still has the plan from before the split, open end included.
+  const stale = await call('PUT', `/plans/${opened.id}`, { revision: 1, name: 'Old', valid_until: null });
+  assert.deepEqual([stale.status, stale.body.reason, stale.body.data.series.map((/** @type {any} */ row) => row.id)], [409, 'schedule_plan_changed', [opened.id, res.body.data.id]]);
+  await refused('PUT', `/plans/${opened.id}`, { valid_until: null }, 400, 'schedule_plan_series_overlap');
+  await refused('PUT', `/plans/${opened.id}`, { valid_until: '2027-02-01' }, 400, 'schedule_plan_series_overlap');
+  await refused('PUT', `/plans/${res.body.data.id}`, { valid_from: '2027-01-31' }, 400, 'schedule_plan_series_overlap');
+  assert.equal((await ok('GET', `/plans/${opened.id}`)).valid_until, '2027-01-31');
+});
+
+test('deleting a subject raises the revision of the plans that used it', async () => {
+  const { plan: opened, maths } = await school();
+  await ok('DELETE', `/subjects/${maths.id}`);
+  assert.equal((await ok('GET', `/plans/${opened.id}`)).revision, 2);
+});
+
+test('a plan save says how many day changes it removed', async () => {
+  const { plan: opened, first, second } = await school();
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: '2027-01-11', cancelled: true }, { item_id: second.id, date_key: '2027-01-11', cancelled: true }] });
+  const moved = await call('PUT', `/plans/${opened.id}`, { items: [{ ...first, weekday: 2 }] });
+  assert.equal(moved.body.dropped_day_changes, 2);
+  assert.equal((await call('PUT', `/plans/${opened.id}`, { name: 'x' })).body.dropped_day_changes, 0);
+});
+
+// ---- validity, blocks and one-offs
+
+const oneOff = (/** @type {any} */ dateKey, /** @type {any} */ title = 'Exam') => ({ date: dateKey, title, start_time: '10:00', end_time: '11:00' });
+
+test('the last day of a block and of the validity still belongs to the plan', async () => {
+  await plan({ valid_from: '2027-01-04', valid_until: '2027-01-18', items: [item(1, 'A')] });
+  await plan({ name: 'Blocks', blocks: [{ from: '2027-02-01', to: '2027-02-08' }], items: [item(1, 'B')] });
+  assert.deepEqual(titles(await entries('2027-01-18', '2027-02-15')), ['2027-01-18 A', '2027-02-01 B', '2027-02-08 B']);
+});
+
+test('a one-off must be a day the plan can apply, and a split does not lose it', async () => {
+  const created = await plan({ valid_from: '2027-01-04', valid_until: '2027-06-30', blocks: [{ from: '2027-01-04', to: '2027-03-31' }], items: [oneOff('2027-01-05')] });
+  await refused('PUT', `/plans/${created.id}`, { items: [...created.items, oneOff('2027-04-01')] }, 400, 'schedule_plan_date_outside');
+  await refused('POST', '/plans', { user_id: sam, name: 'x', category: 'school', valid_from: '2027-01-04', items: [oneOff('2027-01-03')] }, 400, 'schedule_plan_date_outside');
+  await refused('PUT', `/plans/${created.id}`, { effective_from: '2027-02-01', items: [...created.items, oneOff('2027-01-20')] }, 400, 'schedule_plan_date_before_effective');
+  await refused('PUT', `/plans/${created.id}`, { effective_from: '2027-02-01', items: [{ ...created.items[0], title: 'Moved' }] }, 400, 'schedule_plan_date_before_effective');
+  // An unchanged one-off before the split stays with the old part, once.
+  const split = await call('PUT', `/plans/${created.id}`, { effective_from: '2027-02-01' });
+  assert.deepEqual([split.body.data.items.length, split.body.ended_plan.items.length], [0, 1]);
+  assert.deepEqual(titles(await entries('2027-01-05')), ['2027-01-05 Exam']);
+});
+
+test('a substitute subject of another person is refused', async () => {
+  const { first } = await school();
+  const theirs = await ok('POST', '/subjects', { user_id: mia, name: 'Latin' });
+  await refused('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: '2027-01-11', subject_id: theirs.id }] }, 400, 'schedule_subject_not_found');
+});
+
+test('a split counts towards the plan limit', async () => {
+  const created = await plan({ items: [item(1, 'A')] });
+  for (let index = 1; index < 50; index += 1) await plan({ name: `P${index}` });
+  await refused('PUT', `/plans/${created.id}`, { effective_from: '2027-02-01' }, 400, 'schedule_plan_limit');
+});
+
+test('start equal to end is a 24-hour entry', async () => {
+  await plan({ items: [item(1, 'Duty', { start_time: '08:00', end_time: '08:00' })] });
+  assert.equal((await entries('2027-01-11'))[0].crosses_midnight, true);
+});
+
+test('deleting a substitute subject leaves the changed lesson looking the same', async () => {
+  const subject = (/** @type {any} */ name, /** @type {any} */ rest) => ok('POST', '/subjects', { user_id: sam, name, ...rest });
+  const maths = await subject('Maths', { room: 'B12', color: '#2563EB' });
+  const art = await subject('Art', {});
+  const gym = await subject('Gym', { room: 'Hall', color: '#B45309' });
+  const created = await plan({ items: [item(1, null, { title: null, subject_id: maths.id }), item(2, null, { title: null, subject_id: gym.id })] });
+  const [monday, tuesday] = created.items;
+  // Art has no room and no colour; on Tuesday Art replaces the subject that goes.
+  await ok('PUT', '/day-changes', { changes: [{ item_id: monday.id, date_key: '2027-01-11', subject_id: art.id }, { item_id: tuesday.id, date_key: '2027-01-12', subject_id: art.id }] });
+  const look = async () => (await entries('2027-01-11', '2027-01-12')).map((/** @type {any} */ entry) => [entry.lesson.title, entry.lesson.room, entry.shift_type.color]);
+  const before = await look();
+  await ok('DELETE', `/subjects/${art.id}`);
+  assert.deepEqual(await look(), before);
+  await ok('DELETE', `/subjects/${gym.id}`);
+  assert.deepEqual(await look(), before);
+});
+
+test('thousands of lessons in one read do not overflow', async () => {
+  const items = Array.from({ length: 400 }, (_value, index) => item((index % 7) + 1, `L${index}`));
+  for (let index = 0; index < 7; index += 1) await plan({ name: `Big${index}`, items });
+  const list = await entries('2027-01-04', '2029-01-03');
+  assert.ok(list.length > 140000, String(list.length));
+});
+
+// ---- own times, keep_lessons, one day in one write
+
+async function dutyDay() {
+  const early = type('Early');
+  const standby = type('Standby', '18:00', '20:00');
+  const holiday = type('Holiday', null, null);
+  const patternId = rotation(sam, early);
+  run('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, 0, ?)', patternId, standby);
+  await plan({ name: 'Choir', category: 'club', kind: 'times', items: [item(1, 'Choir', { start_time: '20:00', end_time: '21:00' })] });
+  return { early, standby, holiday };
+}
+const dayOf = async () => (await entries('2027-01-11')).map((/** @type {any} */ entry) => `${entry.source} ${entry.shift_type?.name ?? '-'} ${entry.shift_type?.start_time ?? ''}`).sort();
+
+test('leaving early keeps the lessons, is one write and is undone by one', async () => {
+  const { early, standby, holiday } = await dutyDay();
+  const before = await dayOf();
+  const res = await ok('PUT', '/days/2027-01-11', {
+    user_id: sam,
+    main: { shift_type_id: early, start_time: '06:00', end_time: '10:00' },
+    extras: { add: [{ shift_type_id: holiday, start_time: '10:00', end_time: '14:00' }, { shift_type_id: standby }] },
+  });
+  assert.deepEqual(await dayOf(), ['extra Holiday 10:00', 'extra Standby 18:00', 'override Early 06:00', 'plan Choir 20:00']);
+  assert.deepEqual(res.entries.map((/** @type {any} */ entry) => entry.source).sort(), ['extra', 'extra', 'override', 'plan']);
+  assert.equal(res.previous.main, null);
+  await ok('PUT', '/days/2027-01-11', res.previous);
+  assert.deepEqual(await dayOf(), before);
+  assert.equal(count('schedule_overrides') + count('schedule_extra_shifts') + count('schedule_x_entry_times'), 0);
+});
+
+test('a whole-day change replaces the lessons too, keep_lessons says otherwise', async () => {
+  const { early, holiday } = await dutyDay();
+  await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: holiday } });
+  assert.deepEqual(await dayOf(), ['override Holiday ']);
+  await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: null } });
+  assert.deepEqual(await dayOf(), ['override - ']);
+  await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: early, start_time: '06:00', end_time: '10:00', keep_lessons: false } });
+  assert.deepEqual(await dayOf(), ['override Early 06:00']);
+  await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: early, keep_lessons: true } });
+  assert.deepEqual(await dayOf(), ['override Early 06:00', 'plan Choir 20:00']);
+});
+
+test('the undo of a day restores changed and removed rows with their times and values', async () => {
+  const { early, holiday } = await dutyDay();
+  const field = run("INSERT INTO schedule_custom_fields (name) VALUES ('Ward')");
+  run('INSERT INTO schedule_shift_type_fields (shift_type_id, custom_field_id, position, show_in_overlay) VALUES (?, ?, 0, 1)', early, field);
+  await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: early, start_time: '07:00', end_time: '09:00', note: 'n', field_values: { [field]: '2' } } });
+  const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-11', shift_type_id: holiday, start_time: '10:00', end_time: '14:00', note: 'h', reminder_offset_minutes: 15 });
+  // A row that was removed comes back under a new id.
+  const snapshot = async () => (await entries('2027-01-11')).map((/** @type {any} */ entry) => ({ ...entry, extra_id: undefined, override_id: undefined }));
+  const before = await snapshot();
+
+  const changed = await ok('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: holiday }, extras: { update: [{ id: extra.id, shift_type_id: early }] } });
+  await ok('PUT', '/days/2027-01-11', changed.previous);
+  assert.deepEqual(await snapshot(), before);
+  const removed = await ok('PUT', '/days/2027-01-11', { user_id: sam, main: null, extras: { remove: [extra.id] } });
+  await ok('PUT', '/days/2027-01-11', removed.previous);
+  assert.deepEqual(await snapshot(), before);
+});
+
+test('a refused day writes nothing, and only that person\'s rows of that day are touched', async () => {
+  const { early, holiday } = await dutyDay();
+  const other = await ok('POST', '/extras', { user_id: mia, date_key: '2027-01-11', shift_type_id: early });
+  const tomorrow = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-12', shift_type_id: early });
+  const put = (/** @type {any} */ body, /** @type {any} */ status, /** @type {any} */ reason) => refused('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: holiday }, ...body }, status, reason);
+  await put({ extras: { remove: [other.id] } }, 404, 'schedule_extra_shift_not_found');
+  await put({ extras: { update: [{ id: tomorrow.id, note: 'x' }] } }, 404, 'schedule_extra_shift_not_found');
+  await put({ extras: { add: [{ shift_type_id: 9999 }] } }, 400, 'schedule_selected_shift_type_not_found');
+  await put({ extras: { remove: [other.id, other.id] } }, 400, 'schedule_day_duplicate');
+  await refused('PUT', '/days/2027-01-11', { user_id: sam, main: { shift_type_id: null, start_time: '07:00', end_time: '08:00' } }, 400, 'schedule_times_need_shift');
+  assert.equal(count('schedule_overrides'), 0);
+  assert.equal(count('schedule_extra_shifts'), 2);
+  actor = mia;
+  await refused('PUT', '/days/2027-01-11', { user_id: sam, main: null }, 403);
+});
+
+test('the lists return own times, and every edit path keeps or restores them', async () => {
+  const early = type('Early');
+  const late = type('Late', '14:00', '22:00');
+  const whole = { user_id: sam, shift_type_id: early, note: null, field_values: {} };
+  const listed = async () => (await ok('GET', `/overrides?user_id=${sam}`))[0];
+  await ok('PUT', '/overrides/2027-01-05', { ...whole, start_time: '07:00', end_time: '10:00' });
+  assert.deepEqual([(await listed()).start_time, (await listed()).end_time, (await listed()).keep_lessons], ['07:00', '10:00', true]);
+  // Left out = kept: the note of a changed day, and the month editor saving the same shift.
+  await ok('PUT', '/overrides/2027-01-05', { ...whole, note: 'x' });
+  await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: early }], clear: [] });
+  assert.equal((await listed()).start_time, '07:00');
+  // Another shift drops them; going back with them restores them.
+  await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: late }], clear: [] });
+  assert.equal((await listed()).start_time, undefined);
+  await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: early, start_time: '07:00', end_time: '10:00', keep_lessons: false }], clear: [] });
+  assert.deepEqual([(await listed()).start_time, (await listed()).keep_lessons], ['07:00', undefined]);
+  await ok('POST', '/overrides/fill', { user_id: sam, from: '2027-01-05', to: '2027-01-05', shift_type_id: early });
+  assert.equal((await listed()).start_time, undefined);
+
+  const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-05', shift_type_id: early, start_time: '07:00', end_time: '10:00' });
+  await ok('PUT', `/extras/${extra.id}`, { note: 'x' });
+  assert.equal((await ok('GET', `/extras?user_id=${sam}`))[0].start_time, '07:00');
+  await ok('PUT', `/extras/${extra.id}`, { start_time: null, end_time: null });
+  assert.equal((await ok('GET', `/extras?user_id=${sam}`))[0].start_time, undefined);
+});
+
+test('an absence with own times says so and reminds nobody', async () => {
+  const holiday = type('Holiday', null, null);
+  const early = type('Early');
+  run('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?', sam);
+  await ok('PUT', '/days/2027-01-05', { user_id: sam, main: { shift_type_id: holiday, start_time: '10:00', end_time: '14:00' }, extras: { add: [{ shift_type_id: early, start_time: '06:00', end_time: '10:00' }] } });
+  assert.deepEqual((await entries('2027-01-05')).map((/** @type {any} */ entry) => entry.absence), [true, false]);
+  syncScheduleRemindersForUser(db, sam, NOW);
+  assert.equal(count('reminders'), 0);
+  const slice = scheduleOverviewSlice(db, /** @type {any} */ (null), { today: '2027-01-05', zone: 'UTC', now: NOW }, { userId: sam });
+  assert.deepEqual(slice.myShiftsToday.map((row) => row.absence), [true, undefined]);
+});
+
+// ---- conversion
+
+test('converting warns of newer rotations and is done once', async () => {
+  const lesson = type('Lesson', '08:00', '09:00');
+  const older = rotation(sam, lesson);
+  const newer = rotation(sam, lesson);
+  run("UPDATE schedule_patterns SET valid_from = '2027-01-01' WHERE id = ?", newer);
+  const preview = await ok('POST', `/patterns/${older}/convert`, { dry_run: true });
+  assert.deepEqual([preview.overlapping_pattern_ids, preview.revealed_pattern_ids], [[newer], []]);
+  const done = await ok('POST', `/patterns/${older}/convert`, {});
+  assert.equal(done.plan.source_pattern_id, older);
+  run('UPDATE schedule_patterns SET is_active = 1 WHERE id = ?', older);
+  await refused('POST', `/patterns/${older}/convert`, {}, 409, 'schedule_convert_done');
+  await refused('POST', `/patterns/${older}/convert`, { dry_run: true }, 409, 'schedule_convert_done');
+  assert.equal(count('schedule_x_plans'), 1);
+  await ok('DELETE', `/plans/${done.plan.id}`);
+  await ok('POST', `/patterns/${older}/convert`, {});
+});
+
+test('a rotation with more lessons than a plan holds is not converted', async () => {
+  const lesson = type('Lesson', '08:00', '09:00');
+  const id = rotation(sam, lesson);
+  for (let index = 0; index < 400; index += 1) run('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, 0, ?)', id, lesson);
+  await refused('POST', `/patterns/${id}/convert`, {}, 400, 'schedule_convert_too_large');
 });

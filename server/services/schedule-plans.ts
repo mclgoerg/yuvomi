@@ -66,6 +66,20 @@ function holidayTest(db: Database, from: string, to: string, plans: Row[]): (typ
 }
 
 /**
+ * What the lesson of a stored day change shows now, or null where it has no
+ * times. For the routes that must leave it looking the same.
+ */
+export function lessonShown(db: Database, changeId: number): { room: string | null; color: string } | null {
+  const change = db.prepare('SELECT * FROM schedule_x_day_changes WHERE id = ?').get(changeId) as Row;
+  const item = db.prepare('SELECT * FROM schedule_x_plan_items WHERE id = ?').get(change.item_id) as Row;
+  const plan = db.prepare('SELECT * FROM schedule_x_plans WHERE id = ?').get(item.plan_id) as Row;
+  const periods = new Map((db.prepare('SELECT * FROM schedule_x_plan_periods WHERE plan_id = ?').all(plan.id) as Row[]).map((row) => [row.number, row]));
+  const subjects = byId(db.prepare('SELECT * FROM schedule_x_subjects WHERE user_id = ?').all(plan.user_id) as Row[]);
+  const entry = lessonEntry({ plan, item, dateKey: change.date_key, change, periods, subjects });
+  return entry && { room: entry.lesson.room, color: entry.shift_type.color };
+}
+
+/**
  * The effective lesson of one item on one day.
  * @returns null when the item has no clock times (its period is gone)
  */
@@ -107,6 +121,8 @@ function lessonEntry({ plan, item, dateKey, change, periods, subjects }: {
     }
     now.start_time = change.start_time ?? planned.start_time;
     now.end_time = change.end_time ?? planned.end_time;
+    if (change.kept_color) now.color = change.kept_color;
+    if (change.kept_no_room) now.room = null;
   }
 
   const entry: Row = {
@@ -198,12 +214,3 @@ export function planEntries(
   return result;
 }
 
-/**
- * Own times of the override and extra entries, as maps by row id.
- */
-export function entryTimes(db: Database, overrideIds: number[], extraIds: number[]) {
-  return {
-    override: new Map(rowsIn(db, 'SELECT * FROM schedule_x_entry_times WHERE override_id IN (@ids)', overrideIds).map((row) => [row.override_id, row])),
-    extra: new Map(rowsIn(db, 'SELECT * FROM schedule_x_entry_times WHERE extra_id IN (@ids)', extraIds).map((row) => [row.extra_id, row])),
-  };
-}

@@ -20,8 +20,8 @@ async function login(/** @type {any} */ username, /** @type {any} */ password) {
   const cookie = cookieHeader(res.headers.get('set-cookie'));
   const me = await (await fetch(`${BASE}/api/v1/auth/me`, { headers: { Cookie: cookie } })).json();
   const headers = { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': me.csrfToken };
-  return async (/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ body = undefined) => {
-    const reply = await fetch(`${BASE}/api/v1${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  return async (/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ body = undefined, /** @type {any} */ extra = {}) => {
+    const reply = await fetch(`${BASE}/api/v1${path}`, { method, headers: { ...headers, ...extra }, body: body ? JSON.stringify(body) : undefined });
     let json = null;
     try { json = await reply.json(); } catch { /* 204 */ }
     return { status: reply.status, body: json };
@@ -45,20 +45,19 @@ await admin('PUT', '/schedule/overrides/2027-01-05', { user_id: memberId, shift_
 const extra = (await admin('POST', '/schedule/extras', { user_id: memberId, date_key: '2027-01-05', shift_type_id: shift.id })).body.data;
 const pattern = (await admin('POST', '/schedule/patterns', { user_id: memberId, name: 'R', anchor_date: '2027-01-04', cycle_length: 7 })).body.data;
 
-const times = { start_time: '07:00', end_time: '10:00' };
+const whole = { shift_type_id: shift.id, note: null, field_values: {}, start_time: '07:00', end_time: '10:00' };
 const reads = ['/schedule/subjects', '/schedule/plans', `/schedule/plans/${plan.id}`, '/schedule/entries?from=2027-01-04&to=2027-01-05'];
 const writes = [
   ['POST', '/schedule/subjects', { name: 'y' }],
   ['PUT', `/schedule/subjects/${subject.id}`, { name: 'y' }],
   ['DELETE', `/schedule/subjects/${subject.id}`],
   ['POST', '/schedule/plans', { name: 'y', category: 'other' }],
-  ['PUT', `/schedule/plans/${plan.id}`, { name: 'y' }],
-  ['DELETE', `/schedule/plans/${plan.id}`],
+  ['PUT', `/schedule/plans/${plan.id}`, { revision: 1, name: 'y' }],
+  ['DELETE', `/schedule/plans/${plan.id}?revision=1`],
   ['PUT', '/schedule/day-changes', { changes: [{ item_id: plan.items[0].id, date_key: '2027-01-04', cancelled: true }] }],
-  ['PUT', '/schedule/overrides/2027-01-05/times', times],
-  ['DELETE', '/schedule/overrides/2027-01-05/times'],
-  ['PUT', `/schedule/extras/${extra.id}/times`, times],
-  ['DELETE', `/schedule/extras/${extra.id}/times`],
+  ['PUT', '/schedule/overrides/2027-01-05', whole],
+  ['PUT', `/schedule/extras/${extra.id}`, { start_time: '07:00', end_time: '10:00' }],
+  ['PUT', '/schedule/days/2027-01-05', { main: null }],
   ['POST', `/schedule/patterns/${pattern.id}/convert`, { dry_run: true }],
 ];
 
@@ -76,5 +75,12 @@ test('no access: reads and writes are refused', async () => {
 
 test('write: the member changes their own plan', async () => {
   await access('write');
-  assert.equal((await member('PUT', `/schedule/plans/${plan.id}`, { name: 'Mine' })).status, 200);
+  assert.equal((await member('PUT', `/schedule/plans/${plan.id}`, { revision: 1, name: 'Mine' })).status, 200);
+  assert.equal((await member('PUT', '/schedule/days/2027-01-05', { main: whole })).status, 200);
+  // A repeat with the same Idempotency-Key answers the first answer and adds nothing.
+  const add = { extras: { add: [{ shift_type_id: shift.id }] } };
+  const first = await member('PUT', '/schedule/days/2027-01-06', add, { 'Idempotency-Key': 'day-1' });
+  const again = await member('PUT', '/schedule/days/2027-01-06', add, { 'Idempotency-Key': 'day-1' });
+  assert.deepEqual(again.body, first.body);
+  assert.equal((await member('GET', '/schedule/extras?from=2027-01-06&to=2027-01-06')).body.data.length, 1);
 });

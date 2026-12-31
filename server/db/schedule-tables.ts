@@ -46,7 +46,11 @@ const DDL = `
     only_without_others INTEGER NOT NULL DEFAULT 0,
     pause_school_holidays INTEGER NOT NULL DEFAULT 0,
     pause_public_holidays INTEGER NOT NULL DEFAULT 0,
-    counts_as_work INTEGER NOT NULL DEFAULT 0
+    counts_as_work INTEGER NOT NULL DEFAULT 0,
+    -- Raised by every write of the plan; a save from an older copy is refused.
+    revision INTEGER NOT NULL DEFAULT 1,
+    -- The rotation this plan was converted from, so it is not converted twice.
+    source_pattern_id INTEGER REFERENCES schedule_patterns(id) ON DELETE SET NULL
   );
   CREATE INDEX IF NOT EXISTS schedule_x_idx_plans_user ON schedule_x_plans(user_id);
 
@@ -98,6 +102,10 @@ const DDL = `
     start_time TEXT,
     end_time TEXT,
     note TEXT,
+    -- What the lesson showed before its substitute subject was deleted, where
+    -- a title and a room cannot say it. A new write of the change drops both.
+    kept_color TEXT,
+    kept_no_room INTEGER NOT NULL DEFAULT 0,
     UNIQUE (item_id, date_key)
   );
   CREATE INDEX IF NOT EXISTS schedule_x_idx_changes_subject ON schedule_x_day_changes(subject_id);
@@ -106,13 +114,16 @@ const DDL = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     override_id INTEGER UNIQUE REFERENCES schedule_overrides(id) ON DELETE CASCADE,
     extra_id INTEGER UNIQUE REFERENCES schedule_extra_shifts(id) ON DELETE CASCADE,
-    start_time TEXT NOT NULL,
-    end_time TEXT NOT NULL,
-    CHECK ((override_id IS NULL) <> (extra_id IS NULL))
+    start_time TEXT,
+    end_time TEXT,
+    -- An override that keeps the day's lessons; may stand without own times.
+    keep_lessons INTEGER NOT NULL DEFAULT 0,
+    CHECK ((override_id IS NULL) <> (extra_id IS NULL)),
+    CHECK ((start_time IS NULL) = (end_time IS NULL))
   );
 
-  -- Own times belong to the shift they were set for: another type on the same
-  -- row (override upsert, month editor, extra edit) drops them.
+  -- Own times and keep_lessons belong to the shift they were set for: another
+  -- type on the same row (override upsert, month editor, extra edit) drops them.
   CREATE TRIGGER IF NOT EXISTS schedule_x_trg_override_retyped
     AFTER UPDATE OF shift_type_id ON schedule_overrides
     WHEN OLD.shift_type_id IS NOT NEW.shift_type_id
@@ -132,6 +143,6 @@ export function ensureScheduleTables(database: Database): void {
 }
 
 /** False for a schema built from the migrations alone (tools, hand-built test databases). */
-export function hasScheduleTables(database: Database): boolean {
+export function hasScheduleTables(database: Pick<Database, 'prepare'>): boolean {
   return database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schedule_x_entry_times'").get() !== undefined;
 }

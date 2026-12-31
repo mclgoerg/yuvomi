@@ -18,7 +18,7 @@ const TABLES = ['schedule_x_day_changes', 'schedule_x_entry_times', 'schedule_x_
 const TRIGGERS = ['schedule_x_trg_extra_retyped', 'schedule_x_trg_override_retyped'];
 const named = (/** @type {string} */ type) => dbmod.get().prepare("SELECT name FROM sqlite_master WHERE type = ? AND name LIKE 'schedule\\_x\\_%' ESCAPE '\\' ORDER BY name").all(type).map((/** @type {any} */ row) => row.name);
 
-test.after(() => { dbmod.closeForShutdown(); rmSync(dir, { recursive: true, force: true }); });
+test.after(async () => { await dbmod.closeForShutdown(Date.now() + 1000); rmSync(dir, { recursive: true, force: true }); });
 
 test('a fresh database gets the tables and triggers', () => {
   dbmod.get();
