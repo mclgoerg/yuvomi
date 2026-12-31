@@ -225,7 +225,7 @@ main#component-root
             box-sizing: border-box
             align-items: center
             user-select: none
-            button.btn.btn--ghost.btn--icon.period-stepper__prev
+            button.btn.btn--icon.period-stepper__prev
               display: flex
               min-width: 32px
               min-height: 40px
@@ -252,7 +252,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -310,7 +309,7 @@ main#component-root
                 color: rgb(99, 97, 91)
                 font-size: 12px
                 line-height: 14.4px
-            button.btn.btn--ghost.btn--icon.period-stepper__next
+            button.btn.btn--icon.period-stepper__next
               display: flex
               min-width: 32px
               min-height: 40px
@@ -337,7 +336,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -364,7 +362,7 @@ main#component-root
           button.sv-people.sv-people--stack
             display: inline-flex
             min-width: 32px
-            min-height: 44px
+            min-height: 40px
             padding-top: 0px
             padding-right: 0px
             padding-bottom: 0px

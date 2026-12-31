@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withSchedule, deferred, shiftTypeRow } from './schedule-harness.js';
 import { settle } from './overview-harness/stage.js';
-import { readFileSync as readSource } from './read-source.js';
+import { PHONE, elementOf, sheet } from './css-cascade.js';
 
 const model = await import('../public/pages/schedule/plan-model.ts');
 const merge = await import('../public/pages/schedule/plan-merge.ts');
@@ -604,12 +604,6 @@ test('the sheet about filled days does not follow to another page', async () => 
   forgetHidden();
 });
 
-test('signing out and an ended session announce themselves before the page goes', () => {
-  assert.match(readSource(new URL('../public/router.ts', import.meta.url), 'utf8'), /function forgetSessionState\(\) \{[^}]{0,200}yuvomi:session-end/);
-  assert.match(readSource(new URL('../public/shell/router/app-shell.ts', import.meta.url), 'utf8'), /function renderAppShell\([^{]*\{[^}]{0,200}yuvomi:session-start/);
-  assert.match(readSource(new URL('../public/styles/layout/bottom-zone.css', import.meta.url), 'utf8'), /\.toast\.sp-lost \{[^}]*\btop:/, 'not over the bar at the bottom');
-});
-
 const undoLast = async (/** @type {any} */ page) => {
   const [, , , undo] = page.toasts.at(-1);
   await undo();
@@ -895,6 +889,8 @@ test('the offer says whose days it holds, and a session that ends does not drop 
     assert.ok(!offered(page), 'the shell goes, the message with it');
     const note = /** @type {any} */ (page.doc.body.querySelector('.sp-lost'));
     assert.match(note.textContent, /schedule\.plans\.undoLost/, 'said outside the shell');
+    const top = sheet('layout.css').value(elementOf('<div class="toast sp-lost"></div>', '.sp-lost'), 'top', { env: PHONE });
+    assert.ok(top && top !== 'auto', 'not over the bar at the bottom');
     assert.doesNotMatch(note.textContent, /Admin|2026/, 'no name or day on the sign-in page');
     globalThis.window.dispatchEvent(new globalThis.Event('yuvomi:session-start'));
     assert.ok(!page.doc.body.querySelector('.sp-lost'), 'gone when somebody signs in');

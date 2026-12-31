@@ -1,5 +1,6 @@
 // The editor of one plan, a page of its own: the lesson grid (timetable) or the list of appointments (own times),
 // with their sheets. Everything is a draft until "Done"; leaving with changes asks.
+import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
 import type { ScheduleView, UiEvent, ViewActivation } from './types.ts';
 import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
@@ -971,7 +972,7 @@ async function activate({ paint }: ViewActivation) {
 function headHtml() {
   if (!session) return '';
   const can = writable();
-  return `<div class="sv-head__page sp-head"><button type="button" class="btn btn--ghost" data-action="plan-cancel">${esc(t(can ? 'common.cancel' : 'common.back'))}</button>`
+  return `<div class="sv-head__page sp-head"><button type="button" class="btn btn--secondary" data-action="plan-cancel">${esc(t(can ? 'common.cancel' : 'common.back'))}</button>`
     + `<h2 class="sv-head__heading">${esc(session.plan.name || t('schedule.plans.new'))}</h2>`
     + (can ? `<button type="button" class="btn btn--primary" data-action="plan-done"${session.saving ? ' disabled' : ''}>${esc(t('schedule.views.fillDone'))}</button>` : '<span></span>') + '</div>';
 }
@@ -1029,7 +1030,13 @@ export const view: ScheduleView = {
   render: () => { keep(); return editorHtml(); },
   headHtml,
   rail: true,
-  afterRender: (body) => fitWords(body),
+  afterRender: (body) => {
+    fitWords(body);
+    const weeks = body.querySelector<HTMLElement>('.sp-weeks .segmented');
+    if (weeks) attachSegmentIndicator(weeks, { key: 'schedule-plan-week' });
+    const kind = body.querySelector<HTMLElement>('.sp-kind');
+    if (kind) attachSegmentIndicator(kind, { key: 'schedule-plan-kind' });
+  },
   activate,
   reload: loadPlanData,
   reset: () => { if (session) endSession(); },

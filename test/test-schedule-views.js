@@ -268,9 +268,9 @@ test('holiday or sick: nothing is preselected, fast taps all count and a late an
 });
 
 test('filling the month leaves the finger free to scroll over the day cells', async () => {
-  const { readFileSync } = await import('./read-source.js');
-  const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
-  assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
+  const { sheet, elementOf, PHONE } = await import('./css-cascade.js');
+  const day = elementOf('<div class="sv-month sv-fill"><div class="sv-month__day"></div></div>', '.sv-month__day');
+  assert.equal(sheet('schedule-views.css').value(day, 'touch-action', { env: PHONE }), 'manipulation');
 });
 
 test('a shift type without the field says which value goes with the tap', async () => {
