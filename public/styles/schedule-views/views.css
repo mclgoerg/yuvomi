@@ -549,7 +549,7 @@
   --sv-hour: 2.25rem;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: 3rem repeat(var(--sv-columns), minmax(5.5rem, 1fr));
+  grid-template-columns: 3rem repeat(var(--sv-columns), minmax(4.5rem, 1fr));
   grid-template-rows: auto auto calc(var(--sv-hours) * var(--sv-hour));
   column-gap: var(--space-1);
   overflow-x: auto;
