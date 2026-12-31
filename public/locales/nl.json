@@ -7903,7 +7903,7 @@
             "chooseType": "Wat voor plan?",
             "chooseTypeFor": "Plan voor {{name}}",
             "tpl": {
-                "school": "School",
+                "school": "Schoolrooster",
                 "university": "Universiteit",
                 "vocational": "Beroepsschool",
                 "work": "Vaste werktijden",
@@ -7936,7 +7936,7 @@
             "forPerson": "Voor {{name}}",
             "cellName": "{{day}}, lesuur {{period}}",
             "ownRoom": "eigen lokaal",
-            "weekN": "Week {{letter}}",
+            "weekN": "{{letter}}-week",
             "copyA": "A overnemen",
             "thisWeekIs": "Deze week (week {{week}}) is week {{letter}}.",
             "swap": "Wisselen",
