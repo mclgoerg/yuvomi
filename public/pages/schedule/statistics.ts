@@ -14,6 +14,7 @@ import { emptyStateHTML, loadErrorHTML } from '/utils/empty-state.ts';
 import { periodStepperHtml, periodArrowKeys } from '/utils/period-stepper.ts';
 import { CHART, chartScales, chartY, chartGridMarkup, calmDomain } from '/utils/chart.ts';
 import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
+import { openFilterSheet, filterChipsHtml } from '/utils/filter-sheet.ts';
 import { safeHexColor } from '/utils/color.ts';
 import { countsAsWork } from '/utils/schedule-plan.ts';
 import { requestActivate, bumpStatisticsRequestId, canManageOthers, currentUserId, formData, formField, formValue, formatHours,  monthKey, members, renderSchedulePage, root, setStatistics, shiftMinutes, shiftCode, shiftUnitHtml, personDiscHtml, dayHeadHtml, isOffDay, tally, state, statistics, statisticsRequestId, userName, weekdayShortByIndex } from './shared.ts';
@@ -103,20 +104,51 @@ function selectedPerson() {
   return statPeople().some((person) => Number(person.id) === id) ? id : Number(currentUserId);
 }
 
-function peopleChipsHtml(where: string) {
+/** The first name is short enough for a head; two of one name show all of it. */
+function shortName(person: SchedulePerson) {
+  const first = (one: SchedulePerson) => String(one.display_name).split(/\s+/)[0];
+  return statPeople().filter((other) => first(other) === first(person)).length > 1 ? String(person.display_name) : first(person);
+}
+
+/** What the head's button offers: everyone, then me, then the others. */
+const whoItems = () => {
+  const selected = String(selectedPerson());
+  return [
+    { value: ALL, label: t('common.all'), active: selected === ALL, swatchColor: null, swatchLabel: '' },
+    ...statPeople().map((person) => ({ value: String(person.id), label: String(person.display_name), active: selected === String(person.id), swatchColor: person.avatar_color ?? null, swatchLabel: String(person.display_name).slice(0, 1) })),
+  ];
+};
+
+/** Whom the page is about, in its head; with nobody else to choose there is no button. */
+function whoHtml() {
   const people = statPeople();
   if (people.length < 2) return '';
-  const selected = selectedPerson();
-  const chip = (value: any, inner: string, label: string) => '<button type="button" class="filter-chip schedule-stat-chip' + (selected === value ? ' filter-chip--active' : '') + '" data-action="stats-person" data-person="' + esc(String(value)) + '" aria-pressed="' + (selected === value ? 'true' : 'false') + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inner + '</button>';
-  return '<div class="schedule-stat-people schedule-stat-people--' + where + '" role="group" aria-label="' + esc(t('schedule.owner')) + '">'
-    + chip(ALL, esc(t('common.all')), '')
-    + people.map((person) => {
-      // Vorname im Chip (kurz genug fuer eine Kopfzeile); der volle Name bleibt der zugaengliche Name.
-      const first = person.display_name.split(/\s+/)[0];
-      const shown = people.filter((other) => other.display_name.split(/\s+/)[0] === first).length > 1 ? person.display_name : first;
-      return chip(Number(person.id), personDiscHtml(person, { size: 20 }) + '<span class="schedule-stat-chip__name">' + esc(shown) + '</span>', person.display_name);
-    }).join('')
-    + '</div>';
+  const person = people.find((item) => Number(item.id) === selectedPerson());
+  const name = person ? shortName(person) : t('common.all');
+  return '<button type="button" class="sv-people sv-people--stack schedule-stat-who" data-action="stats-who" aria-haspopup="dialog" aria-label="' + esc(t('schedule.owner') + ': ' + (person?.display_name ?? name)) + '">'
+    + (person ? personDiscHtml(person, { size: 24 }) : '') + '<span class="schedule-stat-who__name">' + esc(name) + '</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>';
+}
+
+const headHtml = () => '<div class="sv-head__page schedule-stat-head"><button type="button" class="btn btn--ghost sv-back" data-action="sv-back"><i data-lucide="chevron-left" class="sv-flip" aria-hidden="true"></i>' + esc(t('common.back')) + '</button>'
+  + '<h2 class="sv-head__heading">' + esc(t('schedule.tabs.statistics')) + '</h2>' + whoHtml() + '</div>';
+
+function openWho() {
+  const panel = openFilterSheet({
+    title: t('schedule.owner'),
+    groups: [{ heading: '', html: filterChipsHtml('stats-who', t('schedule.owner'), whoItems()) }],
+    resetLabel: null,
+    anchor: () => root?.querySelector<HTMLElement>('[data-action="stats-who"]') ?? null,
+  });
+  panel?.addEventListener('click', (event: UiEvent) => {
+    const chip = event.target.closest?.('[data-filter="stats-who"]');
+    if (!chip) return;
+    panel.querySelectorAll<HTMLElement>('[data-filter="stats-who"]').forEach((el) => {
+      const on = el.dataset.value === chip.dataset.value;
+      el.classList.toggle('filter-chip--active', on);
+      el.setAttribute('aria-pressed', String(on));
+    });
+    void actions['stats-person']({ dataset: { person: chip.dataset.value } } as unknown as HTMLElement);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -148,7 +180,7 @@ function overtimeCard(entries: ScheduleEntry[], userId: number) {
   if (weekly == null) return '';
   const overtime = overtimeInfo(entries, weekly);
   return overtime.over
-    ? metricCard({ label: t('schedule.overtime'), value: '+' + formatHours(overtime.excessMinutes), note: t('schedule.overtimeNote', { hours: weekly }), tone: 'warning' })
+    ? metricCard({ label: t('schedule.overtime'), value: '+' + formatHours(overtime.excessMinutes), note: t('schedule.stats.overtimeShort', { hours: weekly }), rule: t('schedule.overtimeNote', { hours: weekly }), tone: 'warning' })
     : metricCard({ label: t('schedule.overtime'), value: formatHours(0), note: t('schedule.stats.overtimeNone', { hours: weekly }) });
 }
 
@@ -159,13 +191,14 @@ function signedHours(minutes: number) {
   return (minutes > 0 ? '+' : '−') + formatHours(Math.abs(minutes));
 }
 
-function metricCard({ label, value, note = '', tone = '', meter = null }: { label: string; value: string | number; note?: string; tone?: string; meter?: number | null }) {
+/** `rule`: the exact wording behind a short note, opened by a tap on it. */
+function metricCard({ label, value, note = '', rule = '', tone = '', meter = null }: { label: string; value: string | number; note?: string; rule?: string; tone?: string; meter?: number | null }) {
   // Feste Anatomie (`.metric-rows`): Kopf, Wert, Meter-Zeile, Notiz - jede Zeile steht in jeder Kachel an derselben Stelle.
   return '<article class="metric-card' + (tone ? ' metric-card--' + tone : '') + '">'
     + '<div class="metric-card__head"><span class="metric-card__label">' + esc(label) + '</span></div>'
     + '<div class="metric-card__body"><span class="metric-card__value">' + esc(value) + '</span></div>'
     + '<div class="metric-card__spark">' + (meter == null ? '' : '<div class="metric-card__progress" aria-hidden="true"><span style="--fill:' + Math.min(1, Math.max(0, meter)).toFixed(3) + '"></span></div>') + '</div>'
-    + '<div class="metric-card__note">' + esc(note) + '</div>'
+    + '<div class="metric-card__note">' + (rule ? '<details class="schedule-stat-rule"><summary>' + esc(note) + '</summary><p>' + esc(rule) + '</p></details>' : esc(note)) + '</div>'
     + '</article>';
 }
 
@@ -245,7 +278,7 @@ function typeBarsHtml(counts: Tally) {
     const scale = Math.max(0.03, item.minutes / max).toFixed(3);
     return '<div class="schedule-stat-row">'
       + '<div class="schedule-stat-row__head">'
-      + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill' }) + '</span>'
+      + '<span class="schedule-stat-row__name">' + shiftUnitHtml(item.type, { variant: 'pill', nameOnly: true }) + '</span>'
       + '<strong>' + esc(t('schedule.stats.byTypeValue', { hours: formatHours(item.minutes), shifts: item.count })) + '</strong>'
       + '</div>'
       + '<div class="schedule-stat-row__track"><div class="schedule-stat-row__fill" style="--schedule-color:' + esc(safeHexColor(item.type.color)) + '; --bar-scale:' + scale + '"></div></div>'
@@ -338,7 +371,7 @@ function trendChartHtml(rows: any[]) {
   }).join('');
   // Nur Arten mit Balken (wie die Segmente: Stunden > 0).
   const present = order.map((id) => rows.flatMap((row: any) => row.counts.perType).find((item: any) => typeKey(item.type) === id && item.minutes > 0)?.type).filter(Boolean);
-  const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill' }) + '</li>').join('')
+  const legend = present.map((type) => '<li>' + shiftUnitHtml(type, { variant: 'pill', nameOnly: true }) + '</li>').join('')
     + (rows.some((row: any) => row.target != null) ? '<li class="schedule-stat-chart__legend-target"><svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" class="schedule-stat-chart__target" vector-effect="non-scaling-stroke"/></svg>' + esc(t('schedule.stats.targetLine')) + '</li>' : '');
   const summary = rows.map((row: any) => monthShort(row.month) + ' ' + formatHours(row.counts.minutes)).join(', ');
   return '<div class="chart-host">'
@@ -489,7 +522,6 @@ function renderStatistics() {
       + (mode === 'month' ? '<div class="schedule-stat-pair">' + monthHeatHtml(entries, bounds) + typeBarsHtml(counts) + '</div>' : typeBarsHtml(counts));
   }
   return '<section class="schedule-statistics">'
-    + peopleChipsHtml('content')
     + (mode === 'custom' ? rangeFormHtml(bounds) : '')
     + results + '</section>';
 }
@@ -581,7 +613,8 @@ function statisticsNavHtml() {
   const segmented = '<div class="segmented schedule-stat-mode" role="group" aria-label="' + esc(t('schedule.statisticsRange')) + '">'
     + MODES.map(([value, label]) => '<button type="button" class="segmented__item' + (mode === value ? ' is-active' : '') + '" data-action="stats-mode" data-mode="' + value + '" aria-pressed="' + (mode === value ? 'true' : 'false') + '">' + esc(t(label)) + '</button>').join('')
     + '</div>';
-  return stepper + segmented + peopleChipsHtml('nav');
+  // The mode first and over the full width, the period under it.
+  return segmented + stepper;
 }
 
 function renderNav() {
@@ -611,6 +644,7 @@ const actions = {
   'stats-mode': async (button: HTMLElement) => {
     await setStatisticsMode(button.dataset.mode!);
   },
+  'stats-who': async () => { openWho(); },
   'stats-person': async (button: HTMLElement) => {
     const value = button.dataset.person === ALL ? ALL : Number(button.dataset.person);
     await reloadWith({ userId: value });
@@ -658,6 +692,7 @@ function reset() {
 export const view: ScheduleView = {
   id: 'statistics',
   render: renderStatistics,
+  headHtml,
   renderNav,
   activate,
   reset,
@@ -669,7 +704,7 @@ export const view: ScheduleView = {
   actions,
   readSafeActions,
   testApi: {
-    renderStatistics, statisticsNavHtml, overtimeInfo, trendRows, commonFreeDays,
+    renderStatistics, statisticsNavHtml, headHtml, whoItems, overtimeInfo, trendRows, commonFreeDays,
     setStatisticsEntries: (entries: ScheduleEntry[]) => { setStatistics({ ...statistics, entries }); },
     setStatisticsForTest: (patch: Record<string, any>) => { setStatistics({ ...statistics, ...patch }); },
   },

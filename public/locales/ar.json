@@ -3071,7 +3071,7 @@
         "countdownGraceDaysInvalid": "الرجاء إدخال عدد صحيح بين 0 و {{max}}.",
         "countdownGraceDaysSaved": "تم حفظ مهلة السماح.",
         "scheduleTemplatesTitle": "قوالب البدء السريع",
-        "scheduleTemplatesHint": "أي القوالب يقدّمها البدء السريع لأنواع المناوبات. تبقى أنواع المناوبات المُنشأة كما هي بغض النظر، ويمكن إعادة تسميتها أو حذفها دائماً. للجداول الدراسية توجد قوالب للحصص.",
+        "scheduleTemplatesHint": "هل تُعرض مناوبات العمل كقوالب، في البدء السريع وعند إنشاء نوع مناوبة جديد. أنواع المناوبات المنشأة لا تتأثر.",
         "scheduleTemplatesSaved": "تم حفظ قوالب البدء السريع.",
         "breadcrumbLabel": "مسار التنقل",
         "caldavAccountAdded": "تمت إضافة حساب CalDAV بنجاح",
@@ -8023,7 +8023,9 @@
         "rewards": "جائزة",
         "rewardsBonus": "مكافأة",
         "scheduleShiftType": "نوع مناوبة",
-        "scheduleEntry": "إدخال"
+        "scheduleEntry": "إدخال",
+        "schedulePlan": "خطة جديدة",
+        "scheduleSubject": "مادة جديدة"
     },
     "iconPicker": {
         "title": "اختيار أيقونة",
@@ -8043,7 +8045,7 @@
         "createShiftType": "إضافة نوع مناوبة",
         "emptyShiftTypesTitle": "لا توجد أنواع مناوبات بعد",
         "emptyShiftTypesDescription": "أضف بعض أنواع المناوبات الشائعة للبدء، أو أنشئ أنواعك الخاصة.",
-        "noShiftTypesHint": "لا توجد أنواع مناوبات بعد - أنشئ واحدًا أولًا ضمن «أنواع المناوبات والحقول».",
+        "noShiftTypesHint": "لا توجد أنواع مناوبات بعد - أنشئ واحدًا أولًا ضمن «أنواع المناوبات».",
         "planningNeedsTypesTitle": "أضف نوع مناوبة أولًا",
         "planningNeedsTypesDescription": "تعتمد الجداول والاستثناءات والمناوبات الإضافية على أنواع المناوبات - مثل المناوبة الصباحية أو الحصة الدراسية أو الإجازة. أضف نوعًا أولًا.",
         "shiftTypeRequiredError": "اختر نوع مناوبة.",
@@ -8237,12 +8239,6 @@
             "loseDetails_many": "سيفقد {{count}} يومًا ملاحظاتها أو قيم حقولها. هل تريد الحفظ على أي حال؟"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× هذا الشهر",
-            "rotations": "دورات المناوبات",
-            "addRotation": "دورة مناوبات",
-            "rotationFrom": "من {{date}}",
-            "rotationUntil": "حتى {{date}}",
-            "rotationInactive": "غير نشط",
             "fieldUnattached": "غير مرتبط بأي نوع مناوبة بعد",
             "previewLabel": "معاينة",
             "previewRoster": "جدول المناوبات",
@@ -8251,7 +8247,13 @@
             "hintOvernight": "تنتهي صباح اليوم التالي · تُحتسب {{duration}} في يوم البدء",
             "hintFullDay": "وقت البدء والانتهاء متطابقان = مناوبة 24 ساعة، تُحتسب 24 ساعة",
             "hintAllDay": "بدون أوقات تكون المناوبة وسمًا لليوم كله، مثل الإجازة أو المرض",
-            "rotationsEmpty": "أنشئ دورة مناوبات متكررة لأحد أفراد الأسرة."
+            "groupWork": "العمل",
+            "groupAway": "الغياب",
+            "retiredTypes": "في الخطط المتوقفة فقط",
+            "fromTime": "من {{time}}",
+            "fieldUsedBy": "مع {{types}}",
+            "toPlans": "الجداول الدراسية للمدرسة والجامعة تجدها ضمن الخطط",
+            "othersTypes": "لا يمكن تعديل أنواع المناوبات التي أنشأها آخرون إلا من قِبلهم أو من قِبل مسؤول."
         },
         "stats": {
             "modeMonth": "الشهر",
@@ -8265,7 +8267,7 @@
             "nights": "المناوبات الليلية",
             "nightsNote": "تنتهي بعد منتصف الليل",
             "full24": "مناوبات 24 ساعة",
-            "full24Note": "24 ساعة لكل منها، ولا تُحسب ليلية أبدًا",
+            "full24Note": "لا تُحسب مناوبة ليلية",
             "weekends": "مناوبات عطلة نهاية الأسبوع",
             "weekendsNote": "السبت أو الأحد",
             "dayByDay": "يومًا بيوم",
@@ -8288,7 +8290,8 @@
             "commonFree": "الأيام التي يكون فيها الجميع في إجازة",
             "commonFreeCount": "إجازة للجميع: {{n}}",
             "commonFreeHint": "لا تبدأ أي مناوبة في هذه الأيام",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "أكثر من {{hours}} ساعة خلال 7 أيام"
         },
         "today": {
             "now": "الآن",
@@ -8372,7 +8375,8 @@
             "copyReplace_zero": "لن يستبدل هذا أي يوم معبأ.",
             "copyReplace_two": "سيستبدل هذا إدخالات يومين معبأين.",
             "copyReplace_few": "سيستبدل هذا إدخالات {{count}} أيام معبأة.",
-            "copyReplace_many": "سيستبدل هذا إدخالات {{count}} يومًا معبأً."
+            "copyReplace_many": "سيستبدل هذا إدخالات {{count}} يومًا معبأً.",
+            "everyWeek": "كل أسبوع"
         },
         "add": {
             "rhythm": "إيقاع متكرر",
@@ -8384,8 +8388,6 @@
             "month": "شهر",
             "viewsLabel": "العرض",
             "menu": "إجراءات أخرى",
-            "setupTitle": "أنواع المناوبات ودورات المناوبات",
-            "typesAndFields": "أنواع المناوبات والحقول",
             "revertWeek": "إعادة الأسبوع إلى دورة المناوبات",
             "weekNumber": "الأسبوع {{week}}",
             "everyone": "الجميع",
@@ -8416,7 +8418,6 @@
             "timeline": "خط زمني",
             "modeLabel": "التخطيط",
             "chosenDay": "اليوم المختار",
-            "allTypes": "كل أنواع المناوبات",
             "otherValue": "أخرى",
             "noShift": "بلا مناوبة",
             "whatApplies": "ماذا يسري في هذا اليوم؟",
@@ -8464,7 +8465,8 @@
             "fieldSaved": "حُفظ {{values}} ليوم {{date}}.",
             "fieldRemoved": "أُزيل {{field}} ليوم {{date}}.",
             "daySaved": "حُفظ {{date}}.",
-            "notSaved": "لم يُحفظ: {{what}}."
+            "notSaved": "لم يُحفظ: {{what}}.",
+            "moreTypes": "أنواع مناوبات أخرى"
         },
         "presetWords": {
             "early": "صباح",
@@ -8697,7 +8699,8 @@
             "conflictSplit": "أُعيدت صياغة الخطة بدءًا من {{date}}. تغييراتك تسري حتى ذلك التاريخ فقط.",
             "savedFrom": "يسري من {{date}}. التراجع يلغي تغييرات الأيام المفردة من ذلك التاريخ.",
             "on": "مفعّل",
-            "off": "متوقف",
+            "off": "متوقفة",
+            "switchOff": "متوقف",
             "open": "مفتوح",
             "weekStart": "بداية الأسبوع A",
             "inUse": "قيد الاستخدام",
@@ -8791,7 +8794,8 @@
             "undoLost": "لم يصل أمر التراجع ولا يمكن تكراره بعد الآن. سجّل الدخول مجددًا وتحقق من الجدول.",
             "covered": "تحجبه الإدخالات حاليًا",
             "coveredChange": "تغيير",
-            "coveredTitle": "تحجبه الإدخالات"
+            "coveredTitle": "تحجبه الإدخالات",
+            "oldVersion": "{{name}} (النسخة القديمة)"
         },
         "lesson": {
             "back": "اليوم كله",

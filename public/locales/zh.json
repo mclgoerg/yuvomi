@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "请输入 0 到 {{max}} 之间的整数。",
         "countdownGraceDaysSaved": "宽限期已保存。",
         "scheduleTemplatesTitle": "快速开始模板",
-        "scheduleTemplatesHint": "班次类型的快速开始提供哪些模板。已创建的班次类型不受任何影响，随时可以重命名或删除。课程表可使用课时模板。",
+        "scheduleTemplatesHint": "是否在快速开始和新建班次类型时提供工作班次模板。已创建的班次类型保持不变。",
         "scheduleTemplatesSaved": "快速开始模板已保存。",
         "breadcrumbLabel": "导航路径",
         "caldavAccountAdded": "CalDAV 账户添加成功",
@@ -7451,7 +7451,9 @@
         "rewards": "奖品",
         "rewardsBonus": "奖励",
         "scheduleShiftType": "班次类型",
-        "scheduleEntry": "条目"
+        "scheduleEntry": "条目",
+        "schedulePlan": "新计划",
+        "scheduleSubject": "新科目"
     },
     "iconPicker": {
         "title": "选择图标",
@@ -7471,7 +7473,7 @@
         "createShiftType": "添加班次类型",
         "emptyShiftTypesTitle": "还没有班次类型",
         "emptyShiftTypesDescription": "添加几种常见的班次类型开始使用，或者自行创建。",
-        "noShiftTypesHint": "还没有班次类型 - 请先在“班次类型与字段”中创建一个。",
+        "noShiftTypesHint": "还没有班次类型 - 请先在“班次类型”中创建一个。",
         "planningNeedsTypesTitle": "请先添加班次类型",
         "planningNeedsTypesDescription": "排班、例外和加班都基于班次类型 - 例如早班、课时或休假。请先添加一个。",
         "shiftTypeRequiredError": "请选择一个班次类型。",
@@ -7650,12 +7652,6 @@
             "hasNote": "备注或字段值"
         },
         "setup": {
-            "usedThisMonth": "本月 {{uses}} 次",
-            "rotations": "轮班周期",
-            "addRotation": "轮班周期",
-            "rotationFrom": "自 {{date}} 起",
-            "rotationUntil": "至 {{date}} 止",
-            "rotationInactive": "未启用",
             "fieldUnattached": "尚未归属任何班次类型",
             "previewLabel": "预览",
             "previewRoster": "排班表",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "次日早晨结束 · 在开始当天计为 {{duration}}",
             "hintFullDay": "开始与结束时间相同 = 24 小时值班，计为 24 小时",
             "hintAllDay": "未设置时间时，班次是整天的标签，例如休假或病假",
-            "rotationsEmpty": "为家庭成员创建重复的班次周期。"
+            "groupWork": "工作",
+            "groupAway": "缺勤",
+            "retiredTypes": "仅用于已停用的计划",
+            "fromTime": "{{time}}起",
+            "fieldUsedBy": "用于{{types}}",
+            "toPlans": "中小学和大学课程表在“计划”中创建",
+            "othersTypes": "他人的班次类型只能由本人或管理员修改。"
         },
         "stats": {
             "modeMonth": "月",
@@ -7678,7 +7680,7 @@
             "nights": "夜班",
             "nightsNote": "在午夜之后结束",
             "full24": "24 小时值班",
-            "full24Note": "每次 24 小时，从不计为夜班",
+            "full24Note": "不计为夜班",
             "weekends": "周末班次",
             "weekendsNote": "周六或周日",
             "dayByDay": "逐日",
@@ -7701,7 +7703,8 @@
             "commonFree": "所有人都休息的日子",
             "commonFreeCount": "全员休息：{{n}}",
             "commonFreeHint": "这些日子没有班次开始",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "7天内超过{{hours}}小时"
         },
         "today": {
             "now": "现在",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "将替换已有内容的 {{count}} 天的项目。",
             "copyConfirm": "替换",
             "dayFree": "休息。给这一天涂上班次，或添加条目。",
-            "previewTitle": "{{month}}的效果"
+            "previewTitle": "{{month}}的效果",
+            "everyWeek": "每周"
         },
         "add": {
             "rhythm": "重复的节奏",
@@ -7786,8 +7790,6 @@
             "month": "月",
             "viewsLabel": "视图",
             "menu": "更多操作",
-            "setupTitle": "班次类型与轮班周期",
-            "typesAndFields": "班次类型与字段",
             "revertWeek": "本周恢复轮班周期",
             "weekNumber": "第{{week}}周",
             "everyone": "所有人",
@@ -7814,7 +7816,6 @@
             "timeline": "时间轴",
             "modeLabel": "布局",
             "chosenDay": "所选日期",
-            "allTypes": "全部班次类型",
             "otherValue": "其他",
             "noShift": "无班次",
             "whatApplies": "这一天怎么安排？",
@@ -7854,7 +7855,8 @@
             "fieldSaved": "已为 {{date}} 保存 {{values}}。",
             "fieldRemoved": "已删除 {{date}} 的 {{field}}。",
             "daySaved": "已保存 {{date}}。",
-            "notSaved": "未保存：{{what}}。"
+            "notSaved": "未保存：{{what}}。",
+            "moreTypes": "更多班次类型"
         },
         "presetWords": {
             "early": "早班",
@@ -8054,7 +8056,8 @@
             "conflictSplit": "计划自 {{date}} 起已重新编排。你的更改仅在此之前有效。",
             "savedFrom": "自 {{date}} 起生效。撤销会丢弃此后的单日修改。",
             "on": "开",
-            "off": "关",
+            "off": "已停用",
+            "switchOff": "关",
             "open": "待定",
             "weekStart": "A 周起始",
             "inUse": "使用中",
@@ -8127,7 +8130,8 @@
             "undoLost": "一次撤销未送达，且无法再重试。请重新登录并检查排班。",
             "covered": "目前被单日条目覆盖",
             "coveredChange": "更改",
-            "coveredTitle": "被单日条目覆盖"
+            "coveredTitle": "被单日条目覆盖",
+            "oldVersion": "{{name}}（旧版）"
         },
         "lesson": {
             "back": "整天",

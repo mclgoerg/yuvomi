@@ -1238,7 +1238,9 @@
 
 /* Narrow: first what this person uses, the other shift types behind one button. */
 .sv-root.is-filling:not(.has-rail) .sv-fill__brushes:not(.is-all) .sv-brush--more:not([aria-pressed="true"]) { display: none; }
-.has-rail .sv-brush--all { display: none; }
+/* The column has room for every brush; only those of a former timetable wait behind the button. */
+.has-rail .sv-brush--all:not(.has-retired) { display: none; }
+.has-rail .sv-fill__brushes:not(.is-all) .sv-brush--retired:not([aria-pressed="true"]) { display: none; }
 
 .sv-brush__name.sv-word {
   display: -webkit-box;

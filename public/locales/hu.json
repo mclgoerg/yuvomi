@@ -3023,7 +3023,7 @@
         "countdownGraceDaysInvalid": "Adjon meg egy egész számot 0 és {{max}} között.",
         "countdownGraceDaysSaved": "Türelmi idő mentve.",
         "scheduleTemplatesTitle": "Gyors indítási sablonok",
-        "scheduleTemplatesHint": "Mely sablonokat kínálja a gyors indítás a műszaktípusoknál. A már létrehozott műszaktípusok mindenképp érintetlenek maradnak, és mindig átnevezhetők vagy törölhetők. Órarendekhez tanórasablonok is vannak.",
+        "scheduleTemplatesHint": "Felkínálja-e a munkaműszakokat sablonként a gyorsindításban és új műszaktípus létrehozásakor. A meglévő típusok nem változnak.",
         "scheduleTemplatesSaved": "Gyors indítási sablonok mentve.",
         "breadcrumbLabel": "Navigációs útvonal",
         "emptyStateAddFirst": "Adja hozzá az első fiókját",
@@ -7451,7 +7451,9 @@
         "rewards": "Jutalom",
         "rewardsBonus": "Bónusz",
         "scheduleShiftType": "Műszaktípus",
-        "scheduleEntry": "Bejegyzés"
+        "scheduleEntry": "Bejegyzés",
+        "schedulePlan": "Új terv",
+        "scheduleSubject": "Új tantárgy"
     },
     "iconPicker": {
         "title": "Ikon választása",
@@ -7471,7 +7473,7 @@
         "createShiftType": "Műszaktípus hozzáadása",
         "emptyShiftTypesTitle": "Még nincs műszaktípus",
         "emptyShiftTypesDescription": "Kezdésként adjon hozzá néhány gyakori műszaktípust, vagy hozzon létre sajátot.",
-        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet itt: „Műszaktípusok és mezők”.",
+        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet itt: „Műszaktípusok”.",
         "planningNeedsTypesTitle": "Előbb egy műszaktípus",
         "planningNeedsTypesDescription": "A beosztások, kivételek és extra műszakok műszaktípusokra épülnek - például reggeli műszak, tanóra vagy szabadság. Először adj hozzá egyet.",
         "shiftTypeRequiredError": "Válasszon műszaktípust.",
@@ -7650,12 +7652,6 @@
             "hasNote": "Jegyzet vagy mezőértékek"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× ebben a hónapban",
-            "rotations": "Műszakciklusok",
-            "addRotation": "Műszakciklus",
-            "rotationFrom": "{{date}}-tól",
-            "rotationUntil": "{{date}}-ig",
-            "rotationInactive": "inaktív",
             "fieldUnattached": "Még egy műszaktípuson sincs rajta",
             "previewLabel": "Előnézet",
             "previewRoster": "Beosztás",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "Másnap reggel ér véget · a kezdés napján {{duration}}-nak számít",
             "hintFullDay": "Azonos kezdő és záró időpont = 24 órás ügyelet, 24 órának számít",
             "hintAllDay": "Időpontok nélkül a műszak az egész napra szóló címke, például szabadság vagy betegség",
-            "rotationsEmpty": "Hozzon létre ismétlődő műszakciklust egy háztartástag számára."
+            "groupWork": "Munka",
+            "groupAway": "Távollét",
+            "retiredTypes": "Csak kikapcsolt tervekben",
+            "fromTime": "{{time}} órától",
+            "fieldUsedBy": "itt: {{types}}",
+            "toPlans": "Az iskolai és egyetemi órarendeket a Tervek alatt hozhatod létre",
+            "othersTypes": "Mások műszaktípusait csak ők maguk vagy egy rendszergazda módosíthatja."
         },
         "stats": {
             "modeMonth": "Hónap",
@@ -7678,7 +7680,7 @@
             "nights": "Éjszakai műszakok",
             "nightsNote": "Éjfél után érnek véget",
             "full24": "24 órás szolgálatok",
-            "full24Note": "egyenként 24 óra, sosem számít éjszakának",
+            "full24Note": "nem számítanak éjszakásnak",
             "weekends": "Hétvégi műszakok",
             "weekendsNote": "Szombat vagy vasárnap",
             "dayByDay": "Nap mint nap",
@@ -7701,7 +7703,8 @@
             "commonFree": "Napok, amikor mindenki szabad",
             "commonFreeCount": "Mindenkinek szabad: {{n}}",
             "commonFreeHint": "Ezeken a napokon nem kezdődik műszak",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "több mint {{hours}} óra 7 nap alatt"
         },
         "today": {
             "now": "Most",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "Lecseréli {{count}} már kitöltött nap bejegyzéseit.",
             "copyConfirm": "Csere",
             "dayFree": "Szabad. Fess egy műszakot erre a napra, vagy adj hozzá bejegyzést.",
-            "previewTitle": "Így néz ki: {{month}}"
+            "previewTitle": "Így néz ki: {{month}}",
+            "everyWeek": "Minden héten"
         },
         "add": {
             "rhythm": "Ismétlődő ritmus",
@@ -7786,8 +7790,6 @@
             "month": "Hónap",
             "viewsLabel": "Nézet",
             "menu": "További műveletek",
-            "setupTitle": "Műszaktípusok és műszakciklusok",
-            "typesAndFields": "Műszaktípusok és mezők",
             "revertWeek": "A hét vissza a műszakciklushoz",
             "weekNumber": "{{week}}. hét",
             "everyone": "Mindenki",
@@ -7814,7 +7816,6 @@
             "timeline": "Idővonal",
             "modeLabel": "Elrendezés",
             "chosenDay": "Kiválasztott nap",
-            "allTypes": "Minden műszaktípus",
             "otherValue": "Egyéb",
             "noShift": "nincs műszak",
             "whatApplies": "Mi érvényes ezen a napon?",
@@ -7854,7 +7855,8 @@
             "fieldSaved": "{{date}}: {{values}} mentve.",
             "fieldRemoved": "{{date}}: {{field}} törölve.",
             "daySaved": "{{date}} mentve.",
-            "notSaved": "Nincs mentve: {{what}}."
+            "notSaved": "Nincs mentve: {{what}}.",
+            "moreTypes": "További műszaktípusok"
         },
         "presetWords": {
             "early": "Délelőtt",
@@ -8054,7 +8056,8 @@
             "conflictSplit": "A tervet {{date}} dátumtól átdolgozták. A módosításaid csak addig érvényesek.",
             "savedFrom": "Érvényes: {{date}} dátumtól. A visszavonás elveti az egyes napok onnantól végzett módosításait.",
             "on": "be",
-            "off": "ki",
+            "off": "Kikapcsolva",
+            "switchOff": "ki",
             "open": "nyitott",
             "weekStart": "Az A hét kezdete",
             "inUse": "Használatban",
@@ -8127,7 +8130,8 @@
             "undoLost": "Egy visszavonás nem érkezett meg, és már nem ismételhető meg. Jelentkezz be újra, és ellenőrizd a beosztást.",
             "covered": "Jelenleg bejegyzések takarják",
             "coveredChange": "Módosítás",
-            "coveredTitle": "Bejegyzések takarják"
+            "coveredTitle": "Bejegyzések takarják",
+            "oldVersion": "{{name}} (régi változat)"
         },
         "lesson": {
             "back": "Egész nap",

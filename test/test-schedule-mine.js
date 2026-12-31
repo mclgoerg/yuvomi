@@ -251,13 +251,12 @@ test('the day sheet shows what continues from yesterday: night and 24-h duty yes
 });
 
 // Was aus der Rotation kommt, ist ueberall zurueckgenommen (gestrichelt), auch im Tagesblatt und im Streifen von Einrichten.
-test('rotation shifts are dashed in the day sheet and in Setup', () => {
+test('rotation shifts are dashed in the day sheet', () => {
   const pattern = { id: 9, user_id: 1, name: 'School', cycle_length: 7, is_active: 1, days: [{ position: 1, shift_type_id: 1 }, { position: 1, shift_type_id: 2 }] };
   setUp({ patterns: [pattern] });
   const sheetOf = (/** @type {string} */ source) => sheet.daySheetHtml(sheet.newDayDraft(1, '2026-11-04', [entry('2026-11-04', EARLY, source)]));
   assert.match(sheetOf('pattern'), /day-sheet__shift sv-shift sv-shift--plan/, 'the sheet draws a rotation shift dashed');
   assert.doesNotMatch(sheetOf('override'), /sv-shift--plan/, 'an entered shift is solid');
-  assert.match(shell.rotationStripHtml(pattern), /schedule-shift--plan/, 'Setup draws the rotation strip dashed');
 });
 
 // x2: die Gruppierung entscheidet, wie viele Zeilen Bearbeiten und Loeschen treffen - ein falscher Verbund loescht fremde Tage.

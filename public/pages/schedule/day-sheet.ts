@@ -7,7 +7,7 @@ import { api } from '/api.js';
 import { t } from '/i18n.js';
 import { dateText } from '/utils/date-format.ts';
 import { esc } from '/utils/html.ts';
-import { addLocalDays } from '/shared/date.ts';
+import { addLocalDays, todayKey } from '/shared/date.ts';
 import { shiftTypeLabel } from '/utils/shift-label.ts';
 import { memberRanks, memberRankOf } from '/utils/member-order.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
@@ -20,8 +20,8 @@ import { enqueueDay, daySettled, freshOverrides, pendingIntents, withIntents, is
 import { lessonViewHtml, timesHtml, patchOf, formDefaults, lessonsInTimeOff, endsNextDay, asksForEnd, movedEnd, type LessonForm, type LessonMode, type Subject } from './day-lesson.ts';
 import { restExtras, type LessonPatch } from './lesson-change.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
-import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, members, personDiscHtml, renderSchedulePage, requestReload, requestDaysReload, scheduleErrorMessage, shiftTimeLine, shiftTypeGroups, state, userName } from './shared.ts';
-import { colorStyle, wordHtml, fitWords, timeText } from './parts.ts';
+import { hasClockTimes, attachedFieldValues, canWrite, continuesInto, untilText, deleteUnlessGone, isFullDayShift, isNightShift, openDialog, members, personDiscHtml, renderSchedulePage, requestReload, requestDaysReload, scheduleErrorMessage, shiftTimeLine, shiftTypeGroups, retiredTypeIds, state, userName } from './shared.ts';
+import { colorStyle, timeText } from './parts.ts';
 import { keepOffer } from './kept-offer.ts';
 
 export { freshOverrides };
@@ -53,7 +53,9 @@ export function hasRotation(userId: number, patterns = state.patterns) {
  * Rhythmus und die zuletzt benutzten), dazu alle ganztaegigen Abwesenheiten.
  * Ohne eigene Arten (neue Person) bleiben die ersten Schichtarten des Haushalts.
  */
-export function quickTypes(userId: number, { types = state.types, patterns = state.patterns, overrides = state.overrides } = {}) {
+export function quickTypes(userId: number, { types: all = state.types, patterns = state.patterns, overrides = state.overrides } = {}) {
+  const retired = retiredTypeIds({ patterns, overrides });
+  const types = all.filter((type) => !retired.has(Number(type.id)));
   const byId = new Map(types.map((type) => [Number(type.id), type]));
   const own: ShiftType[] = [];
   const remember = (id: number | null) => {
@@ -284,25 +286,31 @@ function takeText(draft: DayDraft, typeId = outlook(draft).typeId): DayIntent[] 
 function tile(type: ShiftType | null, selected: boolean) {
   const name = type ? (type.name ?? '') : t('schedule.day.freeShort');
   const time = !type ? t('schedule.views.noShift') : hasClockTimes(type) ? timeText({ shift_type: type } as ScheduleEntry) : t('schedule.allDay');
+  // One size for every name, never the short code: two columns leave room for the word.
   return '<button type="button" class="day-sheet__type ' + (type ? 'sv-shift' : 'day-sheet__type--free') + '"' + (type ? colorStyle(type) : '') + ' data-panel="change" data-type-id="' + (type ? esc(String(type.id)) : '') + '"'
     + ' aria-pressed="' + (selected ? 'true' : 'false') + '">'
-    + wordHtml(name, type?.short_code, 'day-sheet__type-name') + '<span class="day-sheet__type-time">' + esc(time) + '</span></button>';
+    + '<span class="day-sheet__type-name">' + esc(name) + '</span><span class="day-sheet__type-time">' + esc(time) + '</span></button>';
 }
 
+/** The tiles of the day, and behind one row the names that have none. */
 function typeTiles(draft: DayDraft) {
   const primary = primaryOf(draft);
   const marked = outlook(draft);
   const current = marked.shifted || ownOf(draft).length === 1 ? marked.typeId : null;
   const free = marked.shifted ? marked.typeId == null : primary.length > 0 && primary.every((entry) => !entry.shift_type);
   const every = shiftTypeGroups().flatMap((group) => group.types);
+  const retired = retiredTypeIds();
+  const isRetired = (type: ShiftType) => Number(retired.has(Number(type.id)));
+  every.sort((a, b) => isRetired(a) - isRetired(b));
   let shown = every;
-  if (every.length > ALL_TILES_MAX && !draft.allTypes) {
-    const own = quickTypes(draft.userId).map((type) => Number(type.id));
-    shown = every.filter((type) => own.includes(Number(type.id)) || Number(type.id) === current);
+  if (!draft.allTypes) {
+    const own = every.length > ALL_TILES_MAX ? quickTypes(draft.userId).map((type) => Number(type.id)) : null;
+    shown = every.filter((type) => Number(type.id) === current || (own ? own.includes(Number(type.id)) : !isRetired(type)));
   }
-  const more = shown.length < every.length
-    ? '<button type="button" class="day-sheet__type day-sheet__type--free" data-panel="all-types"><span class="day-sheet__type-name">' + esc(t('schedule.views.allTypes')) + '</span></button>' : '';
-  return shown.map((type) => tile(type, current === Number(type.id))).join('') + tile(null, free) + more;
+  const rest = every.filter((type) => !shown.includes(type));
+  const tiles = shown.map((type) => tile(type, current === Number(type.id))).join('') + tile(null, free);
+  return '<div class="day-sheet__tiles"><div class="day-sheet__types" role="group" aria-labelledby="day-sheet-quick-label">' + tiles + '</div></div>'
+    + (rest.length ? row('all-types', t('schedule.views.moreTypes'), rest.filter((type) => !isRetired(type)).map((type) => type.name).join(', '), 'day-sheet__row--more') : '');
 }
 
 // The fields of the day's shift type as chips of the values used before.
@@ -322,7 +330,7 @@ function fieldChips(draft: DayDraft) {
   }).join('');
 }
 
-const row = (action: string, label: string, hint: string) => '<button type="button" class="day-sheet__row" data-panel="' + action + '"><span>' + esc(label) + '</span><span class="day-sheet__row-hint">' + esc(hint) + '<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button>';
+const row = (action: string, label: string, hint: string, extra = '') => '<button type="button" class="day-sheet__row' + (extra ? ' ' + extra : '') + '" data-panel="' + action + '"><span>' + esc(label) + '</span><span class="day-sheet__row-hint"><span class="day-sheet__row-text">' + esc(hint) + '</span><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button>';
 
 /** The content of the day; pure, so a test reads it without a sheet. */
 export function daySheetHtml(draft: DayDraft) {
@@ -347,7 +355,9 @@ export function daySheetHtml(draft: DayDraft) {
     ? '<div class="day-sheet__chips" role="group" aria-label="' + esc(t('schedule.owner')) + '">' + draft.choose!.map((id) => '<button type="button" class="filter-chip' + (id === userId ? ' filter-chip--active' : '') + '" data-panel="person" data-user="' + id + '" aria-pressed="' + (id === userId) + '">' + esc(userName(id)) + '</button>').join('') + '</div>' : '';
   const stepper = '<div class="day-sheet__date">'
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-prev" aria-label="' + esc(t('schedule.views.prevDay')) + '"><i data-lucide="chevron-left" class="sv-flip" aria-hidden="true"></i></button>'
-    + '<span aria-live="polite">' + esc(dateText(dateKey, { weekday: true })) + '</span>'
+    // A place of fixed width, the year under the date when it is another one: paging never moves the buttons.
+    + '<span class="day-sheet__day" aria-live="polite">' + esc(dateText(dateKey, { weekday: true, today: dateKey }))
+    + (dateKey.slice(0, 4) === todayKey().slice(0, 4) ? '' : ' <small>' + esc(dateKey.slice(0, 4)) + '</small>') + '</span>'
     + '<button type="button" class="btn btn--icon btn--ghost" data-panel="day-next" aria-label="' + esc(t('schedule.views.nextDay')) + '"><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button></div>';
   // By start: after a split of one plan the other plan's dates would stand above its lessons.
   const startOf = (entry: ScheduleEntry) => entry.shift_type?.start_time ?? '';
@@ -366,7 +376,7 @@ export function daySheetHtml(draft: DayDraft) {
     : '';
   const edit = writable
     ? '<h3 class="day-sheet__label" id="day-sheet-quick-label">' + esc(t('schedule.views.whatApplies')) + ' <span class="day-sheet__hint">' + esc(t('schedule.views.oneTap')) + '</span></h3>'
-      + '<div class="day-sheet__types" role="group" aria-labelledby="day-sheet-quick-label">' + typeTiles(draft) + '</div>'
+      + typeTiles(draft)
       + fieldChips(draft) + note + times
       + '<div class="day-sheet__rows">' + row('absence', t('schedule.views.severalDays'), t('schedule.views.severalDaysHint'))
       + row('extra', t('schedule.day.extraShift'), t('schedule.views.sameDay')) + '</div>'
@@ -379,11 +389,14 @@ export function daySheetHtml(draft: DayDraft) {
     : (cards ? '<div class="day-sheet__cards">' + cards + '</div>' : '<p class="day-sheet__empty">' + esc(t('schedule.day.nothing')) + '</p>') + edit;
   return '<div class="day-sheet" data-user-id="' + esc(String(userId)) + '" data-date="' + esc(dateKey) + '">'
     + chooser
-    + '<div class="day-sheet__who">' + (person ? personDiscHtml(person, { size: 32 }) : '') + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
+    + '<div class="day-sheet__head"><div class="day-sheet__who">' + (person ? personDiscHtml(person, { size: 32 }) : '') + '<div class="day-sheet__who-text"><span class="day-sheet__person">' + esc(userName(userId)) + '</span>'
     + '<span class="day-sheet__origin">' + esc(draft.loading ? '' : originText(origin, writable)) + '</span></div></div>'
-    + stepper
+    + stepper + '</div>'
     + body + '</div>';
 }
+
+/** The panel on the page: the desktop column is built anew by a refresh, the sheet's stays. */
+const panelNow = (control: PanelControl): HTMLElement => (control.inSheet ? control.host : document.querySelector<HTMLElement>('.sv-rail__panel') ?? control.host);
 
 const toastError = (error: unknown) => showToast(scheduleErrorMessage(error), 'danger');
 
@@ -588,7 +601,7 @@ function redraw() {
   if (!mounted) return;
   const { control } = mounted;
   if (!control.inSheet) control.refresh();
-  else if (control.host.isConnected) { control.refresh(); fitWords(control.host); }
+  else if (control.host.isConnected) control.refresh();
 }
 
 const typeName = (typeId: number | null) => {
@@ -885,7 +898,6 @@ async function moveTo(draft: DayDraft, patch: Partial<DayDraft>, control: PanelC
     return;
   }
   control.refresh();
-  fitWords(control.host);
 }
 
 /** Text first, then another editor; not at all if the text could not be saved (it is still on screen then). */
@@ -1057,11 +1069,14 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
   } else if (action === 'field-other') {
     draft.typing = button.dataset.field!;
     control.refresh();
-    control.host.querySelector<HTMLElement>('[data-form="field"] input')?.focus();
+    panelNow(control).querySelector<HTMLElement>('[data-form="field"] input')?.focus();
   } else if (action === 'all-types') {
+    const tiles = () => [...panelNow(control).querySelectorAll<HTMLElement>('.day-sheet__type')];
+    const had = new Set(tiles().map((tile) => tile.dataset.typeId));
     draft.allTypes = true;
     control.refresh();
-    fitWords(control.host);
+    // The row is gone: the focus goes to the first tile it brought.
+    tiles().find((tile) => !had.has(tile.dataset.typeId))?.focus();
   } else if (action === 'revert') {
     // Going back removes the day's entry and its note: what was typed is queued first, so undo brings it back.
     void flushDraft(draft);
@@ -1178,7 +1193,10 @@ function guardForm(draft: DayDraft) {
 
 export function dayPanel(draft: DayDraft): Panel {
   return {
-    title: canWrite(draft.userId) ? t('schedule.views.dayTitle') : t('schedule.views.day'),
+    // A single lesson is named by its subject.
+    get title() {
+      return (draft.lesson != null && !draft.loading ? openLesson(draft)?.shift_type?.name : '') || (canWrite(draft.userId) ? t('schedule.views.dayTitle') : t('schedule.views.day'));
+    },
     onClose: () => {
       if (mounted?.draft === draft) mounted = null;
       dropGuard?.();
@@ -1244,7 +1262,6 @@ export async function openDaySheet({ userId, dateKey, choose, lesson = null }: {
     return;
   }
   showPanel(dayPanel(draft));
-  fitWords(document.querySelector('.sv-panel'));
 }
 
 export const __test = { extraGroups, daySheetHtml, newDayDraft, fieldValuesOf, noteOf, quickTypes, sendDay, flushDraft, dayPanel, changeRange, revertDays, restoreOverrides, overrideOn, hasRotation, dayOrigin };

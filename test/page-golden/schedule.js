@@ -137,7 +137,7 @@ export const spec = {
     // admin's rotation (its night day carries the custom field), the dialog behind
     // "+", the day sheet of today.
     'admin-new-type': { role: 'admin', path: '/schedule/setup', actions: ['#schedule-fab'] },
-    'admin-edit-pattern': { role: 'admin', path: '/schedule/setup', actions: ['[data-action="setup-edit-pattern"][data-id="1"]'] },
+    'admin-edit-pattern': { role: 'admin', path: '/schedule/plans', actions: ['[data-action="plan-rotation"][data-id="1"]'] },
     'admin-add': { role: 'admin', actions: ['#schedule-fab'] },
     'admin-day-sheet': { role: 'admin', path: '/schedule/week', stubs: WEEK, actions: ['[data-action="sv-open"][data-user="1"][data-date="2026-03-11"]'] },
   },

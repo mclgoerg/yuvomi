@@ -648,7 +648,7 @@ function conversion(database: Database, pattern: Row, body: Row) {
     name: textOrNull(body.name) ?? pattern.name,
     category, kind: 'timetable', weeks, anchor_date: monday,
     valid_from: pattern.valid_from, valid_until: pattern.valid_until,
-    active: true, only_without_others: false, pause_school_holidays: false, pause_public_holidays: false,
+    active: true, only_without_others: false, pause_school_holidays: body.pause_school_holidays === true, pause_public_holidays: false,
     counts_as_work: WORK_CATEGORIES.has(category),
     periods, blocks: [], items,
   };

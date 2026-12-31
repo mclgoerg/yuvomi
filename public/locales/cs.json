@@ -2356,7 +2356,7 @@
         "countdownGraceDaysInvalid": "Zadejte celé číslo mezi 0 a {{max}}.",
         "countdownGraceDaysSaved": "Ochranná lhůta uložena.",
         "scheduleTemplatesTitle": "Šablony rychlého startu",
-        "scheduleTemplatesHint": "Které šablony rychlý start u typů směn nabízí. Již vytvořené typy směn zůstávají nedotčené a lze je kdykoliv přejmenovat nebo smazat. Pro rozvrhy hodin jsou k dispozici šablony vyučovacích hodin.",
+        "scheduleTemplatesHint": "Zda se pracovní směny nabízejí jako šablony, v rychlém startu a při vytváření typu směny. Vytvořené typy se nemění.",
         "scheduleTemplatesSaved": "Šablony rychlého startu uloženy.",
         "breadcrumbLabel": "Navigační cesta",
         "sectionPersonal": "Osobní",
@@ -7659,7 +7659,9 @@
         "rewards": "Odměna",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Typ směny",
-        "scheduleEntry": "Záznam"
+        "scheduleEntry": "Záznam",
+        "schedulePlan": "Nový plán",
+        "scheduleSubject": "Nový předmět"
     },
     "iconPicker": {
         "title": "Vybrat ikonu",
@@ -7679,7 +7681,7 @@
         "createShiftType": "Přidat typ směny",
         "emptyShiftTypesTitle": "Zatím žádné typy směn",
         "emptyShiftTypesDescription": "Přidejte několik běžných typů směn pro začátek, nebo si vytvořte vlastní.",
-        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte v části „Typy směn a pole“.",
+        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte v části „Typy směn“.",
         "planningNeedsTypesTitle": "Nejdřív typ směny",
         "planningNeedsTypesDescription": "Rozpisy, výjimky a směny navíc stojí na typech směn - třeba ranní směna, vyučovací hodina nebo dovolená. Nejdřív jeden přidejte.",
         "shiftTypeRequiredError": "Vyberte typ směny.",
@@ -7863,12 +7865,6 @@
             "loseDetails_few": "{{count}} dny přijdou o poznámky nebo hodnoty polí. Přesto uložit?"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× tento měsíc",
-            "rotations": "Cykly směn",
-            "addRotation": "Cyklus směn",
-            "rotationFrom": "od {{date}}",
-            "rotationUntil": "do {{date}}",
-            "rotationInactive": "neaktivní",
             "fieldUnattached": "Zatím u žádného druhu směny",
             "previewLabel": "Náhled",
             "previewRoster": "Rozpis",
@@ -7877,7 +7873,13 @@
             "hintOvernight": "Končí příští ráno · počítá se jako {{duration}} v den začátku",
             "hintFullDay": "Stejný začátek a konec = 24hodinová služba, počítá se jako 24 hodin",
             "hintAllDay": "Bez časů je směna štítkem pro celý den, například dovolená nebo nemoc",
-            "rotationsEmpty": "Vytvořte opakující se cyklus směn pro člena domácnosti."
+            "groupWork": "Práce",
+            "groupAway": "Nepřítomnost",
+            "retiredTypes": "Jen ve vypnutých plánech",
+            "fromTime": "od {{time}}",
+            "fieldUsedBy": "u: {{types}}",
+            "toPlans": "Rozvrhy pro školu a univerzitu vytvoříš v Plánech",
+            "othersTypes": "Typy směn jiných osob mohou měnit jen ony samy nebo správce."
         },
         "stats": {
             "modeMonth": "Měsíc",
@@ -7891,7 +7893,7 @@
             "nights": "Noční směny",
             "nightsNote": "Končí po půlnoci",
             "full24": "24hodinové služby",
-            "full24Note": "po 24 h, nikdy se nepočítají jako noc",
+            "full24Note": "nepočítají se jako noční",
             "weekends": "Víkendové směny",
             "weekendsNote": "Sobota nebo neděle",
             "dayByDay": "Den po dni",
@@ -7914,7 +7916,8 @@
             "commonFree": "Dny, kdy mají všichni volno",
             "commonFreeCount": "Volno pro všechny: {{n}}",
             "commonFreeHint": "V tyto dny nezačíná žádná směna",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "přes {{hours}} h během 7 dnů"
         },
         "today": {
             "now": "Teď",
@@ -7992,7 +7995,8 @@
             "dayFree": "Volno. Namalujte na tento den směnu nebo přidejte záznam.",
             "previewTitle": "Takto vypadá {{month}}",
             "copyReplace_few": "Nahradí záznamy ve {{count}} dnech, které už něco obsahují.",
-            "copyReplace_many": "Nahradí záznamy v {{count}} dne, které už něco obsahují."
+            "copyReplace_many": "Nahradí záznamy v {{count}} dne, které už něco obsahují.",
+            "everyWeek": "Každý týden"
         },
         "add": {
             "rhythm": "Opakující se rytmus",
@@ -8004,8 +8008,6 @@
             "month": "Měsíc",
             "viewsLabel": "Zobrazení",
             "menu": "Další akce",
-            "setupTitle": "Typy směn a cykly směn",
-            "typesAndFields": "Typy směn a pole",
             "revertWeek": "Týden zpět na cyklus směn",
             "weekNumber": "{{week}}. týden",
             "everyone": "Všichni",
@@ -8034,7 +8036,6 @@
             "timeline": "Časová osa",
             "modeLabel": "Rozložení",
             "chosenDay": "Vybraný den",
-            "allTypes": "Všechny typy směn",
             "otherValue": "Jiné",
             "noShift": "bez směny",
             "whatApplies": "Co v tento den platí?",
@@ -8078,7 +8079,8 @@
             "fieldSaved": "Uloženo pro {{date}}: {{values}}.",
             "fieldRemoved": "Pro {{date}} odstraněno: {{field}}.",
             "daySaved": "{{date}} uloženo.",
-            "notSaved": "Neuloženo: {{what}}."
+            "notSaved": "Neuloženo: {{what}}.",
+            "moreTypes": "Další typy směn"
         },
         "presetWords": {
             "early": "Ranní",
@@ -8289,7 +8291,8 @@
             "conflictSplit": "Od {{date}} byl plán přepracován. Vaše změny platí jen do té doby.",
             "savedFrom": "Platí od {{date}}. Vrácení zruší změny jednotlivých dnů od tohoto data.",
             "on": "zapnuto",
-            "off": "vypnuto",
+            "off": "Vypnuté",
+            "switchOff": "vypnuto",
             "open": "otevřené",
             "weekStart": "Začátek týdne A",
             "inUse": "Používá se",
@@ -8369,7 +8372,8 @@
             "undoLost": "Vrácení změny nedorazilo a už ho nelze zopakovat. Znovu se přihlaste a zkontrolujte plán.",
             "covered": "Nyní překryto záznamy",
             "coveredChange": "Změnit",
-            "coveredTitle": "Překryto záznamy"
+            "coveredTitle": "Překryto záznamy",
+            "oldVersion": "{{name}} (stará verze)"
         },
         "lesson": {
             "back": "Celý den",

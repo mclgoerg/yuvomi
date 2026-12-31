@@ -154,7 +154,7 @@ export function dayRowFieldsHtml(shiftTypeId: number | null, fieldValues: Record
 }
 
 /** Die Zeilen eines Zyklustags aus den gespeicherten Tagen, je Position. */
-export function patternDaysByPosition(pattern: SchedulePattern) {
+function patternDaysByPosition(pattern: SchedulePattern) {
   const assigned = new Map();
   for (const day of pattern.days ?? []) {
     const position = Number(day.position);

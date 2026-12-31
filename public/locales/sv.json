@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "Ange ett heltal mellan 0 och {{max}}.",
         "countdownGraceDaysSaved": "Respitperioden har sparats.",
         "scheduleTemplatesTitle": "Snabbstartsmallar",
-        "scheduleTemplatesHint": "Vilka mallar snabbstarten erbjuder för skifttyper. Redan skapade skifttyper förblir opåverkade i alla fall, och kan alltid döpas om eller tas bort. För skolscheman finns mallar för lektioner.",
+        "scheduleTemplatesHint": "Om arbetsskiften erbjuds som mallar i snabbstarten och när en skifttyp skapas. Befintliga skifttyper ändras inte.",
         "scheduleTemplatesSaved": "Snabbstartsmallar sparade.",
         "breadcrumbLabel": "Navigeringssökväg",
         "caldavAccountAdded": "CalDAV-konto har lagts till",
@@ -7451,7 +7451,9 @@
         "rewards": "Belöning",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Skifttyp",
-        "scheduleEntry": "Post"
+        "scheduleEntry": "Post",
+        "schedulePlan": "Ny plan",
+        "scheduleSubject": "Nytt ämne"
     },
     "iconPicker": {
         "title": "Välj ikon",
@@ -7471,7 +7473,7 @@
         "createShiftType": "Lägg till skifttyp",
         "emptyShiftTypesTitle": "Inga skifttyper ännu",
         "emptyShiftTypesDescription": "Lägg till några vanliga skifttyper för att komma igång, eller skapa egna.",
-        "noShiftTypesHint": "Inga skifttyper ännu - skapa en först under ”Skifttyper och fält”.",
+        "noShiftTypesHint": "Inga skifttyper ännu - skapa en först under ”Skifttyper”.",
         "planningNeedsTypesTitle": "Först en skifttyp",
         "planningNeedsTypesDescription": "Scheman, undantag och extrapass bygger på skifttyper - till exempel morgonpass, lektion eller semester. Lägg till en först.",
         "shiftTypeRequiredError": "Välj en skifttyp.",
@@ -7650,12 +7652,6 @@
             "hasNote": "Anteckning eller fältvärden"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× den här månaden",
-            "rotations": "Skiftrotationer",
-            "addRotation": "Skiftrotation",
-            "rotationFrom": "från {{date}}",
-            "rotationUntil": "till {{date}}",
-            "rotationInactive": "inaktiv",
             "fieldUnattached": "Finns ännu inte på någon passtyp",
             "previewLabel": "Förhandsvisning",
             "previewRoster": "Schema",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "Slutar nästa morgon · räknas som {{duration}} på startdagen",
             "hintFullDay": "Samma start- och sluttid = 24-timmarspass, räknas som 24 timmar",
             "hintAllDay": "Utan tider är passet en etikett för hela dagen, till exempel semester eller sjukdom",
-            "rotationsEmpty": "Skapa en återkommande skiftcykel för en hushållsmedlem."
+            "groupWork": "Arbete",
+            "groupAway": "Frånvaro",
+            "retiredTypes": "Bara i avstängda planer",
+            "fromTime": "från {{time}}",
+            "fieldUsedBy": "vid {{types}}",
+            "toPlans": "Scheman för skola och universitet skapar du under Planer",
+            "othersTypes": "Andras skifttyper kan bara ändras av dem själva eller en administratör."
         },
         "stats": {
             "modeMonth": "Månad",
@@ -7678,7 +7680,7 @@
             "nights": "Nattpass",
             "nightsNote": "Slutar efter midnatt",
             "full24": "24-timmarspass",
-            "full24Note": "24 tim. vardera, räknas aldrig som natt",
+            "full24Note": "räknas inte som natt",
             "weekends": "Helgpass",
             "weekendsNote": "Lördag eller söndag",
             "dayByDay": "Dag för dag",
@@ -7701,7 +7703,8 @@
             "commonFree": "Dagar då alla är lediga",
             "commonFreeCount": "Lediga för alla: {{n}}",
             "commonFreeHint": "Inget pass börjar de här dagarna",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "över {{hours}} h på 7 dagar"
         },
         "today": {
             "now": "Nu",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "Ersätter posterna på {{count}} dag som redan är ifylld.",
             "copyConfirm": "Ersätt",
             "dayFree": "Ledig. Måla ett pass på dagen eller lägg till en post.",
-            "previewTitle": "Så ser {{month}} ut"
+            "previewTitle": "Så ser {{month}} ut",
+            "everyWeek": "Varje vecka"
         },
         "add": {
             "rhythm": "En återkommande rytm",
@@ -7786,8 +7790,6 @@
             "month": "Månad",
             "viewsLabel": "Vy",
             "menu": "Fler åtgärder",
-            "setupTitle": "Skifttyper och skiftrotationer",
-            "typesAndFields": "Skifttyper och fält",
             "revertWeek": "Veckan tillbaka till skiftrotationen",
             "weekNumber": "Vecka {{week}}",
             "everyone": "Alla",
@@ -7814,7 +7816,6 @@
             "timeline": "Tidslinje",
             "modeLabel": "Upplägg",
             "chosenDay": "Vald dag",
-            "allTypes": "Alla skifttyper",
             "otherValue": "Annat",
             "noShift": "inget skift",
             "whatApplies": "Vad gäller den här dagen?",
@@ -7854,7 +7855,8 @@
             "fieldSaved": "{{values}} sparat för {{date}}.",
             "fieldRemoved": "{{field}} borttaget för {{date}}.",
             "daySaved": "{{date}} sparat.",
-            "notSaved": "Inte sparat: {{what}}."
+            "notSaved": "Inte sparat: {{what}}.",
+            "moreTypes": "Fler skifttyper"
         },
         "presetWords": {
             "early": "Morgon",
@@ -8054,7 +8056,8 @@
             "conflictSplit": "Planen gjordes om från {{date}}. Dina ändringar gäller bara fram till dess.",
             "savedFrom": "Gäller från {{date}}. Ångra förkastar ändringar av enstaka dagar från och med då.",
             "on": "på",
-            "off": "av",
+            "off": "Avstängda",
+            "switchOff": "av",
             "open": "öppet",
             "weekStart": "Start för vecka A",
             "inUse": "Används",
@@ -8127,7 +8130,8 @@
             "undoLost": "En ångring kom inte fram och kan inte längre upprepas. Logga in igen och kontrollera schemat.",
             "covered": "Döljs av poster just nu",
             "coveredChange": "Ändra",
-            "coveredTitle": "Döljs av poster"
+            "coveredTitle": "Döljs av poster",
+            "oldVersion": "{{name}} (gammal version)"
         },
         "lesson": {
             "back": "Hela dagen",
