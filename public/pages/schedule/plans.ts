@@ -29,6 +29,7 @@ import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { TEMPLATES, templatePlan, itemsPerWeek, seriesOf, type Plan, type TemplateId } from './plan-model.ts';
 import { loadPlanData, planData, plansOf, resetPlanData, setPlanActive, subjectsOf, conflictOf } from './plan-store.ts';
 import { openEditor, resumeDraft } from './plan-editor.ts';
+import { forgetHidden, hiddenOfferHtml, offerToClear } from './plan-hidden.ts';
 import { choosePlanPerson, personChipsHtml, planPeople, planPerson, repeatText } from './plan-people.ts';
 
 let failed: unknown = null;
@@ -83,7 +84,7 @@ function plansHtml(today = todayKey()) {
   const planCards = seriesOf(all, today).map(({ current: plan, later }) => cardHtml({
     name: plan.name, text: planSummary(plan, today, later), open: 'plan-open', attrs: `data-id="${plan.id}"`,
     toggle: switchHtml(t('schedule.plans.activeSwitch', { name: plan.name }), plan.active, { 'data-plan-active': String(plan.id) }, !writable),
-  })).join('');
+  }) + (writable ? hiddenOfferHtml(plan) : '')).join('');
   const rotations = rotationsOf(userId).map((pattern) => cardHtml({
     name: pattern.name, text: rotationText(pattern), open: 'plan-rotation', attrs: `data-id="${pattern.id}"`,
     toggle: switchHtml(t('schedule.plans.activeSwitch', { name: pattern.name }), Boolean(pattern.is_active), { 'data-rotation-active': String(pattern.id) }, !writable),
@@ -416,6 +417,10 @@ const actions = {
     const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
     if (pattern) await openConvert(pattern);
   },
+  'plan-hidden': async (button: HTMLElement) => {
+    const plan = planData.plans.find((item) => item.id === Number(button.dataset.id));
+    if (plan) await offerToClear(plan).catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
+  },
   'plan-retry': async () => { resetPlanData(); renderSchedulePage(); await fetchPlans(); renderSchedulePage(); },
 };
 
@@ -424,7 +429,7 @@ export const view: ScheduleView = {
   render: () => plansHtml(),
   activate,
   reload: fetchPlans,
-  reset: () => { choosePlanPerson(null); failed = null; resetPlanData(); },
+  reset: () => { choosePlanPerson(null); failed = null; forgetHidden(); resetPlanData(); },
   onChange,
   fabIntent: () => (canWrite(planPerson()) ? 'plans' : null),
   actions,

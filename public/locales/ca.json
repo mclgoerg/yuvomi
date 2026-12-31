@@ -7740,7 +7740,8 @@
             "changed": "{{date}} canviat a {{type}}.",
             "replaceAll": "Substitueix les {{count}} entrades d'aquest dia per {{type}}.",
             "replaceAll_one": "Substitueix {{count}} entrada d'aquest dia per {{type}}.",
-            "replaceConfirm": "Substitueix"
+            "replaceConfirm": "Substitueix",
+            "notRestoredFor": "No s'ha restaurat per a {{names}}."
         },
         "rotation": {
             "titleNew": "Rotació de torns nova",
@@ -8121,7 +8122,9 @@
             "clearChanged": "Els dies han canviat mentrestant. S'eliminaran totes les entrades d'aquests dies, amb les notes i els camps. Ho podràs desfer just després.",
             "undoDropTitle": "Renunciar a les entrades anteriors?",
             "undoDropDetail": "Les entrades eliminades només es guarden en aquest missatge. Si el tanques, no es podran recuperar.",
-            "undoDropConfirm": "Renuncia-hi"
+            "undoDropConfirm": "Renuncia-hi",
+            "hiddenShow": "Tria què es mostra",
+            "undoLost": "Els dies buidats no s'han restaurat. Torna a iniciar la sessió i revisa l'horari."
         },
         "lesson": {
             "back": "Tot el dia",

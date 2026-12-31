@@ -7741,7 +7741,8 @@
             "replaceAll": "Remplace les {{count}} entrées de ce jour par {{type}}.",
             "replaceAll_one": "Remplace l’entrée de ce jour ({{count}}) par {{type}}.",
             "replaceConfirm": "Remplacer",
-            "replaceAll_many": "Remplace les {{count}} entrées de ce jour par {{type}}."
+            "replaceAll_many": "Remplace les {{count}} entrées de ce jour par {{type}}.",
+            "notRestoredFor": "Non rétabli pour {{names}}."
         },
         "rotation": {
             "titleNew": "Nouveau roulement",
@@ -8123,7 +8124,9 @@
             "clearChanged": "Les jours ont changé entre-temps. Toutes les entrées de ces jours seront supprimées, avec leurs notes et champs. Vous pourrez annuler juste après.",
             "undoDropTitle": "Abandonner les anciennes entrées ?",
             "undoDropDetail": "Les entrées supprimées ne sont conservées que dans ce message. Si vous le fermez, elles ne pourront pas être récupérées.",
-            "undoDropConfirm": "Abandonner"
+            "undoDropConfirm": "Abandonner",
+            "hiddenShow": "Choisir ce qui s'affiche",
+            "undoLost": "Les jours vidés n'ont pas été rétablis. Reconnectez-vous et vérifiez le planning."
         },
         "lesson": {
             "back": "Toute la journée",

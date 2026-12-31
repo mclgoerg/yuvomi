@@ -7740,7 +7740,8 @@
             "changed": "Ang {{date}} ay binago sa {{type}}.",
             "replaceAll": "Papalitan nito ang lahat ng {{count}} entry ng araw na ito ng {{type}}.",
             "replaceAll_one": "Papalitan nito ang {{count}} entry ng araw na ito ng {{type}}.",
-            "replaceConfirm": "Palitan"
+            "replaceConfirm": "Palitan",
+            "notRestoredFor": "Hindi naibalik para kay {{names}}."
         },
         "rotation": {
             "titleNew": "Bagong rotasyon ng shift",
@@ -8121,7 +8122,9 @@
             "clearChanged": "Nagbago na ang mga araw. Aalisin ang lahat ng entry ng mga araw na ito, kasama ang mga tala at field. Maaari mo itong i-undo pagkatapos.",
             "undoDropTitle": "Isuko na ang mga naunang entry?",
             "undoDropDetail": "Sa mensaheng ito na lang nakatago ang mga inalis na entry. Kapag isinara mo ito, hindi na sila maibabalik.",
-            "undoDropConfirm": "Isuko"
+            "undoDropConfirm": "Isuko",
+            "hiddenShow": "Piliin kung ano ang ipapakita",
+            "undoLost": "Hindi naibalik ang mga inalisang araw. Mag-sign in muli at tingnan ang iskedyul."
         },
         "lesson": {
             "back": "Buong araw",

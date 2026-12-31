@@ -74,8 +74,7 @@ export const PERSISTENT_TOAST_SELECTOR = '.toast--reminder, [data-toast-persiste
  */
 export function capPersistentToasts(container: ToastContainer | null, max = 3): void {
   const toasts = Array.from(container?.children ?? []).filter((el) => el.classList?.contains('toast'));
-  // `data-toast-keep` holds something that is nowhere else (the days an undo still has to bring back): never removed.
-  const persistent = toasts.filter((el) => el.matches?.(PERSISTENT_TOAST_SELECTOR) && !el.matches?.('[data-toast-keep]'));
+  const persistent = toasts.filter((el) => el.matches?.(PERSISTENT_TOAST_SELECTOR));
   let count = toasts.length;
   while (count >= max && persistent.length) {
     persistent.shift()!.remove();

@@ -281,3 +281,41 @@ test('a field the shift type does not have refuses the whole body', async () => 
   assert.equal(res.status, 400);
   assert.deepEqual(rows(), []);
 });
+
+// An undo restores removed and overwritten days with this route. Rows and reminders have to end up as the single PUT
+// leaves them, which is what it did before.
+test('restoring days in one call leaves rows, own times, values and reminders as the single writes do', async () => {
+  database.prepare('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?').run(ALICE.id);
+  const upcoming = (/** @type {number} */ offset) => shiftDateKey(todayKey(database), offset);
+  const day = (/** @type {number} */ offset, /** @type {Record<string, unknown>} */ values) => ({ date_key: upcoming(offset), note: null, field_values: {}, start_time: null, end_time: null, keep_lessons: false, ...values });
+  const before = [
+    day(2, { shift_type_id: early, note: 'swap', field_values: { [String(fieldId)]: '3B' } }),
+    day(3, { shift_type_id: late, start_time: '07:00', end_time: '09:00', keep_lessons: true }),
+    day(4, { shift_type_id: early, start_time: '07:00', end_time: '09:00' }),
+    day(5, { shift_type_id: null, keep_lessons: true }),
+    day(6, { shift_type_id: late }),
+  ];
+  const dates = before.map((item) => item.date_key);
+  const single = (/** @type {any} */ { date_key, ...body }) => call('PUT', `/overrides/${date_key}`, { body });
+  const state = () => ({
+    rows: database.prepare(`SELECT o.date_key, o.shift_type_id, o.note, t.start_time, t.end_time, coalesce(t.keep_lessons, 0) AS keep FROM schedule_overrides o LEFT JOIN schedule_x_entry_times t ON t.override_id = o.id ORDER BY o.date_key`).all(),
+    values: database.prepare("SELECT o.date_key, v.custom_field_id, v.value FROM schedule_custom_field_values v JOIN schedule_overrides o ON o.id = v.entry_id AND v.entry_type = 'override' ORDER BY o.date_key").all(),
+    reminders: database.prepare("SELECT a.date_key, a.shift_type_id, r.remind_at, r.dismissed FROM reminders r JOIN schedule_reminder_entries a ON a.id = r.entity_id WHERE r.entity_type = 'schedule_entry' ORDER BY a.date_key").all(),
+  });
+  // Set up, then what a fill does: days 2 to 4 overwritten, days 5 and 6 removed, day 7 new.
+  const changed = async () => {
+    reset();
+    for (const item of before) assert.equal((await single(item)).status, 200);
+    assert.equal((await bulk({ days: [2, 3, 4].map((offset) => day(offset, { shift_type_id: late, note: 'filled' })).concat(day(7, { shift_type_id: early })), clear: dates.slice(3) })).status, 200);
+  };
+  await changed();
+  assert.equal((await call('DELETE', `/overrides/${upcoming(7)}`)).status, 204);
+  for (const item of before) assert.equal((await single(item)).status, 200);
+  const singles = state();
+  await changed();
+  assert.equal((await bulk({ days: before, clear: [upcoming(7)] })).status, 200);
+  assert.deepEqual(state(), singles);
+  assert.equal(singles.reminders.length, 4, 'the days with a time have a reminder');
+  assert.equal(singles.rows.length, 5);
+  database.prepare('UPDATE users SET schedule_reminder_offset_minutes = NULL WHERE id = ?').run(ALICE.id);
+});

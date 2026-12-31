@@ -7740,7 +7740,8 @@
             "changed": "{{date}} changed to {{type}}.",
             "replaceAll": "Replaces all {{count}} entries of this day with {{type}}.",
             "replaceAll_one": "Replaces the {{count}} entry of this day with {{type}}.",
-            "replaceConfirm": "Replace"
+            "replaceConfirm": "Replace",
+            "notRestoredFor": "Not restored for {{names}}."
         },
         "rotation": {
             "titleNew": "New rotation",
@@ -8121,7 +8122,9 @@
             "clearChanged": "The days have changed meanwhile. All entries of these days are removed, with their notes and fields. You can undo this right afterwards.",
             "undoDropTitle": "Give up the earlier entries?",
             "undoDropDetail": "The removed entries are only kept in this message. If you close it, they cannot be brought back.",
-            "undoDropConfirm": "Give up"
+            "undoDropConfirm": "Give up",
+            "hiddenShow": "Choose what shows",
+            "undoLost": "Emptied days were not restored. Sign in again and check the schedule."
         },
         "lesson": {
             "back": "Whole day",

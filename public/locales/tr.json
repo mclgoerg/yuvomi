@@ -7740,7 +7740,8 @@
             "changed": "{{date}} günü {{type}} olarak değiştirildi.",
             "replaceAll": "Bu günün tüm {{count}} kaydını {{type}} ile değiştirir.",
             "replaceAll_one": "Bu günün {{count}} kaydını {{type}} ile değiştirir.",
-            "replaceConfirm": "Değiştir"
+            "replaceConfirm": "Değiştir",
+            "notRestoredFor": "{{names}} için geri yüklenmedi."
         },
         "rotation": {
             "titleNew": "Yeni vardiya rotasyonu",
@@ -8121,7 +8122,9 @@
             "clearChanged": "Bu sırada günler değişti. Bu günlerin tüm kayıtları notları ve alanlarıyla birlikte kaldırılır. Hemen ardından geri alabilirsiniz.",
             "undoDropTitle": "Önceki kayıtlardan vazgeçilsin mi?",
             "undoDropDetail": "Kaldırılan kayıtlar yalnızca bu iletide tutuluyor. İletiyi kapatırsanız bir daha geri getirilemezler.",
-            "undoDropConfirm": "Vazgeç"
+            "undoDropConfirm": "Vazgeç",
+            "hiddenShow": "Neyin görüneceğini seç",
+            "undoLost": "Boşaltılan günler geri yüklenmedi. Yeniden giriş yapıp programı kontrol edin."
         },
         "lesson": {
             "back": "Tüm gün",

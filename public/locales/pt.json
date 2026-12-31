@@ -7741,7 +7741,8 @@
             "replaceAll": "Substitui as {{count}} entradas deste dia por {{type}}.",
             "replaceAll_one": "Substitui a {{count}} entrada deste dia por {{type}}.",
             "replaceConfirm": "Substituir",
-            "replaceAll_many": "Substitui as {{count}} entradas deste dia por {{type}}."
+            "replaceAll_many": "Substitui as {{count}} entradas deste dia por {{type}}.",
+            "notRestoredFor": "Não reposto para {{names}}."
         },
         "rotation": {
             "titleNew": "Nova rotação de turnos",
@@ -8133,7 +8134,9 @@
             "clearChanged": "Os dias mudaram entretanto. Todas as entradas destes dias são removidas, com notas e campos. Pode anular logo a seguir.",
             "undoDropTitle": "Desistir das entradas anteriores?",
             "undoDropDetail": "As entradas removidas só estão guardadas nesta mensagem. Se a fechar, não será possível recuperá-las.",
-            "undoDropConfirm": "Desistir"
+            "undoDropConfirm": "Desistir",
+            "hiddenShow": "Escolher o que aparece",
+            "undoLost": "Os dias esvaziados não foram repostos. Inicie sessão novamente e verifique o horário."
         },
         "lesson": {
             "back": "Dia inteiro",

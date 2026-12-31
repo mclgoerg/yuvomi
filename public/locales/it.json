@@ -7741,7 +7741,8 @@
             "replaceAll": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
             "replaceAll_one": "Sostituisce la {{count}} voce di questo giorno con {{type}}.",
             "replaceConfirm": "Sostituisci",
-            "replaceAll_many": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}."
+            "replaceAll_many": "Sostituisce tutte le {{count}} voci di questo giorno con {{type}}.",
+            "notRestoredFor": "Non ripristinato per {{names}}."
         },
         "rotation": {
             "titleNew": "Nuova rotazione dei turni",
@@ -8123,7 +8124,9 @@
             "clearChanged": "Nel frattempo i giorni sono cambiati. Tutte le voci di questi giorni vengono rimosse, con note e campi. Puoi annullare subito dopo.",
             "undoDropTitle": "Rinunciare alle voci precedenti?",
             "undoDropDetail": "Le voci rimosse sono conservate solo in questo messaggio. Se lo chiudi, non potranno più essere recuperate.",
-            "undoDropConfirm": "Rinuncia"
+            "undoDropConfirm": "Rinuncia",
+            "hiddenShow": "Scegli cosa mostrare",
+            "undoLost": "I giorni svuotati non sono stati ripristinati. Accedi di nuovo e controlla il piano."
         },
         "lesson": {
             "back": "Tutto il giorno",

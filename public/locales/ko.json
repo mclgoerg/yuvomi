@@ -7740,7 +7740,8 @@
             "changed": "{{date}}을(를) {{type}}(으)로 변경했습니다.",
             "replaceAll": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
             "replaceAll_one": "이 날의 모든 항목 {{count}}개를 {{type}}(으)로 바꿉니다.",
-            "replaceConfirm": "바꾸기"
+            "replaceConfirm": "바꾸기",
+            "notRestoredFor": "{{names}}의 항목은 복원되지 않았습니다."
         },
         "rotation": {
             "titleNew": "새 근무 로테이션",
@@ -8121,7 +8122,9 @@
             "clearChanged": "그사이에 날짜의 내용이 바뀌었습니다. 이 날짜들의 모든 항목이 메모와 필드 값까지 함께 삭제됩니다. 삭제한 직후에는 실행을 취소할 수 있습니다. 확인한 뒤 계속하세요.",
             "undoDropTitle": "이전 항목을 포기할까요?",
             "undoDropDetail": "삭제한 항목은 이 메시지에만 보관되어 있습니다. 이 메시지를 닫으면 다시는 되돌릴 수 없습니다. 닫기 전에 다시 한 번 확인하세요.",
-            "undoDropConfirm": "포기"
+            "undoDropConfirm": "포기",
+            "hiddenShow": "표시할 내용 선택",
+            "undoLost": "비운 날짜가 복원되지 않았습니다. 다시 로그인해 일정을 확인하세요."
         },
         "lesson": {
             "back": "하루 전체",

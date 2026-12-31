@@ -12,8 +12,8 @@ import { showToast } from '/utils/toast-show.ts';
 import { toastSurface } from '/utils/toast-surface.ts';
 import { confirmOverModal } from '/components/modal/index.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
-import { attachedFieldValues, renderSchedulePage, requestReload, scheduleErrorMessage, userName } from './shared.ts';
-import { showPanel, type PanelControl } from './panel.ts';
+import { activeView, attachedFieldValues, renderSchedulePage, requestReload, scheduleErrorMessage, userName } from './shared.ts';
+import { railPanel, showPanel, type PanelControl } from './panel.ts';
 import type { Plan } from './plan-model.ts';
 
 /** How far ahead a plan has to show up somewhere. */
@@ -50,17 +50,44 @@ const endOf = (plan: Plan, from: string, days: number) => {
   return plan.valid_until && plan.valid_until < far ? plan.valid_until : far;
 };
 
+/** Plans with entries in front of them whose sheet did not open by itself: their card offers it. */
+const waiting = new Map<number, string>();
+export const forgetHidden = () => waiting.clear();
+
+/** The offer in the plan's card, or nothing. */
+export const hiddenOfferHtml = (plan: Plan) => (!waiting.has(Number(plan.id)) ? ''
+  : `<div class="sp-offer"><p>${esc(t('schedule.plans.hiddenText', { name: userName(plan.user_id), plan: plan.name, date: dateText(waiting.get(Number(plan.id))!) }))}</p>`
+    + `<button type="button" class="btn btn--secondary" data-action="plan-hidden" data-id="${plan.id}">${esc(t('schedule.plans.hiddenShow'))}</button></div>`);
+
+const listShowing = () => activeView === 'plans' && Boolean(document.querySelector('.sp-page')) && !document.querySelector('.sp-editor');
+/** A sheet over a form or a dialog would take what was typed there. */
+const busyElsewhere = () => Boolean(railPanel || document.querySelector('.modal-overlay:not(.modal-overlay--closing)'));
+
+/** The card's offer goes when nothing is hidden any more. */
+function settle(planId: number) {
+  if (waiting.delete(planId) && listShowing()) renderSchedulePage();
+}
+
 export async function offerToClear(plan: Plan) {
   const userId = Number(plan.user_id);
   const today = todayKey();
   const from = startOf(plan, today);
   const to = endOf(plan, from, LOOK_AHEAD);
-  if (!plan.active || from > to) return;
+  const id = Number(plan.id);
+  if (!plan.active || from > to) return settle(id);
   const entries = (await api.get(`/schedule/entries?from=${from}&to=${to}&user_id=${userId}`)).data?.entries ?? [];
-  if (entries.some((entry: { plan_id?: number }) => Number(entry.plan_id) === Number(plan.id))) return;
-  if (!(await filledDays(userId, from, to)).length) return;
+  if (entries.some((entry: { plan_id?: number }) => Number(entry.plan_id) === id)) return settle(id);
+  if (!(await filledDays(userId, from, to)).length) return settle(id);
   const last = endOf(plan, from, OFFERED);
-  openClear(plan, from, last, await filledDays(userId, from, last));
+  const rows = await filledDays(userId, from, last);
+  // Asked here, after the reads: on a slow connection a lot can happen while they run.
+  if (!listShowing() || busyElsewhere()) {
+    waiting.set(id, from);
+    if (listShowing()) renderSchedulePage();
+    return;
+  }
+  settle(id);
+  openClear(plan, from, last, rows);
 }
 
 const bulk = (userId: number, days: Record<string, unknown>[], clear: string[] = []) =>
@@ -79,6 +106,8 @@ const restored = (row: Row) => ({
 /** One write of the sheet, and how to take it back. */
 interface Change {
   message: string;
+  userId: number;
+  dates: string[];
   write: () => Promise<unknown>;
   made: () => Promise<boolean>;
   /** Puts back in one request. */
@@ -92,6 +121,8 @@ function clearing(userId: number, before: Row[]): Change {
   const dates = before.map((row) => row.date_key);
   return {
     message: t('schedule.plans.cleared', { count: dates.length }),
+    userId,
+    dates,
     write: () => bulk(userId, [], dates),
     made: async () => !(await rowsOn(userId, dates)).length,
     undo: () => bulk(userId, before.map(restored)),
@@ -111,6 +142,8 @@ function keeping(userId: number, rows: Row[]): Change {
   const kept = async () => (await rowsOn(userId, dates)).filter((row) => row.keep_lessons);
   return {
     message: t('schedule.plans.besideDone'),
+    userId,
+    dates,
     write: () => bulk(userId, body(rows, true)),
     made: async () => (await kept()).length === dates.length,
     undo: () => bulk(userId, body(rows, false)),
@@ -148,23 +181,29 @@ function keepOffer(change: Change) {
   if (!container) return;
   const toast = document.createElement('div');
   toast.className = 'toast toast--danger toast--sentence sp-retry';
-  // Persistent: it steps aside for a dialog. Kept: a reminder never takes its place.
+  // Persistent: it steps aside for a dialog.
   toast.dataset.toastPersistent = '';
-  toast.dataset.toastKeep = '';
-  toast.insertAdjacentHTML('beforeend', `<span>${esc(t('schedule.plans.undoFailedText'))}</span>`
+  const sorted = [...change.dates].sort();
+  // Whose days and which: two of these messages must be told apart.
+  const whose = `${userName(change.userId)} \u00b7 ${[...new Set([sorted[0], sorted[sorted.length - 1]])].map((date) => dateText(date)).join(' \u2013 ')}`;
+  toast.insertAdjacentHTML('beforeend', `<span><strong>${esc(whose)}</strong><br>${esc(t('schedule.plans.undoFailedText'))}</span>`
     + `<button type="button" class="toast__undo" data-retry>${esc(t('common.retry'))}</button>`
     + `<button type="button" class="btn btn--icon btn--ghost" data-drop aria-label="${esc(t('common.close'))}"><i data-lucide="x" aria-hidden="true"></i></button>`);
+  // Signing out or an ended session takes the shell and this message with it: say so where it can still be read.
+  const lost = () => { toast.remove(); sayLost(); };
+  window.addEventListener('yuvomi:session-end', lost, { once: true });
+  const done = () => { window.removeEventListener('yuvomi:session-end', lost); toast.remove(); };
   let busy = false;
   const press = async (drop: boolean) => {
     if (busy) return;
     busy = true;
     try {
       if (drop) {
-        if (await confirmOverModal(t('schedule.plans.undoDropTitle'), { danger: true, confirmLabel: t('schedule.plans.undoDropConfirm'), detail: t('schedule.plans.undoDropDetail') })) toast.remove();
+        if (await confirmOverModal(t('schedule.plans.undoDropTitle'), { danger: true, confirmLabel: t('schedule.plans.undoDropConfirm'), detail: `${whose}. ${t('schedule.plans.undoDropDetail')}` })) done();
         return;
       }
       await change.rest();
-      toast.remove();
+      done();
       await refreshPage();
     } catch (failure) { showToast(scheduleErrorMessage(failure), 'danger'); } finally { busy = false; }
   };
@@ -172,6 +211,18 @@ function keepOffer(change: Change) {
   toast.querySelector('[data-drop]')!.addEventListener('click', () => void press(true));
   container.appendChild(toast);
   window.lucide?.createIcons({ el: toast });
+}
+
+/** On the sign-in page: no name and no dates, the next person at this screen may be another one. */
+function sayLost() {
+  const note = document.createElement('div');
+  note.className = 'toast toast--danger toast--sentence sp-retry sp-lost';
+  note.setAttribute('role', 'alert');
+  note.insertAdjacentHTML('beforeend', `<span>${esc(t('schedule.plans.undoLost'))}</span>`
+    + `<button type="button" class="btn btn--icon btn--ghost" aria-label="${esc(t('common.close'))}"><i data-lucide="x" aria-hidden="true"></i></button>`);
+  note.querySelector('button')!.addEventListener('click', () => note.remove());
+  document.body.appendChild(note);
+  window.lucide?.createIcons({ el: note });
 }
 
 async function offerBack(change: Change) {

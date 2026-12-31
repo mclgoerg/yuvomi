@@ -375,6 +375,9 @@ html:has(.search-overlay--visible) .bulk-pill-layer {
 .toast.sp-retry { flex-wrap: wrap; }
 .toast.sp-retry > span { flex: 1 1 100%; }
 .toast.sp-retry > .btn--icon { color: inherit; }
+/* Said on the sign-in page, which has no toast area. */
+.toast.sp-lost { position: fixed; z-index: var(--z-toast); inset-inline: var(--space-4); bottom: var(--space-4); max-width: 32rem; margin-inline: auto; }
+.toast.sp-lost > .btn--icon { margin-inline-start: auto; }
 
 /* DER DAUERHAFTE TOAST IST AUF DEM TELEFON EINE ZEILE (Re-Critique
  * 2026-09-27, Casey; R9 M14). Die Erinnerung stand 66px hoch und dreissig

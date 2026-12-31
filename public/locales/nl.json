@@ -7740,7 +7740,8 @@
             "changed": "{{date}} gewijzigd naar {{type}}.",
             "replaceAll": "Vervangt alle {{count}} items van deze dag door {{type}}.",
             "replaceAll_one": "Vervangt het {{count}} item van deze dag door {{type}}.",
-            "replaceConfirm": "Vervangen"
+            "replaceConfirm": "Vervangen",
+            "notRestoredFor": "Niet hersteld voor {{names}}."
         },
         "rotation": {
             "titleNew": "Nieuwe dienstrotatie",
@@ -8121,7 +8122,9 @@
             "clearChanged": "De dagen zijn intussen gewijzigd. Alle items van deze dagen worden verwijderd, met notities en velden. Je kunt dit direct daarna ongedaan maken.",
             "undoDropTitle": "De eerdere items opgeven?",
             "undoDropDetail": "De verwijderde items worden alleen nog in dit bericht bewaard. Als je het sluit, kunnen ze niet worden teruggehaald.",
-            "undoDropConfirm": "Opgeven"
+            "undoDropConfirm": "Opgeven",
+            "hiddenShow": "Kies wat je ziet",
+            "undoLost": "De leeggemaakte dagen zijn niet hersteld. Log opnieuw in en controleer het rooster."
         },
         "lesson": {
             "back": "Hele dag",

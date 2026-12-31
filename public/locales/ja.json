@@ -7740,7 +7740,8 @@
             "changed": "{{date}}を{{type}}に変更しました。",
             "replaceAll": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
             "replaceAll_one": "この日の{{count}}件の項目をすべて{{type}}に置き換えます。",
-            "replaceConfirm": "置き換える"
+            "replaceConfirm": "置き換える",
+            "notRestoredFor": "{{names}} の分は元に戻せませんでした。"
         },
         "rotation": {
             "titleNew": "新しいシフトローテーション",
@@ -8121,7 +8122,9 @@
             "clearChanged": "その間に日の内容が変わりました。これらの日のすべての項目は、メモや入力欄の値も含めて削除されます。削除の直後であれば元に戻すことができます。内容を確認してから続けてください。",
             "undoDropTitle": "以前の予定をあきらめますか？",
             "undoDropDetail": "削除した予定はこのメッセージの中にだけ保持されています。このメッセージを閉じると、元に戻すことはできなくなります。閉じる前にもう一度お確かめください。",
-            "undoDropConfirm": "あきらめる"
+            "undoDropConfirm": "あきらめる",
+            "hiddenShow": "表示する内容を選ぶ",
+            "undoLost": "空にした日は元に戻っていません。もう一度ログインして予定を確認してください。"
         },
         "lesson": {
             "back": "1日全体",

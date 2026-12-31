@@ -8134,7 +8134,8 @@
             "replaceAll_one": "Zastąpi {{count}} wpis tego dnia wpisem {{type}}.",
             "replaceConfirm": "Zastąp",
             "replaceAll_few": "Zastąpi wszystkie {{count}} wpisy tego dnia wpisem {{type}}.",
-            "replaceAll_many": "Zastąpi wszystkie {{count}} wpisów tego dnia wpisem {{type}}."
+            "replaceAll_many": "Zastąpi wszystkie {{count}} wpisów tego dnia wpisem {{type}}.",
+            "notRestoredFor": "Nie przywrócono dla: {{names}}."
         },
         "rotation": {
             "titleNew": "Nowa rotacja zmian",
@@ -8559,7 +8560,9 @@
             "clearChanged": "Te dni w międzyczasie się zmieniły. Wszystkie wpisy z tych dni zostaną usunięte wraz z notatkami i polami. Zaraz potem możesz to cofnąć.",
             "undoDropTitle": "Zrezygnować z wcześniejszych wpisów?",
             "undoDropDetail": "Usunięte wpisy są przechowywane tylko w tym komunikacie. Jeśli go zamkniesz, nie będzie można ich przywrócić.",
-            "undoDropConfirm": "Zrezygnuj"
+            "undoDropConfirm": "Zrezygnuj",
+            "hiddenShow": "Wybierz, co ma być widoczne",
+            "undoLost": "Opróżnione dni nie zostały przywrócone. Zaloguj się ponownie i sprawdź grafik."
         },
         "lesson": {
             "back": "Cały dzień",

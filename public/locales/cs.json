@@ -7956,7 +7956,8 @@
             "replaceAll_one": "Nahradí {{count}} záznam tohoto dne záznamem {{type}}.",
             "replaceConfirm": "Nahradit",
             "replaceAll_few": "Nahradí všechny {{count}} záznamy tohoto dne záznamem {{type}}.",
-            "replaceAll_many": "Nahradí všech {{count}} záznamu tohoto dne záznamem {{type}}."
+            "replaceAll_many": "Nahradí všech {{count}} záznamu tohoto dne záznamem {{type}}.",
+            "notRestoredFor": "Neobnoveno pro: {{names}}."
         },
         "rotation": {
             "titleNew": "Nový cyklus směn",
@@ -8363,7 +8364,9 @@
             "clearChanged": "Dny se mezitím změnily. Všechny záznamy těchto dnů budou odstraněny i s poznámkami a poli. Hned poté to můžete vrátit zpět.",
             "undoDropTitle": "Vzdát se dřívějších záznamů?",
             "undoDropDetail": "Odstraněné záznamy jsou uložené už jen v této zprávě. Pokud ji zavřete, nebude možné je obnovit.",
-            "undoDropConfirm": "Vzdát se"
+            "undoDropConfirm": "Vzdát se",
+            "hiddenShow": "Vybrat, co se zobrazí",
+            "undoLost": "Vyprázdněné dny nebyly obnoveny. Znovu se přihlaste a zkontrolujte plán."
         },
         "lesson": {
             "back": "Celý den",

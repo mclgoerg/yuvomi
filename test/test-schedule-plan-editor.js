@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withSchedule, deferred, shiftTypeRow } from './schedule-harness.js';
 import { settle } from './overview-harness/stage.js';
+import { readFileSync as readSource } from './read-source.js';
 
 const model = await import('../public/pages/schedule/plan-model.ts');
 const merge = await import('../public/pages/schedule/plan-merge.ts');
@@ -457,6 +458,48 @@ async function hidden(/** @type {(page: any) => unknown} */ fn) {
     await fn(page);
   });
 }
+test('the sheet about filled days never opens over a form: the plan\'s card offers it', async () => {
+  const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
+  const target = plan({ pause_public_holidays: false });
+  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [target] }, '/schedule/subjects': { data: [] } };
+  forgetHidden();
+  await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers }, async (page) => {
+    await settle(20);
+    // Opened while the reads were on the way.
+    const form = page.doc.createElement('div');
+    form.className = 'modal-overlay';
+    page.doc.body.appendChild(form);
+    const before = page.opened.length;
+    await offerToClear(/** @type {any} */ (target));
+    await settle(20);
+    assert.equal(page.opened.length, before, 'nothing is put over it');
+    assert.match(/** @type {any} */ (page.container.querySelector('.sp-offer')).textContent, /schedule\.plans\.hiddenText/, 'the hint stands in the card');
+    form.remove();
+    await page.tap('[data-action="plan-hidden"]');
+    await settle(30);
+    assert.equal(page.opened.length, before + 1, 'and opens when asked for');
+    assert.ok(!page.container.querySelector('[data-action="plan-hidden"]'));
+  });
+});
+
+test('the sheet about filled days does not follow to another page', async () => {
+  const { offerToClear, forgetHidden } = await import('../public/pages/schedule/plan-hidden.ts');
+  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() } };
+  forgetHidden();
+  await withSchedule({ width: 390, path: '/schedule/day', types: [shiftTypeRow()], answers: { ...answers, '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } } }, async (page) => {
+    await settle(20);
+    const before = page.opened.length;
+    await offerToClear(/** @type {any} */ (plan({ pause_public_holidays: false })));
+    await settle(20);
+    assert.equal(page.opened.length, before);
+  });
+  forgetHidden();
+});
+
+test('signing out and an ended session announce themselves before the page goes', () => {
+  assert.match(readSource(new URL('../public/router.ts', import.meta.url), 'utf8'), /function forgetSessionState\(\) \{[^}]{0,200}yuvomi:session-end/);
+});
+
 const undoLast = async (/** @type {any} */ page) => {
   const [, , , undo] = page.toasts.at(-1);
   await undo();
@@ -718,7 +761,7 @@ test('an undo that does not arrive stays offered, opens nothing, and a later try
     assert.equal(server.rows.size, 0);
     assert.equal(page.opened.length, dialogs, 'nothing is put over what is open');
     assert.match(offered(page).textContent, /undoFailedText/);
-    assert.ok('toastPersistent' in offered(page).dataset && 'toastKeep' in offered(page).dataset, 'it stays, and no reminder takes its place');
+    assert.ok('toastPersistent' in offered(page).dataset, 'it stays until closed');
     await (await shell()).update({ path: '/schedule/day' });
     server.refuse = 1;
     await press(page, '[data-retry]');
@@ -732,6 +775,20 @@ test('an undo that does not arrive stays offered, opens nothing, and a later try
   });
 });
 
+test('the offer says whose days it holds, and a session that ends does not drop it silently', async () => {
+  await lossy(async (page, server) => {
+    await clearNow(page);
+    server.refuse = 1;
+    await undoLast(page);
+    assert.match(offered(page).textContent, /Admin · .*2026-10-14.*2026-10-16/);
+    globalThis.window.dispatchEvent(new globalThis.Event('yuvomi:session-end'));
+    assert.ok(!offered(page), 'the shell goes, the message with it');
+    const note = /** @type {any} */ (page.doc.body.querySelector('.sp-lost'));
+    assert.match(note.textContent, /schedule\.plans\.undoLost/, 'said outside the shell');
+    assert.doesNotMatch(note.textContent, /Admin|2026/, 'no name or day on the sign-in page');
+  });
+});
+
 test('closing the offer asks first', async () => {
   // The confirm of clearing is answered before the answers are changed: only the one of closing says no.
   for (const close of [true, false]) {
@@ -741,20 +798,10 @@ test('closing the offer asks first', async () => {
       await undoLast(page);
       if (!close) /** @type {any} */ (globalThis).__confirmOverModal = async (/** @type {string} */ question, /** @type {any} */ opts) => { page.asks.push({ kind: 'over', question, opts }); return false; };
       await press(page, '[data-drop]');
-      assert.equal(page.asks.at(-1).opts.detail, 'schedule.plans.undoDropDetail');
+      assert.match(page.asks.at(-1).opts.detail, /^Admin · .*2026-10-14.*2026-10-16\. schedule\.plans\.undoDropDetail$/, 'the question says whose days');
       assert.equal(Boolean(offered(page)), !close);
     });
   }
-});
-
-test('a reminder that needs room never removes the offer', async () => {
-  const { capPersistentToasts } = await import('../public/utils/toast-surface.ts');
-  const removed = /** @type {string[]} */ ([]);
-  const toast = (/** @type {string} */ name, /** @type {boolean} */ keep) => ({
-    classList: { contains: () => true }, matches: (/** @type {string} */ selector) => selector !== '[data-toast-keep]' || keep, remove: () => removed.push(name),
-  });
-  capPersistentToasts({ children: [toast('offer', true), toast('old', false), toast('new', false)] }, 3);
-  assert.deepEqual(removed, ['old']);
 });
 
 test('back to the rotation with the answer lost: its plan is still switched off', async () => {

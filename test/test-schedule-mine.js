@@ -7,6 +7,7 @@ process.env.DB_PATH = ':memory:';
 
 import test from 'node:test';
 import { scheduleSource } from './schedule-source.js';
+import { shiftDateKey } from '../server/utils/timezone.js';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
@@ -321,28 +322,100 @@ const shift = (/** @type {number | null} */ typeId) => /** @type {any} */ ([{ ki
 const done = () => { delete /** @type {any} */ (globalThis).__apiStub; delete /** @type {any} */ (globalThis).window; };
 const refreshed = () => { const calls = { n: 0 }; /** @type {any} */ (calls).fn = async () => { calls.n += 1; }; return calls; };
 
-// Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, ein gescheiterter Tag bricht den Rest
-// nicht ab, und "x von y" steht in EINEM Toast zusammen mit dem Fehler und einem gescheiterten Neuladen.
-test('Undo drops values of detached fields, restores the other days after a failed one and reports once', async () => {
+/** What an undo sends for a row: every key named, so nothing the day holds now stays behind. */
+const backDay = (/** @type {Record<string, unknown>} */ row) => ({ note: null, field_values: {}, start_time: null, end_time: null, keep_lessons: false, ...row });
+
+/** The toasts without an action, as [message, type]; call after the write that offers the undo. */
+function reports() {
+  const /** @type {any[]} */ toasts = [];
+  const showToast = globalThis.window.yuvomi.showToast;
+  globalThis.window.yuvomi.showToast = (message, type, duration, action) => { if (!action) toasts.push([message, type]); return showToast(message, type, duration, action); };
+  return toasts;
+}
+
+// Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, und "x von y" steht in EINEM Toast
+// zusammen mit dem Fehler und einem gescheiterten Neuladen.
+test('Undo is one request: values of detached fields are dropped, a refused one restores nothing and reports once', async () => {
   const rows = [
     { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: null, field_values: { 7: '3B', 9: 'stale' } },
-    { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {} },
-    { id: 7, user_id: 1, date_key: '2026-11-06', shift_type_id: 3, note: null, field_values: {} },
+    { id: 6, user_id: 1, date_key: '2026-11-05', shift_type_id: 3, note: 'n', field_values: {}, start_time: '07:00', end_time: '09:00', keep_lessons: true },
   ];
   setUp({ overrides: /** @type {any} */ (rows) });
-  const { writes, undo } = stubWrites({ failPut: /** @type {any} */ ((/** @type {any} */ path) => path.endsWith('2026-11-05')) });
-  const /** @type {any[]} */ toasts = [];
+  const { writes, undo } = stubWrites({ failPut: /** @type {any} */ ((/** @type {any} */ _path, /** @type {any} */ body) => body.days.length > 0) });
   try {
     await sheet.revertDays({ userId: 1, rows, refresh: async () => { throw new Error('offline'); }, ask: async () => true });
-    const showToast = globalThis.window.yuvomi.showToast;
-    globalThis.window.yuvomi.showToast = (message, type, duration, action) => { if (!action) toasts.push([message, type]); return showToast(message, type, duration, action); };
+    const toasts = reports();
+    // A refusal, not a lost answer.
+    const put = /** @type {any} */ (globalThis).__apiStub.put;
+    /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ path, /** @type {any} */ body) => { try { return await put(path, body); } catch (error) { throw Object.assign(/** @type {Error} */ (error), { status: 400 }); } };
     await undo()();
-    assert.deepEqual(writes.filter((w) => w.path.startsWith('/schedule/overrides/2')).map((w) => w.path), ['/schedule/overrides/2026-11-04', '/schedule/overrides/2026-11-05', '/schedule/overrides/2026-11-06'], 'the rest is restored after the failed day');
-    assert.deepEqual(writes.find((w) => w.path.endsWith('2026-11-04')).body.field_values, { 7: '3B' }, 'the detached field 9 is not sent back');
+    assert.equal(writes.length, 2, 'clearing, then ONE request back');
+    assert.deepEqual(writes[1], { path: '/schedule/overrides/bulk', body: { user_id: 1, clear: [], days: [
+      backDay({ date_key: '2026-11-04', shift_type_id: 3, field_values: { 7: '3B' } }),
+      backDay({ date_key: '2026-11-05', shift_type_id: 3, note: 'n', start_time: '07:00', end_time: '09:00', keep_lessons: true }),
+    ] } });
     assert.equal(toasts.length, 1, 'ONE toast');
-    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":2[^}]*"total":3/, 'x of y');
+    assert.match(toasts[0][0], /schedule\.day\.restoredPartial\{[^}]*"restored":0[^}]*"total":2/, 'x of y');
     assert.match(toasts[0][0], /common\.savedReloadFailed/, 'with the failed reload in the same sentence');
+    assert.doesNotMatch(toasts[0][0], /notRestoredFor/, 'one person needs no name');
   } finally { done(); }
+});
+
+test('Undo for two persons is one request each, sent together, and names who was not restored', async () => {
+  setUp();
+  const { writes, undo } = stubWrites();
+  try {
+    sheet.offerDaysUndo('saved', [{ userId: 1, previous: [], clear: ['2026-11-04'] }, { userId: 2, previous: [{ date_key: '2026-11-04', shift_type_id: 3 }], clear: ['2026-11-05'] }], async () => {});
+    const toasts = reports();
+    const /** @type {any[]} */ sent = [];
+    let release = () => {};
+    const gate = new Promise((resolve) => { release = () => resolve(null); });
+    /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ path, /** @type {any} */ body) => {
+      sent.push(body);
+      await gate;
+      if (body.user_id === 2) throw Object.assign(new Error('no'), { status: 400 });
+      return { data: {} };
+    };
+    const running = undo()();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(sent.length, 2, 'both are on the way before either has answered: closing the page loses none');
+    release();
+    await running;
+    assert.equal(writes.length, 0);
+    assert.deepEqual(sent[1], { user_id: 2, days: [backDay({ date_key: '2026-11-04', shift_type_id: 3 })], clear: ['2026-11-05'] });
+    assert.match(toasts[0][0], /"restored":1[^}]*"total":3/);
+    assert.match(toasts[0][0], /schedule\.day\.notRestoredFor\{"names":/);
+  } finally { done(); }
+});
+
+test('more than 366 days go in several requests, and only what arrived counts', async () => {
+  setUp();
+  const /** @type {any[]} */ sent = [];
+  const dates = Array.from({ length: 400 }, (_, index) => shiftDateKey('2027-01-01', index));
+  stubWrites();
+  /** @type {any} */ (globalThis).__apiStub.put = async (/** @type {any} */ _path, /** @type {any} */ body) => {
+    sent.push(body);
+    if (sent.length === 2) throw Object.assign(new Error('no'), { status: 400 });
+    return { data: {} };
+  };
+  try {
+    const result = await sheet.restoreOverrides(1, dates.slice(0, 380).map((date_key) => ({ date_key, shift_type_id: 3 })), dates.slice(380));
+    assert.deepEqual(sent.map((body) => body.days.length + body.clear.length), [366, 34]);
+    assert.deepEqual([result.restored, result.total, result.failures.length], [366, 400, 1], 'never all when a part failed');
+  } finally { done(); }
+});
+
+test('a lost answer to the undo: the days are read, and only what is there counts as restored', async () => {
+  const rows = [{ user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B' } }];
+  for (const arrived of [true, false]) {
+    setUp({ overrides: /** @type {any} */ (arrived ? rows : [{ ...rows[0], note: null }]) });
+    stubWrites();
+    /** @type {any} */ (globalThis).__apiStub.put = async () => { throw new Error('offline'); };
+    try {
+      const result = await sheet.restoreOverrides(1, rows, ['2026-11-05']);
+      assert.deepEqual([result.restored, result.failures.length], arrived ? [2, 0] : [0, 1], String(arrived));
+    } finally { done(); }
+  }
 });
 
 const PREVIOUS = { id: 5, user_id: 1, date_key: '2026-11-04', shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } };
@@ -425,7 +498,7 @@ test('"Back to rotation" on one day asks nothing and Undo restores note and fiel
     assert.equal(asked, 0, 'a single day: Undo instead of a question');
     assert.deepEqual(writes[0], { path: '/schedule/overrides/bulk', body: { user_id: 1, days: [], clear: ['2026-11-04'] } });
     await undo()();
-    assert.deepEqual(writes[1], { path: '/schedule/overrides/2026-11-04', body: { user_id: 1, shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } } });
+    assert.deepEqual(writes[1], { path: '/schedule/overrides/bulk', body: { user_id: 1, clear: [], days: [backDay({ date_key: '2026-11-04', shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } })] } });
 
     ask.answer = false;
     assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, detail: 'two days', refresh: /** @type {any} */ (reload).fn, ask }), false);
@@ -436,6 +509,6 @@ test('"Back to rotation" on one day asks nothing and Undo restores note and fiel
     assert.equal(await sheet.revertDays({ userId: 1, rows, confirm: true, refresh: /** @type {any} */ (reload).fn, ask }), true);
     assert.deepEqual(writes[2].body, { user_id: 1, days: [], clear: ['2026-11-04', '2026-11-05'] });
     await undo()();
-    assert.deepEqual(writes.slice(3).map((write) => write.path), ['/schedule/overrides/2026-11-04', '/schedule/overrides/2026-11-05']);
+    assert.deepEqual(writes.slice(3).map((write) => write.body.days.map((/** @type {any} */ day) => day.date_key)), [['2026-11-04', '2026-11-05']], 'one request for the week');
   } finally { done(); }
 });

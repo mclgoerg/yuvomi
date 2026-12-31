@@ -406,26 +406,51 @@ function refreshDays() {
   return refreshing;
 }
 
+/** What one bulk request takes, days and clear together (server: MAX_BULK_OVERRIDE_DAYS). */
+const BULK_MAX = 366;
+
+/** A row as the body that writes it again. Every key is named: one left out would keep what the day holds now. */
+const restoredDay = (row: any) => ({
+  date_key: row.date_key,
+  shift_type_id: row.shift_type_id ?? null,
+  note: row.note ?? null,
+  field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+  start_time: row.start_time ?? null,
+  end_time: row.end_time ?? null,
+  keep_lessons: Boolean(row.keep_lessons),
+});
+
+/** After a lost answer: whether the days read as the request would have left them. */
+async function arrived(userId: number, days: ReturnType<typeof restoredDay>[], clear: string[]) {
+  try {
+    const now = await freshOverrides(userId, [...days.map((day) => day.date_key), ...clear].sort());
+    const held = new Map(now.map((row: any) => [row.date_key, JSON.stringify(restoredDay(row))]));
+    return days.every((day) => held.get(day.date_key) === JSON.stringify(day)) && clear.every((date) => !held.has(date));
+  } catch { return false; }
+}
+
 /**
- * Stellt Ausnahmen EXAKT wieder her: je Tag der Einzelschreibweg (`PUT /overrides/:dateKey`) mit
- * Schichtart, Notiz UND Feldwerten - der Bulk-Aufruf laesst Notiz und Feldwerte nicht mitschreiben.
+ * Stellt Ausnahmen EXAKT wieder her und leert die Tage in `clear`: EIN Sammel-Aufruf, also alles oder nichts, auch
+ * wenn die Seite dabei geschlossen wird. Ueber 366 Tage sind es mehrere, gleichzeitig abgeschickt; `restored` zaehlt
+ * nur, was angekommen ist.
  */
-export async function restoreOverrides(userId: number, rows: any[]) {
-  const failures: { error?: unknown; [key: string]: unknown }[] = [];
-  for (const row of rows) {
+export async function restoreOverrides(userId: number, rows: any[], clear: string[] = []) {
+  const all = [...rows.map((row) => ({ day: restoredDay(row) })), ...clear.map((date) => ({ date }))];
+  const chunks = Array.from({ length: Math.ceil(all.length / BULK_MAX) }, (_, index) => all.slice(index * BULK_MAX, (index + 1) * BULK_MAX));
+  const failures: { error: unknown }[] = [];
+  let restored = 0;
+  await Promise.all(chunks.map(async (chunk) => {
+    const days = chunk.flatMap((item) => ('day' in item ? [item.day] : []));
+    const emptied = chunk.flatMap((item) => ('date' in item ? [item.date] : []));
     try {
-      await api.put('/schedule/overrides/' + row.date_key, {
-        user_id: Number(userId),
-        shift_type_id: row.shift_type_id ?? null,
-        note: row.note ?? null,
-        field_values: attachedFieldValues(row.shift_type_id, row.field_values),
-        // Own times and "the lessons stay" come back with the row.
-        ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time } : {}),
-        ...(row.keep_lessons ? { keep_lessons: true } : {}),
-      });
-    } catch (error) { failures.push({ row, error }); }
-  }
-  return { restored: rows.length - failures.length, total: rows.length, failures };
+      await api.put('/schedule/overrides/bulk', { user_id: Number(userId), days, clear: emptied });
+    } catch (error) {
+      const status = (error as { status?: number }).status ?? 0;
+      if ((status >= 400 && status < 500) || !(await arrived(userId, days, emptied))) { failures.push({ error }); return; }
+    }
+    restored += chunk.length;
+  }));
+  return { restored, total: all.length, failures };
 }
 
 // Das Neuladen nach einem Schreibvorgang ist ein eigener Schritt: scheitert es, steht "Rueckgaengig"
@@ -440,9 +465,10 @@ async function reloadAfterWrite(refresh: Refresh, offer: any = null) {
 
 // EIN Toast: ein Fehler beim Zurueckschreiben, ein Fehler beim Neuladen und die Zahl der wiederhergestellten Tage stehen in einem
 // Satz (ein zweiter Toast ersetzte den ersten).
-function undoReport({ failure, reloadError, restored = null }: { failure: unknown; reloadError: unknown; restored?: Awaited<ReturnType<typeof restoreOverrides>> | null }) {
+function undoReport({ failure, reloadError, restored = null, missed = [] }: { failure: unknown; reloadError: unknown; restored?: Awaited<ReturnType<typeof restoreOverrides>> | null; missed?: number[] }) {
   const parts: string[] = [];
   if (restored && restored.failures.length) parts.push(t('schedule.day.restoredPartial', { restored: restored.restored, total: restored.total }));
+  if (missed.length) parts.push(t('schedule.day.notRestoredFor', { names: missed.map(userName).join(', ') }));
   if (failure) parts.push(scheduleErrorMessage(failure));
   if (reloadError) parts.push(t('common.savedReloadFailed'));
   if (parts.length) showToast(parts.join(' '), 'danger');
@@ -460,17 +486,17 @@ export function offerDaysUndo(message: string, parts: Before[], refresh: Refresh
   const offer = offerUndo({
     message,
     undo: async () => {
-      const restored: Awaited<ReturnType<typeof restoreOverrides>> = { restored: 0, total: 0, failures: [] };
-      for (const { userId, previous, clear = [] } of parts) {
-        if (clear.length) await writeOverrides({ userId, clear });
-        const one = await restoreOverrides(userId, previous);
-        restored.restored += one.restored;
-        restored.total += one.total;
-        restored.failures.push(...one.failures);
-      }
+      // All persons at once: closing the page then finds every request sent.
+      const done = await Promise.all(parts.map(async ({ userId, previous, clear = [] }) => ({ userId, ...(await restoreOverrides(userId, previous, clear)) })));
+      const restored: Awaited<ReturnType<typeof restoreOverrides>> = {
+        restored: done.reduce((sum, one) => sum + one.restored, 0),
+        total: done.reduce((sum, one) => sum + one.total, 0),
+        failures: done.flatMap((one) => one.failures),
+      };
+      const missed = parts.length > 1 ? done.filter((one) => one.failures.length).map((one) => one.userId) : [];
       let reloadError: unknown = null;
       try { await refresh!(); } catch (error) { reloadError = error; }
-      undoReport({ failure: restored.failures[0]?.error, reloadError, restored });
+      undoReport({ failure: restored.failures[0]?.error, reloadError, restored, missed });
     },
     onError: async (error) => {
       let reloadError: unknown = null;

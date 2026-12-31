@@ -109,8 +109,7 @@ test('a range is written in one bulk request; undo restores note and field value
     await undo();
     await settle(20);
     assert.deepEqual(page.bodies, [
-      ['PUT', '/schedule/overrides/bulk', { user_id: 1, days: [], clear: ['2026-10-21'] }],
-      ['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'Schluessel', field_values: { 7: '3B' } }],
+      ['PUT', '/schedule/overrides/bulk', { user_id: 1, clear: ['2026-10-21'], days: [{ date_key: '2026-10-20', shift_type_id: 1, note: 'Schluessel', field_values: { 7: '3B' }, start_time: null, end_time: null, keep_lessons: false }] }],
     ]);
   });
 });
@@ -304,7 +303,7 @@ test('filling the month starts with my own, warns from what the server holds now
     page.bodies.length = 0;
     await undo();
     await settle(20);
-    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }]]);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/bulk', { user_id: 1, clear: [], days: [{ date_key: '2026-10-20', shift_type_id: 1, note: 'from the tablet', field_values: {}, start_time: null, end_time: null, keep_lessons: false }] }]]);
   });
 });
 

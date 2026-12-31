@@ -7740,7 +7740,8 @@
             "changed": "{{date}} ändrad till {{type}}.",
             "replaceAll": "Ersätter alla {{count}} poster den här dagen med {{type}}.",
             "replaceAll_one": "Ersätter {{count}} post den här dagen med {{type}}.",
-            "replaceConfirm": "Ersätt"
+            "replaceConfirm": "Ersätt",
+            "notRestoredFor": "Inte återställt för {{names}}."
         },
         "rotation": {
             "titleNew": "Ny skiftrotation",
@@ -8121,7 +8122,9 @@
             "clearChanged": "Dagarna har ändrats under tiden. Alla poster de här dagarna tas bort, med anteckningar och fält. Du kan ångra direkt efteråt.",
             "undoDropTitle": "Ge upp de tidigare posterna?",
             "undoDropDetail": "De borttagna posterna finns bara kvar i det här meddelandet. Stänger du det går de inte att få tillbaka.",
-            "undoDropConfirm": "Ge upp"
+            "undoDropConfirm": "Ge upp",
+            "hiddenShow": "Välj vad som visas",
+            "undoLost": "De tömda dagarna återställdes inte. Logga in igen och kontrollera schemat."
         },
         "lesson": {
             "back": "Hela dagen",
