@@ -591,7 +591,7 @@
   padding-inline: var(--space-1);
   border-radius: var(--radius-xs);
   background: var(--color-danger);
-  color: var(--color-text-on-accent);
+  color: var(--color-ink-on-vivid);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-bold);
   translate: 0 -60%;
@@ -818,7 +818,7 @@
 
 .sv-daycell.is-today .sv-dayhead__num {
   background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  color: var(--color-ink-on-vivid);
 }
 
 .sv-holidays {
@@ -1030,7 +1030,7 @@
 
 .sv-month__day.is-today .sv-month__num {
   background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  color: var(--color-ink-on-vivid);
 }
 
 .sv-month__holiday {
@@ -1385,7 +1385,7 @@
 
 .sv-pick__day.is-picked {
   background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  color: var(--color-ink-on-vivid);
 }
 
 .sv-absence__summary {

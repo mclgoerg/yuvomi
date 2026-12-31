@@ -225,7 +225,7 @@ main#component-root
             box-sizing: border-box
             align-items: center
             user-select: none
-            button.btn.btn--ghost.btn--icon.period-stepper__prev
+            button.btn.btn--icon.period-stepper__prev
               display: flex
               min-width: 32px
               min-height: 40px
@@ -252,7 +252,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -310,7 +309,7 @@ main#component-root
                 color: rgb(99, 97, 91)
                 font-size: 12px
                 line-height: 14.4px
-            button.btn.btn--ghost.btn--icon.period-stepper__next
+            button.btn.btn--icon.period-stepper__next
               display: flex
               min-width: 32px
               min-height: 40px
@@ -337,7 +336,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -364,7 +362,7 @@ main#component-root
           button.sv-people.sv-people--stack
             display: inline-flex
             min-width: 32px
-            min-height: 44px
+            min-height: 40px
             padding-top: 0px
             padding-right: 0px
             padding-bottom: 0px
@@ -3263,6 +3261,7 @@ main#component-root
                     min-height: auto
                     font-weight: 600
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3272,6 +3271,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box
@@ -3368,11 +3368,12 @@ main#component-root
                       min-height: auto
                       flex-grow: 1
                       overflow-wrap: anywhere
+                      hyphens: auto
                       span.sv-line__meta
                         box-sizing: border-box
                         color: rgb(99, 97, 91)
-                        font-size: 12px
-                        line-height: 17.64px
+                        font-size: 13px
+                        line-height: 19.11px
                     span.sv-line__time
                       display: block
                       box-sizing: border-box
@@ -3455,6 +3456,7 @@ main#component-root
                     color: rgb(99, 97, 91)
                     font-weight: 500
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3464,6 +3466,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box
@@ -3556,6 +3559,7 @@ main#component-root
                     color: rgb(99, 97, 91)
                     font-weight: 500
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3565,6 +3569,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box
@@ -3657,6 +3662,7 @@ main#component-root
                     color: rgb(99, 97, 91)
                     font-weight: 500
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3666,6 +3672,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box
@@ -3758,6 +3765,7 @@ main#component-root
                     color: rgb(99, 97, 91)
                     font-weight: 500
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3767,6 +3775,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box
@@ -3855,6 +3864,7 @@ main#component-root
                     color: rgb(99, 97, 91)
                     font-weight: 500
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.sv-row__sub
                     display: block
                     box-sizing: border-box
@@ -3864,6 +3874,7 @@ main#component-root
                     font-size: 12px
                     line-height: 17.64px
                     overflow-wrap: anywhere
+                    hyphens: auto
                 span.sv-row__end
                   display: flex
                   box-sizing: border-box

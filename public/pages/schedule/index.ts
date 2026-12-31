@@ -750,7 +750,7 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
     loadFailed = true;
     const shown = requested();
     setActiveView(shown);
-    normaliseUrl(shown);
+    // The address stays as it was asked for: a page that could not load writes none.
     renderShell();
     drawHead(shown);
     mountLoadError(container.querySelector<HTMLElement>('.schedule-body'), {

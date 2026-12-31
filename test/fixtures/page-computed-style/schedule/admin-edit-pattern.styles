@@ -5100,7 +5100,7 @@ dialog#shared-modal-overlay.modal-overlay
             row-gap: 8px
             column-gap: 8px
             user-select: text
-            h4#rotation-detail-title.rotation-detail__title
+            h3#rotation-detail-title.rotation-detail__title
               box-sizing: border-box
               min-width: auto
               min-height: auto

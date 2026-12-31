@@ -225,7 +225,7 @@ main#component-root
             box-sizing: border-box
             align-items: center
             user-select: none
-            button.btn.btn--ghost.btn--icon.period-stepper__prev
+            button.btn.btn--icon.period-stepper__prev
               display: flex
               min-width: 32px
               min-height: 40px
@@ -252,7 +252,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -310,7 +309,7 @@ main#component-root
                 color: rgb(99, 97, 91)
                 font-size: 12px
                 line-height: 14.4px
-            button.btn.btn--ghost.btn--icon.period-stepper__next
+            button.btn.btn--icon.period-stepper__next
               display: flex
               min-width: 32px
               min-height: 40px
@@ -337,7 +336,6 @@ main#component-root
               row-gap: 8px
               column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
@@ -364,7 +362,7 @@ main#component-root
           button.sv-people.sv-people--stack
             display: inline-flex
             min-width: 32px
-            min-height: 44px
+            min-height: 40px
             padding-top: 0px
             padding-right: 0px
             padding-bottom: 0px
@@ -1320,7 +1318,6 @@ main#component-root
                         font-size: 10px
                         font-weight: 600
                         line-height: 12.5px
-                        letter-spacing: -0.1px
                       span.sv-cell__time
                         display: flex
                         box-sizing: border-box
@@ -1334,6 +1331,7 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         overflow-wrap: anywhere
+                        hyphens: auto
                       span.sv-cell__cont
                         display: block
                         box-sizing: border-box
@@ -1406,6 +1404,7 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         overflow-wrap: anywhere
+                        hyphens: auto
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -1455,7 +1454,6 @@ main#component-root
                         font-size: 10px
                         font-weight: 600
                         line-height: 12.5px
-                        letter-spacing: -0.1px
                       span.sv-cell__time
                         display: flex
                         box-sizing: border-box
@@ -1469,6 +1467,7 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         overflow-wrap: anywhere
+                        hyphens: auto
                       span.sv-cell__more
                         display: flex
                         box-sizing: border-box
@@ -1590,6 +1589,7 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         overflow-wrap: anywhere
+                        hyphens: auto
                       span.sv-cell__meta
                         display: block
                         box-sizing: border-box
@@ -1601,7 +1601,9 @@ main#component-root
                         text-overflow: ellipsis
                         row-gap: 2px
                         column-gap: 2px
+                        font-size: 13px
                         font-variant-numeric: tabular-nums
+                        line-height: 16.25px
                         white-space: nowrap
                   td.is-weekend
                     box-sizing: border-box
@@ -1665,7 +1667,9 @@ main#component-root
                         text-overflow: ellipsis
                         row-gap: 2px
                         column-gap: 2px
+                        font-size: 13px
                         font-variant-numeric: tabular-nums
+                        line-height: 16.25px
                         white-space: nowrap
                       span.sv-cell__cont
                         display: block
@@ -3890,6 +3894,7 @@ main#component-root
                     column-gap: 8px
                     font-weight: 600
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.day-sheet__shift-time
                     display: block
                     box-sizing: border-box
@@ -3936,6 +3941,7 @@ main#component-root
                     column-gap: 8px
                     font-weight: 600
                     overflow-wrap: anywhere
+                    hyphens: auto
                     span.day-sheet__badge
                       display: block
                       box-sizing: border-box
@@ -3973,6 +3979,7 @@ main#component-root
                     font-size: 14px
                     line-height: 20.58px
                     overflow-wrap: anywhere
+                    hyphens: auto
                   span.day-sheet__tags
                     display: none
                     box-sizing: border-box
@@ -3984,6 +3991,7 @@ main#component-root
                     box-sizing: border-box
                     min-width: auto
                     min-height: auto
+                    flex-wrap: wrap
                     justify-content: flex-end
                     row-gap: 4px
                     column-gap: 4px
@@ -4071,9 +4079,9 @@ main#component-root
                 span.day-sheet__hint
                   box-sizing: border-box
                   color: rgb(99, 97, 91)
-                  font-size: 12px
+                  font-size: 13px
                   font-weight: 500
-                  line-height: 14.52px
+                  line-height: 15.73px
               div.day-sheet__types
                 display: grid
                 box-sizing: border-box
@@ -4485,9 +4493,9 @@ main#component-root
                     row-gap: 4px
                     column-gap: 4px
                     color: rgb(99, 97, 91)
-                    font-size: 12px
+                    font-size: 13px
                     font-weight: 500
-                    line-height: 17.64px
+                    line-height: 19.11px
                     text-align: end
                     i.sv-flip
                       display: block
@@ -4540,9 +4548,9 @@ main#component-root
                     row-gap: 4px
                     column-gap: 4px
                     color: rgb(99, 97, 91)
-                    font-size: 12px
+                    font-size: 13px
                     font-weight: 500
-                    line-height: 17.64px
+                    line-height: 19.11px
                     text-align: end
                     i.sv-flip
                       display: block
@@ -4589,9 +4597,9 @@ main#component-root
                     row-gap: 4px
                     column-gap: 4px
                     color: rgb(99, 97, 91)
-                    font-size: 12px
+                    font-size: 13px
                     font-weight: 500
-                    line-height: 17.64px
+                    line-height: 19.11px
                     text-align: end
                     i.sv-flip
                       display: block
