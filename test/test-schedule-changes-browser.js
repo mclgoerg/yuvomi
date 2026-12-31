@@ -427,7 +427,7 @@ test('own times changed twice name nothing as replaced', () => onPage(100, async
 }, { setup: officeDay }));
 
 test('in the column an open, filled form asks before another view, module or date takes it', () => onPage(0, async (page) => {
-  const ask = () => page.evaluate(() => { void import('/utils/leave-guard.js').then((guard) => guard.mayLeave('/tasks')).then((may) => { /** @type {any} */ (window).__may = may; }); });
+  const ask = () => page.evaluate(() => { void import(/** @type {string} */ ('/utils/leave-guard.js')).then((guard) => guard.mayLeave('/tasks')).then((may) => { /** @type {any} */ (window).__may = may; }); });
   const may = () => page.evaluate(() => /** @type {any} */ (window).__may);
   await tap(page, panel('mode-room'));
   await fill(page, '[data-form="room"] [name="room"]', 'C3');
