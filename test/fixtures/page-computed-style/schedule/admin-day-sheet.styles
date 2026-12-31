@@ -1062,12 +1062,17 @@ main#component-root
                         border-bottom-left-radius: 9999px
                         justify-content: center
                         align-items: center
-                  th.sv-daycell
+                  th.is-weekend.sv-daycell
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     font-weight: 700
                     text-align: center
@@ -1112,12 +1117,17 @@ main#component-root
                         border-bottom-left-radius: 9999px
                         justify-content: center
                         align-items: center
-                  th.sv-daycell
+                  th.is-weekend.sv-daycell
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     font-weight: 700
                     text-align: center
@@ -1223,16 +1233,46 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
+                        span.sv-person__hours
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          min-height: auto
+                          color: rgb(99, 97, 91)
+                          font-size: 10px
+                          font-weight: 500
+                          font-variant-numeric: tabular-nums
+                          line-height: 14.7px
+                          white-space: nowrap
+                          span
+                            box-sizing: border-box
+                          span.sr-only
+                            display: block
+                            position: absolute
+                            box-sizing: border-box
+                            margin-top: -1px
+                            margin-right: -1px
+                            margin-bottom: -1px
+                            margin-left: -1px
+                            overflow-x: hidden
+                            overflow-y: hidden
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -1266,7 +1306,7 @@ main#component-root
                       font-size: 12px
                       line-height: 15px
                       cursor: pointer
-                      span.sv-cell__word.sv-word
+                      span.is-small.sv-cell__word.sv-word
                         display: flow-root
                         box-sizing: border-box
                         min-width: auto
@@ -1276,9 +1316,10 @@ main#component-root
                         overflow-y: hidden
                         text-overflow: ellipsis
                         flex-shrink: 0
-                        font-size: 14px
+                        font-size: 10px
                         font-weight: 600
-                        line-height: 17.5px
+                        line-height: 12.5px
+                        letter-spacing: -0.1px
                       span.sv-cell__time
                         display: flex
                         box-sizing: border-box
@@ -1371,7 +1412,7 @@ main#component-root
                     padding-bottom: 0px
                     padding-left: 0px
                     vertical-align: top
-                    button.sv-cell.sv-shift
+                    button.is-edited.sv-cell.sv-shift
                       display: flex
                       min-height: 72px
                       padding-top: 4px
@@ -1391,13 +1432,16 @@ main#component-root
                       border-top-right-radius: 10px
                       border-bottom-right-radius: 10px
                       border-bottom-left-radius: 10px
+                      outline-style: solid
+                      outline-width: 2px
+                      outline-color: rgb(108, 58, 237)
                       background-color: color(srgb 0.848784 0.943529 0.986196)
                       flex-direction: column
                       color: color(srgb 0.0931373 0.295294 0.378431)
                       font-size: 12px
                       line-height: 15px
                       cursor: pointer
-                      span.sv-cell__word.sv-word
+                      span.is-small.sv-cell__word.sv-word
                         display: flow-root
                         box-sizing: border-box
                         min-width: auto
@@ -1407,9 +1451,10 @@ main#component-root
                         overflow-y: hidden
                         text-overflow: ellipsis
                         flex-shrink: 0
-                        font-size: 14px
+                        font-size: 10px
                         font-weight: 600
-                        line-height: 17.5px
+                        line-height: 12.5px
+                        letter-spacing: -0.1px
                       span.sv-cell__time
                         display: flex
                         box-sizing: border-box
@@ -1557,12 +1602,17 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         white-space: nowrap
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-shift
                       display: flex
@@ -1629,12 +1679,17 @@ main#component-root
                         column-gap: 2px
                         font-variant-numeric: tabular-nums
                         white-space: nowrap
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -1729,16 +1784,23 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -1944,12 +2006,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -1985,12 +2052,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -2089,16 +2161,23 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -2304,12 +2383,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -2345,12 +2429,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -2449,16 +2538,23 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -2664,12 +2760,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -2705,12 +2806,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -2809,16 +2915,23 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -3024,12 +3137,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -3065,12 +3183,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -3165,16 +3288,23 @@ main#component-root
                           font-size: 11px
                           font-weight: 700
                           line-height: 16.17px
-                      span.sv-person__name
-                        display: block
+                      span.sv-person__text
+                        display: flex
                         box-sizing: border-box
-                        min-width: auto
                         max-width: 100%
                         min-height: auto
-                        overflow-x: hidden
-                        overflow-y: hidden
-                        text-overflow: ellipsis
-                        white-space: nowrap
+                        flex-direction: column
+                        align-items: flex-start
+                        span.sv-person__name
+                          display: block
+                          box-sizing: border-box
+                          min-width: auto
+                          max-width: 100%
+                          min-height: auto
+                          overflow-x: hidden
+                          overflow-y: hidden
+                          text-overflow: ellipsis
+                          white-space: nowrap
                   td
                     box-sizing: border-box
                     padding-top: 0px
@@ -3380,12 +3510,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex
@@ -3421,12 +3556,17 @@ main#component-root
                         box-sizing: border-box
                         min-width: auto
                         min-height: auto
-                  td
+                  td.is-weekend
                     box-sizing: border-box
                     padding-top: 0px
                     padding-right: 0px
                     padding-bottom: 0px
                     padding-left: 0px
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: color(srgb 0.89302 0.885176 0.862275)
                     vertical-align: top
                     button.sv-cell.sv-cell--free
                       display: flex

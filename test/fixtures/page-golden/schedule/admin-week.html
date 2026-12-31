@@ -176,7 +176,7 @@
                       </span>
                     </button>
                   </th>
-                  <th class="sv-daycell" scope="col">
+                  <th class="is-weekend sv-daycell" scope="col">
                     <button aria-label="Sa, 14.03." class="sv-dayhead" data-action="sv-day-head" data-date="2026-03-14" type="button">
                       <span class="sv-dayhead__name">
                         Sa
@@ -186,7 +186,7 @@
                       </span>
                     </button>
                   </th>
-                  <th class="sv-daycell" scope="col">
+                  <th class="is-weekend sv-daycell" scope="col">
                     <button aria-label="So, 15.03." class="sv-dayhead" data-action="sv-day-head" data-date="2026-03-15" type="button">
                       <span class="sv-dayhead__name">
                         So
@@ -207,15 +207,25 @@
                           A
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        Admin
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          Admin
+                        </span>
+                        <span class="sv-person__hours" title="09.03. - 15.03.: 44 h">
+                          <span aria-hidden="true">
+                            44 h
+                          </span>
+                          <span class="sr-only">
+                            09.03. - 15.03.: 44 h
+                          </span>
+                        </span>
                       </span>
                     </span>
                   </th>
                   <td>
                     <button aria-label="Admin, Mo, 09.03.: golden.schedule.night, golden.schedule.station.a bis 06:00, golden.shift.early 6–14" class="sv-cell sv-shift sv-shift--plan" data-action="sv-open" data-col="0" data-date="2026-03-09" data-row="0" data-user="1" style="--shift-color: #0EA5E9;" tabindex="-1" type="button">
-                      <span class="sv-cell__word sv-word" data-long="golden.shift.early" data-short="E">
-                        E
+                      <span class="is-small sv-cell__word sv-word" data-long="golden.shift.early" data-short="E">
+                        golden.shift.early
                       </span>
                       <span class="sv-cell__time">
                         6–14
@@ -237,8 +247,8 @@
                   </td>
                   <td>
                     <button aria-label="Admin, Mi, 11.03.: golden.shift.early 6–14, golden.schedule.oncall 8–20 (Zusatz)" class="sv-cell sv-shift" data-action="sv-open" data-col="2" data-date="2026-03-11" data-row="0" data-user="1" style="--shift-color: #0EA5E9;" tabindex="0" type="button">
-                      <span class="sv-cell__word sv-word" data-long="golden.shift.early" data-short="E">
-                        E
+                      <span class="is-small sv-cell__word sv-word" data-long="golden.shift.early" data-short="E">
+                        golden.shift.early
                       </span>
                       <span class="sv-cell__time">
                         6–14
@@ -272,7 +282,7 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="Admin, Sa, 14.03.: golden.schedule.night, golden.schedule.station.b bis 06:00, golden.schedule.vacation Ganztägig" class="sv-cell sv-shift" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="0" data-user="1" style="--shift-color: #10B981;" tabindex="-1" type="button">
                       <span class="sv-cell__word sv-word" data-long="golden.schedule.vacation" data-short="U">
                         U
@@ -285,7 +295,7 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="Admin, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="0" data-user="1" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
@@ -301,8 +311,10 @@
                           CA
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        caregiver
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          caregiver
+                        </span>
                       </span>
                     </span>
                   </th>
@@ -341,14 +353,14 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="caregiver, Sa, 14.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="1" data-user="4" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="caregiver, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="1" data-user="4" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
@@ -364,8 +376,10 @@
                           CH
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        child
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          child
+                        </span>
                       </span>
                     </span>
                   </th>
@@ -404,14 +418,14 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="child, Sa, 14.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="2" data-user="3" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="child, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="2" data-user="3" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
@@ -427,8 +441,10 @@
                           ME
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        member
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          member
+                        </span>
                       </span>
                     </span>
                   </th>
@@ -467,14 +483,14 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member, Sa, 14.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="3" data-user="2" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="3" data-user="2" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
@@ -490,8 +506,10 @@
                           MM
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        member_none
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          member_none
+                        </span>
                       </span>
                     </span>
                   </th>
@@ -530,14 +548,14 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member_none, Sa, 14.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="4" data-user="5" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member_none, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="4" data-user="5" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
@@ -553,8 +571,10 @@
                           MB
                         </span>
                       </span>
-                      <span class="sv-person__name">
-                        member_read
+                      <span class="sv-person__text">
+                        <span class="sv-person__name">
+                          member_read
+                        </span>
                       </span>
                     </span>
                   </th>
@@ -593,14 +613,14 @@
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member_read, Sa, 14.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="5" data-date="2026-03-14" data-row="5" data-user="6" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei
                       </span>
                     </button>
                   </td>
-                  <td>
+                  <td class="is-weekend">
                     <button aria-label="member_read, So, 15.03.: frei" class="sv-cell sv-cell--free" data-action="sv-open" data-col="6" data-date="2026-03-15" data-row="5" data-user="6" tabindex="-1" type="button">
                       <span class="sv-cell__free">
                         frei

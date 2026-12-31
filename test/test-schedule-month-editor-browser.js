@@ -140,7 +140,8 @@ const save = '[data-fill="save"]';
 
 test('Palette: Einrichten-Reihenfolge (mit Uhrzeit nach Beginn, dann ganztaegig), Ziffern an den Pinseln', () => withFill(async (/** @type {any} */ page) => {
   const brushes = await page.$$eval('[data-brush]', (/** @type {any} */ list) => list.map((/** @type {any} */ el) => [el.dataset.brush, el.querySelector('.sv-brush__key')?.textContent ?? '']));
-  assert.deepEqual(brushes, [['type:1', '1'], ['type:4', '2'], ['type:2', '3'], ['type:3', '4'], ['free', '0'], ['clear', '']]);
+  // "Free" and "clear" stand first; the number keys still follow the order of the shift types.
+  assert.deepEqual(brushes, [['free', '0'], ['clear', ''], ['type:1', '1'], ['type:4', '2'], ['type:2', '3'], ['type:3', '4']]);
 }));
 
 test('Sofort "Cancel" nach dem Beginnen fragt nicht nach "Aenderungen verwerfen" (Dirty-Basis stimmt)', () => withFill(async (/** @type {any} */ page) => {
@@ -218,7 +219,8 @@ test('Speichern: EIN Bulk-PUT, Seite neu geladen UND neu gezeichnet, Toast mit Z
   assert.deepEqual(writes, [{ user_id: 1, days: [{ date_key: '2026-12-08', shift_type_id: 1 }, { date_key: '2026-12-09', shift_type_id: 1 }, { date_key: '2026-12-10', shift_type_id: null }], clear: ['2026-12-02'] }]);
   assert.equal(loads, 1, 'die Seite wurde neu geladen');
   assert.ok(await page.$('.sv-month [data-action="sv-month-day"]'), 'und der Monat neu gezeichnet');
-  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__toasts), [['4 days saved', 'success']]);
+  // The toast offers undo, which gives it no success tone.
+  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__toasts), [['4 days saved', null]]);
 }));
 
 test('Speichern ohne Aenderung beendet nur, ohne Anfrage', () => withFill(async (/** @type {any} */ page) => {
