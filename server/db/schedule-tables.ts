@@ -18,6 +18,11 @@ type Database = {
   exec(sql: string): unknown;
   prepare(sql: string): { get(...args: unknown[]): unknown };
 };
+type Rows = {
+  readonly inTransaction: boolean;
+  exec(sql: string): unknown;
+  prepare(sql: string): { get(...args: unknown[]): unknown; all(): unknown[]; run(...args: unknown[]): unknown };
+};
 
 const DDL = `
   CREATE TABLE IF NOT EXISTS schedule_x_subjects (
@@ -137,6 +142,24 @@ const DDL = `
     DELETE FROM schedule_x_entry_times WHERE extra_id = OLD.id;
   END;
 `;
+
+/**
+ * A migration that rebuilds schedule_overrides or schedule_extra_shifts with
+ * foreign keys on deletes, by cascade, every own time of that table. So they are
+ * read before migrate() and put back for the rows that are still there after.
+ * @returns the step that puts them back, to run after ensureScheduleTables()
+ */
+export function holdEntryTimes(database: Rows): () => void {
+  if (!hasScheduleTables(database)) return () => {};
+  const held = database.prepare('SELECT * FROM schedule_x_entry_times').all() as Record<string, unknown>[];
+  return () => {
+    const restore = database.prepare(`INSERT OR IGNORE INTO schedule_x_entry_times (id, override_id, extra_id, start_time, end_time, keep_lessons)
+      SELECT @id, @override_id, @extra_id, @start_time, @end_time, @keep_lessons
+      WHERE EXISTS (SELECT 1 FROM schedule_overrides WHERE id = @override_id)
+         OR EXISTS (SELECT 1 FROM schedule_extra_shifts WHERE id = @extra_id)`);
+    withTx(database, () => { for (const row of held) restore.run(row); });
+  };
+}
 
 export function ensureScheduleTables(database: Database): void {
   withTx(database, () => { database.exec(DDL); });

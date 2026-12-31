@@ -24,6 +24,7 @@ const { default: daysRouter } = await import('../server/routes/schedule-days.ts'
 const { buildScheduleFeed } = await import('../server/services/schedule-ics.js');
 const { syncScheduleRemindersForUser } = await import('../server/services/schedule-reminders.js');
 const { scheduleOverviewSlice } = await import('../server/services/schedule-slices.ts');
+const { processDueNotifications } = await import('../server/services/notifications.js');
 const { removeUser } = await import('../server/services/user-removal.js');
 const { defaultEmptyBody } = await import('../server/middleware/empty-body.js');
 const { createErrorHandler } = await import('../server/middleware/error-handler.js');
@@ -739,4 +740,19 @@ test('a rotation with more lessons than a plan holds is not converted', async ()
   const id = rotation(sam, lesson);
   for (let index = 0; index < 400; index += 1) run('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, 0, ?)', id, lesson);
   await refused('POST', `/patterns/${id}/convert`, {}, 400, 'schedule_convert_too_large');
+});
+
+// ---- the push text
+
+test('the push for a shift with own times names that time', async () => {
+  const early = type('Early');
+  run('UPDATE users SET schedule_reminder_offset_minutes = 30 WHERE id = ?', sam);
+  await ok('PUT', '/overrides/2027-01-05', { user_id: sam, shift_type_id: early, note: null, field_values: {}, start_time: '09:00', end_time: '12:00' });
+  await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-05', shift_type_id: early, start_time: '15:00', end_time: '16:00', reminder_offset_minutes: 30 });
+  run("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, 'https://push.example/x', 'k', 'a')", sam);
+  syncScheduleRemindersForUser(db, sam, NOW);
+  const sent = /** @type {string[]} */ ([]);
+  const pushService = /** @type {any} */ ({ sendPushToUser: async (/** @type {any} */ _db, /** @type {any} */ _user, /** @type {any} */ payload) => { sent.push(payload.body); return 1; } });
+  await processDueNotifications(db, { pushService, now: new Date('2027-01-05T15:00:00Z') });
+  assert.deepEqual(sent.map((body) => body.slice(-5)).sort(), ['09:00', '15:00']);
 });
