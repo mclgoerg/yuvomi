@@ -514,11 +514,11 @@ test('a new start moves the end of a lesson along; an end set by hand stays, and
   await save(page, 'time');
   await settled();
   assert.deepEqual([writes.length, held(11)], [0, null]);
-  await fill(page, start, '08:15');
+  await fill(page, start, '08:20');
   assert.deepEqual([await valueOf(page, end), await shown(page, hint)], ['09:00', '']);
   await save(page, 'time');
   await settled();
-  assert.deepEqual(held(11), { start_time: '08:15', end_time: '09:00' });
+  assert.deepEqual(held(11), { start_time: '08:20', end_time: '09:00' });
 }, { lesson: 11 }));
 
 test('a night shift is one field: the end moves with the start and is said to be on the next day', () => onPage(0, async (page) => {
