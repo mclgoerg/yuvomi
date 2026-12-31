@@ -8086,7 +8086,7 @@
             "scopeLater": "Pas vanaf {{date}}",
             "scopeLaterText": "Tot {{date}} blijft het plan zoals het is.",
             "hiddenTitle": "Opgeslagen, maar niet zichtbaar",
-            "hiddenText": "{{name}} heeft op deze dagen al vermeldingen en die gaan voor het plan. Maak deze dagen leeg om “{{plan}}” vanaf {{date}} te zien.",
+            "hiddenText": "{{name}} heeft op deze dagen al items en die gaan vanaf {{date}} voor op het plan “{{plan}}”.",
             "clearDays": "Dagen leegmaken",
             "clearNothing": "Er is in deze periode niets om leeg te maken.",
             "clearDetail": "De vermeldingen van deze dagen worden verwijderd, met notities en velden. Je kunt dit direct daarna ongedaan maken.",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "Lessen naast de dienst behouden",
             "lessonsReplace": "Lessen op deze dagen vervangen",
             "lessonsOnDay": "{{count}} lessen uit een plan",
-            "lessonsOnDay_one": "{{count}} les uit een plan"
+            "lessonsOnDay_one": "{{count}} les uit een plan",
+            "clearShifts": "{{count}} diensten in deze periode.",
+            "clearShifts_one": "{{count}} dienst in deze periode.",
+            "clearFree": "{{count}} vrije dagen (vakantie, ziek).",
+            "clearFree_one": "{{count}} vrije dag (vakantie, ziek).",
+            "clearBeside": "Plan naast de diensten tonen",
+            "clearKeep": "Zo laten",
+            "clearTooMany": "Kies een kortere periode, hoogstens {{max}} dagen.",
+            "besideDone": "Het plan staat nu naast de diensten.",
+            "twiceRotationTitle": "Ook de dienstrotatie “{{name}}” uitschakelen?",
+            "twiceRotationDetail": "Dit plan is uit die rotatie gemaakt. Staan beide aan, dan verschijnt elke les dubbel in alle weergaven.",
+            "twiceRotationConfirm": "Rotatie uitschakelen"
         }
     },
     "pairDisplay": {

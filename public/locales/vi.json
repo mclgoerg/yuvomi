@@ -8086,7 +8086,7 @@
             "scopeLater": "Chỉ từ {{date}}",
             "scopeLaterText": "Đến {{date}} kế hoạch giữ nguyên.",
             "hiddenTitle": "Đã lưu nhưng không hiển thị",
-            "hiddenText": "{{name}} đã có mục vào những ngày này và chúng được ưu tiên hơn kế hoạch. Để thấy “{{plan}}” từ {{date}}, hãy xóa trống những ngày đó.",
+            "hiddenText": "{{name}} đã có mục vào những ngày này, và chúng được ưu tiên hơn kế hoạch “{{plan}}” từ {{date}}.",
             "clearDays": "Xóa trống các ngày",
             "clearNothing": "Không có gì để xóa trong khoảng này.",
             "clearDetail": "Các mục của những ngày này sẽ bị gỡ, kèm ghi chú và trường. Bạn có thể hoàn tác ngay sau đó.",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "Giữ các tiết bên cạnh ca làm",
             "lessonsReplace": "Thay các tiết vào những ngày này",
             "lessonsOnDay": "{{count}} tiết của một kế hoạch",
-            "lessonsOnDay_one": "{{count}} tiết của một kế hoạch"
+            "lessonsOnDay_one": "{{count}} tiết của một kế hoạch",
+            "clearShifts": "{{count}} ca trong khoảng này.",
+            "clearShifts_one": "{{count}} ca trong khoảng này.",
+            "clearFree": "{{count}} ngày nghỉ (phép, ốm).",
+            "clearFree_one": "{{count}} ngày nghỉ (phép, ốm).",
+            "clearBeside": "Hiển thị kế hoạch bên cạnh các ca",
+            "clearKeep": "Giữ nguyên",
+            "clearTooMany": "Hãy chọn khoảng ngắn hơn, tối đa {{max}} ngày.",
+            "besideDone": "Kế hoạch giờ hiển thị bên cạnh các ca.",
+            "twiceRotationTitle": "Tắt luôn chu kỳ ca “{{name}}”?",
+            "twiceRotationDetail": "Kế hoạch này được tạo từ chu kỳ đó. Nếu cả hai đều bật, mỗi tiết học sẽ xuất hiện hai lần ở mọi chế độ xem.",
+            "twiceRotationConfirm": "Tắt chu kỳ"
         }
     },
     "pairDisplay": {

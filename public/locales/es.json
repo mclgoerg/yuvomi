@@ -8088,7 +8088,7 @@
             "scopeLater": "Solo desde el {{date}}",
             "scopeLaterText": "Hasta el {{date}} el plan queda como está.",
             "hiddenTitle": "Guardado, pero no visible",
-            "hiddenText": "{{name}} ya tiene entradas esos días y tienen prioridad sobre el plan. Para ver «{{plan}}» a partir del {{date}}, vacía esos días.",
+            "hiddenText": "{{name}} ya tiene entradas esos días y tienen prioridad sobre el plan «{{plan}}» a partir del {{date}}.",
             "clearDays": "Vaciar los días",
             "clearNothing": "No hay nada que vaciar en este periodo.",
             "clearDetail": "Se eliminan las entradas de estos días, con sus notas y campos. Puedes deshacerlo justo después.",
@@ -8105,7 +8105,18 @@
             "lessonsKeep": "Mantener las clases junto al turno",
             "lessonsReplace": "Sustituir las clases de estos días",
             "lessonsOnDay": "{{count}} clases de un plan",
-            "lessonsOnDay_one": "{{count}} clase de un plan"
+            "lessonsOnDay_one": "{{count}} clase de un plan",
+            "clearShifts": "{{count}} turnos en este periodo.",
+            "clearShifts_one": "{{count}} turno en este periodo.",
+            "clearFree": "{{count}} días libres (vacaciones, baja).",
+            "clearFree_one": "{{count}} día libre (vacaciones, baja).",
+            "clearBeside": "Mostrar el plan junto a los turnos",
+            "clearKeep": "Dejarlo así",
+            "clearTooMany": "Elige un periodo más corto, como máximo {{max}} días.",
+            "besideDone": "El plan ahora se muestra junto a los turnos.",
+            "twiceRotationTitle": "¿Desactivar también la rotación «{{name}}»?",
+            "twiceRotationDetail": "Este plan se creó a partir de esa rotación. Con ambos activados, cada clase aparecería dos veces en todas las vistas.",
+            "twiceRotationConfirm": "Desactivar la rotación"
         }
     },
     "pairDisplay": {

@@ -19,6 +19,7 @@ import {
   canWrite, currentUserId, openDialog, readOnly, renderSchedulePage, requestReload,
   root, scheduleErrorMessage, state, userName,
 } from './shared.ts';
+import type { Subject } from './plan-model.ts';
 import { showPanel, mayDropPanel, type Panel, type PanelControl } from './panel.ts';
 import { draftsOf, dropDraft } from './plan-drafts.ts';
 import { confirmModal } from '/components/modal/index.ts';
@@ -191,30 +192,38 @@ async function reloadPlans() {
 }
 
 /** Converted subjects would all carry the colour of the lesson's shift type: give the new ones their own. */
-async function colourNewSubjects(userId: number, known: Set<number>) {
+async function colourNewSubjects(userId: number, created: number[]) {
   await loadPlanData();
-  const fresh = subjectsOf(userId).filter((subject) => !known.has(subject.id));
+  const before = subjectsOf(userId).filter((subject) => !created.includes(subject.id)).length;
   const colors = familyColorOptions().slice(1);
-  for (const [index, subject] of fresh.entries()) {
-    await api.put(`/schedule/subjects/${subject.id}`, { color: colors[(known.size + index) % colors.length].value });
+  for (const [index, id] of created.entries()) {
+    // A failed recolouring only leaves the colours alike.
+    await api.put(`/schedule/subjects/${id}`, { color: colors[(before + index) % colors.length].value }).catch(() => {});
   }
-  return fresh;
+  await loadPlanData();
+  return subjectsOf(userId).filter((subject) => created.includes(subject.id));
 }
+
+const sameSubject = (a: Subject, b: Subject) => (['name', 'short_name', 'room', 'teacher', 'color'] as const).every((key) => a[key] === b[key]);
 
 async function convert(pattern: SchedulePattern, body: Record<string, unknown>) {
   const userId = Number(pattern.user_id);
-  const known = new Set(subjectsOf(userId).map((subject) => subject.id));
   const response = await api.post(`/schedule/patterns/${pattern.id}/convert`, body);
   const plan: Plan = response.data.plan;
-  // The conversion stands either way; a failed recolouring only leaves the colours alike.
-  const fresh = await colourNewSubjects(userId, known).catch(() => []);
+  // The conversion stands either way.
+  const made = await colourNewSubjects(userId, response.data.created_subject_ids ?? []).catch(() => []);
   const offer = offerUndo({
     message: t('schedule.plans.converted'),
     undo: async () => {
       await api.delete(`/schedule/plans/${plan.id}?revision=${plan.revision}`);
       await api.put(`/schedule/patterns/${pattern.id}`, { is_active: true });
-      // The subjects the conversion made go with it; one that is used elsewhere by now stays.
-      for (const subject of fresh) await api.delete(`/schedule/subjects/${subject.id}`).catch(() => {});
+      // The subjects the conversion made go with it, unless somebody has changed or used one since.
+      await loadPlanData();
+      const now = new Map(subjectsOf(userId).map((subject) => [subject.id, subject]));
+      for (const subject of made) {
+        const current = now.get(subject.id);
+        if (current && sameSubject(subject, current)) await api.delete(`/schedule/subjects/${subject.id}?only_unused=1`).catch(() => {});
+      }
       await loadPlanData();
       await reloadPlans();
     },
@@ -307,7 +316,17 @@ async function onChange(event: UiEvent) {
     if (planId) {
       const plan = planData.plans.find((item) => item.id === Number(planId))!;
       const series = seriesOf(plansOf(plan.user_id), todayKey()).find(({ current }) => current.id === plan.id)!;
-      for (const part of [series.current, ...series.later]) await setPlanActive(part, input.checked);
+      const parts = [series.current, ...series.later];
+      // Its rotation was switched on again meanwhile: both would show every lesson twice.
+      const rotation = input.checked ? state.patterns.find((pattern) => pattern.is_active && parts.some((part) => part.source_pattern_id === Number(pattern.id))) : undefined;
+      if (rotation) {
+        if (!(await confirmModal(t('schedule.plans.twiceRotationTitle', { name: rotation.name }), { detail: t('schedule.plans.twiceRotationDetail'), confirmLabel: t('schedule.plans.twiceRotationConfirm') }))) {
+          input.checked = false;
+          return;
+        }
+        await api.put(`/schedule/patterns/${rotation.id}`, { is_active: false });
+      }
+      for (const part of parts) await setPlanActive(part, input.checked);
     } else {
       // The rotation was turned into a plan: both switched on would show every lesson twice.
       const twins = input.checked ? planData.plans.filter((plan) => plan.active && plan.source_pattern_id === Number(rotationId)) : [];

@@ -159,7 +159,7 @@ test('My plan on phones: the period is never cut, Today lies on the value (#4105
     const title = one(container, '.sv-period__title');
     assert.equal(title.getAttribute('data-action'), 'sv-today');
     assert.ok(title.querySelector('.sv-period__today'), 'Today stands in the value');
-    assert.equal(container.querySelector('.sv-period .period-stepper__reset'), null);
+    assert.ok(!container.querySelector('.sv-period .period-stepper__reset'));
     for (const width of [320, 390, 767]) {
       const env = at(PHONE, { width });
       for (const sel of ['.sv-period__main', '.sv-period__sub']) {

@@ -151,6 +151,11 @@ router.put('/subjects/:id', validateRequest(), answering((req, res, database) =>
 
 router.delete('/subjects/:id', validateRequest(), answering((req, res, database) => {
   const subject = ownSubject(req, database);
+  // For an undo: take back what nothing has come to use.
+  if (req.query.only_unused && database.prepare(`SELECT 1 FROM schedule_x_plan_items WHERE subject_id = @id
+      UNION ALL SELECT 1 FROM schedule_x_day_changes WHERE subject_id = @id`).get({ id: subject.id })) {
+    refuse('schedule_subject_in_use', 'The subject is in use.', 409);
+  }
   withTx(database, () => {
     database.prepare(`UPDATE schedule_x_plans SET revision = revision + 1 WHERE id IN (
       SELECT plan_id FROM schedule_x_plan_items WHERE subject_id = @id
@@ -681,10 +686,11 @@ router.post('/patterns/:id/convert', validateRequest(), answering((req, res, dat
   const { plan, fresh, answer } = conversion(database, pattern, body);
   if (body.dry_run) return res.json({ data: { plan, ...answer } });
 
+  const created_subject_ids: number[] = [];
   const planId = withTx(database, () => {
     assertPlanRoom(database, pattern.user_id);
     const insert = database.prepare('INSERT INTO schedule_x_subjects (user_id, name, color) VALUES (?, ?, ?)');
-    for (const subject of fresh) insert.run(pattern.user_id, subject.name, subject.color);
+    for (const subject of fresh) created_subject_ids.push(Number(insert.run(pattern.user_id, subject.name, subject.color).lastInsertRowid));
     const subjects = subjectsOf(database, pattern.user_id);
     const created = insertPlan(database, plan);
     replacePeriodsAndBlocks(database, created, plan);
@@ -696,7 +702,7 @@ router.post('/patterns/:id/convert', validateRequest(), answering((req, res, dat
     return created;
   });
   resyncQuietly(database, pattern.user_id);
-  return res.status(201).json({ data: { plan: planById(database, planId), ...answer } });
+  return res.status(201).json({ data: { plan: planById(database, planId), ...answer, created_subject_ids } });
 }));
 
 export default router;

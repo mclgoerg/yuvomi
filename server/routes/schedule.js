@@ -424,6 +424,14 @@ router.put('/overrides/bulk', refuseForeignOwner('body'), validateRequest(), (/*
     const wrong = timesError(times[index], day.typeId?.value ?? null);
     if (wrong) errors.push(wrong);
   });
+  // `note` and `field_values` of a day, left out = as they are: what an undo needs to bring removed days back in this one call.
+  const extras = (req.body?.days ?? []).map((/** @type {any} */ item, /** @type {number} */ index) => {
+    const note = item.note === undefined ? undefined : str(item.note, 'note', { required: false, max: MAX_SCHEDULE_NOTE });
+    const fields = item.field_values === undefined ? undefined : validateFieldValues(item.field_values, days[index].typeId?.value ?? null);
+    if (note?.error) errors.push(note.error);
+    if (fields?.error) errors.push(fields.error);
+    return { note, values: fields?.values };
+  });
   if (errors.length) return res.status(400).json({ error: [...new Set(errors)].join(' '), code: 400, ...rangeReason(errors) });
   // entry_id ist polymorph (kein echter Fremdschluessel, siehe Migration 189):
   // die Werte gehen mit, bevor die Zeile selbst geht oder ihre Art wechselt.
@@ -442,6 +450,9 @@ router.put('/overrides/bulk', refuseForeignOwner('body'), validateRequest(), (/*
         dropValues.run(existing.id);
         retype.run(typeId, existing.id);
       }
+      const { note, values } = extras[index];
+      if (note) database.prepare('UPDATE schedule_overrides SET note = ? WHERE id = ?').run(note.value, rowId);
+      if (values) replaceFieldValues('override', rowId, values);
       applyEntryTimes(database, 'override_id', rowId, times[index]);
     }
     let cleared = 0;

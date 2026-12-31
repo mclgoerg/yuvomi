@@ -254,3 +254,30 @@ test('resyncs the reminders once for the whole batch, not once per day', async (
   assert.equal(res.status, 200);
   database.prepare('UPDATE users SET schedule_reminder_offset_minutes = NULL WHERE id = ?').run(ALICE.id);
 });
+
+test('a day\'s note and field values can be written with it: removed days come back in one call', async () => {
+  reset();
+  const res = await bulk({ user_id: ALICE.id, clear: [], days: [
+    { date_key: '2027-03-01', shift_type_id: early, note: 'swap with Kim', field_values: { [String(fieldId)]: '3B' } },
+    { date_key: '2027-03-02', shift_type_id: null, note: 'sick', field_values: {} },
+  ] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(rows(), [
+    { date_key: '2027-03-01', shift_type_id: early, note: 'swap with Kim' },
+    { date_key: '2027-03-02', shift_type_id: null, note: 'sick' },
+  ]);
+  assert.deepEqual(valueRows().map((/** @type {any} */ row) => row.value), ['3B']);
+  await bulk({ user_id: ALICE.id, clear: [], days: [{ date_key: '2027-03-01', shift_type_id: early }] });
+  assert.equal(rows()[0].note, 'swap with Kim', 'left out means as it is');
+  assert.deepEqual(valueRows().map((/** @type {any} */ row) => row.value), ['3B']);
+});
+
+test('a field the shift type does not have refuses the whole body', async () => {
+  reset();
+  const res = await bulk({ user_id: ALICE.id, clear: [], days: [
+    { date_key: '2027-03-01', shift_type_id: early },
+    { date_key: '2027-03-02', shift_type_id: late, field_values: { [String(fieldId)]: '3B' } },
+  ] });
+  assert.equal(res.status, 400);
+  assert.deepEqual(rows(), []);
+});

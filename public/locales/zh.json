@@ -8086,7 +8086,7 @@
             "scopeLater": "仅从 {{date}} 起",
             "scopeLaterText": "到 {{date}} 之前计划保持原样。",
             "hiddenTitle": "已保存，但看不到",
-            "hiddenText": "{{name}}在这些日子已有条目，它们优先于计划。要从 {{date}} 起看到“{{plan}}”，请清空这些日子。",
+            "hiddenText": "{{name}} 在这些日子已有条目，从 {{date}} 起它们优先于计划“{{plan}}”。",
             "clearDays": "清空日期",
             "clearNothing": "此时间段内没有可清空的内容。",
             "clearDetail": "这些日子的条目将连同备注和自定义字段一起被全部移除。操作完成后可以立即撤销，恢复原有内容；请在继续之前仔细确认所选的日期范围是否正确，以免误删其他需要保留的安排。",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "保留课程，与班次并列",
             "lessonsReplace": "替换这些日子的课程",
             "lessonsOnDay": "计划中的 {{count}} 节课",
-            "lessonsOnDay_one": "计划中的 {{count}} 节课"
+            "lessonsOnDay_one": "计划中的 {{count}} 节课",
+            "clearShifts": "此时间段内有 {{count}} 个班次。",
+            "clearShifts_one": "此时间段内有 {{count}} 个班次。",
+            "clearFree": "{{count}} 个休息日（休假、病假）。",
+            "clearFree_one": "{{count}} 个休息日（休假、病假）。",
+            "clearBeside": "在班次旁显示计划",
+            "clearKeep": "保持不变",
+            "clearTooMany": "请选择较短的时间段，最多 {{max}} 天。",
+            "besideDone": "计划现在与班次并列显示。",
+            "twiceRotationTitle": "同时关闭轮班周期“{{name}}”吗？",
+            "twiceRotationDetail": "此计划由该周期生成。如果两者都开启，每节课会在所有视图中显示两次。",
+            "twiceRotationConfirm": "关闭周期"
         }
     },
     "pairDisplay": {

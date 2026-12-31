@@ -7888,7 +7888,7 @@
             "scopeLater": "Somente a partir de {{date}}",
             "scopeLaterText": "Até {{date}} o plano fica como está.",
             "hiddenTitle": "Salvo, mas não aparece",
-            "hiddenText": "{{name}} já tem registros nesses dias, e eles têm prioridade sobre o plano. Para ver “{{plan}}” a partir de {{date}}, limpe esses dias.",
+            "hiddenText": "{{name}} já tem registros nestes dias, e eles têm prioridade sobre o plano “{{plan}}” a partir de {{date}}.",
             "clearDays": "Limpar os dias",
             "clearNothing": "Não há nada para limpar neste período.",
             "clearDetail": "Os registros destes dias serão removidos, com notas e campos. Você pode desfazer logo em seguida.",
@@ -7905,7 +7905,18 @@
             "lessonsKeep": "Manter as aulas junto ao turno",
             "lessonsReplace": "Substituir as aulas nestes dias",
             "lessonsOnDay": "{{count}} aulas de um plano",
-            "lessonsOnDay_one": "{{count}} aula de um plano"
+            "lessonsOnDay_one": "{{count}} aula de um plano",
+            "clearShifts": "{{count}} turnos neste período.",
+            "clearShifts_one": "{{count}} turno neste período.",
+            "clearFree": "{{count}} dias livres (férias, doença).",
+            "clearFree_one": "{{count}} dia livre (férias, doença).",
+            "clearBeside": "Mostrar o plano ao lado dos turnos",
+            "clearKeep": "Deixar como está",
+            "clearTooMany": "Escolha um período menor, no máximo {{max}} dias.",
+            "besideDone": "O plano agora aparece ao lado dos turnos.",
+            "twiceRotationTitle": "Desativar também o rodízio de turnos “{{name}}”?",
+            "twiceRotationDetail": "Este plano foi criado a partir desse rodízio. Com os dois ativados, cada aula apareceria duas vezes em todas as telas.",
+            "twiceRotationConfirm": "Desativar o rodízio"
         }
     },
     "waste": {

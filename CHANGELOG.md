@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Choosing a subject for a free lesson moves on to the next one. Typed input is kept or asked about on every way out,
   an unsaved draft is offered again later, and a plan changed "from next week" stays one card with the date of the
   change. "Fill in a month" asks before a shift replaces a day's lessons and can keep them. A new plan that stays
-  hidden behind days already filled in offers to clear a chosen range. In German a rotation is now called
+  hidden behind days already filled in offers to show beside them or to clear a chosen range. In German a rotation is now called
   "Schichtrhythmus", with matching terms in the other languages.
 - **Day, Week and Month in the Schedule.** One switch replaces My plan and Household. **Day** shows a week strip,
   when everyone is free, and the day as a list or a timeline with what runs now; **Week** shows days and people in one

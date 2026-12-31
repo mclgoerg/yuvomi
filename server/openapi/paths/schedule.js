@@ -409,7 +409,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/bulk': {
       put: op({
         summary: 'Write and clear many per-day overrides in one call',
-        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. An existing note stays; its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
+        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. A day's \`note\` and \`field_values\`, when sent, replace the stored ones. Left out, an existing note stays, and its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({
@@ -424,7 +424,7 @@ function dayPaths() {
               items: {
                 type: 'object',
                 required: ['date_key', 'shift_type_id'],
-                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }), ...ownTimeFields, keep_lessons: keepLessons },
+                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }), ...ownTimeFields, keep_lessons: keepLessons, note: overrideFields.note, field_values: fieldValues },
               },
             },
             clear: {
@@ -672,9 +672,9 @@ function planPaths() {
       delete: op({
         ...write,
         summary: 'Delete a subject',
-        description: 'Lessons and day changes that used it keep its name as title, and the room, teacher and colour they showed.',
-        params: [pathId('id', 'Subject ID')],
-        responses: answers(204, 'Subject deleted', { ...FORBIDDEN, ...notFound('Subject') }),
+        description: 'Lessons and day changes that used it keep its name as title, and the room, teacher and colour they showed. With `only_unused=1` a subject that a lesson or a day change uses is left alone (409).',
+        params: [pathId('id', 'Subject ID'), { name: 'only_unused', in: 'query', required: false, description: 'Delete only while nothing uses the subject.', schema: { type: 'string', enum: ['1'] } }],
+        responses: answers(204, 'Subject deleted', { ...FORBIDDEN, ...notFound('Subject'), 409: { description: 'In use, with `only_unused=1`' } }),
       }),
     },
     '/api/v1/schedule/plans': {
@@ -799,7 +799,7 @@ const CASE_REASONS = {
   '/api/v1/schedule/extras/fill': { post: `${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}` },
   '/api/v1/schedule/extras/{id}': { put: `${EXTRA_GONE}, ${SELECTED_TYPE_GONE}, ${TYPE_REQUIRED}`, delete: EXTRA_GONE },
   '/api/v1/schedule/subjects': { post: '`schedule_subject_name_taken` (409)' },
-  '/api/v1/schedule/subjects/{id}': { put: '`schedule_subject_not_found` (404), `schedule_subject_name_taken` (409)', delete: '`schedule_subject_not_found` (404)' },
+  '/api/v1/schedule/subjects/{id}': { put: '`schedule_subject_not_found` (404), `schedule_subject_name_taken` (409)', delete: '`schedule_subject_not_found` (404), `schedule_subject_in_use` (409, with `only_unused`)' },
   '/api/v1/schedule/plans': {
     post: '`schedule_plan_invalid_item`, `schedule_plan_period_missing`, `schedule_plan_period_duplicate`, `schedule_subject_not_found`, `schedule_plan_item_not_found`, `schedule_plan_limit`, `schedule_plan_date_outside`, `range_reversed` (all 400)',
   },

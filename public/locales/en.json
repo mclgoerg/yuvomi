@@ -8086,7 +8086,7 @@
             "scopeLater": "Only from {{date}}",
             "scopeLaterText": "Until {{date}} the plan stays as it is.",
             "hiddenTitle": "Saved, but not visible",
-            "hiddenText": "{{name}} already has entries on these days, and they come before the plan. To see “{{plan}}” from {{date}} on, clear those days.",
+            "hiddenText": "{{name}} already has entries on these days, and they come before the plan “{{plan}}” from {{date}} on.",
             "clearDays": "Clear the days",
             "clearNothing": "There is nothing to clear in this range.",
             "clearDetail": "The entries of these days are removed, with their notes and fields. You can undo this right afterwards.",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "Keep the lessons beside the shift",
             "lessonsReplace": "Replace the lessons on these days",
             "lessonsOnDay": "{{count}} lessons of a plan",
-            "lessonsOnDay_one": "{{count}} lesson of a plan"
+            "lessonsOnDay_one": "{{count}} lesson of a plan",
+            "clearShifts": "{{count}} shifts in this range.",
+            "clearShifts_one": "{{count}} shift in this range.",
+            "clearFree": "{{count}} free days (holiday, sick).",
+            "clearFree_one": "{{count}} free day (holiday, sick).",
+            "clearBeside": "Show the plan beside the shifts",
+            "clearKeep": "Leave as it is",
+            "clearTooMany": "Please choose a shorter range, at most {{max}} days.",
+            "besideDone": "The plan now shows beside the shifts.",
+            "twiceRotationTitle": "Also switch the rotation “{{name}}” off?",
+            "twiceRotationDetail": "This plan was made from that rotation. With both switched on, every lesson would appear twice in all views.",
+            "twiceRotationConfirm": "Switch the rotation off"
         }
     },
     "pairDisplay": {

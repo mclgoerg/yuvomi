@@ -10,6 +10,8 @@ export interface PlanDraft {
   week: number;
   saturday: boolean;
   sunday: boolean;
+  /** A create whose answer may not have arrived (plan-editor.ts, createOnce). */
+  attempt?: { key: string; plan: Plan };
 }
 
 const PREFIX = 'yuvomi-plan-draft:';

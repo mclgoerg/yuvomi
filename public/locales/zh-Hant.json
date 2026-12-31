@@ -8086,7 +8086,7 @@
             "scopeLater": "僅從 {{date}} 起",
             "scopeLaterText": "到 {{date}} 之前計畫保持原樣。",
             "hiddenTitle": "已儲存，但看不到",
-            "hiddenText": "{{name}}在這些日子已有項目，它們優先於計畫。要從 {{date}} 起看到「{{plan}}」，請清空這些日子。",
+            "hiddenText": "{{name}} 在這些日子已有項目，自 {{date}} 起它們優先於計畫「{{plan}}」。",
             "clearDays": "清空日期",
             "clearNothing": "此期間沒有可清空的內容。",
             "clearDetail": "這些日子的項目將連同備註和自訂欄位一起被全部移除。操作完成後可以立即復原，恢復原有內容；請在繼續之前仔細確認所選的日期範圍是否正確，以免誤刪其他需要保留的安排。",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "保留課程，與班次並列",
             "lessonsReplace": "取代這些日子的課程",
             "lessonsOnDay": "計畫中的 {{count}} 節課",
-            "lessonsOnDay_one": "計畫中的 {{count}} 節課"
+            "lessonsOnDay_one": "計畫中的 {{count}} 節課",
+            "clearShifts": "此期間有 {{count}} 個班次。",
+            "clearShifts_one": "此期間有 {{count}} 個班次。",
+            "clearFree": "{{count}} 個休息日（休假、病假）。",
+            "clearFree_one": "{{count}} 個休息日（休假、病假）。",
+            "clearBeside": "在班次旁顯示計畫",
+            "clearKeep": "維持不變",
+            "clearTooMany": "請選擇較短的期間，最多 {{max}} 天。",
+            "besideDone": "計畫現在與班次並列顯示。",
+            "twiceRotationTitle": "同時關閉輪班週期「{{name}}」嗎？",
+            "twiceRotationDetail": "此計畫是由該週期建立。若兩者都開啟，每堂課會在所有檢視中出現兩次。",
+            "twiceRotationConfirm": "關閉週期"
         }
     },
     "pairDisplay": {

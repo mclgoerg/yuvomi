@@ -8086,7 +8086,7 @@
             "scopeLater": "Bare fra {{date}}",
             "scopeLaterText": "Til {{date}} blir planen som den er.",
             "hiddenTitle": "Lagret, men ikke synlig",
-            "hiddenText": "{{name}} har allerede oppføringer disse dagene, og de går foran planen. Tøm dagene for å se «{{plan}}» fra {{date}}.",
+            "hiddenText": "{{name}} har allerede oppføringer disse dagene, og de går foran planen «{{plan}}» fra {{date}}.",
             "clearDays": "Tøm dagene",
             "clearNothing": "Det er ingenting å tømme i denne perioden.",
             "clearDetail": "Oppføringene for disse dagene fjernes, med notater og felt. Du kan angre rett etterpå.",
@@ -8103,7 +8103,18 @@
             "lessonsKeep": "Behold timene ved siden av vakten",
             "lessonsReplace": "Erstatt timene disse dagene",
             "lessonsOnDay": "{{count}} timer fra en plan",
-            "lessonsOnDay_one": "{{count}} time fra en plan"
+            "lessonsOnDay_one": "{{count}} time fra en plan",
+            "clearShifts": "{{count}} vakter i denne perioden.",
+            "clearShifts_one": "{{count}} vakt i denne perioden.",
+            "clearFree": "{{count}} fridager (ferie, syk).",
+            "clearFree_one": "{{count}} fridag (ferie, syk).",
+            "clearBeside": "Vis planen ved siden av vaktene",
+            "clearKeep": "La det være",
+            "clearTooMany": "Velg en kortere periode, maks {{max}} dager.",
+            "besideDone": "Planen vises nå ved siden av vaktene.",
+            "twiceRotationTitle": "Slå av turnusen «{{name}}» også?",
+            "twiceRotationDetail": "Denne planen ble laget fra den turnusen. Er begge slått på, vises hver time to ganger i alle visninger.",
+            "twiceRotationConfirm": "Slå av turnusen"
         }
     },
     "pairDisplay": {
