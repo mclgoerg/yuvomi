@@ -369,6 +369,13 @@ html:has(.search-overlay--visible) .bulk-pill-layer {
 .toast--danger  { background-color: var(--color-danger);  color: var(--toast-danger-text); }
 .toast--warning { background-color: var(--color-warning); color: var(--toast-warning-text); }
 
+/* The offer to finish an undo (schedule) is a sentence with two controls: the
+ * sentence takes the whole row, the controls the one below, and the cross keeps
+ * the ink of the toast so it can be seen on it. */
+.toast.sp-retry { flex-wrap: wrap; }
+.toast.sp-retry > span { flex: 1 1 100%; }
+.toast.sp-retry > .btn--icon { color: inherit; }
+
 /* DER DAUERHAFTE TOAST IST AUF DEM TELEFON EINE ZEILE (Re-Critique
  * 2026-09-27, Casey; R9 M14). Die Erinnerung stand 66px hoch und dreissig
  * Sekunden lang ueber Raster und Liste - Versal-Kicker „ERINNERUNG" ueber dem

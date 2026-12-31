@@ -8117,9 +8117,11 @@
             "twiceRotationConfirm": "I-off ang rotasyon",
             "writeFailed": "Walang nabago. Pakisubukan ulit.",
             "writeUnknown": "Hindi tiyak kung nakarating ito. Subukan ulit para matingnan.",
-            "undoFailedTitle": "Hindi nakarating ang pag-undo",
-            "undoFailedText": "Nakatago pa rito ang mga naunang entry. Subukan ulit kapag may koneksyon na.",
-            "clearChanged": "Nagbago na ang mga araw. Aalisin ang lahat ng entry ng mga araw na ito, kasama ang mga tala at field. Maaari mo itong i-undo pagkatapos."
+            "undoFailedText": "Hindi nakarating ang pag-undo. Nakatago pa rito ang mga naunang entry.",
+            "clearChanged": "Nagbago na ang mga araw. Aalisin ang lahat ng entry ng mga araw na ito, kasama ang mga tala at field. Maaari mo itong i-undo pagkatapos.",
+            "undoDropTitle": "Isuko na ang mga naunang entry?",
+            "undoDropDetail": "Sa mensaheng ito na lang nakatago ang mga inalis na entry. Kapag isinara mo ito, hindi na sila maibabalik.",
+            "undoDropConfirm": "Isuko"
         }
     },
     "pairDisplay": {

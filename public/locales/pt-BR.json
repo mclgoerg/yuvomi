@@ -7919,9 +7919,11 @@
             "twiceRotationConfirm": "Desativar o rodízio",
             "writeFailed": "Nada foi alterado. Tente novamente.",
             "writeUnknown": "Não se sabe se o pedido chegou. Tente novamente para verificar.",
-            "undoFailedTitle": "O desfazer não chegou",
-            "undoFailedText": "Os registros anteriores continuam guardados aqui. Tente novamente quando a conexão voltar.",
-            "clearChanged": "Os dias mudaram nesse meio-tempo. Todos os registros desses dias serão removidos, com notas e campos. Você pode desfazer logo em seguida."
+            "undoFailedText": "O desfazer não chegou. Os registros anteriores continuam guardados aqui.",
+            "clearChanged": "Os dias mudaram nesse meio-tempo. Todos os registros desses dias serão removidos, com notas e campos. Você pode desfazer logo em seguida.",
+            "undoDropTitle": "Desistir dos registros anteriores?",
+            "undoDropDetail": "Os registros removidos estão guardados apenas nesta mensagem. Se você a fechar, não será possível recuperá-los.",
+            "undoDropConfirm": "Desistir"
         }
     },
     "waste": {

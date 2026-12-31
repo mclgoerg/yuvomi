@@ -8117,9 +8117,11 @@
             "twiceRotationConfirm": "Ciklus kikapcsolása",
             "writeFailed": "Semmi sem változott. Próbálja újra.",
             "writeUnknown": "Nem tudni, megérkezett-e. Próbálja újra az ellenőrzéshez.",
-            "undoFailedTitle": "A visszavonás nem érkezett meg",
-            "undoFailedText": "A korábbi bejegyzések még itt vannak. Próbálja újra, amikor helyreállt a kapcsolat.",
-            "clearChanged": "A napok időközben megváltoztak. E napok minden bejegyzése törlődik, jegyzetekkel és mezőkkel együtt. Közvetlenül utána visszavonhatja."
+            "undoFailedText": "A visszavonás nem érkezett meg. A korábbi bejegyzések még itt vannak.",
+            "clearChanged": "A napok időközben megváltoztak. E napok minden bejegyzése törlődik, jegyzetekkel és mezőkkel együtt. Közvetlenül utána visszavonhatja.",
+            "undoDropTitle": "Lemond a korábbi bejegyzésekről?",
+            "undoDropDetail": "A törölt bejegyzések már csak ebben az üzenetben vannak meg. Ha bezárja, többé nem hozhatók vissza.",
+            "undoDropConfirm": "Lemondás"
         }
     },
     "pairDisplay": {

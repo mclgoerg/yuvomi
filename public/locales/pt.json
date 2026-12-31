@@ -8129,9 +8129,11 @@
             "twiceRotationConfirm": "Desligar a rotação",
             "writeFailed": "Nada foi alterado. Tente novamente.",
             "writeUnknown": "Não é claro se o pedido chegou. Tente novamente para verificar.",
-            "undoFailedTitle": "A anulação não chegou",
-            "undoFailedText": "As entradas anteriores continuam guardadas aqui. Tente novamente quando a ligação voltar.",
-            "clearChanged": "Os dias mudaram entretanto. Todas as entradas destes dias são removidas, com notas e campos. Pode anular logo a seguir."
+            "undoFailedText": "A anulação não chegou. As entradas anteriores continuam guardadas aqui.",
+            "clearChanged": "Os dias mudaram entretanto. Todas as entradas destes dias são removidas, com notas e campos. Pode anular logo a seguir.",
+            "undoDropTitle": "Desistir das entradas anteriores?",
+            "undoDropDetail": "As entradas removidas só estão guardadas nesta mensagem. Se a fechar, não será possível recuperá-las.",
+            "undoDropConfirm": "Desistir"
         }
     },
     "pairDisplay": {

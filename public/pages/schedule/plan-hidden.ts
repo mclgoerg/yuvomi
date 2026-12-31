@@ -9,6 +9,8 @@ import { esc } from '/utils/html.ts';
 import { dateText } from '/utils/date-format.ts';
 import { addLocalDays, todayKey } from '/shared/date.ts';
 import { showToast } from '/utils/toast-show.ts';
+import { toastSurface } from '/utils/toast-surface.ts';
+import { confirmOverModal } from '/components/modal/index.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { attachedFieldValues, renderSchedulePage, requestReload, scheduleErrorMessage, userName } from './shared.ts';
 import { showPanel, type PanelControl } from './panel.ts';
@@ -137,25 +139,39 @@ async function refreshPage() {
   try { await requestReload(); renderSchedulePage(); } catch { /* the next visit loads it */ }
 }
 
-/** The undo did not arrive: the removed days stay at hand until it has. */
-function openRetry(change: Change) {
-  let done = false;
+/**
+ * The undo did not arrive. A message that stays until it is used or closed on purpose holds the removed days: it
+ * takes the place of nothing that is open (on a phone it waits behind a form) and outlives the page it came from.
+ */
+function keepOffer(change: Change) {
+  const container = toastSurface('assertive');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast toast--danger toast--sentence sp-retry';
+  // Persistent: it steps aside for a dialog. Kept: a reminder never takes its place.
+  toast.dataset.toastPersistent = '';
+  toast.dataset.toastKeep = '';
+  toast.insertAdjacentHTML('beforeend', `<span>${esc(t('schedule.plans.undoFailedText'))}</span>`
+    + `<button type="button" class="toast__undo" data-retry>${esc(t('common.retry'))}</button>`
+    + `<button type="button" class="btn btn--icon btn--ghost" data-drop aria-label="${esc(t('common.close'))}"><i data-lucide="x" aria-hidden="true"></i></button>`);
   let busy = false;
-  showPanel({
-    title: t('schedule.plans.undoFailedTitle'),
-    body: () => `<div class="sp-sheet"><p class="sp-warning" role="alert">${esc(t('schedule.plans.undoFailedText'))}</p>${retryButton()}</div>`,
-    hasInput: () => !done,
-    onClick: async (button, control) => {
-      if (button.dataset.panel !== 'retry' || busy) return;
-      busy = true;
-      try {
-        await change.rest();
-        done = true;
-        control.close();
-        await refreshPage();
-      } catch (failure) { showToast(scheduleErrorMessage(failure), 'danger'); } finally { busy = false; }
-    },
-  });
+  const press = async (drop: boolean) => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (drop) {
+        if (await confirmOverModal(t('schedule.plans.undoDropTitle'), { danger: true, confirmLabel: t('schedule.plans.undoDropConfirm'), detail: t('schedule.plans.undoDropDetail') })) toast.remove();
+        return;
+      }
+      await change.rest();
+      toast.remove();
+      await refreshPage();
+    } catch (failure) { showToast(scheduleErrorMessage(failure), 'danger'); } finally { busy = false; }
+  };
+  toast.querySelector('[data-retry]')!.addEventListener('click', () => void press(false));
+  toast.querySelector('[data-drop]')!.addEventListener('click', () => void press(true));
+  container.appendChild(toast);
+  window.lucide?.createIcons({ el: toast });
 }
 
 async function offerBack(change: Change) {
@@ -163,7 +179,7 @@ async function offerBack(change: Change) {
     message: change.message,
     undo: async () => {
       const outcome = await send(change.undo, change.undone).catch(() => 'not' as const);
-      if (outcome !== 'done') openRetry(change);
+      if (outcome !== 'done') keepOffer(change);
       await refreshPage();
     },
     onError: (error) => showToast(scheduleErrorMessage(error), 'danger'),

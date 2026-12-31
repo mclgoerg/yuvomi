@@ -323,16 +323,23 @@ async function switchOver(parts: Plan[], rotationId: SchedulePattern['id']) {
   }
 }
 
-/** The other way round: the rotation is on; if its plan cannot be switched off, the rotation goes off again. */
-async function switchTwinsOff(twins: Plan[], rotationId: number) {
+/** The other way round: the rotation first, then its plan off; if that fails, all goes back to how it was. */
+async function switchBack(twins: Plan[], rotationId: number) {
+  const rotation = (active: boolean) => api.put(`/schedule/patterns/${rotationId}`, { is_active: active });
+  try { await rotation(true); } catch (error) {
+    // Only the answer may be lost: go by what the server holds, and go on if the rotation is on.
+    await requestReload();
+    if (!activeRotations().some((pattern) => Number(pattern.id) === rotationId)) throw error;
+  }
   try {
     for (const part of twins) await setPlanActive(part, false);
   } catch (error) {
     await requestReload();
     const now = twins.map(({ id }) => planData.plans.find((plan) => plan.id === id));
     if (now.some((plan) => plan?.active)) {
-      await api.put(`/schedule/patterns/${rotationId}`, { is_active: false });
+      // The plan first: if this fails too, both are on rather than neither.
       for (const plan of now) if (plan && !plan.active) await setPlanActive(plan, true);
+      await rotation(false);
     }
     throw error;
   }
@@ -370,8 +377,8 @@ async function onChange(event: UiEvent) {
         input.checked = false;
         return;
       }
-      await api.put(`/schedule/patterns/${rotationId}`, { is_active: input.checked });
-      if (twins.length) await switchTwinsOff(twins, Number(rotationId));
+      if (twins.length) await switchBack(twins, Number(rotationId));
+      else await api.put(`/schedule/patterns/${rotationId}`, { is_active: input.checked });
     }
   } catch (error) {
     showToast(conflictOf(error) ? t('schedule.plans.conflictReloaded') : scheduleErrorMessage(error), 'danger');

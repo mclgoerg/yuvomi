@@ -8119,9 +8119,11 @@
             "twiceRotationConfirm": "Desactivar la rotación",
             "writeFailed": "No se ha cambiado nada. Inténtalo de nuevo.",
             "writeUnknown": "No está claro si ha llegado. Vuelve a intentarlo para comprobarlo.",
-            "undoFailedTitle": "No se ha podido deshacer",
-            "undoFailedText": "Las entradas anteriores siguen guardadas aquí. Vuelve a intentarlo cuando haya conexión.",
-            "clearChanged": "Los días han cambiado mientras tanto. Se quitarán todas las entradas de estos días, con sus notas y campos. Podrás deshacerlo justo después."
+            "undoFailedText": "No se ha podido deshacer. Las entradas anteriores siguen guardadas aquí.",
+            "clearChanged": "Los días han cambiado mientras tanto. Se quitarán todas las entradas de estos días, con sus notas y campos. Podrás deshacerlo justo después.",
+            "undoDropTitle": "¿Renunciar a las entradas anteriores?",
+            "undoDropDetail": "Las entradas eliminadas solo se guardan en este mensaje. Si lo cierras, no se podrán recuperar.",
+            "undoDropConfirm": "Renunciar"
         }
     },
     "pairDisplay": {

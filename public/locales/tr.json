@@ -8117,9 +8117,11 @@
             "twiceRotationConfirm": "Rotasyonu kapat",
             "writeFailed": "Hiçbir şey değişmedi. Lütfen yeniden deneyin.",
             "writeUnknown": "İsteğin ulaşıp ulaşmadığı belli değil. Kontrol etmek için yeniden deneyin.",
-            "undoFailedTitle": "Geri alma ulaşmadı",
-            "undoFailedText": "Önceki kayıtlar hâlâ burada tutuluyor. Bağlantı geri geldiğinde yeniden deneyin.",
-            "clearChanged": "Bu sırada günler değişti. Bu günlerin tüm kayıtları notları ve alanlarıyla birlikte kaldırılır. Hemen ardından geri alabilirsiniz."
+            "undoFailedText": "Geri alma ulaşmadı. Önceki kayıtlar hâlâ burada tutuluyor.",
+            "clearChanged": "Bu sırada günler değişti. Bu günlerin tüm kayıtları notları ve alanlarıyla birlikte kaldırılır. Hemen ardından geri alabilirsiniz.",
+            "undoDropTitle": "Önceki kayıtlardan vazgeçilsin mi?",
+            "undoDropDetail": "Kaldırılan kayıtlar yalnızca bu iletide tutuluyor. İletiyi kapatırsanız bir daha geri getirilemezler.",
+            "undoDropConfirm": "Vazgeç"
         }
     },
     "pairDisplay": {

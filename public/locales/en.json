@@ -8117,9 +8117,11 @@
             "twiceRotationConfirm": "Switch the rotation off",
             "writeFailed": "Nothing was changed. Please try again.",
             "writeUnknown": "It is unclear whether this arrived. Try again to check.",
-            "undoFailedTitle": "Undo did not arrive",
-            "undoFailedText": "The earlier entries are still kept here. Please try again when the connection is back.",
-            "clearChanged": "The days have changed meanwhile. All entries of these days are removed, with their notes and fields. You can undo this right afterwards."
+            "undoFailedText": "Undo did not arrive. The earlier entries are still kept here.",
+            "clearChanged": "The days have changed meanwhile. All entries of these days are removed, with their notes and fields. You can undo this right afterwards.",
+            "undoDropTitle": "Give up the earlier entries?",
+            "undoDropDetail": "The removed entries are only kept in this message. If you close it, they cannot be brought back.",
+            "undoDropConfirm": "Give up"
         }
     },
     "pairDisplay": {

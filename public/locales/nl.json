@@ -8117,9 +8117,11 @@
             "twiceRotationConfirm": "Rotatie uitschakelen",
             "writeFailed": "Er is niets gewijzigd. Probeer het opnieuw.",
             "writeUnknown": "Het is onduidelijk of dit is aangekomen. Probeer opnieuw om te controleren.",
-            "undoFailedTitle": "Ongedaan maken is niet aangekomen",
-            "undoFailedText": "De eerdere items worden hier nog bewaard. Probeer het opnieuw als de verbinding terug is.",
-            "clearChanged": "De dagen zijn intussen gewijzigd. Alle items van deze dagen worden verwijderd, met notities en velden. Je kunt dit direct daarna ongedaan maken."
+            "undoFailedText": "Ongedaan maken is niet aangekomen. De eerdere items worden hier nog bewaard.",
+            "clearChanged": "De dagen zijn intussen gewijzigd. Alle items van deze dagen worden verwijderd, met notities en velden. Je kunt dit direct daarna ongedaan maken.",
+            "undoDropTitle": "De eerdere items opgeven?",
+            "undoDropDetail": "De verwijderde items worden alleen nog in dit bericht bewaard. Als je het sluit, kunnen ze niet worden teruggehaald.",
+            "undoDropConfirm": "Opgeven"
         }
     },
     "pairDisplay": {
