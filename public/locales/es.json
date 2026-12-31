@@ -7451,7 +7451,9 @@
         "rewards": "Premio",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Tipo de turno",
-        "scheduleEntry": "Entrada"
+        "scheduleEntry": "Entrada",
+        "schedulePlan": "Nuevo plan",
+        "scheduleSubject": "Nueva asignatura"
     },
     "iconPicker": {
         "title": "Elegir icono",

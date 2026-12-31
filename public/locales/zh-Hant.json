@@ -7451,7 +7451,9 @@
         "rewards": "獎品",
         "rewardsBonus": "獎勵",
         "scheduleShiftType": "班次類型",
-        "scheduleEntry": "條目"
+        "scheduleEntry": "條目",
+        "schedulePlan": "新計畫",
+        "scheduleSubject": "新科目"
     },
     "iconPicker": {
         "title": "選擇圖示",

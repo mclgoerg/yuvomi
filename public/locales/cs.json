@@ -7659,7 +7659,9 @@
         "rewards": "Odměna",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Typ směny",
-        "scheduleEntry": "Záznam"
+        "scheduleEntry": "Záznam",
+        "schedulePlan": "Nový plán",
+        "scheduleSubject": "Nový předmět"
     },
     "iconPicker": {
         "title": "Vybrat ikonu",

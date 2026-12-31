@@ -7451,7 +7451,9 @@
         "rewards": "इनाम",
         "rewardsBonus": "बोनस",
         "scheduleShiftType": "शिफ़्ट का प्रकार",
-        "scheduleEntry": "प्रविष्टि"
+        "scheduleEntry": "प्रविष्टि",
+        "schedulePlan": "नई योजना",
+        "scheduleSubject": "नया विषय"
     },
     "iconPicker": {
         "title": "आइकन चुनें",

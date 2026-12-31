@@ -532,7 +532,7 @@ function scheduleFabIntent(view = activeView) {
   return { view: PAGES[view]?.fabIntent() ?? null };
 }
 
-const FAB_LABELS: Record<string, string> = { plans: 'schedule.plans.new', subjects: 'schedule.plans.newSubjectLong' };
+const FAB_LABELS: Record<string, string> = { plans: 'newLabel.schedulePlan', subjects: 'newLabel.scheduleSubject' };
 
 function updateScheduleFab() {
   if (!scheduleFab) return;

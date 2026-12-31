@@ -7451,7 +7451,9 @@
         "rewards": "جایزه",
         "rewardsBonus": "پاداش",
         "scheduleShiftType": "نوع شیفت",
-        "scheduleEntry": "مورد"
+        "scheduleEntry": "مورد",
+        "schedulePlan": "برنامه جدید",
+        "scheduleSubject": "درس جدید"
     },
     "iconPicker": {
         "title": "انتخاب آیکون",

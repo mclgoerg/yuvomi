@@ -7831,7 +7831,9 @@
         "rewards": "Награда",
         "rewardsBonus": "Бонус",
         "scheduleShiftType": "Тип смены",
-        "scheduleEntry": "Запись"
+        "scheduleEntry": "Запись",
+        "schedulePlan": "Новый план",
+        "scheduleSubject": "Новый предмет"
     },
     "iconPicker": {
         "title": "Выбрать значок",

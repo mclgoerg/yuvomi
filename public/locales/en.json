@@ -7451,7 +7451,9 @@
         "rewards": "Reward",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Shift type",
-        "scheduleEntry": "Entry"
+        "scheduleEntry": "Entry",
+        "schedulePlan": "New plan",
+        "scheduleSubject": "New subject"
     },
     "iconPicker": {
         "title": "Choose icon",

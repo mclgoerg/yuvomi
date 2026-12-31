@@ -632,6 +632,8 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.day-sheet__tiles { container-type: inline-size; }
+
 .day-sheet__types {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -897,10 +899,14 @@
 .rotation-chips .avatar-stack__item {
   flex: none;
 }
-/* 320px: every tile name one size smaller, so the longest common one stays a word, and the
- * rotation's footer (delete, cancel, save) keeps its words whole. */
-@media (max-width: 359px) {
+/* A narrow sheet (a 320px phone): every tile name one size smaller, so the longest common one
+ * stays a word. */
+@container (max-width: 18rem) {
   .day-sheet__type-name { font-size: var(--text-sm); }
+}
+
+/* On a phone the rhythm's footer (delete, cancel, save) keeps its words whole. */
+@media (max-width: 639px) {
   .modal-panel:has(.rotation-form) > .modal-panel__footer,
   .modal-panel:has(.rotation-form) > .modal-panel__footer .modal-panel__footer-group { gap: var(--space-2); }
   .modal-panel:has(.rotation-form) > .modal-panel__footer .btn:not(.modal-panel__delete) { padding-inline: var(--space-2); }

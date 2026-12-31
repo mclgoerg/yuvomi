@@ -7831,7 +7831,9 @@
         "rewards": "Nagroda",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Rodzaj zmiany",
-        "scheduleEntry": "Wpis"
+        "scheduleEntry": "Wpis",
+        "schedulePlan": "Nowy plan",
+        "scheduleSubject": "Nowy przedmiot"
     },
     "iconPicker": {
         "title": "Wybierz ikonę",

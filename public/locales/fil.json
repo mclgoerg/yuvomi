@@ -7451,7 +7451,9 @@
         "rewards": "Gantimpala",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Uri ng shift",
-        "scheduleEntry": "Entry"
+        "scheduleEntry": "Entry",
+        "schedulePlan": "Bagong plan",
+        "scheduleSubject": "Bagong asignatura"
     },
     "iconPicker": {
         "title": "Pumili ng icon",

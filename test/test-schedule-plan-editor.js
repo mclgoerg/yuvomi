@@ -1040,10 +1040,10 @@ test('switched-off ones wait in a closed group, two of one name are told apart, 
   await withSchedule({ path: '/schedule/plans', width: 390, answers: listed([plan({ source_pattern_id: 7 })], patterns) }, async (page) => {
     await settle(30);
     const names = (/** @type {any} */ root) => [...root.querySelectorAll('.sp-card__name')].map((/** @type {any} */ el) => el.textContent);
-    const fold = page.container.querySelector('.sp-page .sv-fold');
+    const fold = /** @type {any} */ (page.container.querySelector('.sp-page .sv-fold'));
     assert.ok(fold && !fold.hasAttribute('open'), 'closed');
     assert.deepEqual(names(fold), ['Nights', 'schedule.plans.oldVersion{"name":"Office"}']);
-    assert.match(fold.querySelector('summary').textContent, /schedule\.plans\.off.*Nights, schedule\.plans\.oldVersion/);
+    assert.match(fold.querySelector('summary')?.textContent ?? '', /schedule\.plans\.off.*Nights, schedule\.plans\.oldVersion/);
     assert.match(fold.textContent, /schedule\.plans\.untilDate/, 'a rotation says how long it holds, as it did under shift types');
     assert.equal(names(page.container.querySelector('.sp-page')).length, 3);
     assert.ok(!page.container.querySelector('.sp-page [data-action="plan-new"]'), 'the "+" is the one way');
@@ -1051,7 +1051,7 @@ test('switched-off ones wait in a closed group, two of one name are told apart, 
     (await import('../public/pages/schedule/shared.ts')).renderSchedulePage();
     await settle(20);
     assert.ok(page.container.querySelector('.sp-page .sv-fold') !== fold, 'drawn anew');
-    assert.ok(page.container.querySelector('.sp-page .sv-fold').hasAttribute('open'), 'and as it was left');
+    assert.ok(/** @type {any} */ (page.container.querySelector('.sp-page .sv-fold')).hasAttribute('open'), 'and as it was left');
   });
   await withSchedule({ path: '/schedule/plans', width: 390, answers: listed([], []) }, async (page) => {
     await settle(30);
@@ -1067,7 +1067,7 @@ test('a rotation is deleted from its own dialog, after a question', async () => 
       await page.dialog();
       await page.tap('[data-delete-rotation]');
       await settle(30);
-      assert.equal(page.asks.at(-1).kind, 'over', 'asked over the dialog, which stays on "no"');
+      assert.equal(page.asks.at(-1)?.kind, 'over', 'asked over the dialog, which stays on "no"');
       assert.deepEqual(writes(page), confirm ? ['DELETE /schedule/patterns/7'] : []);
     });
   }
@@ -1099,7 +1099,7 @@ test('taking a timetable over asks about school holidays when the household know
       await settle(30);
       await page.tap('[data-action="plan-convert"]');
       await page.dialog();
-      const toggle = page.doc.querySelector('.sv-panel [name="pause_school_holidays"]');
+      const toggle = /** @type {any} */ (page.doc.querySelector('.sv-panel [name="pause_school_holidays"]'));
       assert.equal(Boolean(toggle), extra === prefs, 'only with a source of holidays');
       if (toggle) assert.ok(toggle.checked, 'on for a school');
       if (untick) {

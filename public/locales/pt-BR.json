@@ -6912,7 +6912,9 @@
         "rewards": "Prêmio",
         "rewardsBonus": "Bônus",
         "scheduleShiftType": "Tipo de turno",
-        "scheduleEntry": "Registro"
+        "scheduleEntry": "Registro",
+        "schedulePlan": "Novo plano",
+        "scheduleSubject": "Nova matéria"
     },
     "pairDisplay": {
         "title": "Conectar tablet",

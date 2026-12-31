@@ -7451,7 +7451,9 @@
         "rewards": "Phần thưởng",
         "rewardsBonus": "Thưởng",
         "scheduleShiftType": "Loại ca",
-        "scheduleEntry": "Mục"
+        "scheduleEntry": "Mục",
+        "schedulePlan": "Kế hoạch mới",
+        "scheduleSubject": "Môn mới"
     },
     "iconPicker": {
         "title": "Chọn biểu tượng",

@@ -7451,7 +7451,9 @@
         "rewards": "Belöning",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Skifttyp",
-        "scheduleEntry": "Post"
+        "scheduleEntry": "Post",
+        "schedulePlan": "Ny plan",
+        "scheduleSubject": "Nytt ämne"
     },
     "iconPicker": {
         "title": "Välj ikon",

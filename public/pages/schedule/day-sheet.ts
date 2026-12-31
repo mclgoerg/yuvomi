@@ -309,7 +309,7 @@ function typeTiles(draft: DayDraft) {
   }
   const rest = every.filter((type) => !shown.includes(type));
   const tiles = shown.map((type) => tile(type, current === Number(type.id))).join('') + tile(null, free);
-  return '<div class="day-sheet__types" role="group" aria-labelledby="day-sheet-quick-label">' + tiles + '</div>'
+  return '<div class="day-sheet__tiles"><div class="day-sheet__types" role="group" aria-labelledby="day-sheet-quick-label">' + tiles + '</div></div>'
     + (rest.length ? row('all-types', t('schedule.views.moreTypes'), rest.map((type) => type.name).join(', '), 'day-sheet__row--more') : '');
 }
 

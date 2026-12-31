@@ -7451,7 +7451,9 @@
         "rewards": "Beloning",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Diensttype",
-        "scheduleEntry": "Item"
+        "scheduleEntry": "Item",
+        "schedulePlan": "Nieuw plan",
+        "scheduleSubject": "Nieuw vak"
     },
     "iconPicker": {
         "title": "Pictogram kiezen",

@@ -8023,7 +8023,9 @@
         "rewards": "جائزة",
         "rewardsBonus": "مكافأة",
         "scheduleShiftType": "نوع مناوبة",
-        "scheduleEntry": "إدخال"
+        "scheduleEntry": "إدخال",
+        "schedulePlan": "خطة جديدة",
+        "scheduleSubject": "مادة جديدة"
     },
     "iconPicker": {
         "title": "اختيار أيقونة",

@@ -7451,7 +7451,9 @@
         "rewards": "상품",
         "rewardsBonus": "보너스",
         "scheduleShiftType": "근무 유형",
-        "scheduleEntry": "항목"
+        "scheduleEntry": "항목",
+        "schedulePlan": "새 계획",
+        "scheduleSubject": "새 과목"
     },
     "iconPicker": {
         "title": "아이콘 선택",

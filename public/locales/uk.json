@@ -7831,7 +7831,9 @@
         "rewards": "Нагорода",
         "rewardsBonus": "Бонус",
         "scheduleShiftType": "Тип зміни",
-        "scheduleEntry": "Запис"
+        "scheduleEntry": "Запис",
+        "schedulePlan": "Новий план",
+        "scheduleSubject": "Новий предмет"
     },
     "iconPicker": {
         "title": "Вибрати піктограму",

@@ -7451,7 +7451,9 @@
         "rewards": "Βραβείο",
         "rewardsBonus": "Μπόνους",
         "scheduleShiftType": "Τύπος βάρδιας",
-        "scheduleEntry": "Καταχώριση"
+        "scheduleEntry": "Καταχώριση",
+        "schedulePlan": "Νέο πρόγραμμα",
+        "scheduleSubject": "Νέο μάθημα"
     },
     "iconPicker": {
         "title": "Επιλογή εικονιδίου",

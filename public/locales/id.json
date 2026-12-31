@@ -7451,7 +7451,9 @@
         "rewards": "Hadiah",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Jenis shift",
-        "scheduleEntry": "Entri"
+        "scheduleEntry": "Entri",
+        "schedulePlan": "Rencana baru",
+        "scheduleSubject": "Mapel baru"
     },
     "iconPicker": {
         "title": "Pilih ikon",

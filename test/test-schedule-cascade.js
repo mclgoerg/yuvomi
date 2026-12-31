@@ -292,3 +292,11 @@ test('#3130: die Feldzeile bleibt im Desktop-Dialog bei 16px Grundschrift einzei
     state.customFields = savedFields;
   }
 });
+
+test('a narrow sheet shows tile names one size smaller, and the rhythm footer keeps its words whole on a phone', async () => {
+  const { readFileSync } = await import('./read-source.js');
+  const css = readFileSync(new URL('../public/styles/schedule-dialogs.css', import.meta.url), 'utf8');
+  assert.match(css, /@container \(max-width: 18rem\) \{\s*\.day-sheet__type-name \{ font-size: var\(--text-sm\); \}/);
+  assert.match(css, /\.day-sheet__tiles \{ container-type: inline-size; \}/);
+  assert.match(css, /@media \(max-width: 639px\) \{[^@]*:has\(\.rotation-form\) > \.modal-panel__footer \.btn:not\(\.modal-panel__delete\)/);
+});

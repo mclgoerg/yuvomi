@@ -7451,7 +7451,9 @@
         "rewards": "Recompensa",
         "rewardsBonus": "Bonificació",
         "scheduleShiftType": "Tipus de torn",
-        "scheduleEntry": "Entrada"
+        "scheduleEntry": "Entrada",
+        "schedulePlan": "Pla nou",
+        "scheduleSubject": "Assignatura nova"
     },
     "iconPicker": {
         "title": "Tria una icona",

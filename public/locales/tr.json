@@ -7451,7 +7451,9 @@
         "rewards": "Ödül",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Vardiya türü",
-        "scheduleEntry": "Giriş"
+        "scheduleEntry": "Giriş",
+        "schedulePlan": "Yeni plan",
+        "scheduleSubject": "Yeni ders"
     },
     "iconPicker": {
         "title": "Simge seç",

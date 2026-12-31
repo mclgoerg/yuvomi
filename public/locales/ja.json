@@ -7451,7 +7451,9 @@
         "rewards": "景品",
         "rewardsBonus": "ボーナス",
         "scheduleShiftType": "シフトの種類",
-        "scheduleEntry": "エントリー"
+        "scheduleEntry": "エントリー",
+        "schedulePlan": "新しい予定表",
+        "scheduleSubject": "新しい科目"
     },
     "iconPicker": {
         "title": "アイコンを選ぶ",

@@ -7451,7 +7451,9 @@
         "rewards": "Jutalom",
         "rewardsBonus": "Bónusz",
         "scheduleShiftType": "Műszaktípus",
-        "scheduleEntry": "Bejegyzés"
+        "scheduleEntry": "Bejegyzés",
+        "schedulePlan": "Új terv",
+        "scheduleSubject": "Új tantárgy"
     },
     "iconPicker": {
         "title": "Ikon választása",
