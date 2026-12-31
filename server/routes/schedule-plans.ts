@@ -1,5 +1,5 @@
 /**
- * Module: schedule API for plans, subjects, day changes and own times
+ * Module: schedule API for plans, subjects, day changes and the conversion
  * Purpose: the write and read routes beside the rotations (routes/schedule.js).
  *          What a plan puts on a day is resolved in services/schedule-plans.ts;
  *          these routes only store the rules. Same rights as rotations: own
@@ -20,8 +20,8 @@ import { sqlInList } from '../utils/sql-in-list.ts';
 import { nonMemberMessage } from '../services/household-members.js';
 import { syncScheduleRemindersForUser } from '../services/schedule-reminders.js';
 import { fieldValuesFor, fieldsForShiftTypes } from '../services/schedule.js';
-import { insideValidity, isoWeekday, itemOccursOn, mondayOf } from '../services/schedule-plans.ts';
-import { MAX_PLANS_PER_PERSON, MAX_PLAN_PERIODS, MAX_PLAN_TEXT, MAX_PLAN_WEEKS, MAX_DAY_CHANGES } from '../services/schedule-fields.js';
+import { insideValidity, isoWeekday, itemOccursOn, lessonShown, mondayOf } from '../services/schedule-plans.ts';
+import { MAX_PLANS_PER_PERSON, MAX_PLAN_ITEMS, MAX_PLAN_PERIODS, MAX_PLAN_TEXT, MAX_PLAN_WEEKS, MAX_DAY_CHANGES } from '../services/schedule-fields.js';
 import { rejectedScheduleOwner, refuseForeignOwner, RANGE_REVERSED_MESSAGE } from './schedule.js';
 
 type Row = Record<string, any>;
@@ -39,21 +39,24 @@ class Refusal extends Error {
   status: number;
   reason: string | null;
   text: string;
-  constructor(status: number, reason: string | null, text: string) {
+  data: unknown;
+  constructor(status: number, reason: string | null, text: string, data?: unknown) {
     super(text);
     this.text = text;
     this.status = status;
     this.reason = reason;
+    this.data = data;
   }
 }
-const refuse = (reason: string | null, message: string, status = 400): never => { throw new Refusal(status, reason, message); };
+/** `data` is what the caller needs to show how things stand now (a 409). */
+export const refuse = (reason: string | null, message: string, status = 400, data?: unknown): never => { throw new Refusal(status, reason, message, data); };
 
 /** Runs a handler and turns a Refusal into its answer. */
-const answering = (handler: (req: any, res: any, database: Database) => unknown) => (req: any, res: any) => {
+export const answering = (handler: (req: any, res: any, database: Database) => unknown) => (req: any, res: any) => {
   try {
     return handler(req, res, db.get());
   } catch (err) {
-    if (err instanceof Refusal) return fail(res, err.status, err.text, err.reason ? { reason: err.reason } : {});
+    if (err instanceof Refusal) return fail(res, err.status, err.text, { ...(err.reason ? { reason: err.reason } : {}), ...(err.data === undefined ? {} : { data: err.data }) });
     throw err;
   }
 };
@@ -149,6 +152,12 @@ router.put('/subjects/:id', validateRequest(), answering((req, res, database) =>
 router.delete('/subjects/:id', validateRequest(), answering((req, res, database) => {
   const subject = ownSubject(req, database);
   withTx(database, () => {
+    database.prepare(`UPDATE schedule_x_plans SET revision = revision + 1 WHERE id IN (
+      SELECT plan_id FROM schedule_x_plan_items WHERE subject_id = @id
+      UNION SELECT i.plan_id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE c.subject_id = @id)`).run({ id: subject.id });
+    const changed = database.prepare(`SELECT c.id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id
+      WHERE c.cancelled = 0 AND (c.subject_id = @id OR i.subject_id = @id)`).all({ id: subject.id }) as Row[];
+    const shown = changed.map((change) => ({ id: change.id, before: lessonShown(database, change.id) }));
     // Lessons keep what they showed: the name becomes the title. Day changes
     // first, while the items still say whether they have a room of their own.
     database.prepare(`UPDATE schedule_x_day_changes SET title = COALESCE(title, @name), teacher = COALESCE(teacher, @teacher),
@@ -158,6 +167,14 @@ router.delete('/subjects/:id', validateRequest(), answering((req, res, database)
       teacher = COALESCE(teacher, @teacher), color = COALESCE(color, @color) WHERE subject_id = @id`)
       .run({ id: subject.id, name: subject.name, room: subject.room, teacher: subject.teacher, color: subject.color });
     database.prepare('DELETE FROM schedule_x_subjects WHERE id = ?').run(subject.id);
+    for (const { id: changeId, before } of shown) {
+      const after = lessonShown(database, changeId);
+      if (!before || !after) continue;
+      if (after.color !== before.color) database.prepare('UPDATE schedule_x_day_changes SET kept_color = ? WHERE id = ?').run(before.color, changeId);
+      if (after.room === before.room) continue;
+      if (before.room == null) database.prepare('UPDATE schedule_x_day_changes SET kept_no_room = 1 WHERE id = ?').run(changeId);
+      else database.prepare('UPDATE schedule_x_day_changes SET room = ? WHERE id = ?').run(before.room, changeId);
+    }
   });
   res.status(204).end();
 }));
@@ -169,7 +186,7 @@ const WORK_CATEGORIES = new Set(['work', 'vocational', 'self_employed']);
 const ITEM_COLUMNS = ['week_index', 'weekday', 'date', 'period', 'start_time', 'end_time', 'subject_id', 'title', 'label', 'room', 'teacher', 'color'];
 /** Named placeholders for a column list. */
 const named = (columns: string[]) => columns.map((column) => `@${column}`).join(', ');
-const PLAN_COLUMNS = ['user_id', 'series_id', 'name', 'category', 'kind', 'weeks', 'anchor_date', 'valid_from', 'valid_until', ...SWITCHES];
+const PLAN_COLUMNS = ['user_id', 'series_id', 'source_pattern_id', 'name', 'category', 'kind', 'weeks', 'anchor_date', 'valid_from', 'valid_until', ...SWITCHES];
 
 /** A plan as stored, its periods, blocks and items in the shape the API speaks. */
 function loadPlan(database: Database, row: Row): Row {
@@ -229,10 +246,46 @@ function assertItem(plan: Row, item: Row, periodNumbers: Set<number>, subjectIds
 }
 
 /**
+ * A one-off the write adds or moves must be a day the plan can apply, and one
+ * that a split would leave behind must not be silently lost.
+ */
+function assertOneOffDates(plan: Row, old: Row | null, effectiveFrom: string | null) {
+  const stored = new Map<number, Row>((old?.items ?? []).map((item: Row) => [item.id, item]));
+  const blocks = plan.blocks.map((block: Row) => ({ date_from: block.from, date_to: block.to }));
+  for (const item of plan.items) {
+    if (!item.date) continue;
+    const before = stored.get(item.id);
+    if (effectiveFrom && item.date < effectiveFrom && (!before || ITEM_COLUMNS.some((key) => before[key] !== item[key]))) {
+      refuse('schedule_plan_date_before_effective', 'A one-off date before effective_from cannot be changed from that day on.');
+    }
+    if (before?.date === item.date) continue;
+    if (!insideValidity(plan, blocks, item.date)) refuse('schedule_plan_date_outside', 'A one-off date lies outside the validity or the blocks of the plan.');
+  }
+}
+
+/** Two parts of a series on the same day would show every lesson twice. */
+function assertNoSeriesOverlap(database: Database, seriesId: number) {
+  const parts = database.prepare("SELECT valid_from, valid_until FROM schedule_x_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(seriesId) as Row[];
+  parts.forEach((part, index) => {
+    const before = parts[index - 1];
+    if (before && (before.valid_until == null || part.valid_from == null || part.valid_from <= before.valid_until)) {
+      refuse('schedule_plan_series_overlap', 'Two parts of this plan would apply on the same days.');
+    }
+  });
+}
+
+/** The save names the revision it read; an older one writes nothing and learns how things stand. */
+function assertRevision(database: Database, plan: Row, revision: unknown) {
+  if (Number(revision) === plan.revision) return;
+  const series = database.prepare("SELECT * FROM schedule_x_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(plan.series_id) as Row[];
+  refuse('schedule_plan_changed', 'The plan was changed in the meantime.', 409, { plan, series: series.map((row) => loadPlan(database, row)) });
+}
+
+/**
  * The whole plan a write leaves: the stored one (or the defaults) with what the
  * body names. Throws a Refusal for anything that does not fit together.
  */
-function planFrom(database: Database, body: Row, userId: number, old: Row | null = null): Row {
+function planFrom(database: Database, body: Row, userId: number, old: Row | null = null, effectiveFrom: string | null = null): Row {
   const given = (key: string, fallback: unknown): any => (body[key] === undefined ? fallback : body[key]);
   const category = given('category', old?.category);
   const validFrom = body.valid_from === undefined ? old?.valid_from ?? null : dayOrNull(body.valid_from, 'valid_from');
@@ -242,6 +295,7 @@ function planFrom(database: Database, body: Row, userId: number, old: Row | null
   const plan: Row = {
     user_id: userId,
     series_id: old?.series_id ?? null,
+    source_pattern_id: old?.source_pattern_id ?? null,
     name: body.name === undefined && old ? old.name : requiredName(body.name),
     category,
     kind: given('kind', old?.kind ?? 'timetable'),
@@ -270,6 +324,7 @@ function planFrom(database: Database, body: Row, userId: number, old: Row | null
     }
     assertItem(plan, item, periodNumbers, subjectIds);
   }
+  assertOneOffDates(plan, old, effectiveFrom);
   return plan;
 }
 
@@ -284,8 +339,8 @@ function insertPlan(database: Database, plan: Row): number {
 }
 
 function updatePlanRow(database: Database, planId: number, plan: Row) {
-  const columns = PLAN_COLUMNS.filter((key) => key !== 'user_id' && key !== 'series_id');
-  database.prepare(`UPDATE schedule_x_plans SET ${columns.map((key) => `${key} = @${key}`).join(', ')} WHERE id = @id`)
+  const columns = PLAN_COLUMNS.filter((key) => !['user_id', 'series_id', 'source_pattern_id'].includes(key));
+  database.prepare(`UPDATE schedule_x_plans SET ${columns.map((key) => `${key} = @${key}`).join(', ')}, revision = revision + 1 WHERE id = @id`)
     .run({ id: planId, ...Object.fromEntries(columns.map((key) => [key, columnValue(plan, key)])) });
 }
 
@@ -326,6 +381,10 @@ function pruneDayChanges(database: Database, planId: number) {
   }
 }
 
+const dayChangeCount = (database: Database, planId: number): number => (database.prepare(
+  'SELECT COUNT(*) AS n FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE i.plan_id = ?',
+).get(planId) as Row).n;
+
 function assertPlanRoom(database: Database, userId: number) {
   if ((database.prepare('SELECT COUNT(*) AS n FROM schedule_x_plans WHERE user_id = ?').get(userId) as Row).n >= MAX_PLANS_PER_PERSON) {
     refuse('schedule_plan_limit', `A person has at most ${MAX_PLANS_PER_PERSON} plans.`);
@@ -354,7 +413,7 @@ function splitPlan(database: Database, old: Row, plan: Row, from: string): numbe
     if (newIds.has(change.item_id)) database.prepare('UPDATE schedule_x_day_changes SET item_id = ? WHERE id = ?').run(newIds.get(change.item_id), change.id);
     else database.prepare('DELETE FROM schedule_x_day_changes WHERE id = ?').run(change.id);
   }
-  database.prepare('UPDATE schedule_x_plans SET valid_until = ? WHERE id = ?').run(shiftDateKey(from, -1), old.id);
+  database.prepare('UPDATE schedule_x_plans SET valid_until = ?, revision = revision + 1 WHERE id = ?').run(shiftDateKey(from, -1), old.id);
   pruneDayChanges(database, planId);
   return planId;
 }
@@ -388,6 +447,7 @@ router.post('/plans', refuseForeignOwner('body'), validateRequest(), answering((
 router.put('/plans/:id', validateRequest(), answering((req, res, database) => {
   const old = ownPlan(req, database);
   const body = req.body ?? {};
+  assertRevision(database, old, body.revision);
   const from = dayOrNull(body.effective_from, 'effective_from');
   const since = from ?? '';
   if (from && isoWeekday(from) !== 1) refuse('schedule_effective_from_not_monday', 'effective_from must be a Monday.');
@@ -395,22 +455,28 @@ router.put('/plans/:id', validateRequest(), answering((req, res, database) => {
   // On or before the first day there is no earlier part to keep.
   const split = since !== '' && !(old.valid_from && since <= old.valid_from);
   const result = withTx(database, () => {
-    const plan = planFrom(database, split ? { ...body, valid_from: since } : body, old.user_id, old);
+    const plan = planFrom(database, split ? { ...body, valid_from: since } : body, old.user_id, old, split ? since : null);
+    const changesBefore = dayChangeCount(database, old.id);
+    let planId = old.id;
     if (split) {
       assertPlanRoom(database, old.user_id);
-      return { planId: splitPlan(database, old, plan, since), ended: old.id };
+      planId = splitPlan(database, old, plan, since);
+    } else {
+      updatePlanRow(database, old.id, plan);
+      replacePeriodsAndBlocks(database, old.id, plan);
+      saveItems(database, old.id, plan.items);
+      pruneDayChanges(database, old.id);
     }
-    updatePlanRow(database, old.id, plan);
-    replacePeriodsAndBlocks(database, old.id, plan);
-    saveItems(database, old.id, plan.items);
-    pruneDayChanges(database, old.id);
-    return { planId: old.id, ended: null };
+    assertNoSeriesOverlap(database, old.series_id);
+    const changesAfter = dayChangeCount(database, old.id) + (split ? dayChangeCount(database, planId) : 0);
+    return { planId, ended: split ? old.id : null, dropped: changesBefore - changesAfter };
   });
-  res.json({ data: planById(database, result.planId), ended_plan: result.ended == null ? null : planById(database, result.ended) });
+  res.json({ data: planById(database, result.planId), ended_plan: result.ended == null ? null : planById(database, result.ended), dropped_day_changes: result.dropped });
 }));
 
 router.delete('/plans/:id', validateRequest(), answering((req, res, database) => {
   const plan = ownPlan(req, database);
+  assertRevision(database, plan, req.query.revision);
   database.prepare('DELETE FROM schedule_x_plans WHERE id = ?').run(plan.id);
   res.status(204).end();
 }));
@@ -478,7 +544,8 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
     const find = database.prepare('SELECT * FROM schedule_x_day_changes WHERE item_id = ? AND date_key = ?');
     const upsert = database.prepare(`INSERT INTO schedule_x_day_changes (item_id, date_key, ${CHANGE_COLUMNS.join(', ')})
       VALUES (@item_id, @date_key, ${named(CHANGE_COLUMNS)})
-      ON CONFLICT (item_id, date_key) DO UPDATE SET ${CHANGE_COLUMNS.map((key) => `${key} = excluded.${key}`).join(', ')}`);
+      ON CONFLICT (item_id, date_key) DO UPDATE SET ${CHANGE_COLUMNS.map((key) => `${key} = excluded.${key}`).join(', ')},
+        kept_color = NULL, kept_no_room = 0`);
     const previous = [];
     for (const { itemId, dateKey, change } of writes) {
       previous.push({ item_id: itemId, date_key: dateKey, change: changeBody(find.get(itemId, dateKey) as Row | undefined) });
@@ -495,59 +562,6 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
     return { written: writes.length, cleared, previous };
   });
   res.json({ data: result });
-}));
-
-// ---------------------------------------------------------------- own times
-
-function ownOverride(req: any, database: Database, userSource: unknown): Row {
-  const dateKey = requiredDay(req.params.dateKey, 'date_key');
-  const user = id(userSource ?? actorId(req), 'user_id');
-  if (user.error) refuse(null, user.error);
-  return database.prepare('SELECT * FROM schedule_overrides WHERE user_id = ? AND date_key = ?').get(user.value, dateKey) as Row | undefined
-    ?? refuse('schedule_override_not_found', 'Override not found.', 404);
-}
-
-function ownExtra(req: any, database: Database): Row {
-  const extra = database.prepare('SELECT * FROM schedule_extra_shifts WHERE id = ?').get(pathId(req)) as Row | undefined
-    ?? refuse('schedule_extra_shift_not_found', 'Extra shift not found.', 404);
-  if (!mineOrAdmin(req, extra.user_id)) refuse(null, 'Forbidden.', 403);
-  return extra;
-}
-
-function storeTimes(database: Database, column: 'override_id' | 'extra_id', rowId: number, body: Row) {
-  database.prepare(`INSERT INTO schedule_x_entry_times (${column}, start_time, end_time) VALUES (?, ?, ?)
-    ON CONFLICT (${column}) DO UPDATE SET start_time = excluded.start_time, end_time = excluded.end_time`)
-    .run(rowId, body.start_time, body.end_time);
-  return { start_time: body.start_time, end_time: body.end_time };
-}
-
-router.put('/overrides/:dateKey/times', refuseForeignOwner('body'), validateRequest(), answering((req, res, database) => {
-  const override = ownOverride(req, database, req.body.user_id);
-  if (override.shift_type_id == null) refuse('schedule_times_need_shift', 'A free day has no times.');
-  const times = storeTimes(database, 'override_id', override.id, req.body);
-  resyncQuietly(database, override.user_id);
-  res.json({ data: times });
-}));
-
-router.delete('/overrides/:dateKey/times', refuseForeignOwner('query'), validateRequest(), answering((req, res, database) => {
-  const override = ownOverride(req, database, req.query.user_id);
-  database.prepare('DELETE FROM schedule_x_entry_times WHERE override_id = ?').run(override.id);
-  resyncQuietly(database, override.user_id);
-  res.status(204).end();
-}));
-
-router.put('/extras/:id/times', validateRequest(), answering((req, res, database) => {
-  const extra = ownExtra(req, database);
-  const times = storeTimes(database, 'extra_id', extra.id, req.body);
-  resyncQuietly(database, extra.user_id);
-  res.json({ data: times });
-}));
-
-router.delete('/extras/:id/times', validateRequest(), answering((req, res, database) => {
-  const extra = ownExtra(req, database);
-  database.prepare('DELETE FROM schedule_x_entry_times WHERE extra_id = ?').run(extra.id);
-  resyncQuietly(database, extra.user_id);
-  res.status(204).end();
 }));
 
 // ---------------------------------------------------------------- rotation -> timetable
@@ -571,6 +585,7 @@ function conversion(database: Database, pattern: Row, body: Row) {
   }
   const lessons = days.filter((day) => types.get(day.shift_type_id)!.start_time && types.get(day.shift_type_id)!.end_time);
   if (!lessons.length) refuse('schedule_convert_nothing', 'The rotation has no entry with clock times.');
+  if (lessons.length > MAX_PLAN_ITEMS) refuse('schedule_convert_too_large', `A plan has at most ${MAX_PLAN_ITEMS} lessons.`);
 
   const attached = fieldsForShiftTypes(database, typeIds);
   const fields = new Map<number, Row>();
@@ -625,7 +640,7 @@ function conversion(database: Database, pattern: Row, body: Row) {
 
   const category = body.category ?? 'school';
   const plan = {
-    user_id: pattern.user_id, series_id: null,
+    user_id: pattern.user_id, series_id: null, source_pattern_id: pattern.id,
     name: textOrNull(body.name) ?? pattern.name,
     category, kind: 'timetable', weeks, anchor_date: monday,
     valid_from: pattern.valid_from, valid_until: pattern.valid_until,
@@ -635,9 +650,12 @@ function conversion(database: Database, pattern: Row, body: Row) {
   };
   // Older rotations this one hid apply again once it is off.
   const others = database.prepare('SELECT * FROM schedule_patterns WHERE user_id = ? AND is_active = 1 ORDER BY valid_from DESC, id DESC').all(pattern.user_id) as Row[];
-  const revealed = others.slice(others.findIndex((row) => row.id === pattern.id) + 1)
-    .filter((row) => (!row.valid_from || !pattern.valid_until || row.valid_from <= pattern.valid_until)
-      && (!row.valid_until || !pattern.valid_from || row.valid_until >= pattern.valid_from));
+  // Newer ones won over it on their days; there the lessons now show beside them.
+  const rank = others.findIndex((row) => row.id === pattern.id);
+  const overlaps = (row: Row) => (!row.valid_from || !pattern.valid_until || row.valid_from <= pattern.valid_until)
+    && (!row.valid_until || !pattern.valid_from || row.valid_until >= pattern.valid_from);
+  const revealed = others.slice(rank + 1).filter(overlaps);
+  const overlapping = others.slice(0, rank).filter(overlaps);
   return {
     plan,
     fresh,
@@ -647,6 +665,7 @@ function conversion(database: Database, pattern: Row, body: Row) {
       subjects: [...new Set(items.map((item) => item.subject_name).filter(Boolean))],
       skipped: days.length - lessons.length,
       revealed_pattern_ids: revealed.map((row) => row.id),
+      overlapping_pattern_ids: overlapping.map((row) => row.id),
     },
   };
 }
@@ -656,6 +675,8 @@ router.post('/patterns/:id/convert', validateRequest(), answering((req, res, dat
     ?? refuse('schedule_pattern_not_found', 'Pattern not found.', 404);
   if (!mineOrAdmin(req, pattern.user_id)) refuse(null, 'Forbidden.', 403);
   if (!pattern.is_active) refuse('schedule_convert_inactive', 'The rotation is switched off.');
+  const converted = database.prepare('SELECT * FROM schedule_x_plans WHERE source_pattern_id = ? ORDER BY id').get(pattern.id) as Row | undefined;
+  if (converted) refuse('schedule_convert_done', 'This rotation already has a plan.', 409, { plan: loadPlan(database, converted) });
   const body = req.body ?? {};
   const { plan, fresh, answer } = conversion(database, pattern, body);
   if (body.dry_run) return res.json({ data: { plan, ...answer } });

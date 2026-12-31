@@ -665,6 +665,7 @@
       "response 200.familyStatuses[].note",
       "response 200.health",
       "response 200.health.caredFor",
+      "response 200.myShiftsToday[].absence",
       "response 200.nutrition.target.carbs_g",
       "response 200.nutrition.target.energy_kcal",
       "response 200.nutrition.target.fat_g",
