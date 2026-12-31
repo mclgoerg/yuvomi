@@ -8316,7 +8316,7 @@
             "scopeLater": "Až od {{date}}",
             "scopeLaterText": "Do {{date}} zůstane plán beze změny.",
             "hiddenTitle": "Uloženo, ale není vidět",
-            "hiddenText": "{{name}} už má v těchto dnech záznamy a ty mají před plánem přednost. Aby byl „{{plan}}“ od {{date}} vidět, vymažte tyto dny.",
+            "hiddenText": "{{name}} už má v těchto dnech záznamy a ty mají od {{date}} přednost před plánem „{{plan}}“.",
             "clearDays": "Vymazat dny",
             "clearNothing": "V tomto období není co vymazat.",
             "clearDetail": "Záznamy z těchto dnů se odstraní i s poznámkami a poli. Hned poté to můžete vrátit zpět.",
@@ -8337,7 +8337,17 @@
             "lessonsReplace": "Nahradit hodiny v těchto dnech",
             "lessonsOnDay": "{{count}} hodin z plánu",
             "lessonsOnDay_one": "{{count}} hodina z plánu",
-            "lessonsOnDay_few": "{{count}} hodiny z plánu"
+            "lessonsOnDay_few": "{{count}} hodiny z plánu",
+            "clearShifts": "{{count}} směn v tomto období.",
+            "clearShifts_one": "{{count}} směna v tomto období.",
+            "clearShifts_few": "{{count}} směny v tomto období.",
+            "clearFree": "{{count}} volných dnů (dovolená, nemoc).",
+            "clearFree_one": "{{count}} volný den (dovolená, nemoc).",
+            "clearFree_few": "{{count}} volné dny (dovolená, nemoc).",
+            "clearBeside": "Zobrazit plán vedle směn",
+            "clearKeep": "Nechat tak",
+            "clearTooMany": "Zvolte kratší období, nejvýše {{max}} dnů.",
+            "besideDone": "Plán se nyní zobrazuje vedle směn."
         }
     },
     "pairDisplay": {

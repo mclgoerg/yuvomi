@@ -8726,7 +8726,7 @@
             "scopeLater": "ابتداءً من {{date}} فقط",
             "scopeLaterText": "حتى {{date}} تبقى الخطة كما هي.",
             "hiddenTitle": "تم الحفظ لكنه غير ظاهر",
-            "hiddenText": "توجد لدى {{name}} إدخالات في هذه الأيام، وهي تتقدم على الخطة. لكي تظهر «{{plan}}» ابتداءً من {{date}}، امسح هذه الأيام.",
+            "hiddenText": "توجد لدى {{name}} إدخالات في هذه الأيام، وهي تتقدم على الخطة «{{plan}}» ابتداءً من {{date}}.",
             "clearDays": "مسح الأيام",
             "clearNothing": "لا يوجد ما يمكن مسحه في هذه الفترة.",
             "clearDetail": "ستُزال إدخالات هذه الأيام مع ملاحظاتها وحقولها. يمكنك التراجع عن ذلك مباشرة بعد تنفيذه.",
@@ -8755,7 +8755,21 @@
             "lessonsOnDay_one": "حصة واحدة ({{count}}) من خطة",
             "lessonsOnDay_two": "حصتان ({{count}}) من خطة",
             "lessonsOnDay_few": "{{count}} حصص من خطة",
-            "lessonsOnDay_many": "{{count}} حصة من خطة"
+            "lessonsOnDay_many": "{{count}} حصة من خطة",
+            "clearShifts": "{{count}} مناوبة في هذه الفترة.",
+            "clearShifts_one": "مناوبة واحدة في هذه الفترة.",
+            "clearShifts_two": "مناوبتان في هذه الفترة.",
+            "clearShifts_few": "{{count}} مناوبات في هذه الفترة.",
+            "clearShifts_many": "{{count}} مناوبة في هذه الفترة.",
+            "clearFree": "{{count}} يوم فراغ (إجازة أو مرض).",
+            "clearFree_one": "يوم فراغ واحد (إجازة أو مرض).",
+            "clearFree_two": "يوما فراغ (إجازة أو مرض).",
+            "clearFree_few": "{{count}} أيام فراغ (إجازة أو مرض).",
+            "clearFree_many": "{{count}} يوم فراغ (إجازة أو مرض).",
+            "clearBeside": "عرض الخطة بجانب المناوبات",
+            "clearKeep": "تركها كما هي",
+            "clearTooMany": "يرجى اختيار فترة أقصر، {{max}} يومًا على الأكثر.",
+            "besideDone": "تظهر الخطة الآن بجانب المناوبات."
         }
     },
     "pairDisplay": {

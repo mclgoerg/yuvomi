@@ -8506,7 +8506,7 @@
             "scopeLater": "Dopiero od {{date}}",
             "scopeLaterText": "Do {{date}} plan pozostaje bez zmian.",
             "hiddenTitle": "Zapisano, ale nie widać",
-            "hiddenText": "{{name}} ma już wpisy w te dni i mają one pierwszeństwo przed planem. Aby „{{plan}}” był widoczny od {{date}}, wyczyść te dni.",
+            "hiddenText": "{{name}} ma już wpisy w te dni i od {{date}} mają one pierwszeństwo przed planem „{{plan}}”.",
             "clearDays": "Wyczyść dni",
             "clearNothing": "W tym okresie nie ma czego wyczyścić.",
             "clearDetail": "Wpisy z tych dni zostaną usunięte wraz z notatkami i polami. Możesz to cofnąć zaraz potem.",
@@ -8531,7 +8531,19 @@
             "lessonsOnDay": "{{count}} lekcji z planu",
             "lessonsOnDay_one": "{{count}} lekcja z planu",
             "lessonsOnDay_few": "{{count}} lekcje z planu",
-            "lessonsOnDay_many": "{{count}} lekcji z planu"
+            "lessonsOnDay_many": "{{count}} lekcji z planu",
+            "clearShifts": "{{count}} zmian w tym okresie.",
+            "clearShifts_one": "{{count}} zmiana w tym okresie.",
+            "clearShifts_few": "{{count}} zmiany w tym okresie.",
+            "clearShifts_many": "{{count}} zmian w tym okresie.",
+            "clearFree": "{{count}} dni wolnych (urlop, choroba).",
+            "clearFree_one": "{{count}} dzień wolny (urlop, choroba).",
+            "clearFree_few": "{{count}} dni wolne (urlop, choroba).",
+            "clearFree_many": "{{count}} dni wolnych (urlop, choroba).",
+            "clearBeside": "Pokaż plan obok zmian",
+            "clearKeep": "Zostaw bez zmian",
+            "clearTooMany": "Wybierz krótszy okres, najwyżej {{max}} dni.",
+            "besideDone": "Plan jest teraz widoczny obok zmian."
         }
     },
     "pairDisplay": {

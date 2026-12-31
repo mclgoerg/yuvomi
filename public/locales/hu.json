@@ -8080,7 +8080,7 @@
             "scopeLater": "Csak ettől: {{date}}",
             "scopeLaterText": "Eddig a terv változatlan marad: {{date}}.",
             "hiddenTitle": "Mentve, de nem látható",
-            "hiddenText": "{{name}} naptárában ezeken a napokon már vannak bejegyzések, és ezek megelőzik a tervet. Ahhoz, hogy a(z) „{{plan}}” {{date}} napjától látsszon, ürítsd ki ezeket a napokat.",
+            "hiddenText": "{{name}} számára ezeken a napokon már vannak bejegyzések, és ezek {{date}} napjától megelőzik a(z) „{{plan}}” tervet.",
             "clearDays": "Napok kiürítése",
             "clearNothing": "Ebben az időszakban nincs mit kiüríteni.",
             "clearDetail": "Ezeknek a napoknak a bejegyzései törlődnek a jegyzeteikkel és mezőikkel együtt. Közvetlenül utána visszavonhatod.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Órák megtartása a műszak mellett",
             "lessonsReplace": "Ezen napok óráinak lecserélése",
             "lessonsOnDay": "{{count}} óra egy tervből",
-            "lessonsOnDay_one": "{{count}} óra egy tervből"
+            "lessonsOnDay_one": "{{count}} óra egy tervből",
+            "clearShifts": "{{count}} műszak ebben az időszakban.",
+            "clearShifts_one": "{{count}} műszak ebben az időszakban.",
+            "clearFree": "{{count}} szabad nap (szabadság, betegség).",
+            "clearFree_one": "{{count}} szabad nap (szabadság, betegség).",
+            "clearBeside": "A terv megjelenítése a műszakok mellett",
+            "clearKeep": "Maradjon így",
+            "clearTooMany": "Válasszon rövidebb időszakot, legfeljebb {{max}} napot.",
+            "besideDone": "A terv most a műszakok mellett látszik."
         }
     },
     "pairDisplay": {

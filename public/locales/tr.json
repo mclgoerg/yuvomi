@@ -8080,7 +8080,7 @@
             "scopeLater": "Yalnızca {{date}} tarihinden itibaren",
             "scopeLaterText": "{{date}} tarihine kadar plan olduğu gibi kalır.",
             "hiddenTitle": "Kaydedildi ama görünmüyor",
-            "hiddenText": "{{name}} için bu günlerde zaten kayıtlar var ve bunlar plandan önce gelir. “{{plan}}” planını {{date}} tarihinden itibaren görmek için bu günleri boşaltın.",
+            "hiddenText": "{{name}} için bu günlerde zaten kayıtlar var ve bunlar {{date}} tarihinden itibaren “{{plan}}” planından önce gelir.",
             "clearDays": "Günleri boşalt",
             "clearNothing": "Bu aralıkta boşaltılacak bir şey yok.",
             "clearDetail": "Bu günlerin kayıtları, notları ve alanlarıyla birlikte silinir. Hemen ardından bunu geri alabilirsiniz.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Dersleri vardiyanın yanında tut",
             "lessonsReplace": "Bu günlerdeki dersleri değiştir",
             "lessonsOnDay": "Bir plandan {{count}} ders",
-            "lessonsOnDay_one": "Bir plandan {{count}} ders"
+            "lessonsOnDay_one": "Bir plandan {{count}} ders",
+            "clearShifts": "Bu aralıkta {{count}} vardiya var.",
+            "clearShifts_one": "Bu aralıkta {{count}} vardiya var.",
+            "clearFree": "{{count}} boş gün (izin, hastalık).",
+            "clearFree_one": "{{count}} boş gün (izin, hastalık).",
+            "clearBeside": "Planı vardiyaların yanında göster",
+            "clearKeep": "Olduğu gibi bırak",
+            "clearTooMany": "Lütfen daha kısa bir aralık seçin, en fazla {{max}} gün.",
+            "besideDone": "Plan artık vardiyaların yanında görünüyor."
         }
     },
     "pairDisplay": {

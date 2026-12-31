@@ -8082,7 +8082,7 @@
             "scopeLater": "Seulement à partir du {{date}}",
             "scopeLaterText": "Jusqu'au {{date}}, le plan reste tel quel.",
             "hiddenTitle": "Enregistré, mais non visible",
-            "hiddenText": "{{name}} a déjà des entrées ces jours-là, et elles passent avant le plan. Pour voir « {{plan}} » à partir du {{date}}, videz ces jours.",
+            "hiddenText": "{{name}} a déjà des entrées ces jours-là, et elles passent avant le plan « {{plan}} » à partir du {{date}}.",
             "clearDays": "Vider les jours",
             "clearNothing": "Il n'y a rien à vider sur cette période.",
             "clearDetail": "Les entrées de ces jours sont supprimées, avec leurs notes et leurs champs. Vous pouvez annuler juste après.",
@@ -8099,7 +8099,15 @@
             "lessonsKeep": "Garder les cours à côté du poste",
             "lessonsReplace": "Remplacer les cours de ces jours",
             "lessonsOnDay": "{{count}} cours d'un plan",
-            "lessonsOnDay_one": "{{count}} cours d'un plan"
+            "lessonsOnDay_one": "{{count}} cours d'un plan",
+            "clearShifts": "{{count}} services sur cette période.",
+            "clearShifts_one": "{{count}} service sur cette période.",
+            "clearFree": "{{count}} jours libres (congé, maladie).",
+            "clearFree_one": "{{count}} jour libre (congé, maladie).",
+            "clearBeside": "Afficher le plan à côté des services",
+            "clearKeep": "Laisser tel quel",
+            "clearTooMany": "Choisissez une période plus courte, {{max}} jours au maximum.",
+            "besideDone": "Le plan s’affiche désormais à côté des services."
         }
     },
     "pairDisplay": {

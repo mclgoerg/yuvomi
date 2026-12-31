@@ -8506,7 +8506,7 @@
             "scopeLater": "Только с {{date}}",
             "scopeLaterText": "До {{date}} план остаётся как есть.",
             "hiddenTitle": "Сохранено, но не видно",
-            "hiddenText": "У {{name}} в эти дни уже есть записи, и они важнее плана. Чтобы «{{plan}}» был виден с {{date}}, очистите эти дни.",
+            "hiddenText": "У {{name}} в эти дни уже есть записи, и с {{date}} они важнее плана «{{plan}}».",
             "clearDays": "Очистить дни",
             "clearNothing": "В этом периоде нечего очищать.",
             "clearDetail": "Записи этих дней будут удалены вместе с заметками и полями. Сразу после этого действие можно отменить.",
@@ -8531,7 +8531,19 @@
             "lessonsOnDay": "{{count}} урока из плана",
             "lessonsOnDay_one": "{{count}} урок из плана",
             "lessonsOnDay_few": "{{count}} урока из плана",
-            "lessonsOnDay_many": "{{count}} уроков из плана"
+            "lessonsOnDay_many": "{{count}} уроков из плана",
+            "clearShifts": "{{count}} смен в этом периоде.",
+            "clearShifts_one": "{{count}} смена в этом периоде.",
+            "clearShifts_few": "{{count}} смены в этом периоде.",
+            "clearShifts_many": "{{count}} смен в этом периоде.",
+            "clearFree": "{{count}} свободных дней (отпуск, болезнь).",
+            "clearFree_one": "{{count}} свободный день (отпуск, болезнь).",
+            "clearFree_few": "{{count}} свободных дня (отпуск, болезнь).",
+            "clearFree_many": "{{count}} свободных дней (отпуск, болезнь).",
+            "clearBeside": "Показать план рядом со сменами",
+            "clearKeep": "Оставить как есть",
+            "clearTooMany": "Выберите период короче, не более {{max}} дней.",
+            "besideDone": "План теперь показывается рядом со сменами."
         }
     },
     "pairDisplay": {

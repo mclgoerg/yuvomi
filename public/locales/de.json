@@ -8080,7 +8080,7 @@
             "scopeLater": "Erst ab {{date}}",
             "scopeLaterText": "Bis {{date}} bleibt der Plan, wie er ist.",
             "hiddenTitle": "Gespeichert, aber nicht zu sehen",
-            "hiddenText": "Bei {{name}} sind an diesen Tagen schon Einträge da, und die gehen vor. Damit „{{plan}}“ ab {{date}} zu sehen ist, leere diese Tage.",
+            "hiddenText": "{{name}} hat an diesen Tagen schon Einträge, und die gehen dem Plan „{{plan}}“ ab dem {{date}} vor.",
             "clearDays": "Tage leeren",
             "clearNothing": "In diesem Zeitraum gibt es nichts zu leeren.",
             "clearDetail": "Die Einträge dieser Tage werden entfernt, samt Notizen und Feldern. Direkt danach kannst du das rückgängig machen.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Stunden neben der Schicht behalten",
             "lessonsReplace": "Stunden an diesen Tagen ersetzen",
             "lessonsOnDay": "{{count}} Stunden aus einem Plan",
-            "lessonsOnDay_one": "{{count}} Stunde aus einem Plan"
+            "lessonsOnDay_one": "{{count}} Stunde aus einem Plan",
+            "clearShifts": "{{count}} Schichten in diesem Zeitraum.",
+            "clearShifts_one": "{{count}} Schicht in diesem Zeitraum.",
+            "clearFree": "{{count}} freie Tage (Urlaub, krank).",
+            "clearFree_one": "{{count}} freier Tag (Urlaub, krank).",
+            "clearBeside": "Plan neben den Schichten zeigen",
+            "clearKeep": "So lassen",
+            "clearTooMany": "Bitte einen kürzeren Zeitraum wählen, höchstens {{max}} Tage.",
+            "besideDone": "Der Plan steht jetzt neben den Schichten."
         }
     },
     "pairDisplay": {

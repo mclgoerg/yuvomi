@@ -8080,7 +8080,7 @@
             "scopeLater": "Mula {{date}} lang",
             "scopeLaterText": "Hanggang {{date}}, mananatili ang plano gaya ng dati.",
             "hiddenTitle": "Na-save, pero hindi nakikita",
-            "hiddenText": "May mga entry na si {{name}} sa mga araw na ito, at nauuna ang mga iyon sa plano. Para makita ang “{{plan}}” mula {{date}}, linisin ang mga araw na iyon.",
+            "hiddenText": "May mga entry na si {{name}} sa mga araw na ito, at nauuna ang mga iyon sa planong “{{plan}}” mula {{date}}.",
             "clearDays": "Linisin ang mga araw",
             "clearNothing": "Walang lilinisin sa saklaw na ito.",
             "clearDetail": "Aalisin ang mga entry ng mga araw na ito, kasama ang mga tala at field. Maibabalik mo ito pagkatapos mismo.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Panatilihin ang mga aralin kasabay ng shift",
             "lessonsReplace": "Palitan ang mga aralin sa mga araw na ito",
             "lessonsOnDay": "{{count}} na aralin mula sa plano",
-            "lessonsOnDay_one": "{{count}} aralin mula sa plano"
+            "lessonsOnDay_one": "{{count}} aralin mula sa plano",
+            "clearShifts": "{{count}} shift sa saklaw na ito.",
+            "clearShifts_one": "{{count}} shift sa saklaw na ito.",
+            "clearFree": "{{count}} libreng araw (bakasyon, maysakit).",
+            "clearFree_one": "{{count}} libreng araw (bakasyon, maysakit).",
+            "clearBeside": "Ipakita ang plano sa tabi ng mga shift",
+            "clearKeep": "Hayaan na lang",
+            "clearTooMany": "Pumili ng mas maikling saklaw, hanggang {{max}} araw.",
+            "besideDone": "Makikita na ang plano sa tabi ng mga shift."
         }
     },
     "pairDisplay": {

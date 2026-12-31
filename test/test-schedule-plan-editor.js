@@ -180,7 +180,7 @@ test('a pause without holidays in the household says so and links to the setting
     assert.ok(page.container.querySelector('[data-action="plan-holiday-settings"]'));
   });
   await editing({ answers: { '/preferences': { data: { holiday_country: 'DE', holiday_show_public: true } } } }, async (page) => {
-    assert.equal(page.container.querySelector('[data-action="plan-holiday-settings"]'), null);
+    assert.ok(!page.container.querySelector('[data-action="plan-holiday-settings"]'));
   });
 });
 
@@ -210,12 +210,12 @@ const grid = (/** @type {Record<string, unknown>} */ over = {}) => plan({
 
 test('a reader can look at a plan and change nothing', async () => {
   await editing({ access: 'read', stored: grid() }, async (page) => {
-    assert.equal(page.container.querySelector('[data-action="plan-done"]'), null);
+    assert.ok(!page.container.querySelector('[data-action="plan-done"]'));
     for (const selector of ['[data-action="plan-cell"]', '[data-action="plan-repeat"]', '[data-action="plan-validity"]', '[data-action="plan-times"]', '[name="plan-name"]']) {
       assert.ok(page.container.querySelector(selector).disabled, `${selector} is locked`);
     }
-    assert.equal(page.container.querySelector('[data-action="plan-shift-weeks"]'), null);
-    assert.equal(page.container.querySelector('[data-action="plan-delete"]'), null);
+    assert.ok(!page.container.querySelector('[data-action="plan-shift-weeks"]'));
+    assert.ok(!page.container.querySelector('[data-action="plan-delete"]'));
     await (await editorPage()).view.testApi.save();
     assert.deepEqual(writes(page), []);
   });
@@ -437,4 +437,63 @@ test('two lessons of one day stay two in the calendar', async () => {
   }), 'allday-holiday', { clickable: true }).match(/data-schedule-key="([^"]+)"/)?.[1];
   assert.ok(key(1), 'the chip can be opened');
   assert.notEqual(key(1), key(2), 'and each opens its own lesson');
+});
+
+/** A new plan behind days that are filled in: a shift with note and field, a free day, a shift with own times. */
+const filledRows = () => [
+  { user_id: 1, date_key: '2026-10-14', shift_type_id: 1, note: 'swap with Kim', field_values: {} },
+  { user_id: 1, date_key: '2026-10-15', shift_type_id: null, note: 'sick', field_values: {} },
+  { user_id: 1, date_key: '2026-10-16', shift_type_id: 1, note: null, field_values: {}, start_time: '07:00', end_time: '11:00' },
+];
+async function hidden(/** @type {(page: any) => unknown} */ fn) {
+  const { offerToClear } = await import('../public/pages/schedule/plan-hidden.ts');
+  const answers = { '/schedule/entries': { data: { entries: [] } }, '/schedule/overrides': { data: filledRows() }, '/schedule/plans': { data: [] }, '/schedule/subjects': { data: [] } };
+  await withSchedule({ width: 390, path: '/schedule/plans', types: [shiftTypeRow()], answers }, async (page) => {
+    await offerToClear(/** @type {any} */ (plan({ pause_public_holidays: false })));
+    await settle(20);
+    await fn(page);
+  });
+}
+const undoLast = async (/** @type {any} */ page) => {
+  const [, , , undo] = page.toasts.at(-1);
+  await undo();
+  await settle(30);
+};
+const BULK = 'PUT /schedule/overrides/bulk';
+
+test('clearing the days of a hidden plan, and its undo, are one request each and bring everything back', async () => {
+  await hidden(async (page) => {
+    const sheet = await page.dialog();
+    assert.match(sheet.textContent, /clearShifts.*clearFree/s, 'it says what would go');
+    await page.tap('[data-panel="clear"]');
+    await settle(30);
+    assert.deepEqual(writes(page), [BULK]);
+    assert.deepEqual(page.bodies[0][2], { user_id: 1, days: [], clear: ['2026-10-14', '2026-10-15', '2026-10-16'] });
+    await undoLast(page);
+    assert.deepEqual(writes(page), [BULK, BULK], 'one request, nothing day by day');
+    assert.deepEqual(page.bodies[1][2].days, [
+      { date_key: '2026-10-14', shift_type_id: 1, note: 'swap with Kim', field_values: {} },
+      { date_key: '2026-10-15', shift_type_id: null, note: 'sick', field_values: {} },
+      { date_key: '2026-10-16', shift_type_id: 1, note: null, field_values: {}, start_time: '07:00', end_time: '11:00', keep_lessons: false },
+    ]);
+  });
+});
+
+test('a hidden plan can show beside the shifts, or everything stays as it is', async () => {
+  await hidden(async (page) => {
+    await page.dialog();
+    await page.tap('[data-panel="beside"]');
+    await settle(30);
+    assert.deepEqual(page.bodies[0][2], { user_id: 1, clear: [], days: [
+      { date_key: '2026-10-14', shift_type_id: 1, keep_lessons: true }, { date_key: '2026-10-16', shift_type_id: 1, keep_lessons: true },
+    ] }, 'the free day stays free');
+    await undoLast(page);
+    assert.deepEqual(page.bodies[1][2].days.map((/** @type {any} */ day) => day.keep_lessons), [false, false]);
+  });
+  await hidden(async (page) => {
+    await page.dialog();
+    await page.tap('[data-panel="keep"]');
+    await settle(20);
+    assert.deepEqual(writes(page), []);
+  });
 });

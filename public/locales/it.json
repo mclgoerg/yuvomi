@@ -8082,7 +8082,7 @@
             "scopeLater": "Solo dal {{date}}",
             "scopeLaterText": "Fino al {{date}} il piano resta com'è.",
             "hiddenTitle": "Salvato, ma non visibile",
-            "hiddenText": "{{name}} ha già voci in questi giorni, e hanno la precedenza sul piano. Per vedere «{{plan}}» dal {{date}}, svuota quei giorni.",
+            "hiddenText": "{{name}} ha già delle voci in questi giorni e hanno la precedenza sul piano “{{plan}}” dal {{date}}.",
             "clearDays": "Svuota i giorni",
             "clearNothing": "In questo periodo non c'è niente da svuotare.",
             "clearDetail": "Le voci di questi giorni vengono rimosse, con note e campi. Puoi annullare subito dopo.",
@@ -8099,7 +8099,15 @@
             "lessonsKeep": "Mantieni le lezioni accanto al turno",
             "lessonsReplace": "Sostituisci le lezioni di questi giorni",
             "lessonsOnDay": "{{count}} lezioni di un piano",
-            "lessonsOnDay_one": "{{count}} lezione di un piano"
+            "lessonsOnDay_one": "{{count}} lezione di un piano",
+            "clearShifts": "{{count}} turni in questo periodo.",
+            "clearShifts_one": "{{count}} turno in questo periodo.",
+            "clearFree": "{{count}} giorni liberi (ferie, malattia).",
+            "clearFree_one": "{{count}} giorno libero (ferie, malattia).",
+            "clearBeside": "Mostra il piano accanto ai turni",
+            "clearKeep": "Lascia così",
+            "clearTooMany": "Scegli un periodo più breve, al massimo {{max}} giorni.",
+            "besideDone": "Ora il piano compare accanto ai turni."
         }
     },
     "pairDisplay": {

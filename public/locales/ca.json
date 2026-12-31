@@ -8080,7 +8080,7 @@
             "scopeLater": "Només a partir del {{date}}",
             "scopeLaterText": "Fins al {{date}} el pla es queda com està.",
             "hiddenTitle": "Desat, però no visible",
-            "hiddenText": "{{name}} ja té entrades aquests dies, i tenen prioritat sobre el pla. Per veure «{{plan}}» a partir del {{date}}, buida aquests dies.",
+            "hiddenText": "{{name}} ja té entrades en aquests dies, i passen per davant del pla «{{plan}}» a partir del {{date}}.",
             "clearDays": "Buida els dies",
             "clearNothing": "No hi ha res per buidar en aquest període.",
             "clearDetail": "Les entrades d'aquests dies s'eliminen, amb les notes i els camps. Ho pots desfer just després.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Mantén les classes al costat del torn",
             "lessonsReplace": "Substitueix les classes d'aquests dies",
             "lessonsOnDay": "{{count}} classes d'un pla",
-            "lessonsOnDay_one": "{{count}} classe d'un pla"
+            "lessonsOnDay_one": "{{count}} classe d'un pla",
+            "clearShifts": "{{count}} torns en aquest període.",
+            "clearShifts_one": "{{count}} torn en aquest període.",
+            "clearFree": "{{count}} dies lliures (vacances, baixa).",
+            "clearFree_one": "{{count}} dia lliure (vacances, baixa).",
+            "clearBeside": "Mostra el pla al costat dels torns",
+            "clearKeep": "Deixa-ho així",
+            "clearTooMany": "Tria un període més curt, com a màxim {{max}} dies.",
+            "besideDone": "El pla ara es mostra al costat dels torns."
         }
     },
     "pairDisplay": {

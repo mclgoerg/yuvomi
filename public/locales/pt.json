@@ -8092,7 +8092,7 @@
             "scopeLater": "Apenas a partir de {{date}}",
             "scopeLaterText": "Até {{date}} o plano fica como está.",
             "hiddenTitle": "Guardado, mas não visível",
-            "hiddenText": "{{name}} já tem registos nestes dias e estes têm prioridade sobre o plano. Para ver “{{plan}}” a partir de {{date}}, limpe esses dias.",
+            "hiddenText": "{{name}} já tem registos nestes dias e estes têm prioridade sobre o plano “{{plan}}” a partir de {{date}}.",
             "clearDays": "Limpar os dias",
             "clearNothing": "Não há nada a limpar neste período.",
             "clearDetail": "Os registos destes dias são removidos, com as notas e os campos. Pode anular logo a seguir.",
@@ -8109,7 +8109,15 @@
             "lessonsKeep": "Manter as aulas ao lado do turno",
             "lessonsReplace": "Substituir as aulas nestes dias",
             "lessonsOnDay": "{{count}} aulas de um plano",
-            "lessonsOnDay_one": "{{count}} aula de um plano"
+            "lessonsOnDay_one": "{{count}} aula de um plano",
+            "clearShifts": "{{count}} turnos neste período.",
+            "clearShifts_one": "{{count}} turno neste período.",
+            "clearFree": "{{count}} dias livres (férias, doença).",
+            "clearFree_one": "{{count}} dia livre (férias, doença).",
+            "clearBeside": "Mostrar o plano ao lado dos turnos",
+            "clearKeep": "Deixar como está",
+            "clearTooMany": "Escolha um período mais curto, no máximo {{max}} dias.",
+            "besideDone": "O plano aparece agora ao lado dos turnos."
         }
     },
     "pairDisplay": {

@@ -8080,7 +8080,7 @@
             "scopeLater": "Hanya mulai {{date}}",
             "scopeLaterText": "Sampai {{date}} rencana tetap seperti semula.",
             "hiddenTitle": "Tersimpan, tetapi tidak terlihat",
-            "hiddenText": "{{name}} sudah memiliki entri pada hari-hari ini, dan entri itu didahulukan. Agar “{{plan}}” terlihat mulai {{date}}, kosongkan hari-hari tersebut.",
+            "hiddenText": "{{name}} sudah punya entri pada hari-hari ini, dan entri itu didahulukan dari rencana “{{plan}}” mulai {{date}}.",
             "clearDays": "Kosongkan hari",
             "clearNothing": "Tidak ada yang perlu dikosongkan pada rentang ini.",
             "clearDetail": "Entri pada hari-hari ini dihapus beserta catatan dan kolomnya. Anda dapat membatalkannya segera setelahnya.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Pertahankan pelajaran di samping shift",
             "lessonsReplace": "Ganti pelajaran pada hari-hari ini",
             "lessonsOnDay": "{{count}} pelajaran dari rencana",
-            "lessonsOnDay_one": "{{count}} pelajaran dari rencana"
+            "lessonsOnDay_one": "{{count}} pelajaran dari rencana",
+            "clearShifts": "{{count}} shift dalam rentang ini.",
+            "clearShifts_one": "{{count}} shift dalam rentang ini.",
+            "clearFree": "{{count}} hari bebas (cuti, sakit).",
+            "clearFree_one": "{{count}} hari bebas (cuti, sakit).",
+            "clearBeside": "Tampilkan rencana di samping shift",
+            "clearKeep": "Biarkan saja",
+            "clearTooMany": "Pilih rentang yang lebih pendek, paling banyak {{max}} hari.",
+            "besideDone": "Rencana kini tampil di samping shift."
         }
     },
     "pairDisplay": {

@@ -8080,7 +8080,7 @@
             "scopeLater": "{{date}}からのみ",
             "scopeLaterText": "{{date}}までの予定表は今のままです。",
             "hiddenTitle": "保存しましたが表示されていません",
-            "hiddenText": "{{name}}にはこれらの日にすでに予定が入っていて、予定表より優先されます。{{date}}から「{{plan}}」を表示するには、その日を空にしてください。",
+            "hiddenText": "{{name}}にはこれらの日にすでに予定が入っていて、{{date}}からの予定表「{{plan}}」より優先されます。",
             "clearDays": "日を空にする",
             "clearNothing": "この期間には空にするものがありません。",
             "clearDetail": "これらの日の予定は、メモや入力項目も含めてすべて削除されます。削除した直後であれば、この操作を元に戻して予定を復元することができます。よく確認してから実行してください。",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "シフトと並べて授業を残す",
             "lessonsReplace": "これらの日の授業を置き換える",
             "lessonsOnDay": "予定表の授業{{count}}コマ",
-            "lessonsOnDay_one": "予定表の授業{{count}}コマ"
+            "lessonsOnDay_one": "予定表の授業{{count}}コマ",
+            "clearShifts": "この期間のシフト: {{count}}件。",
+            "clearShifts_one": "この期間のシフト: {{count}}件。",
+            "clearFree": "休みの日(休暇・病欠): {{count}}日。",
+            "clearFree_one": "休みの日(休暇・病欠): {{count}}日。",
+            "clearBeside": "シフトと並べて予定表を表示",
+            "clearKeep": "このままにする",
+            "clearTooMany": "期間を短くしてください(最大{{max}}日)。",
+            "besideDone": "予定表がシフトと並んで表示されます。"
         }
     },
     "pairDisplay": {

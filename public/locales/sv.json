@@ -8080,7 +8080,7 @@
             "scopeLater": "Bara från {{date}}",
             "scopeLaterText": "Till {{date}} förblir planen som den är.",
             "hiddenTitle": "Sparat, men syns inte",
-            "hiddenText": "{{name}} har redan poster de här dagarna och de går före planen. Töm dagarna för att se ”{{plan}}” från {{date}}.",
+            "hiddenText": "{{name}} har redan poster de här dagarna, och de går före planen ”{{plan}}” från {{date}}.",
             "clearDays": "Töm dagarna",
             "clearNothing": "Det finns inget att tömma under den här perioden.",
             "clearDetail": "Posterna för de här dagarna tas bort, med anteckningar och fält. Du kan ångra direkt efteråt.",
@@ -8097,7 +8097,15 @@
             "lessonsKeep": "Behåll lektionerna vid sidan av passet",
             "lessonsReplace": "Ersätt lektionerna de här dagarna",
             "lessonsOnDay": "{{count}} lektioner från en plan",
-            "lessonsOnDay_one": "{{count}} lektion från en plan"
+            "lessonsOnDay_one": "{{count}} lektion från en plan",
+            "clearShifts": "{{count}} skift i den här perioden.",
+            "clearShifts_one": "{{count}} skift i den här perioden.",
+            "clearFree": "{{count}} lediga dagar (semester, sjuk).",
+            "clearFree_one": "{{count}} ledig dag (semester, sjuk).",
+            "clearBeside": "Visa planen bredvid skiften",
+            "clearKeep": "Låt det vara",
+            "clearTooMany": "Välj en kortare period, högst {{max}} dagar.",
+            "besideDone": "Planen visas nu bredvid skiften."
         }
     },
     "pairDisplay": {
