@@ -99,12 +99,24 @@ export const ALL_PRESETS = Object.freeze([...new Map(
 // wird der Code beim Anlegen; bestehende Schichtarten behalten ihren.
 const NUMERIC_PRESET_CODES = Object.freeze({ period1: '1', period2: '2', period3: '3', period4: '4', fullDay: '24' });
 
-export function presetShortCode(preset: any) {
+function presetShortCode(preset: any) {
   const numeric = (NUMERIC_PRESET_CODES as Record<string, string>)[preset.key];
   if (numeric) return numeric;
   const key = `schedule.presetCodes.${preset.key}`;
   const code = t(key);
   return code && code !== key ? code : preset.shortCode;
+}
+
+/**
+ * The short code a preset is saved with: a word ("Early"), not a letter, so the month can show it. Numbers (lessons,
+ * 24 h) stay. Matching what a household already has keeps using the letters of before.
+ */
+export function presetShortWord(preset: any) {
+  const code = presetShortCode(preset);
+  if (/^\d+$/.test(code)) return code;
+  const key = `schedule.presetWords.${preset.key}`;
+  const word = t(key);
+  return word && word !== key ? word : code;
 }
 
 /**
@@ -122,7 +134,7 @@ function presetAlreadyThere(preset: any, types = state.types) {
   const codes = new Set(types.map((type) => type.short_code));
   const names = new Set(types.map((type) => String(type.name ?? '').trim().toLowerCase()));
   const looks = new Set(types.map((type) => `${type.icon ?? ''}|${String(type.color ?? '').toUpperCase()}`));
-  return codes.has(presetShortCode(preset)) || codes.has(preset.shortCode)
+  return codes.has(presetShortWord(preset)) || codes.has(presetShortCode(preset)) || codes.has(preset.shortCode)
     || names.has(shiftPresetLabel(preset.key).trim().toLowerCase())
     || looks.has(`${preset.icon}|${preset.color.toUpperCase()}`);
 }
@@ -484,7 +496,7 @@ const actions = {
       for (const preset of template) {
         // Schon da: presetAlreadyThere() - Code, Name oder Symbol und Farbe.
         if (presetAlreadyThere(preset, existing)) continue;
-        const code = presetShortCode(preset);
+        const code = presetShortWord(preset);
         await api.post('/schedule/shift-types', {
           name: shiftPresetLabel(preset.key),
           short_code: code,

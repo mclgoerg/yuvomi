@@ -14,128 +14,124 @@
 # GET /api/v1/schedule/shift-types 200
 <main data-popover-menus="true" id="component-root">
   <div class="app-page app-page--full schedule-page" data-composition="full">
-    <header class="page-toolbar page-toolbar--period page-toolbar--period-inline page-toolbar--wrap schedule-toolbar">
+    <header class="page-toolbar sv-head sv-head--page" data-period-keys="1">
       <h1 class="page-toolbar__title">
         Schichtplan
       </h1>
-      <div class="page-toolbar__center schedule-nav" data-period-keys="1">
-        <div aria-label="März 2026" class="schedule-stat-stepper" role="group">
-          <button aria-keyshortcuts="ArrowLeft" aria-label="Vorheriger Monat" class="btn btn--icon period-stepper__prev" data-action="stats-period" data-direction="prev" type="button">
-            <i aria-hidden="true" data-lucide="chevron-left">
+      <div class="sv-head__content">
+        <div class="sv-head__page">
+          <button class="btn btn--ghost sv-back" data-action="sv-back" type="button">
+            <i aria-hidden="true" class="sv-flip" data-lucide="chevron-left">
             </i>
+            Zurück
           </button>
-          <span aria-live="polite" class="period-stepper__value schedule-stat-stepper__label">
-            März 2026
-          </span>
-          <button aria-keyshortcuts="ArrowRight" aria-label="Nächster Monat" class="btn btn--icon period-stepper__next" data-action="stats-period" data-direction="next" type="button">
-            <i aria-hidden="true" data-lucide="chevron-right">
-            </i>
-          </button>
-          <button class="btn btn--secondary is-current period-stepper__reset" data-action="stats-period" data-direction="today" inert type="button">
-            Heute
-          </button>
+          <h2 class="sv-head__heading">
+            Statistik
+          </h2>
         </div>
-        <div aria-label="Zeitraum" class="has-seg-indicator schedule-stat-mode segmented" role="group">
-          <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
-          </span>
-          <button aria-pressed="true" class="is-active segmented__item" data-action="stats-mode" data-mode="month" data-seg-active type="button">
-            Monat
-          </button>
-          <button aria-pressed="false" class="segmented__item" data-action="stats-mode" data-mode="trend" type="button">
-            Verlauf
-          </button>
-          <button aria-pressed="false" class="segmented__item" data-action="stats-mode" data-mode="custom" type="button">
-            Zeitraum
-          </button>
-        </div>
-        <div aria-label="Person" class="schedule-stat-people schedule-stat-people--nav" role="group">
-          <button aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="all" type="button">
-            Alle
-          </button>
-          <button aria-label="Admin" aria-pressed="true" class="filter-chip filter-chip--active schedule-stat-chip" data-action="stats-person" data-person="1" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
-                A
+        <div class="schedule-nav">
+          <div aria-label="März 2026" class="schedule-stat-stepper" role="group">
+            <button aria-keyshortcuts="ArrowLeft" aria-label="Vorheriger Monat" class="btn btn--icon period-stepper__prev" data-action="stats-period" data-direction="prev" type="button">
+              <i aria-hidden="true" data-lucide="chevron-left">
+              </i>
+            </button>
+            <span aria-live="polite" class="period-stepper__value schedule-stat-stepper__label">
+              März 2026
+            </span>
+            <button aria-keyshortcuts="ArrowRight" aria-label="Nächster Monat" class="btn btn--icon period-stepper__next" data-action="stats-period" data-direction="next" type="button">
+              <i aria-hidden="true" data-lucide="chevron-right">
+              </i>
+            </button>
+            <button class="btn btn--secondary is-current period-stepper__reset" data-action="stats-period" data-direction="today" inert type="button">
+              Heute
+            </button>
+          </div>
+          <div aria-label="Zeitraum" class="has-seg-indicator schedule-stat-mode segmented" role="group">
+            <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+            </span>
+            <button aria-pressed="true" class="is-active segmented__item" data-action="stats-mode" data-mode="month" data-seg-active type="button">
+              Monat
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="stats-mode" data-mode="trend" type="button">
+              Verlauf
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="stats-mode" data-mode="custom" type="button">
+              Zeitraum
+            </button>
+          </div>
+          <div aria-label="Person" class="schedule-stat-people schedule-stat-people--nav" role="group">
+            <button aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="all" type="button">
+              Alle
+            </button>
+            <button aria-label="Admin" aria-pressed="true" class="filter-chip filter-chip--active schedule-stat-chip" data-action="stats-person" data-person="1" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                  A
+                </span>
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              Admin
-            </span>
-          </button>
-          <button aria-label="caregiver" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="4" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
-                CA
+              <span class="schedule-stat-chip__name">
+                Admin
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              caregiver
-            </span>
-          </button>
-          <button aria-label="child" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="3" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
-                CH
+            </button>
+            <button aria-label="caregiver" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="4" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                  CA
+                </span>
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              child
-            </span>
-          </button>
-          <button aria-label="member" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="2" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
-                ME
+              <span class="schedule-stat-chip__name">
+                caregiver
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              member
-            </span>
-          </button>
-          <button aria-label="member_none" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="5" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
-                MM
+            </button>
+            <button aria-label="child" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="3" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                  CH
+                </span>
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              member_none
-            </span>
-          </button>
-          <button aria-label="member_read" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="6" type="button">
-            <span class="avatar-stack">
-              <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
-                MB
+              <span class="schedule-stat-chip__name">
+                child
               </span>
-            </span>
-            <span class="schedule-stat-chip__name">
-              member_read
-            </span>
-          </button>
+            </button>
+            <button aria-label="member" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="2" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                  ME
+                </span>
+              </span>
+              <span class="schedule-stat-chip__name">
+                member
+              </span>
+            </button>
+            <button aria-label="member_none" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="5" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                  MM
+                </span>
+              </span>
+              <span class="schedule-stat-chip__name">
+                member_none
+              </span>
+            </button>
+            <button aria-label="member_read" aria-pressed="false" class="filter-chip schedule-stat-chip" data-action="stats-person" data-person="6" type="button">
+              <span class="avatar-stack">
+                <span class="avatar-stack__item" style="width: 20px; height: 20px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                  MB
+                </span>
+              </span>
+              <span class="schedule-stat-chip__name">
+                member_read
+              </span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="page-toolbar__actions">
       </div>
-      <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
-        <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
-        </span>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="-1" type="button">
-          Mein Plan
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="-1" type="button">
-          Haushalt
-        </button>
-        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="0" type="button">
-          Statistik
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="-1" type="button">
-          Einrichten
-        </button>
-      </div>
     </header>
     <div class="schedule-today-slot">
     </div>
-    <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
+    <div class="schedule-body" id="schedule-body">
       <div class="page-scrollport schedule-content" data-scroll-port="schedule">
         <section class="schedule-statistics">
           <div aria-label="Person" class="schedule-stat-people schedule-stat-people--content" role="group">
@@ -641,7 +637,7 @@
         </section>
       </div>
     </div>
-    <button class="page-fab" data-dock-label="Schichtart" hidden id="schedule-fab" style="display: none;" type="button">
+    <button aria-label="Eintrag hinzufügen" class="page-fab" data-dock-label="Eintrag" hidden id="schedule-fab" style="display: none;" type="button">
       <i aria-hidden="true" data-lucide="plus">
       </i>
     </button>

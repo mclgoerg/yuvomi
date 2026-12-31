@@ -1,10 +1,10 @@
 # GET /api/v1/auth/me 200
 # GET /api/v1/auth/users 200
+# GET /api/v1/calendar/holidays?from=2026-03-08&to=2026-03-15 200
 # GET /api/v1/preferences 200
 # GET /api/v1/schedule/custom-fields 200
-# GET /api/v1/schedule/entries?from=2026-02-22&to=2026-04-05&user_id=1 200
+# GET /api/v1/schedule/entries?from=2026-03-08&to=2026-03-15 200
 # GET /api/v1/schedule/entries?from=2026-03-11&to=2026-03-11 200
-# GET /api/v1/schedule/entries?from=2026-03-11&to=2026-07-09&user_id=1 200
 # GET /api/v1/schedule/extras 200
 # GET /api/v1/schedule/household-members 200
 # GET /api/v1/schedule/overrides 200
@@ -15,898 +15,561 @@
 # GET /api/v1/schedule/shift-types 200
 <main data-popover-menus="true" id="component-root">
   <div class="app-page app-page--full schedule-page" data-composition="full">
-    <header class="page-toolbar page-toolbar--period page-toolbar--period-inline page-toolbar--wrap schedule-toolbar">
+    <header class="page-toolbar sv-head" data-period-keys="1">
       <h1 class="page-toolbar__title">
         Schichtplan
       </h1>
-      <div class="page-toolbar__center schedule-nav" data-period-keys="1">
-        <div aria-label="März 2026" class="mine-stepper" role="group">
-          <button aria-keyshortcuts="ArrowLeft" aria-label="Vorheriger Monat" class="btn btn--icon period-stepper__prev" data-action="mine-month" data-direction="prev" type="button">
-            <i aria-hidden="true" data-lucide="chevron-left">
+      <div class="sv-head__content">
+        <div class="sv-head__views">
+          <div aria-label="Ansicht" class="has-seg-indicator segmented sv-views" role="group">
+            <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+            </span>
+            <button aria-pressed="true" class="is-active segmented__item" data-action="sv-view" data-seg-active data-view="day" type="button">
+              Tag
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="sv-view" data-view="week" type="button">
+              Woche
+            </button>
+            <button aria-pressed="false" class="segmented__item" data-action="sv-view" data-view="month" type="button">
+              Monat
+            </button>
+          </div>
+        </div>
+        <div class="sv-head__period">
+          <div class="period-stepper sv-period">
+            <button aria-label="Vorheriger Tag" class="btn btn--ghost btn--icon period-stepper__prev" data-action="sv-step" data-direction="prev" type="button">
+              <i aria-hidden="true" class="sv-flip" data-lucide="chevron-left">
+              </i>
+            </button>
+            <button class="sv-period__title" data-action="sv-today" type="button">
+              <span aria-live="polite" class="sv-period__main">
+                Heute
+              </span>
+              <span class="sv-period__sub">
+                Mi, 11.03.
+              </span>
+            </button>
+            <button aria-label="Nächster Tag" class="btn btn--ghost btn--icon period-stepper__next" data-action="sv-step" data-direction="next" type="button">
+              <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
+              </i>
+            </button>
+          </div>
+        </div>
+        <div class="sv-head__people">
+          <button aria-haspopup="dialog" aria-label="Personen: Alle" class="sv-people sv-people--stack" data-action="sv-people" type="button">
+            <span class="avatar-stack">
+              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                A
+              </span>
+              <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                CA
+              </span>
+              <span class="avatar-stack__item avatar-stack__overflow" style="width: 24px; height: 24px; font-size: 11px;" title="4 weitere">
+                +4
+              </span>
+            </span>
+            <i aria-hidden="true" data-lucide="chevron-down">
             </i>
-          </button>
-          <span aria-live="polite" class="mine-stepper__label period-stepper__value">
-            März 2026
-          </span>
-          <button aria-keyshortcuts="ArrowRight" aria-label="Nächster Monat" class="btn btn--icon period-stepper__next" data-action="mine-month" data-direction="next" type="button">
-            <i aria-hidden="true" data-lucide="chevron-right">
-            </i>
-          </button>
-          <button class="btn btn--secondary is-current period-stepper__reset" data-action="mine-month" data-direction="today" inert type="button">
-            Heute
           </button>
         </div>
-        <div aria-label="Person" class="mine-people mine-people--nav" data-person-chips="mine-person" role="group">
-          <button aria-pressed="true" class="filter-chip filter-chip--active filter-chip--sm" data-filter="mine-person" data-value="1" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #DB2777; color: var(--color-text-on-accent);">
-              A
-            </span>
-            <span>
-              Admin
-            </span>
+        <div class="sv-head__menu">
+          <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen" class="btn btn--ghost btn--icon popover-menu__trigger sv-menu" popovertarget="schedule-menu" title="Weitere Aktionen" type="button">
+            <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
+            </i>
           </button>
-          <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="4" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #7C3AED; color: var(--color-text-on-accent);">
-              CA
-            </span>
-            <span>
-              caregiver
-            </span>
-          </button>
-          <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="3" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #D97706; color: var(--color-ink-on-bright);">
-              CH
-            </span>
-            <span>
-              child
-            </span>
-          </button>
-          <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="2" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #059669; color: var(--color-ink-on-bright);">
-              ME
-            </span>
-            <span>
-              member
-            </span>
-          </button>
-          <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="5" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #0891B2; color: var(--color-ink-on-bright);">
-              MM
-            </span>
-            <span>
-              member_none
-            </span>
-          </button>
-          <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="6" type="button">
-            <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #DC2626; color: var(--color-text-on-accent);">
-              MB
-            </span>
-            <span>
-              member_read
-            </span>
-          </button>
+          <div class="popover-menu" id="schedule-menu" popover role="menu">
+            <button class="popover-menu__item" data-action="sv-fill" role="menuitem" type="button">
+              <i aria-hidden="true" class="icon-md" data-lucide="calendar-range">
+              </i>
+              <span>
+                Monat ausfüllen
+              </span>
+            </button>
+            <button class="popover-menu__item" data-action="sv-rotations" role="menuitem" type="button">
+              <i aria-hidden="true" class="icon-md" data-lucide="repeat">
+              </i>
+              <span>
+                Rotationen
+              </span>
+            </button>
+            <button class="popover-menu__item" data-action="sv-types" role="menuitem" type="button">
+              <i aria-hidden="true" class="icon-md" data-lucide="shapes">
+              </i>
+              <span>
+                Schichtarten &amp; Felder
+              </span>
+            </button>
+            <button class="popover-menu__item" data-action="sv-statistics" role="menuitem" type="button">
+              <i aria-hidden="true" class="icon-md" data-lucide="chart-column">
+              </i>
+              <span>
+                Statistik
+              </span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="page-toolbar__actions">
       </div>
-      <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
-        <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
-        </span>
-        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="0" type="button">
-          Mein Plan
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="-1" type="button">
-          Haushalt
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="-1" type="button">
-          Statistik
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="-1" type="button">
-          Einrichten
-        </button>
-      </div>
     </header>
     <div class="schedule-today-slot">
     </div>
-    <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
-      <div class="page-scrollport schedule-content" data-scroll-port="schedule">
-        <section class="mine" data-user-id="1">
-          <div aria-label="Person" class="mine-people mine-people--row page-chip-row" data-person-chips="mine-person" role="group">
-            <button aria-pressed="true" class="filter-chip filter-chip--active filter-chip--sm" data-filter="mine-person" data-value="1" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #DB2777; color: var(--color-text-on-accent);">
-                A
+    <div class="schedule-body" id="schedule-body">
+      <div class="has-rail sv-root sv-root--day">
+        <div class="page-scrollport schedule-content sv-main" data-scroll-port="schedule">
+          <div aria-label="Tage der Woche" class="sv-strip" role="group">
+            <button aria-label="Mo, 09.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-09" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Mo
               </span>
-              <span>
-                Admin
+              <span aria-hidden="true" class="sv-strip__num">
+                9
               </span>
-            </button>
-            <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="4" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #7C3AED; color: var(--color-text-on-accent);">
-                CA
-              </span>
-              <span>
-                caregiver
-              </span>
-            </button>
-            <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="3" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #D97706; color: var(--color-ink-on-bright);">
-                CH
-              </span>
-              <span>
-                child
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
               </span>
             </button>
-            <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="2" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #059669; color: var(--color-ink-on-bright);">
-                ME
+            <button aria-label="Di, 10.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-10" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Di
               </span>
-              <span>
-                member
+              <span aria-hidden="true" class="sv-strip__num">
+                10
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
               </span>
             </button>
-            <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="5" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #0891B2; color: var(--color-ink-on-bright);">
-                MM
+            <button aria-label="Mi, 11.03.: Admin golden.shift.early 6–14; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="true" class="is-selected is-today sv-strip__day" data-action="sv-date" data-date="2026-03-11" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Mi
               </span>
-              <span>
-                member_none
+              <span aria-hidden="true" class="sv-strip__num">
+                11
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark" style="--shift-color: #0EA5E9;">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
               </span>
             </button>
-            <button aria-pressed="false" class="filter-chip filter-chip--sm" data-filter="mine-person" data-value="6" type="button">
-              <span aria-hidden="true" class="filter-chip__swatch" style="--swatch-color: #DC2626; color: var(--color-text-on-accent);">
-                MB
+            <button aria-label="Do, 12.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-12" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Do
               </span>
-              <span>
-                member_read
+              <span aria-hidden="true" class="sv-strip__num">
+                12
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+              </span>
+            </button>
+            <button aria-label="Fr, 13.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-13" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Fr
+              </span>
+              <span aria-hidden="true" class="sv-strip__num">
+                13
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+              </span>
+            </button>
+            <button aria-label="Sa, 14.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-14" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                Sa
+              </span>
+              <span aria-hidden="true" class="sv-strip__num">
+                14
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+              </span>
+            </button>
+            <button aria-label="So, 15.03.: Admin frei; caregiver frei; child frei; member frei; member_none frei; member_read frei" aria-pressed="false" class="sv-strip__day" data-action="sv-date" data-date="2026-03-15" type="button">
+              <span aria-hidden="true" class="sv-strip__name">
+                So
+              </span>
+              <span aria-hidden="true" class="sv-strip__num">
+                15
+              </span>
+              <span aria-hidden="true" class="sv-strip__marks">
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
+                <span class="sv-mark sv-mark--free">
+                </span>
               </span>
             </button>
           </div>
-          <div aria-label="Ansicht" class="has-seg-indicator mine-view segmented" role="group">
-            <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
+          <div class="sv-card sv-timeline" style="--sv-hours: 17; --sv-columns: 6;">
+            <div aria-hidden="true" class="sv-axis">
+              <div class="sv-axis__body">
+                <span class="sv-axis__hour" style="inset-block-start: 0%;">
+                  5
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 11.76%;">
+                  7
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 23.53%;">
+                  9
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 35.29%;">
+                  11
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 47.06%;">
+                  13
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 58.82%;">
+                  15
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 70.59%;">
+                  17
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 82.35%;">
+                  19
+                </span>
+                <span class="sv-axis__hour" style="inset-block-start: 94.12%;">
+                  21
+                </span>
+                <span class="sv-nowline" style="inset-block-start: 32.35%;">
+                  <span class="sv-nowline__label">
+                    10:30 Uhr
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div class="sv-cols">
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                      A
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    Admin
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                  <button aria-label="Admin: golden.shift.early 6–14" class="sv-block sv-shift" data-action="sv-open" data-date="2026-03-11" data-user="1" style="--shift-color: #0EA5E9; inset-block-start: 5.88%; block-size: 47.06%; inset-inline-start: 0%; inline-size: 100%;" type="button">
+                    <span class="sv-word" data-long="golden.shift.early" data-short="E">
+                      E
+                    </span>
+                    <span class="sv-block__time">
+                      6–14
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                      CA
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    caregiver
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                </div>
+              </div>
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                      CH
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    child
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                </div>
+              </div>
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                      ME
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    member
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                </div>
+              </div>
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                      MM
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    member_none
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                </div>
+              </div>
+              <div class="sv-col">
+                <div class="sv-col__head">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 24px; height: 24px; font-size: 11px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                      MB
+                    </span>
+                  </span>
+                  <span class="sv-col__name">
+                    member_read
+                  </span>
+                </div>
+                <div class="sv-col__allday">
+                </div>
+                <div class="sv-col__body">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="sv-rail">
+          <h2 class="sv-heading">
+            Heute
+            <span class="sv-heading__date">
+              Mi, 11.03.
             </span>
-            <button aria-pressed="true" class="is-active segmented__item" data-action="mine-view" data-seg-active data-view="month" type="button">
-              Monat
+          </h2>
+          <p class="sv-free">
+            Alle frei ab 14:00 Uhr
+          </p>
+          <div class="sv-card sv-list">
+            <button class="sv-row" data-action="sv-open" data-date="2026-03-11" data-user="1" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                    A
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  golden.shift.early
+                </span>
+                <span class="sv-row__sub">
+                  Admin
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                  6–14
+                </span>
+                <span class="sv-row__state sv-row__state--now">
+                  läuft, noch 3 Std.
+                </span>
+              </span>
+              <span aria-hidden="true" class="sv-bar">
+                <span class="sv-bar__seg" style="--shift-color: #0EA5E9; inset-inline-start: 25%; inline-size: 33.33%;">
+                </span>
+                <span class="sv-bar__now" style="inset-inline-start: 43.75%;">
+                </span>
+              </span>
             </button>
-            <button aria-pressed="false" class="segmented__item" data-action="mine-view" data-view="week" type="button">
-              Woche
+            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="4" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(124, 58, 237); color: var(--color-text-on-accent);" title="caregiver">
+                    CA
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  frei
+                </span>
+                <span class="sv-row__sub">
+                  caregiver
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                </span>
+              </span>
+            </button>
+            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="3" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(217, 119, 6); color: var(--color-ink-on-bright);" title="child">
+                    CH
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  frei
+                </span>
+                <span class="sv-row__sub">
+                  child
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                </span>
+              </span>
+            </button>
+            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="2" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(5, 150, 105); color: var(--color-ink-on-bright);" title="member">
+                    ME
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  frei
+                </span>
+                <span class="sv-row__sub">
+                  member
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                </span>
+              </span>
+            </button>
+            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="5" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(8, 145, 178); color: var(--color-ink-on-bright);" title="member_none">
+                    MM
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  frei
+                </span>
+                <span class="sv-row__sub">
+                  member_none
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                </span>
+              </span>
+            </button>
+            <button class="sv-row sv-row--free" data-action="sv-open" data-date="2026-03-11" data-user="6" type="button">
+              <span aria-hidden="true" class="sv-row__disc">
+                <span class="avatar-stack">
+                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(220, 38, 38); color: var(--color-text-on-accent);" title="member_read">
+                    MB
+                  </span>
+                </span>
+              </span>
+              <span class="sv-row__main">
+                <span class="sv-row__title">
+                  frei
+                </span>
+                <span class="sv-row__sub">
+                  member_read
+                </span>
+              </span>
+              <span class="sv-row__end">
+                <span class="sv-row__time">
+                </span>
+              </span>
             </button>
           </div>
-          <div class="mine__main">
-            <div class="mine-quick">
-              <button class="btn btn--secondary btn--sm" data-action="mine-fill-month" type="button">
-                <i aria-hidden="true" data-lucide="paintbrush">
-                </i>
-                Monat ausfüllen
-              </button>
-              <span class="mine-quick__text">
-                oder einen Tag antippen
-              </span>
-            </div>
-            <div aria-label="März 2026" aria-readonly="true" class="mine-grid" role="grid">
-              <div class="mine-weekdays" role="row">
-                <div aria-label="Montag" class="mine-weekday" role="columnheader">
-                  Mo
-                </div>
-                <div aria-label="Dienstag" class="mine-weekday" role="columnheader">
-                  Di
-                </div>
-                <div aria-label="Mittwoch" class="mine-weekday" role="columnheader">
-                  Mi
-                </div>
-                <div aria-label="Donnerstag" class="mine-weekday" role="columnheader">
-                  Do
-                </div>
-                <div aria-label="Freitag" class="mine-weekday" role="columnheader">
-                  Fr
-                </div>
-                <div aria-label="Samstag" class="mine-weekday" role="columnheader">
-                  Sa
-                </div>
-                <div aria-label="Sonntag" class="mine-weekday" role="columnheader">
-                  So
-                </div>
-              </div>
-              <div class="mine-weeks" role="rowgroup">
-                <div class="mine-week" role="row">
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-02-23" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 23.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        23
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-02-24" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 24.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        24
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-02-25" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mi, 25.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        25
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-02-26" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 26.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        26
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-02-27" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 27.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        27
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside mine-day--weekend" data-action="mine-open-day" data-date="2026-02-28" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 28.02.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        28
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-01" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 01.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        1
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mine-week" role="row">
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-02" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 02.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        2
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-03" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 03.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        3
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-04" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mi, 04.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        4
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-05" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 05.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        5
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-06" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 06.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        6
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-07" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 07.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        7
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-08" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 08.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        8
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mine-week" role="row">
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-09" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 09.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        9
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-10" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 10.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        10
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div aria-current="date" class="mine-day mine-day--today" data-action="mine-open-day" data-date="2026-03-11" role="gridcell" tabindex="0">
-                    <span class="sr-only">
-                      Mi, 11.03.: E · golden.shift.early
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        11
-                      </span>
-                      <div class="mine-day__entries">
-                        <span class="schedule-shift schedule-shift--block" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                          <span class="schedule-shift__code">
-                            E
-                          </span>
-                          <span class="schedule-shift__time">
-                            6–14
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-12" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 12.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        12
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-13" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 13.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        13
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-14" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 14.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        14
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-15" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 15.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        15
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mine-week" role="row">
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-16" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 16.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        16
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-17" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 17.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        17
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-18" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mi, 18.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        18
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-19" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 19.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        19
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-20" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 20.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        20
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-21" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 21.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        21
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-22" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 22.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        22
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mine-week" role="row">
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-23" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 23.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        23
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-24" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 24.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        24
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-25" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mi, 25.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        25
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-26" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 26.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        26
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-27" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 27.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        27
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-28" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 28.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        28
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--weekend" data-action="mine-open-day" data-date="2026-03-29" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 29.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        29
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mine-week" role="row">
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-30" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mo, 30.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        30
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day" data-action="mine-open-day" data-date="2026-03-31" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Di, 31.03.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        31
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-04-01" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Mi, 01.04.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        1
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-04-02" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Do, 02.04.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        2
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside" data-action="mine-open-day" data-date="2026-04-03" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Fr, 03.04.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        3
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside mine-day--weekend" data-action="mine-open-day" data-date="2026-04-04" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      Sa, 04.04.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        4
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mine-day mine-day--outside mine-day--weekend" data-action="mine-open-day" data-date="2026-04-05" role="gridcell" tabindex="-1">
-                    <span class="sr-only">
-                      So, 05.04.: Kein Eintrag
-                    </span>
-                    <div aria-hidden="true" class="mine-day__visual">
-                      <span class="mine-day__num">
-                        5
-                      </span>
-                      <div class="mine-day__entries">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <p class="mine-legend">
-              <span class="mine-legend__item">
-                <span class="schedule-shift schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                  <span class="schedule-shift__code">
-                    E
-                  </span>
-                  <span class="sr-only">
-                    golden.shift.early
-                  </span>
-                </span>
-                für diesen Tag geändert
-              </span>
-              <span class="mine-legend__item">
-                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                  <span class="schedule-shift__code">
-                    E
-                  </span>
-                  <span class="sr-only">
-                    golden.shift.early
-                  </span>
-                </span>
-                aus der Rotation
-              </span>
-            </p>
-          </div>
-          <div class="mine__rail">
-            <section class="mine-card mine-card--next">
-              <h2 class="mine-card__eyebrow">
-                Nächste Schicht
-              </h2>
-              <p class="mine-card__headline">
-                Heute, 06:00 Uhr
-              </p>
-              <button class="mine-next__shift" data-action="mine-open-day" data-date="2026-03-11" type="button">
-                <span class="schedule-shift schedule-shift--bar" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                  <span class="schedule-shift__code">
-                    E
-                  </span>
-                  <span class="schedule-shift__text">
-                    <span class="schedule-shift__name">
-                      golden.shift.early
-                    </span>
-                    <span class="schedule-shift__time">
-                      06:00 - 14:00
-                    </span>
-                  </span>
-                </span>
-              </button>
-            </section>
-            <section class="mine-card mine-card--rotation">
-              <header class="mine-card__head">
-                <h2 class="mine-card__title">
-                  Rotation
-                </h2>
-                <button class="btn btn--secondary btn--sm" data-action="mine-go-setup" type="button">
-                  <i aria-hidden="true" data-lucide="repeat">
-                  </i>
-                  Einrichten
-                </button>
-              </header>
-              <p class="mine-card__headline">
-                golden.schedule.rotation
-              </p>
-              <p class="mine-card__sub">
-                4-Tage-Zyklus · ab 01.06.
-              </p>
-              <div aria-label="E · golden.shift.early, L · golden.schedule.late, N · golden.schedule.night, golden.schedule.station.a, Freier Tag" class="mine-strip" role="img">
-                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                  <span class="schedule-shift__code">
-                    E
-                  </span>
-                  <span class="sr-only">
-                    golden.shift.early
-                  </span>
-                </span>
-                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #F59E0B;" title="golden.schedule.late · 14:00 - 22:00">
-                  <span class="schedule-shift__code">
-                    L
-                  </span>
-                  <span class="sr-only">
-                    golden.schedule.late
-                  </span>
-                </span>
-                <span class="schedule-shift schedule-shift--plan schedule-shift--tile" style="--shift-color: #6366F1;" title="golden.schedule.night · golden.schedule.station.a · 22:00 - 06:00 +1">
-                  <span class="schedule-shift__code">
-                    N
-                  </span>
-                  <span class="sr-only">
-                    golden.schedule.night, golden.schedule.station.a
-                  </span>
-                </span>
-                <span class="schedule-shift schedule-shift--free schedule-shift--plan schedule-shift--tile" title="Freier Tag">
-                  <span class="schedule-shift__code">
-                    –
-                  </span>
-                  <span class="sr-only">
-                    Freier Tag
-                  </span>
-                </span>
-              </div>
-            </section>
-            <section class="mine-card mine-card--changes">
-              <header class="mine-card__head">
-                <h2 class="mine-card__title">
-                  Änderungen im März
-                </h2>
-                <button class="btn btn--secondary btn--sm" data-action="mine-fill-month" type="button">
-                  <i aria-hidden="true" data-lucide="paintbrush">
-                  </i>
-                  Ausfüllen
-                </button>
-              </header>
-              <ul class="mine-weeks-list">
-                <li class="mine-week-row">
-                  <span class="mine-week-row__label">
-                    09.03. - 15.03.
-                  </span>
-                  <span class="mine-week-row__tiles">
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                    <span class="schedule-shift schedule-shift--tile" style="--shift-color: #0EA5E9;" title="golden.shift.early · 06:00 - 14:00">
-                      <span class="schedule-shift__code">
-                        E
-                      </span>
-                      <span class="sr-only">
-                        golden.shift.early
-                      </span>
-                    </span>
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                    <span aria-hidden="true" class="mine-tile-empty schedule-shift schedule-shift--tile">
-                    </span>
-                  </span>
-                  <span class="row-actions">
-                    <button aria-expanded="false" aria-haspopup="menu" aria-label="Weitere Aktionen für 09.03. - 15.03." class="popover-menu__trigger row-action row-action--more" popovertarget="mine-week-2026-03-09" title="Weitere Aktionen für 09.03. - 15.03." type="button">
-                      <i aria-hidden="true" class="icon-md" data-lucide="ellipsis">
-                      </i>
-                    </button>
-                    <div class="popover-menu" id="mine-week-2026-03-09" popover role="menu">
-                      <button class="popover-menu__item" data-action="mine-fill-month" role="menuitem" type="button">
-                        <i aria-hidden="true" class="icon-md" data-lucide="paintbrush">
-                        </i>
-                        <span>
-                          Monat ausfüllen
-                        </span>
-                      </button>
-                      <button class="popover-menu__item popover-menu__item--danger" data-action="mine-revert-week" data-from="2026-03-09" data-to="2026-03-15" role="menuitem" type="button">
-                        <i aria-hidden="true" class="icon-md" data-lucide="undo-2">
-                        </i>
-                        <span>
-                          Zurück zur Rotation
-                        </span>
-                      </button>
-                    </div>
-                  </span>
-                </li>
-              </ul>
-            </section>
-            <section class="mine-card mine-card--extras">
-              <h2 class="mine-card__title">
-                Zusatzschichten
-              </h2>
-              <p class="mine-card__muted">
-                Keine Extraschichten in diesem Monat.
-              </p>
-            </section>
-          </div>
-        </section>
+          <p class="sv-rail__hint">
+            Person anklicken, um den Tag zu ändern.
+          </p>
+        </aside>
       </div>
     </div>
     <button aria-label="Eintrag hinzufügen" class="page-fab" data-dock-label="Eintrag" id="schedule-fab" type="button">

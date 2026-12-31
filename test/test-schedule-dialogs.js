@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withSchedule, shiftTypeRow, settle } from './schedule-harness.js';
+import { withSchedule, shiftTypeRow, deferred, settle } from './schedule-harness.js';
 
 /** @typedef {Awaited<ReturnType<typeof import('./schedule-harness.js').renderSchedule>>} Page */
 
@@ -36,8 +36,7 @@ async function submit(/** @type {any} */ form) {
   await settle(30);
 }
 /**
- * Oeffnet einen geteilten Dialog der Seite (`openDialog`, pages/schedule/shared.ts): Ausnahme und Zusatzschicht haben keine
- * eigene Liste mehr, ihre Dialoge kommen aus dem Tagesblatt.
+ * Oeffnet einen geteilten Dialog der Seite (`openDialog`, pages/schedule/shared.ts), wie Tagesblatt und "+" es tun.
  * @param {string} name
  * @param {...unknown} args
  */
@@ -46,8 +45,6 @@ async function open(name, ...args) {
   openDialog(name, ...args);
   await settle(20);
 }
-/** Die Gruppe, wie das Tagesblatt sie an den Bearbeiten-Dialog gibt: zehn/drei gleiche Tage ab dem 20.10. */
-const overrideGroup = (/** @type {number} */ n) => ({ user_id: 1, shift_type_id: 1, note: '', field_values: {}, from: '2026-10-20', to: `2026-10-${String(19 + n).padStart(2, '0')}`, ids: Array.from({ length: n }, (_, i) => i + 1) });
 /** @param {Record<string, unknown>[]} rows */
 const extraGroup = async (rows) => (await import('../public/pages/schedule/day-sheet.ts')).extraGroups(/** @type {any} */ (rows), [{ id: 1, display_name: 'Admin' }])[0];
 /** Die Schreibwege der Seite, ohne GET: [Methode, Pfad]. */
@@ -58,55 +55,40 @@ const extraRow = (/** @type {number} */ id, /** @type {string} */ date_key, over
 });
 
 // ------------------------------------------------------------------
-// Bereiche: Ausnahmen und Zusatzschichten (Rueckfrage, Reihenfolge, Reste)
+// Bereiche: Urlaub/Krank (ein Bulk-Aufruf) und Zusatzschichten (Reihenfolge, Reste)
 // ------------------------------------------------------------------
 
-// Ein verkuerzter Bereich fuellt die neue Spanne und loescht, was ausserhalb
-// liegt. Gefragt wird (bei neuen Tagen) ueber confirmOverModal (das Formular bleibt geparkt,
-// confirmModal wuerde es schliessen), und zwar mit closeOnConfirm: false -
-// sonst stuende ein Fehlschlag des POST ueber einem schon geschlossenen Dialog.
-test('ein verkuerzter Ausnahme-Bereich fuellt die neue Spanne und loescht die Reste, ohne Rueckfrage', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
-    await open('override-edit', overrideGroup(10));
-    const form = (await page.dialog()).querySelector('form');
-    set(form, 'from', '2026-10-22');
-    set(form, 'to', '2026-10-26');
-    await submit(form);
-    assert.deepEqual(page.asks, [], 'eine verkuerzte Spanne ersetzt nichts Neues und fragt nicht (overrideEditNeedsConfirm)');
-    assert.deepEqual(writes(page), [
-      'POST /schedule/overrides/fill',
-      'DELETE /schedule/overrides?user_id=1&from=2026-10-20&to=2026-10-21',
-      'DELETE /schedule/overrides?user_id=1&from=2026-10-27&to=2026-10-29',
-    ]);
-    assert.deepEqual(page.bodies[0][2], { user_id: 1, from: '2026-10-22', to: '2026-10-26', shift_type_id: 1, note: '', field_values: {} });
-    assert.equal(page.closed.length, 1, 'erst der Erfolg schliesst');
+/** Urlaub/Krank vom 14. bis 16.10. eintragen, wie vom "+" aus. @param {Page} page */
+async function enterAbsence(page) {
+  await open('absence', { userId: 1, from: '2026-10-14' });
+  const panel = /** @type {any} */ (await page.dialog());
+  at(panel, '[data-panel="day"][data-date="2026-10-16"]').click();
+  await settle(20);
+  at(panel, '[data-panel="kind"][data-type-id=""]').click();
+  at(panel, '[data-panel="submit"]').click();
+  await settle(30);
+  return panel;
+}
+
+test('ein fehlgeschlagenes Speichern eines Bereichs laesst das Blatt offen und loescht nichts', async () => {
+  const write = () => { throw Object.assign(new Error('boom'), { status: 500 }); };
+  await withSchedule({ types: [shiftTypeRow({ start_time: null, end_time: null })], width: 390, path: '/schedule/week', write }, async (page) => {
+    await enterAbsence(page);
+    assert.deepEqual(writes(page), ['PUT /schedule/overrides/bulk']);
+    assert.equal(page.closed.length, 0, 'das Blatt bleibt mit der Eingabe offen');
+    assert.equal(page.toasts.at(-1)?.[1], 'danger');
   });
 });
 
-test('ein verlaengerter Ausnahme-Bereich fragt ueber dem geparkten Formular; abgelehnt schreibt nichts', async () => {
-  for (const confirm of [true, false]) {
-    await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', confirm }, async (page) => {
-      await open('override-edit', overrideGroup(3));
-      const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
-      set(form, 'to', '2026-10-26');
-      await submit(form);
-      assert.deepEqual(page.asks.map((a) => [a.kind, a.opts.closeOnConfirm]), [['over', false]]);
-      assert.deepEqual(writes(page), confirm ? ['POST /schedule/overrides/fill'] : []);
-      assert.equal(page.closed.length, confirm ? 1 : 0, 'erst der Erfolg schliesst');
-    });
-  }
-});
-
-test('ein fehlgeschlagenes Speichern eines Ausnahme-Bereichs laesst den Dialog offen und loescht nichts', async () => {
-  const write = (/** @type {string} */ method) => { if (method === 'POST') throw Object.assign(new Error('boom'), { status: 500 }); return { data: {} }; };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', write }, async (page) => {
-    await open('override-edit', overrideGroup(3));
-    const form = (await page.dialog()).querySelector('form');
-    set(form, 'to', '2026-10-21');
-    await submit(form);
-    assert.deepEqual(writes(page), ['POST /schedule/overrides/fill']);
-    assert.equal(page.closed.length, 0, 'der Dialog bleibt mit der Eingabe offen');
-    assert.equal(page.toasts.at(-1)?.[1], 'danger');
+test('ein zweiter Tipp auf Eintragen, waehrend der erste laeuft, schreibt nicht noch einmal', async () => {
+  const slow = deferred();
+  await withSchedule({ types: [shiftTypeRow({ start_time: null, end_time: null })], width: 390, path: '/schedule/week', write: () => slow.promise }, async (page) => {
+    const panel = await enterAbsence(page);
+    at(panel, '[data-panel="submit"]').click();
+    await settle(20);
+    assert.deepEqual(writes(page), ['PUT /schedule/overrides/bulk']);
+    slow.resolve({ data: {} });
+    await settle(30);
   });
 });
 
@@ -114,7 +96,7 @@ test('ein fehlgeschlagenes Speichern eines Ausnahme-Bereichs laesst den Dialog o
 // die alten loeschen. Ein Einzeltag nimmt den einfachen Weg, mehrere Tage /fill.
 test('ein Zusatzschicht-Bereich legt zuerst neu an und loescht erst danach die alten Zeilen', async () => {
   const two = [extraRow(11, '2026-10-20'), extraRow(12, '2026-10-21')];
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
     await open('extra-edit', await extraGroup(two));
     const form = (await page.dialog()).querySelector('form');
     set(form, 'to', '2026-10-23');
@@ -122,7 +104,7 @@ test('ein Zusatzschicht-Bereich legt zuerst neu an und loescht erst danach die a
     assert.deepEqual(writes(page), ['POST /schedule/extras/fill', 'DELETE /schedule/extras/11', 'DELETE /schedule/extras/12']);
     assert.deepEqual(page.bodies[0][2], { user_id: 1, shift_type_id: 1, note: 'Bereitschaft', reminder_offset_minutes: null, field_values: {}, from: '2026-10-20', to: '2026-10-23' });
   });
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
     await open('extra-edit', await extraGroup(two));
     const form = (await page.dialog()).querySelector('form');
     set(form, 'to', '2026-10-20');
@@ -131,48 +113,10 @@ test('ein Zusatzschicht-Bereich legt zuerst neu an und loescht erst danach die a
     assert.equal(/** @type {any} */ (page.bodies[0][2]).date_key, '2026-10-20');
   });
   const write = (/** @type {string} */ method) => { if (method === 'POST') throw Object.assign(new Error('boom'), { status: 500 }); return { data: {} }; };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', write }, async (page) => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', write }, async (page) => {
     await open('extra-edit', await extraGroup(two));
     await submit((await page.dialog()).querySelector('form'));
     assert.deepEqual(writes(page), ['POST /schedule/extras/fill'], 'scheitert das Anlegen, bleibt das Alte stehen');
-  });
-});
-
-// "Ersetzen" im Anlege-Dialog: ein Tag schreibt ohne Rueckfrage, mehrere Tage
-// fragen ueber dem geparkten Formular (closeOnConfirm: false, Review zu #1099).
-// Abgelehnt oder gescheitert bleibt das Formular offen.
-test('Ersetzen ueber mehrere Tage fragt ueber dem geparkten Formular; ein Tag schreibt direkt', async () => {
-  /** @param {Page} page @param {string} to */
-  const replace = async (page, to) => {
-    await open('create', 'mine', { mode: 'replace' });
-    const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
-    assert.equal(form.querySelector('[name="mode"]').value, 'replace');
-    set(form, 'shift_type_id', '1');
-    set(form, 'range_to', to);
-    await submit(form);
-  };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
-    await replace(page, '2026-10-14');
-    assert.deepEqual(page.asks, [], 'ein Tag fragt nicht');
-    assert.deepEqual(writes(page), ['PUT /schedule/overrides/2026-10-14']);
-  });
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
-    await replace(page, '2026-10-16');
-    assert.deepEqual(page.asks.map((a) => [a.kind, a.opts.closeOnConfirm]), [['over', false]]);
-    assert.deepEqual(writes(page), ['POST /schedule/overrides/fill']);
-    assert.deepEqual(page.bodies[0][2], { user_id: 1, from: '2026-10-14', to: '2026-10-16', shift_type_id: 1, note: '', field_values: {} });
-    assert.equal(page.closed.length, 1);
-  });
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', confirm: false }, async (page) => {
-    await replace(page, '2026-10-16');
-    assert.deepEqual(writes(page), [], 'abgelehnt schreibt nichts');
-    assert.equal(page.closed.length, 0, 'und das Formular bleibt');
-  });
-  const write = () => { throw Object.assign(new Error('boom'), { status: 500 }); };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', write }, async (page) => {
-    await replace(page, '2026-10-16');
-    assert.equal(page.closed.length, 0, 'ein gescheitertes Fuellen findet das Formular noch vor');
-    assert.equal(page.toasts.at(-1)?.[1], 'danger');
   });
 });
 
@@ -286,58 +230,45 @@ test('der Symbol-Knopf im Anlegen- und im Bearbeiten-Dialog oeffnet die geteilte
 // ------------------------------------------------------------------
 
 // ------------------------------------------------------------------
-// Anlege-Dialog: Ersetzen oder Zusatzschicht
+// Das Formular der Zusatzschicht
 // ------------------------------------------------------------------
 
-/** Die Gruppen des Anlege-Dialogs: data-field -> 'an' | 'aus' (aus = hidden UND disabled). @param {any} form */
-const groups = (form) => Object.fromEntries([...form.querySelectorAll('fieldset[data-field]')].map((fs) => [fs.dataset.field, fs.disabled && fs.hidden ? 'aus' : (!fs.disabled && !fs.hidden ? 'an' : 'halb')]));
 /** Was der Verwerfen-Vergleich des Modals sieht: dessen eigenes serializeForm (components/modal/dirty.ts), keine Kopie. @param {any} form */
 const dirtySnapshot = async (form) => (await import('./modal-internals.js')).modalInternals.serializeForm(form);
 
-// Ausnahme und Zusatzschicht teilen EIN Formular in zwei Arten. Die nicht
-// gewaehlte Gruppe ist verborgen UND gesperrt (nur verborgen schickte sie ihre
-// Felder mit - der Fehler, der ausgeliefert war). Ersetzen bietet "frei" an,
-// eine Zusatzschicht nennt immer eine echte Schicht. (Rotationen: eigener
-// Editor, test:schedule-rotation.)
-test('der Anlege-Dialog legt Ausnahme und Zusatzschicht an; nur die gewaehlte Art ist aktiv', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
-    await open('create', 'mine', { mode: 'replace' });
+// Eine Zusatzschicht nennt immer eine echte Schicht; "frei" gibt es nur im Tagesblatt.
+test('das Formular der Zusatzschicht legt sie an und bietet kein "frei"', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
+    await open('create', 'mine', { mode: 'add' });
     const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
-    assert.equal(form.dataset.form, 'pattern-create');
-    assert.deepEqual([...form.querySelectorAll('[data-mode]')].map((b) => b.dataset.mode), ['replace', 'add']);
-    assert.deepEqual(groups(form), { 'one-time-shared': 'an', 'mode-replace': 'an', 'mode-add': 'aus', 'note-shared': 'an' });
-    const before = await dirtySnapshot(form);
-    form.querySelector('[data-mode="add"]').click();
-    await settle(10);
-    assert.equal(form.querySelector('[name="mode"]').value, 'add');
-    assert.deepEqual(groups(form), { 'one-time-shared': 'an', 'mode-replace': 'aus', 'mode-add': 'an', 'note-shared': 'an' });
-    assert.equal(await dirtySnapshot(form), before, 'ein blosser Wechsel der Art ist keine ungespeicherte Eingabe (S-14)');
-    const free = (/** @type {string} */ field) => [...form.querySelectorAll(`[data-field="${field}"] select[name="shift_type_id"] option`)].some((o) => o.getAttribute('value') === '');
-    assert.deepEqual([free('mode-replace'), free('mode-add')], [true, false], 'frei nur beim Ersetzen');
+    assert.equal(form.dataset.form, 'extra-create');
+    assert.equal([...form.querySelectorAll('select[name="shift_type_id"] option')].some((o) => o.getAttribute('value') === ''), false);
+    set(form, 'shift_type_id', '1');
     set(form, 'range_to', '2026-10-14');
     await submit(form);
     assert.deepEqual(writes(page), ['POST /schedule/extras']);
     assert.equal(/** @type {any} */ (page.bodies[0][2]).date_key, '2026-10-14');
+    assert.equal(page.closed.length, 1);
   });
 });
 
-// Jeder Schreibweg laedt ueber reloadAfterWrite() nach - im Haushalt
-// samt der angezeigten Wochen, auf den anderen Reitern nur die Stammdaten.
-test('nach einem Schreiben laedt die Seite neu, im Haushalt auch die Wochen', async () => {
-  for (const [path, week] of /** @type {Array<[string, boolean]>} */ ([['/schedule/household', true], ['/schedule/setup', false]])) {
+// Jeder Schreibweg laedt ueber reloadAfterWrite() nach - in Tag, Woche und Monat
+// samt dem angezeigten Zeitraum, auf den Seiten hinter dem Menue nur die Stammdaten.
+test('nach einem Schreiben laedt die Seite neu, in der Woche auch den Zeitraum', async () => {
+  for (const [path, week] of /** @type {Array<[string, boolean]>} */ ([['/schedule/week', true], ['/schedule/setup', false]])) {
     await withSchedule({ types: [shiftTypeRow(), shiftTypeRow({ id: 2, name: 'Spaet', short_code: 'S' })], path }, async (page) => {
       const start = page.asked.length;
       if (path === '/schedule/setup') await page.tap('[data-action="delete-shift"]');
       else {
-        await open('create', 'mine', { mode: 'replace' });
+        await open('create', 'mine', { mode: 'add' });
         const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
         set(form, 'shift_type_id', '2');
         await submit(form);
       }
       const after = page.asked.slice(start);
-      assert.ok(after.some((p) => /^(PUT|DELETE) /.test(p)), `${path}: geschrieben`);
+      assert.ok(after.some((p) => /^(POST|DELETE) /.test(p)), `${path}: geschrieben`);
       assert.ok(after.includes('/schedule/shift-types'), `${path}: die Stammdaten werden neu geladen`);
-      assert.equal(after.some((p) => /^\/schedule\/entries\?from=2026-10-1[01]&to=2026-10-2\d$/.test(p)), week, `${path}: Wochen ${week ? '' : 'nicht '}neu geladen`);
+      assert.equal(after.includes('/schedule/entries?from=2026-10-11&to=2026-10-18'), week, `${path}: Zeitraum ${week ? '' : 'nicht '}neu geladen`);
     });
   }
 });
@@ -407,14 +338,16 @@ test('eine Schichtart ist eine Zeile; ihr Dialog speichert Art und Felder mit ei
 
 // S-17: einen Eintrag ansehen ist Lesen - auch ein Mitglied mit Leserecht
 // oeffnet das Tagesblatt, ohne Verwerfen-Rueckfrage (es gibt nichts zu verwerfen).
-test('ein Tag im Haushalt oeffnet sein Tagesblatt auch mit Leserecht, ohne Schreibwege', async () => {
+test('ein Tag in der Woche oeffnet sein Tagesblatt auch mit Leserecht, ohne Schreibwege', async () => {
   const entry = { date_key: '2026-10-14', user_id: 1, source: 'extra', extra_id: 3, shift_type_id: 1, shift_type: shiftTypeRow(), field_values: {} };
   for (const access of /** @type {Array<'read' | 'write'>} */ (['read', 'write'])) {
-    await withSchedule({ access, types: [shiftTypeRow()], path: '/schedule/household', answers: { '/schedule/entries': { data: { entries: [entry], warnings: [] } } } }, async (page) => {
-      await page.tap('[data-action="household-open-day"][data-date="2026-10-14"]');
+    await withSchedule({ access, width: 390, types: [shiftTypeRow()], path: '/schedule/week', answers: { '/schedule/entries': { data: { entries: [entry], warnings: [] } } } }, async (page) => {
+      await page.tap('[data-action="sv-open"][data-date="2026-10-14"]');
       assert.deepEqual(page.opened.map((o) => [o.size, o.dirtyGuard]), [['sm', false]], `${access}: das Blatt oeffnet`);
       const panel = await page.dialog();
-      assert.equal(Boolean(panel.querySelector('[data-day-action]')), access === 'write', `${access}: Aktionen nur mit Schreibrecht`);
+      at(panel, '.day-sheet');
+      assert.equal(Boolean(panel.querySelector('[data-panel="change"]')), access === 'write', `${access}: Aktionen nur mit Schreibrecht`);
+      assert.equal(Boolean(panel.querySelector('[data-panel="extra-delete"]')), access === 'write', `${access}: auch an der Zusatzschicht`);
       assert.deepEqual(writes(page), []);
     });
   }
@@ -422,8 +355,8 @@ test('ein Tag im Haushalt oeffnet sein Tagesblatt auch mit Leserecht, ohne Schre
 
 // S-07: ohne Schichtart fuehrt jeder Reiter ausser Einrichten in EINEN
 // Leerzustand zu den Schichtarten.
-test('ohne Schichtart verweisen Mein Plan, Haushalt und Auswertung zuerst auf die Schichtarten', async () => {
-  for (const path of ['/schedule/mine', '/schedule/household', '/schedule/statistics']) {
+test('ohne Schichtart verweisen Tag, Woche, Monat und Auswertung zuerst auf die Schichtarten', async () => {
+  for (const path of ['/schedule/day', '/schedule/week', '/schedule/month', '/schedule/statistics']) {
     await withSchedule({ types: [], path }, async (page) => {
       const needs = [...page.container.querySelectorAll('.empty-state [data-action="go-to-shift-types"]')];
       assert.equal(needs.length, 1, `${path}: ein Weg zu den Schichtarten`);
@@ -465,14 +398,13 @@ test('die Vorlagen-Auswahl gruppiert nach Vorlage und achtet die ausgeblendeten 
 // #1777: in jedem Dialog mit Von und Bis zieht ein spaeteres Von das Bis mit,
 // statt einen verkehrten Zeitraum stehen zu lassen.
 test('jeder Dialog mit Von und Bis zieht das Bis mit', async () => {
-  // Der Anlege-Dialog nennt die Felder range_from/range_to, die Bearbeiten-Dialoge from/to.
+  // Das Anlegen nennt die Felder range_from/range_to, das Bearbeiten from/to.
   const openers = /** @type {Array<[string, () => Promise<void>, [string, string]]>} */ ([
-    ['Anlegen', () => open('create', 'mine', { mode: 'replace' }), ['range_from', 'range_to']],
-    ['Ausnahme bearbeiten', () => open('override-edit', overrideGroup(3)), ['from', 'to']],
+    ['Zusatzschicht anlegen', () => open('create', 'mine', { mode: 'add' }), ['range_from', 'range_to']],
     ['Zusatzschicht bearbeiten', async () => open('extra-edit', await extraGroup([extraRow(11, '2026-10-20'), extraRow(12, '2026-10-21')])), ['from', 'to']],
   ]);
   for (const [label, opener, [fromName, toName]] of openers) {
-    await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household' }, async (page) => {
+    await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
       await opener();
       const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
       set(form, toName, '2026-10-22');
@@ -507,10 +439,10 @@ test('der Schnellstart erkennt eine Vorlage aus einer anderen Sprache an Symbol 
 
 // R24 S12: eine Zusatzschicht braucht eine Schichtart. Fehlt jede, sperrt der
 // Dialog den Knopf nicht, sondern meldet sich beim Absenden am Hinweis: der
-// wird zur Meldung und nimmt den Fokus, gesendet wird nichts. Ersetzen kann
-// frei sein und braucht keine Schichtart.
+// wird zur Meldung und nimmt den Fokus, gesendet wird nichts. Ein freier Tag
+// kommt aus dem Tagesblatt und braucht keine Schichtart.
 test('eine Zusatzschicht ohne Schichtart meldet sich beim Absenden am Hinweis', async () => {
-  await withSchedule({ types: [], path: '/schedule/household' }, async (page) => {
+  await withSchedule({ types: [], path: '/schedule/week' }, async (page) => {
     await open('create', 'mine', { mode: 'add' });
     const panel = await page.dialog();
     const form = /** @type {any} */ (panel.querySelector('form'));
@@ -525,10 +457,6 @@ test('eine Zusatzschicht ohne Schichtart meldet sich beim Absenden am Hinweis', 
     assert.ok(hint.classList.contains('form-hint--danger'), 'der Hinweis wird zur Meldung');
     assert.equal(hint.getAttribute('role'), 'alert');
     assert.ok(/** @type {any} */ (globalThis).document.activeElement === hint, 'und nimmt den Fokus');
-    form.querySelector('[data-mode="replace"]').click();
-    await settle(10);
-    await submit(form);
-    assert.ok(writes(page).length > 0, 'Ersetzen (frei) sendet ohne Schichtart');
   });
 });
 

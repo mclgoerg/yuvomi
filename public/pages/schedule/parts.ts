@@ -1,0 +1,145 @@
+// The pieces Tag, Woche and Monat draw with: people, the words and times of an entry, the colour of a shift.
+import type { ScheduleEntry, SchedulePerson, ShiftType } from './types.ts';
+import { t } from '/i18n.js';
+import { esc } from '/utils/html.ts';
+import { shiftTimeShortText, clockText, dateText, relativeDayText } from '/utils/date-format.ts';
+import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
+import { addLocalDays, todayKey, parseLocalDateKey } from '/shared/date.ts';
+import { overlayLabel, rowMeta, compactSpanText, hasClockTimes } from '/utils/schedule-today.ts';
+import { personDiscHtml, state, userName } from './shared.ts';
+import type { PersonDay } from './model.ts';
+import { people } from './view-state.ts';
+
+const personOf = (userId: number): SchedulePerson =>
+  people().find((person) => Number(person.id) === Number(userId))
+  ?? state.users.find((person) => Number(person.id) === Number(userId))
+  ?? { id: userId, display_name: userName(userId) };
+
+export const personName = (userId: number) => personOf(userId).display_name || userName(userId);
+
+export const disc = (userId: number, size = 32) => personDiscHtml(personOf(userId), { size });
+
+const colorOf = (type: ShiftType | null | undefined) => safeHexColor(type?.color, USER_COLOR_DEFAULT);
+export const colorStyle = (type: ShiftType | null | undefined) => ` style="--shift-color:${esc(colorOf(type))}"`;
+
+/**
+ * A word that must fit a narrow box: the name while it fits, else the short code (fitWords() measures, nothing is
+ * cut by a character count). Text only, escaped here.
+ */
+export function wordHtml(long: string, short: string | null | undefined = '', className = '') {
+  const code = String(short ?? '').trim();
+  return `<span class="sv-word${className ? ` ${className}` : ''}"${code && code !== long ? ` data-long="${esc(long)}" data-short="${esc(code)}"` : ''}>${esc(long)}</span>`;
+}
+
+/** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst". */
+export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst)(?!\p{L})/giu, '$1\u00AD$2');
+
+/**
+ * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
+ * measures all.
+ */
+export function fitWords(root: ParentNode | null | undefined) {
+  const words = [...(root?.querySelectorAll?.<HTMLElement>('.sv-word[data-short]') ?? [])];
+  for (const word of words) {
+    word.classList?.remove('is-small');
+    if (word.textContent !== word.dataset.long) word.textContent = word.dataset.long ?? '';
+  }
+  // A box that allows two lines is too small when the name needs a third one.
+  const tooBig = (word: HTMLElement) => word.scrollWidth > word.clientWidth + 0.5 || word.scrollHeight > word.clientHeight + 1;
+  const wide = words.filter(tooBig);
+  for (const word of wide) word.classList?.add('is-small');
+  const narrow = wide.filter(tooBig);
+  for (const word of narrow) {
+    word.classList?.remove('is-small');
+    word.textContent = word.dataset.short ?? '';
+  }
+}
+
+/** What an entry is called: at a timetable day the subject (the first overlay value), else the shift type. */
+export function entryWord(entry: ScheduleEntry, timetable = false) {
+  return (timetable && overlayLabel(entry.shift_type, entry.field_values)) || (entry.shift_type?.name ?? '');
+}
+
+export const entryShort = (entry: ScheduleEntry, timetable = false) =>
+  (timetable && overlayLabel(entry.shift_type, entry.field_values) ? '' : (entry.shift_type?.short_code ?? ''));
+
+export const untilShort = (entry: ScheduleEntry) => t('schedule.mine.until', { time: clockText(entry.shift_type!.end_time, { suffix: false }) });
+
+/** "06:00", "06 PM": a minute of the day in the person's time format. */
+export const minuteText = (minutes: number, { suffix = true }: { suffix?: boolean } = {}) =>
+  clockText(`${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`, { suffix });
+
+export const timeText = (entry: ScheduleEntry) => (hasClockTimes(entry.shift_type) ? shiftTimeShortText(entry.shift_type) : t('schedule.allDay'));
+
+/** The name of a day with several entries: the plan it comes from, else how many there are. */
+export function blockTitle(day: PersonDay) {
+  const pattern = state.patterns.find((item) => Number(item.id) === Number(day.main[0]?.pattern_id));
+  return pattern?.name || t('schedule.views.entries', { count: day.main.length });
+}
+
+export const blockTime = (day: PersonDay) => compactSpanText(day.main);
+
+/**
+ * What a narrow box (a week cell, a month cell) says for a day: the word, the time below it, the further entries and
+ * what reaches in from yesterday. `type` colours the box; null is a free day.
+ */
+export function daySummary(day: PersonDay) {
+  const main = day.main;
+  const first = main[0] ?? day.extras[0] ?? null;
+  const extras = main[0] ? day.extras : day.extras.slice(1);
+  const also = main.length > 1 && !day.timetable ? main.slice(1) : [];
+  const word = !first ? '' : !day.timetable ? entryWord(first) : main.length === 1 ? entryWord(first, true) : blockTitle(day);
+  return {
+    first,
+    type: first?.shift_type ?? null,
+    word,
+    // A lesson day without a plan name: its count, where "6 entries" does not fit.
+    short: !first ? '' : !day.timetable ? entryShort(first) : main.length > 1 ? String(main.length) : '',
+    time: !first ? '' : day.timetable ? blockTime(day) : hasClockTimes(first.shift_type) ? timeText(first) : '',
+    plan: first?.source === 'pattern',
+    meta: first && !day.timetable ? rowMeta(first, false) : '',
+    more: [...also, ...extras],
+    cont: day.cont,
+  };
+}
+
+/** One sentence for the name of a box: every entry of the day. */
+export function dayText(day: PersonDay) {
+  const parts = day.rows.map((row) => {
+    const entry = row.entry;
+    const name = [entry.shift_type?.name, overlayLabel(entry.shift_type, entry.field_values)].filter(Boolean).join(', ');
+    if (row.cont) return `${name} ${untilShort(entry)}`;
+    return `${name} ${timeText(entry)}${entry.source === 'extra' ? ` (${t('schedule.extraBadgeLabel')})` : ''}`;
+  });
+  return parts.length ? parts.join(', ') : t('schedule.views.free');
+}
+
+/** "Heute", "Morgen", "Gestern" or the weekday, as the title of a day. */
+export function dayTitle(dateKey: string, today = todayKey()) {
+  if (dateKey >= addLocalDays(today, -1) && dateKey <= addLocalDays(today, 1)) {
+    const text = relativeDayText(dateKey, { today });
+    return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+  }
+  const names = [
+    t('calendar.dayLongSunday'), t('calendar.dayLongMonday'), t('calendar.dayLongTuesday'), t('calendar.dayLongWednesday'),
+    t('calendar.dayLongThursday'), t('calendar.dayLongFriday'), t('calendar.dayLongSaturday'),
+  ];
+  return names[parseLocalDateKey(dateKey).getDay()];
+}
+
+export const shortDate = (dateKey: string) => dateText(dateKey, { weekday: true });
+
+export function holidaysOn(dateKey: string, holidays: any[]) {
+  return holidays.filter((holiday) => holiday.start_date <= dateKey && holiday.end_date >= dateKey);
+}
+
+/** The holiday chips of a day head, in the holiday's colour. */
+export function holidayChips(dateKey: string, holidays: any[]) {
+  const chips = holidaysOn(dateKey, holidays).map((holiday) => {
+    const regions: string[] = holiday.regions ?? [];
+    const full = regions.length ? `${holiday.name} (${regions.join(', ')})` : String(holiday.name ?? '');
+    const shown = regions.length === 1 ? `${regions[0]} \u00b7 ${holiday.name}` : full;
+    return `<span class="sv-holiday" style="--holi-color:${esc(safeHexColor(holiday.color, 'var(--color-text-tertiary)'))}" title="${esc(full)}"><span>${esc(shown)}</span></span>`;
+  }).join('');
+  return chips ? `<span class="sv-holidays">${chips}</span>` : '';
+}

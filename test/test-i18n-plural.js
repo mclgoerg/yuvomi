@@ -290,8 +290,6 @@ const PLURAL_EXCEPTIONS = {
   'shopping.clearChecked': 'PARENTHETICAL',
   'contacts.importSubmit': 'PARENTHETICAL',
   'health.cycle.settings.applyToAllDone': 'PARENTHETICAL',
-  // R22 (D6): "Personen vergleichen (2)" - der Name des Personenknopfs im Schichtplan.
-  'schedule.overviewPeopleCount': 'PARENTHETICAL',
   // R23 S10: "Freie Tage: 9" - die Notiz der Schicht-Kennzahl.
   'schedule.freeDaysCount': 'PARENTHETICAL',
   // #1753: "Höchstwert: 3" - the highest bar of the completions chart.
@@ -340,6 +338,11 @@ const PLURAL_EXCEPTIONS = {
   // subscriptions.js:150-154 - dueLabel() faengt d<0, d===0 und d===1 vorher ab,
   // diese Zeile sieht nur noch d >= 2.
   'subscriptions.dueInDays': 'GUARDED',
+  // pages/schedule/index.ts openPeople() - the list opens from the stacked button only, which peopleHtml()
+  // draws with more than AVATARS_MAX (4) people.
+  'schedule.views.allPeople': 'GUARDED',
+  // pages/schedule/absence.ts - the value is the constant MAX_BULK_DAYS (366).
+  'schedule.views.rangeTooLong': 'GUARDED',
 
   // --- echte Luecken, eingefroren statt behoben ---------------------------
   // Alle unten sind bei n=1 grammatisch falsch und n=1 ist erreichbar.

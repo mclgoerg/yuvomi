@@ -1,9 +1,9 @@
 /**
- * Browser-Sonde des Monats-Editors (public/pages/schedule/month-editor.ts): die
+ * Browser-Sonde des Monats-Fuellens in "Monat" (public/pages/schedule/fill.ts): die
  * Verdrahtung, die kein Unit-Test sieht - Moduswechsel, Pinsel, Malen, Tastatur,
- * Speichern (ein Bulk-PUT, Neuladen + Neuzeichnen der Seite darunter, Promise),
- * Teilfehler, Verwerfen-Wacht. Echter Chromium gegen die echten Quellmodule aus
- * public/, die API ist ein Stub (kein Server-Zustand noetig).
+ * Speichern (ein Bulk-PUT, Neuladen + Neuzeichnen der Seite, Toast), Teilfehler,
+ * Verwerfen-Wacht. Echter Chromium gegen die echte Seite aus public/, die API ist
+ * ein Stub (kein Server-Zustand noetig).
  * Ausfuehren: npm run test:schedule-month-editor-browser
  */
 import { test, before, after } from 'node:test';
@@ -25,6 +25,8 @@ const TYPES = [
 const /** @type {any[]} */ writes = [];
 let /** @type {any} */ failUser = null;
 let slowSave = false;
+let failReload = false;
+let loads = 0;
 let /** @type {any} */ server;
 let /** @type {any} */ baseUrl;
 let /** @type {any} */ browser;
@@ -32,8 +34,12 @@ let /** @type {any} */ browser;
 before(async () => {
   const app = express();
   app.use(express.json());
-  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] }));
-  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: Number(req.query.user_id) === 1
+  const people = [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }];
+  app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: people }));
+  // Die Schichtarten holt nur das volle Laden der Seite: daran zaehlt und scheitert das Neuladen.
+  app.get('/api/v1/schedule/shift-types', (/** @type {any} */ _req, /** @type {any} */ res) => { loads += 1; if (failReload) return res.status(500).json({ error: 'offline', code: 500 }); res.json({ data: TYPES }); });
+  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: people }));
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: Number(req.query.user_id ?? 1) === 1
     ? [{ user_id: 1, date_key: '2026-12-02', source: 'override', shift_type_id: 2, note: null, field_values: {} },
       { user_id: 1, date_key: '2026-12-03', source: 'override', shift_type_id: 1, note: null, field_values: { 5: 'Station 3' } },
       { user_id: 1, date_key: '2026-12-04', source: 'override', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} },
@@ -51,7 +57,7 @@ before(async () => {
     res.json({ data: { written: req.body.days.length, cleared: req.body.clear.length } });
   });
   app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
-  app.get('/__editor-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
+  app.get('/__fill-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8">${['tokens', 'layout', 'typography', 'panel', 'schedule'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
 <body><main id="c"></main><div id="toast-container-polite" aria-live="polite"></div><div id="toast-container-assertive" aria-live="assertive"></div><script type="module">
   import { initI18n } from '/i18n.js';
@@ -59,10 +65,9 @@ before(async () => {
   await initI18n();
   setPermissions({ admin: true, modules: { schedule: 'write' }, widgets: {}, capabilities: {} });
   const shared = await import('/pages/schedule/shared.js');
-  shared.setState({ ...shared.state, types: ${JSON.stringify(TYPES)}, users: [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Sam' }] });
-  shared.setCurrentUserId(1);
-  shared.setCanManageOthers(true);
-  window.__calls = { reload: 0, render: 0 };
+  const page = await import('/pages/schedule/index.js');
+  await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' } });
+  await page.update({ path: '/schedule/month' });
   window.__toasts = [];
   // Die App haelt EINEN Rueckmelde-Toast: ein neuer ersetzt den alten, der Fake bildet das nach.
   window.yuvomi = { showToast: (message, tone) => { window.__toasts = [[message, tone]]; } };
@@ -74,12 +79,7 @@ before(async () => {
       window.__toasts = [[toast.querySelector('span').textContent, /toast--([a-z]+)/.exec(toast.className)?.[1]]];
     }
   }).observe(document.body, { childList: true, subtree: true });
-  shared.registerScheduleHost({ reloadAfterWrite: async () => { window.__calls.reload += 1; if (window.__failReload) throw new Error('offline'); }, renderPage: () => { window.__calls.render += 1; }, dialogs: {} });
-  window.__open = async (options) => {
-    const { openMonthEditor } = await import('/pages/schedule/month-editor.js');
-    window.__done = false;
-    window.__promise = openMonthEditor(options).then(() => { window.__done = true; });
-  };
+  window.__open = (options) => shared.openDialog('fill', options);
   window.__ready = true;
 </script></body></html>`));
   app.use(express.static(PUBLIC));
@@ -94,19 +94,21 @@ after(async () => {
   server?.close();
 });
 
-async function withEditor(/** @type {any} */ probe, options = { month: '2026-12' }) {
+async function withProbe(/** @type {any} */ probe) {
   writes.length = 0;
   failUser = null;
+  failReload = false;
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
-  await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('yuvomi-locale', 'en');
+    for (const key of ['view', 'day:mode', 'overview:people']) localStorage.removeItem(`yuvomi:schedule:${key}:1`);
+  });
   const /** @type {any[]} */ errors = [];
   page.on('pageerror', (/** @type {any} */ err) => errors.push(err.message));
   try {
-    await page.goto(`${baseUrl}/__editor-probe.html`);
+    await page.goto(`${baseUrl}/__fill-probe.html`);
     await page.waitForFunction(() => /** @type {any} */ (window).__ready === true);
-    await page.evaluate((/** @type {any} */ o) => /** @type {any} */ (window).__open(o), options);
-    await page.waitForSelector('.month-editor-panel [data-date="2026-12-08"]');
     await probe(page);
     assert.deepEqual(errors, []);
   } finally {
@@ -114,25 +116,42 @@ async function withEditor(/** @type {any} */ probe, options = { month: '2026-12'
   }
 }
 
-const cell = (/** @type {any} */ day) => `[data-date="${day}"]`;
-const pending = (/** @type {any} */ page) => page.$eval('[data-pending-field]', (/** @type {any} */ el) => el.value);
-const pendingCount = async (/** @type {any} */ page) => JSON.parse((await pending(page)) || '[]').reduce((/** @type {any} */ n, /** @type {any} */ [, list]) => n + list.length, 0);
+async function withFill(/** @type {any} */ probe) {
+  await withProbe(async (/** @type {any} */ page) => {
+    await page.evaluate(() => /** @type {any} */ (window).__open({ userId: 1, month: '2026-12' }));
+    await page.waitForSelector('.sv-fill [data-date="2026-12-08"]');
+    loads = 0;
+    await probe(page);
+  });
+}
+
+const cell = (/** @type {any} */ day) => `.sv-fill [data-date="${day}"]`;
+/** Die ungespeicherten Tage der gezeigten Person. */
+const pendingCount = (/** @type {any} */ page) => page.$$eval('.sv-fill .is-pending', (/** @type {any} */ list) => list.length);
 const text = (/** @type {any} */ page, /** @type {any} */ selector) => page.$eval(selector, (/** @type {any} */ el) => el.textContent.trim());
 const focusedDay = (/** @type {any} */ page) => page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset?.date ?? null);
-const closed = (/** @type {any} */ page) => page.waitForFunction(() => /** @type {any} */ (window).__done === true && !document.querySelector('.month-editor-panel'));
+const closed = (/** @type {any} */ page) => page.waitForFunction(() => !document.querySelector('.sv-fill') && !document.querySelector('.sv-fill__bar'));
+/** Zu einer anderen Person wechseln und auf deren Raster warten. */
+const person = async (/** @type {any} */ page, /** @type {any} */ id) => {
+  await page.click(`[data-fill-person="${id}"]`);
+  await page.waitForSelector(`[data-fill-person="${id}"][aria-pressed="true"]`);
+};
+const save = '[data-fill="save"]';
 
-test('Palette: Einrichten-Reihenfolge (mit Uhrzeit nach Beginn, dann ganztaegig), Ziffern an den Pinseln', () => withEditor(async (/** @type {any} */ page) => {
-  const brushes = await page.$$eval('[data-brush]', (/** @type {any} */ list) => list.map((/** @type {any} */ el) => [el.dataset.brush, el.querySelector('.month-editor__key')?.textContent ?? '']));
-  assert.deepEqual(brushes, [['type:1', '1'], ['type:4', '2'], ['type:2', '3'], ['type:3', '4'], ['free', '0'], ['clear', '']]);
+test('Palette: Einrichten-Reihenfolge (mit Uhrzeit nach Beginn, dann ganztaegig), Ziffern an den Pinseln', () => withFill(async (/** @type {any} */ page) => {
+  const brushes = await page.$$eval('[data-brush]', (/** @type {any} */ list) => list.map((/** @type {any} */ el) => [el.dataset.brush, el.querySelector('.sv-brush__key')?.textContent ?? '']));
+  // "Free" and "clear" stand first; the number keys still follow the order of the shift types.
+  assert.deepEqual(brushes, [['free', '0'], ['clear', ''], ['type:1', '1'], ['type:4', '2'], ['type:2', '3'], ['type:3', '4']]);
 }));
 
-test('Sofort Escape nach dem Oeffnen fragt nicht nach "Aenderungen verwerfen" (Dirty-Basis stimmt)', () => withEditor(async (/** @type {any} */ page) => {
-  assert.equal(await pending(page), '');
-  await page.keyboard.press('Escape');
+test('Sofort "Cancel" nach dem Beginnen fragt nicht nach "Aenderungen verwerfen" (Dirty-Basis stimmt)', () => withFill(async (/** @type {any} */ page) => {
+  assert.equal(await pendingCount(page), 0);
+  await page.click('[data-fill="cancel"]');
   await closed(page);
+  assert.equal(await page.$('.modal-panel'), null);
 }));
 
-test('Moduswechsel und Pinsel: Segment, Hinweis und aria-pressed folgen', () => withEditor(async (/** @type {any} */ page) => {
+test('Moduswechsel und Pinsel: Segment, Hinweis und aria-pressed folgen', () => withFill(async (/** @type {any} */ page) => {
   assert.equal(await page.$eval('[data-mode="paint"]', (/** @type {any} */ el) => el.classList.contains('is-active')), true);
   await page.click('[data-brush="type:2"]');
   assert.equal(await page.$eval('[data-brush="type:2"]', (/** @type {any} */ el) => el.getAttribute('aria-pressed')), 'true');
@@ -143,19 +162,19 @@ test('Moduswechsel und Pinsel: Segment, Hinweis und aria-pressed folgen', () => 
   assert.equal(await page.$eval('[data-brush="type:2"]', (/** @type {any} */ el) => el.getAttribute('aria-pressed')), 'false', 'in Tag fuer Tag ist kein Pinsel gewaehlt');
 }));
 
-test('Malen: Pinsel, Tag antippen; gleicher Wert wie gespeichert tut nichts; Ctrl+Z nimmt zurueck', () => withEditor(async (/** @type {any} */ page) => {
+test('Malen: Pinsel, Tag antippen; gleicher Wert wie gespeichert tut nichts; Ctrl+Z nimmt zurueck', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   await page.click(cell('2026-12-08'));
   assert.equal(await pendingCount(page), 1);
-  assert.equal(await text(page, '[data-save]'), 'Save (1)');
+  assert.match(await text(page, '[data-summary]'), /Unsaved: 1\b/);
   await page.click('[data-brush="type:2"]');
   await page.click(cell('2026-12-02')); // schon als Late gespeichert
   assert.equal(await pendingCount(page), 1);
   await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
-  assert.equal(await pending(page), '');
+  assert.equal(await pendingCount(page), 0);
 }));
 
-test('Tag fuer Tag: Pinsel fuellt den Cursor-Tag und rueckt weiter', () => withEditor(async (/** @type {any} */ page) => {
+test('Tag fuer Tag: Pinsel fuellt den Cursor-Tag und rueckt weiter', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-mode="sequence"]');
   await page.click(cell('2026-12-08'));
   await page.click('[data-brush="type:1"]');
@@ -165,7 +184,7 @@ test('Tag fuer Tag: Pinsel fuellt den Cursor-Tag und rueckt weiter', () => withE
   assert.equal(await page.$eval(cell('2026-12-10'), (/** @type {any} */ el) => el.classList.contains('is-next')), true);
 }));
 
-test('Tastatur: 1-9 setzt die Schicht und rueckt den Fokus, 0 frei, Backspace verwirft', () => withEditor(async (/** @type {any} */ page) => {
+test('Tastatur: 1-9 setzt die Schicht und rueckt den Fokus, 0 frei, Backspace verwirft', () => withFill(async (/** @type {any} */ page) => {
   await page.focus(cell('2026-12-21'));
   await page.keyboard.press('1');
   assert.equal(await focusedDay(page), '2026-12-22');
@@ -176,7 +195,7 @@ test('Tastatur: 1-9 setzt die Schicht und rueckt den Fokus, 0 frei, Backspace ve
   assert.equal(await pendingCount(page), 1, 'Leeren eines ungespeicherten Tags nimmt ihn wieder heraus');
 }));
 
-test('Nach einer Mausgeste, die auf einem anderen Tag endet, malt das naechste Enter auf der Tastatur', () => withEditor(async (/** @type {any} */ page) => {
+test('Nach einer Mausgeste, die auf einem anderen Tag endet, malt das naechste Enter auf der Tastatur', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   const centre = async (/** @type {any} */ day) => { const b = await (await page.$(cell(day))).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const [x1, y1] = await centre('2026-12-08');
@@ -188,77 +207,75 @@ test('Nach einer Mausgeste, die auf einem anderen Tag endet, malt das naechste E
   assert.equal(await pendingCount(page), 3, 'das erste Enter wird nicht verschluckt');
 }));
 
-test('Speichern: EIN Bulk-PUT, Seite darunter neu geladen UND neu gezeichnet, Toast mit Zahl, Promise aufgeloest', () => withEditor(async (/** @type {any} */ page) => {
+test('Speichern: EIN Bulk-PUT, Seite neu geladen UND neu gezeichnet, Toast mit Zahl, das Fuellen endet', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   await page.click(cell('2026-12-08')); await page.click(cell('2026-12-09'));
   await page.click('[data-brush="free"]');
   await page.click(cell('2026-12-10'));
   await page.click('[data-brush="clear"]');
   await page.click(cell('2026-12-02'));
-  await page.click('[data-save]');
+  await page.click(save);
   await closed(page);
   assert.deepEqual(writes, [{ user_id: 1, days: [{ date_key: '2026-12-08', shift_type_id: 1 }, { date_key: '2026-12-09', shift_type_id: 1 }, { date_key: '2026-12-10', shift_type_id: null }], clear: ['2026-12-02'] }]);
-  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__calls), { reload: 1, render: 1 });
-  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__toasts), [['4 days saved', 'success']]);
+  assert.equal(loads, 1, 'die Seite wurde neu geladen');
+  assert.ok(await page.$('.sv-month [data-action="sv-month-day"]'), 'und der Monat neu gezeichnet');
+  // The toast offers undo, which gives it no success tone.
+  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__toasts), [['4 days saved', null]]);
 }));
 
-test('Speichern ohne Aenderung schliesst nur, ohne Anfrage', () => withEditor(async (/** @type {any} */ page) => {
-  await page.click('[data-save]');
+test('Speichern ohne Aenderung beendet nur, ohne Anfrage', () => withFill(async (/** @type {any} */ page) => {
+  await page.click(save);
   await closed(page);
   assert.deepEqual(writes, []);
 }));
 
-test('Verwerfen-Wacht: Escape mit ungespeicherten Tagen fragt, "Discard" schliesst, die Frage haelt den Editor offen', () => withEditor(async (/** @type {any} */ page) => {
+test('Verwerfen-Wacht: "Cancel" mit ungespeicherten Tagen fragt, "Discard" beendet, die Frage haelt das Fuellen offen', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   await page.click(cell('2026-12-08'));
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.btn--danger');
-  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__done), false);
+  await page.click('[data-fill="cancel"]');
+  await page.waitForSelector('.modal-panel .btn--danger');
+  assert.ok(await page.$('.sv-fill'), 'das Raster steht noch');
   // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
   await new Promise((resolve) => setTimeout(resolve, 500));
-  await page.click('.btn--danger');
+  await page.click('.modal-panel .btn--danger');
   await closed(page);
   assert.deepEqual(writes, []);
 }));
 
-test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Fusszeile nennt Sam, der Toast nennt beide', () => withEditor(async (/** @type {any} */ page) => {
+test('Teilfehler: die Gespeicherte verlaesst den Ungespeichert-Stand, die Zeile oben zaehlt den Rest, der Toast nennt beide', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   await page.click(cell('2026-12-08'));
-  await page.select('[name="user"]', '2');
-  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('[name="user"]')).value === '2');
+  await person(page, 2);
   await page.click('[data-brush="type:2"]');
   await page.click(cell('2026-12-09'));
-  await page.select('[name="user"]', '1');
-  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('[name="user"]')).value === '1');
+  await person(page, 1);
   failUser = 2;
-  await page.click('[data-save]');
+  await page.click(save);
   await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1 && /** @type {any} */ (window).__toasts[0][1] === 'danger');
   const toasts = await page.evaluate(() => /** @type {any} */ (window).__toasts);
   assert.match(toasts[0][0], /Alex/, 'ein Toast nennt, wer gespeichert ist');
   assert.match(toasts[0][0], /Sam/, 'und wer offen bleibt');
-  assert.equal(await page.evaluate(() => /** @type {any} */ (window).__done), false, 'der Editor bleibt fuer den Rest offen');
-  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__calls), { reload: 1, render: 1 });
-  assert.match(await text(page, '[data-changes-text]'), /Sam/);
-  assert.equal(await pendingCount(page), 1);
+  await page.waitForFunction(() => { const button = /** @type {any} */ (document.querySelector('[data-fill="save"]')); return button && !button.disabled; });
+  assert.ok(await page.$('.sv-fill'), 'das Fuellen bleibt fuer den Rest offen');
+  assert.equal(loads, 1);
+  assert.match(await text(page, '[data-summary]'), /Unsaved: 1\b/, 'Sams Tag zaehlt noch');
+  assert.equal(await pendingCount(page), 0, 'Alex ist gespeichert');
   assert.equal(await page.$eval('[data-undo]', (/** @type {any} */ el) => el.disabled), false, 'Sams Strich ist noch rueckgaengig');
   await page.click('[data-undo]');
-  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('[name="user"]')).value === '2');
-  assert.equal(await pending(page), '');
+  await page.waitForSelector('[data-fill-person="2"][aria-pressed="true"]');
+  assert.doesNotMatch(await text(page, '[data-summary]'), /Unsaved/);
 }));
 
-test('Teilfehler mit gescheitertem Neuladen: EIN Toast nennt die Gespeicherte, den Offenen, den Fehler und das Neuladen', () => withEditor(async (/** @type {any} */ page) => {
+test('Teilfehler mit gescheitertem Neuladen: EIN Toast nennt die Gespeicherte, den Offenen, den Fehler und das Neuladen', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:1"]');
   await page.click(cell('2026-12-08'));
-  await page.select('[name="user"]', '2');
-  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('[name="user"]')).value === '2');
+  await person(page, 2);
   await page.click('[data-brush="type:2"]');
   await page.click(cell('2026-12-09'));
-  await page.select('[name="user"]', '1');
-  await page.waitForFunction(() => /** @type {any} */ (document.querySelector('[name="user"]')).value === '1');
+  await person(page, 1);
   failUser = 2;
-  await page.evaluate(() => { /** @type {any} */ (window).__failReload = true; });
-  await page.click('[data-save]');
-  await page.waitForFunction(() => /** @type {any} */ (window).__calls.reload === 1);
+  failReload = true;
+  await page.click(save);
   await page.waitForFunction(() => /** @type {any} */ (window).__toasts.length === 1 && /** @type {any} */ (window).__toasts[0][1] === 'danger');
   const [[message, tone]] = await page.evaluate(() => /** @type {any} */ (window).__toasts);
   assert.equal(tone, 'danger', 'der zuletzt gezeigte Toast ist der kombinierte, nicht die Warnung des Neuladens');
@@ -268,7 +285,7 @@ test('Teilfehler mit gescheitertem Neuladen: EIN Toast nennt die Gespeicherte, d
 }));
 
 const answer = async (/** @type {any} */ page, /** @type {any} */ label) => {
-  await page.waitForFunction(() => { const p = [...document.querySelectorAll('.modal-panel')].at(-1); return p && !p.classList.contains('month-editor-panel'); });
+  await page.waitForSelector('.modal-panel');
   // Rueckfragen nehmen 350 ms lang keinen Zeigerklick an (POINTER_DEAD_TIME_MS).
   await new Promise((resolve) => setTimeout(resolve, 500));
   const clicked = await page.evaluate((/** @type {any} */ text) => {
@@ -280,44 +297,44 @@ const answer = async (/** @type {any} */ page, /** @type {any} */ label) => {
   assert.equal(clicked, true, `Knopf "${label}" in der Rueckfrage`);
 };
 
-test('Notiz/Feldwerte: Abbrechen schickt nichts und laesst alles ungespeichert, "Save" speichert genau einmal', () => withEditor(async (/** @type {any} */ page) => {
+test('Notiz/Feldwerte: Abbrechen schickt nichts und laesst alles ungespeichert, "Save" speichert genau einmal', () => withFill(async (/** @type {any} */ page) => {
   await page.click('[data-brush="type:2"]');
   await page.click(cell('2026-12-03')); // Early mit Feldwert -> Late: Feldwerte gehen verloren
   await page.click('[data-brush="clear"]');
   await page.click(cell('2026-12-04')); // Override mit Notiz leeren: Notiz geht verloren
   assert.equal(await page.$eval(cell('2026-12-04'), (/** @type {any} */ el) => /note|Note/i.test(el.getAttribute('aria-label'))), true, 'der Tag traegt den Notiz-Hinweis im Namen');
-  await page.click('[data-save]');
+  await page.click(save);
   await answer(page, 'Cancel');
-  await page.waitForSelector('.month-editor-panel');
+  await page.waitForSelector('.sv-fill');
   assert.deepEqual(writes, [], 'Abbrechen schickt keine Anfrage');
-  assert.equal(await pendingCount(page), 2, 'die Aenderungen bleiben ungespeichert im Editor');
+  assert.equal(await pendingCount(page), 2, 'die Aenderungen bleiben ungespeichert im Raster');
   await new Promise((resolve) => setTimeout(resolve, 600));
-  await page.click('[data-save]');
+  await page.click(save);
   await answer(page, 'Save');
   await closed(page);
   assert.deepEqual(writes, [{ user_id: 1, days: [{ date_key: '2026-12-03', shift_type_id: 2 }], clear: ['2026-12-04'] }], 'genau eine Anfrage');
-  assert.deepEqual(await page.evaluate(() => /** @type {any} */ (window).__calls), { reload: 1, render: 1 });
+  assert.equal(loads, 1);
 }));
 
-test('Zaehler der Pinsel zaehlen wie die Summen (Zusatz-/Mehrfachzeilen), nicht nur den ersten Eintrag', () => withEditor(async (/** @type {any} */ page) => {
+test('Zaehler der Pinsel zaehlen wie die Summen (Zusatz-/Mehrfachzeilen), nicht nur den ersten Eintrag', () => withFill(async (/** @type {any} */ page) => {
   const count = (/** @type {any} */ brush) => page.$eval(`[data-brush="${brush}"] [data-count]`, (/** @type {any} */ el) => el.textContent);
   assert.equal(await count('type:1'), '4', 'Dec 3, Dec 4, die Zusatzschicht am 10. und die erste Zeile des 11.');
   assert.equal(await count('type:2'), '2', 'Dec 2 und die zweite Zeile des 11.');
 }));
 
-test('Tage ausserhalb des Monats tragen weder Notiz- noch Zusatzmarke und keine Schicht', () => withEditor(async (/** @type {any} */ page) => {
+test('Tage ausserhalb des Monats tragen weder Notiz- noch Zusatzmarke und keine Schicht', () => withFill(async (/** @type {any} */ page) => {
   assert.equal(await page.$eval(cell('2026-11-30'), (/** @type {any} */ el) => el.classList.contains('is-outside')), true, 'Vorbedingung: der 30.11. ist ein Randtag');
-  assert.equal(await page.$eval(cell('2026-11-30'), (/** @type {any} */ el) => el.querySelectorAll('.month-editor__note, .month-editor__extra, .schedule-shift').length), 0);
-  assert.equal(await page.$eval(cell('2026-12-04'), (/** @type {any} */ el) => el.querySelectorAll('.month-editor__note').length), 1, 'ein Tag im Monat zeigt seine Notizmarke weiter');
+  assert.equal(await page.$eval(cell('2026-11-30'), (/** @type {any} */ el) => el.querySelectorAll('.sv-fill__note, .sv-fill__extra, .sv-word').length), 0);
+  assert.equal(await page.$eval(cell('2026-12-04'), (/** @type {any} */ el) => el.querySelectorAll('.sv-fill__note').length), 1, 'ein Tag im Monat zeigt seine Notizmarke weiter');
 }));
 
 // Endpruefung m12: das Raster blieb waehrend des Speicherns bedienbar; ein Strich dort wurde vom Schreibvorgang geloescht oder verworfen.
-test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an', () => withEditor(async (/** @type {any} */ page) => {
+test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an', () => withFill(async (/** @type {any} */ page) => {
   slowSave = true;
   try {
     await page.click('[data-brush="type:1"]');
     await page.click(cell('2026-12-08'));
-    await page.click('[data-save]');
+    await page.click(save);
     await page.waitForFunction(() => document.querySelector('[data-grid]')?.hasAttribute('inert'));
     await page.$eval(cell('2026-12-09'), (/** @type {any} */ el) => el.click());
     await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
@@ -328,20 +345,14 @@ test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an
 }));
 
 // Nits der Endpruefung: ein Randtag nennt in seinem Namen keine Schicht, und eine Person ohne Schreibrecht oeffnet nie still den eigenen Monat.
-test('Randtag: der Name nennt nur das Datum', () => withEditor(async (/** @type {any} */ page) => {
+test('Randtag: der Name nennt nur das Datum', () => withFill(async (/** @type {any} */ page) => {
   const label = await page.$eval(cell('2026-11-30'), (/** @type {any} */ el) => el.getAttribute('aria-label'));
   assert.doesNotMatch(label, /Early|Late|Randtag|Note/i, label);
 }));
 
-test('openMonthEditor fuer eine Person ohne Schreibrecht oeffnet nichts', async () => {
-  const page = await browser.newPage();
-  try {
-    await page.setViewport({ width: 1280, height: 900 });
-    await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-locale', 'en'));
-    await page.goto(`${baseUrl}/__editor-probe.html`);
-    await page.waitForFunction(() => /** @type {any} */ (window).__ready === true);
-    await page.evaluate(() => /** @type {any} */ (window).__open({ userId: 99, month: '2026-12' }));
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    assert.equal(await page.$('.month-editor-panel'), null);
-  } finally { await page.close(); }
-});
+test('Fuellen fuer eine Person ohne Schreibrecht oeffnet nichts', () => withProbe(async (/** @type {any} */ page) => {
+  await page.evaluate(() => /** @type {any} */ (window).__open({ userId: 99, month: '2026-12' }));
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  assert.equal(await page.$('.sv-fill'), null);
+  assert.ok(await page.$('.sv-month'), 'der Monat steht unveraendert');
+}));

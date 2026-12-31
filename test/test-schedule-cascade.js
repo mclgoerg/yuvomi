@@ -27,11 +27,9 @@ const master = (page, state) => {
   if (!m) throw new Error(`kein Abzug ${page}/${state}`);
   return m;
 };
-const MINE = master('schedule', 'admin-mine');
-const WEEK = master('schedule', 'admin-week');
 const SETUP = master('schedule', 'admin-setup');
 const STATISTICS = master('schedule', 'admin-statistics');
-const CSS = appCss(WEEK.sheet);
+const CSS = appCss('schedule.css');
 /** Die Abzuege aendern sich nicht: die Kaskade merkt sich ihre Antworten. Wer am Baum dreht, nimmt `live()`. */
 const STILL = snapshot();
 /**
@@ -45,31 +43,36 @@ const read = (el, prop, base = DESKTOP, { css = CSS, containers, state = STILL, 
 const shown = (el, prop, base, more) => read(el, prop, base, { state: live(), ...more });
 /** `live()`, das `:empty` an diesem Element vom Baum beantworten laesst (Text zaehlt, die Marken von lit nicht). @param {any} el */
 const emptiness = (el) => live(new Map([[el, new Set(el.matches(':empty') ? ['empty'] : [])]]));
-const TABLET = at(DESKTOP, { width: 768 });
-const PLAN = { '/schedule/patterns': { data: [{ id: 5, user_id: 1, name: 'W', cycle_length: 7, anchor_date: '2026-10-12', is_active: 1 }] }, '/schedule/patterns/5/days': { data: [] } };
+/** Die Woche der Seite selbst (test/schedule-harness.js), auf dem Telefon.
+ * @param {Record<string, any>} options @param {(page: any) => unknown} fn */
+const withWeek = (options, fn) => withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', width: 390, ...options }, fn);
 
 // ------------------------------------------------------------------
 // Haushalt und Geruest
 // ------------------------------------------------------------------
 
-test('R22 D6: der Tageskopf des Haushalts sieht aus wie in der Kalender-Woche', () => {
+test('R22 D6: der Tageskopf des Haushalts sieht aus wie in der Kalender-Woche', async () => {
   const calendar = master('calendar', 'admin-week');
   const css = appCss(calendar.sheet);
-  /** @type {Array<[string, string[]]>} */
-  const parts = [
-    ['.week-view__day-num', ['font-size', 'font-weight']],
-    ['.week-view__day-num--today', ['background-color', 'color', 'border-radius', 'display']],
-  ];
-  for (const env of [PHONE, DESKTOP]) {
-    for (const [sel, props] of parts) {
-      const ours = WEEK.root.querySelector(sel);
-      const theirs = calendar.root.querySelector(sel);
-      assert.ok(ours && theirs, `Vorbedingung: beide Wochen zeichnen ${sel}`);
-      const values = props.map((prop) => read(theirs, prop, env, { css }));
-      assert.ok(values.every((v) => v != null), `Vorbedingung: ${sel} traegt im Kalender jede Eigenschaft: ${values}`);
-      assert.deepEqual(props.map((prop) => read(ours, prop, env)), values, `${sel} bei ${env.viewport}px`);
+  await withWeek({}, ({ container }) => {
+    // Die Woche zeichnet ihren eigenen, dichteren Kopf (sieben Tage auf einem Telefonschirm): die Ziffer ist kleiner,
+    // Gewicht, Rundung und der Akzentkreis fuer heute sind die des Kalenders.
+    /** @type {Array<[string, string, string[]]>} */
+    const parts = [
+      ['.week-view__day-num', '.sv-dayhead__num', ['font-weight', 'border-radius']],
+      ['.week-view__day-num--today', '.sv-daycell.is-today .sv-dayhead__num', ['background-color', 'color', 'border-radius', 'font-weight']],
+    ];
+    for (const env of [PHONE, DESKTOP]) {
+      for (const [theirSel, ourSel, props] of parts) {
+        const ours = one(container, ourSel);
+        const theirs = calendar.root.querySelector(theirSel);
+        assert.ok(theirs, `Vorbedingung: der Kalender zeichnet ${theirSel}`);
+        const values = props.map((prop) => read(theirs, prop, env, { css }));
+        assert.ok(values.every((v) => v != null), `Vorbedingung: ${theirSel} traegt im Kalender jede Eigenschaft: ${values}`);
+        assert.deepEqual(props.map((prop) => shown(ours, prop, env)), values, `${ourSel} bei ${env.viewport}px`);
+      }
     }
-  }
+  });
 });
 
 // Die Stundenachse gehoert dem Kalender; der Schichtplan zeichnet keine mehr,
@@ -83,15 +86,19 @@ test('the hour axis stands closer to the grid on phones (#3821)', () => {
   assert.notEqual(end(PHONE), end(DESKTOP));
 });
 
-test('R24 S7b: die Seite ist gedeckelt, jeder Reiter rollt in seinem Port', () => {
-  for (const env of [PHONE, DESKTOP]) {
-    const where = `${env.viewport}px`;
-    const page = one(WEEK.root, '.schedule-page');
-    assert.deepEqual([read(page, 'overflow', env), read(page, 'block-size', env)], ['hidden', '100%'], where);
-    assert.equal(read(one(WEEK.root, '.schedule-body'), 'min-block-size', env), '0', `${where}: der Inhalt nimmt den Rest unter dem Kopf`);
-    for (const m of [MINE, WEEK, SETUP, STATISTICS]) assert.equal(read(one(m.root, '.schedule-content'), 'overflow-y', env), 'auto', `${where} ${m.state}`);
-    const margin = read(one(WEEK.root, '.schedule-toolbar'), 'margin-block-end', env);
-    assert.ok(margin == null || px(margin) >= 0, `${where}: der Inhalt rueckt unter den Kopf (${margin})`);
+test('R24 S7b: die Seite ist gedeckelt, jeder Reiter rollt in seinem Port', async () => {
+  for (const view of ['day', 'week', 'month', 'setup', 'statistics']) {
+    await withSchedule({ types: [shiftTypeRow()], path: `/schedule/${view}` }, ({ container }) => {
+      for (const env of [PHONE, DESKTOP]) {
+        const where = `${view} ${env.viewport}px`;
+        const page = one(container, '.schedule-page');
+        assert.deepEqual([shown(page, 'overflow', env), shown(page, 'block-size', env)], ['hidden', '100%'], where);
+        assert.equal(shown(one(container, '.schedule-body'), 'min-block-size', env), '0', `${where}: der Inhalt nimmt den Rest unter dem Kopf`);
+        assert.equal(shown(one(container, '.schedule-content'), 'overflow-y', env), 'auto', where);
+        const margin = shown(one(container, '.sv-head'), 'margin-block-end', env);
+        assert.ok(margin == null || px(margin) >= 0, `${where}: der Inhalt rueckt unter den Kopf (${margin})`);
+      }
+    });
   }
 });
 
@@ -106,10 +113,11 @@ test('ein leerer Warnungs-Slot nimmt keine Zeile, ein gefuellter schon', async (
 
 test('der Feiertag des Haushalts traegt den Punkt in seiner Farbe und keine Kante', async () => {
   const holiday = { name: 'Tag X', color: '#16A34A', start_date: '2026-10-14', end_date: '2026-10-14' };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: { ...PLAN, '/calendar/holidays': { data: [holiday] } } }, async ({ container }) => {
-    const row = one(container, '.schedule-household__holiday');
-    assert.equal(shown(one(row, 'span'), 'background', DESKTOP, { pseudo: 'before' }), '#16A34A', 'der Punkt');
-    assert.equal(shown(row, 'border-inline-start-width'), null, 'der Feiertag bleibt ohne Kante');
+  await withWeek({ answers: { '/calendar/holidays': { data: [holiday] } } }, ({ container }) => {
+    const chip = one(container, '.sv-holiday');
+    assert.equal(shown(one(chip, 'span'), 'background', DESKTOP, { pseudo: 'before' }), '#16A34A', 'der Punkt');
+    assert.equal(shown(chip, 'border-block-end'), null, 'der Feiertag bleibt ohne Kante');
+    assert.equal(shown(chip, 'border-inline-start-width'), null);
   });
 });
 
@@ -118,48 +126,48 @@ test('der Feiertag des Haushalts traegt den Punkt in seiner Farbe und keine Kant
 // ------------------------------------------------------------------
 
 test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem Wert, der Zeitraum wird nie gekuerzt (#4073)', async () => {
-  const nav = one(WEEK.root, '.schedule-nav');
-  const tabs = one(WEEK.root, '.schedule-tabs');
-  const stepper = one(nav, '.schedule-overview__stepper');
-  const label = one(stepper, '.schedule-overview__week-label');
-  const reset = one(stepper, '.period-stepper__reset');
-  for (const width of [320, 390, 767]) {
-    const env = at(PHONE, { width });
-    assert.deepEqual([read(nav, 'flex-grow', env), read(nav, 'flex-basis', env)], ['1', '100%'], `${width}px: eine ganze Zeile`);
-    const bar = tabs.closest('.page-toolbar__bar') ?? tabs;
-    assert.ok(Number(read(nav, 'order', env)) > Number(read(bar, 'order', env) ?? 0), `${width}px: hinter der Reiterleiste`);
-    assert.deepEqual([read(reset, 'position', env), read(reset, 'color', env)], ['absolute', 'transparent'], `${width}px: Heute liegt auf dem Wert`);
-    assert.equal(read(stepper, 'min-width', env), '0', `${width}px: der Zeitraum darf schrumpfen`);
-    assert.notEqual(read(label, 'min-inline-size', env), '0', `${width}px: der Wert behaelt ein Mindestmass`);
-    // Er misst sich an seinem Text (keine Basis 0, keine Eindaemmung): passt er nicht neben die Werkzeuge, bricht die Zeile.
-    assert.deepEqual([read(nav, 'flex-wrap', env), read(stepper, 'flex-basis', env), read(stepper, 'contain', env), read(label, 'flex-basis', env)], ['wrap', 'auto', null, 'auto'], `${width}px`);
-    assert.deepEqual([read(label, 'text-overflow', env), read(label, 'overflow', env), read(label, 'white-space', env)], [null, null, 'normal'], `${width}px`);
-    const tools = one(nav, '.schedule-overview__tools');
-    assert.deepEqual([read(tools, 'display', env), tools.children.length], ['flex', 2], `${width}px: Raster | Leisten und Personen bleiben beieinander`);
-  }
-  for (const env of [PHONE, DESKTOP]) assert.equal(read(one(WEEK.root, '.schedule-household'), 'grid-template-columns', env), 'minmax(0, 1fr)', 'die Sektion waechst nicht mit ihrem Inhalt');
-  for (const env of [TABLET, DESKTOP]) assert.deepEqual([read(one(nav, '.schedule-overview__tools'), 'display', env), read(label, 'white-space', env)], ['contents', 'nowrap'], 'ab 768px steht alles in der Titelzeile');
-  assert.notEqual(read(nav, 'flex-basis', TABLET), '100%', 'ab 768px teilt der Zeitraum die Zeile mit dem Titel');
-  const wide = at(DESKTOP, { width: 1440 });
-  assert.deepEqual([px(read(label, 'font-size', wide)), read(label, 'font-weight', wide)], [16, '600'], 'ab 1440px der Zeitraum 16 halbfett wie im Budget (G1-Schichtplan-P3-3)');
+  // Schedule views: oben Umschalter und Menue, darunter EINE Zeile mit Zeitraum und Personen.
+  await withWeek({}, async ({ container }) => {
+    const content = one(container, '.sv-head__content');
+    const label = one(container, '.sv-period__main');
+    for (const width of [320, 390, 430]) {
+      const env = at(PHONE, { width });
+      const containers = { 'sv-head': width };
+      assert.equal(shown(content, 'grid-template-areas', env, { containers }), '"views views menu" "period people people"', `${width}px`);
+      for (const [el, name] of [[one(container, '.sv-head__period'), 'period'], [one(container, '.sv-head__people'), 'people']]) {
+        assert.equal(shown(el, 'grid-area', env, { containers }), name, `${width}px`);
+      }
+      assert.equal(shown(one(container, '.sv-period'), 'min-inline-size', env, { containers }), '0', `${width}px: der Zeitraum darf schrumpfen`);
+      assert.deepEqual([shown(label, 'text-overflow', env, { containers }), shown(label, 'overflow', env, { containers })], [null, null], `${width}px: nie gekuerzt`);
+    }
+    // Die Kaskade der Tests rechnet keine Bereichs-Syntax (`inline-size >= 36rem`): hier steht die Regel selbst.
+    const { eachRule } = await import('./css-rules.js');
+    const { scheduleCss } = await import('./schedule-source.js');
+    const wide = [...eachRule(scheduleCss())].find((r) => r.selector.trim() === '.sv-head__content' && r.at.some((x) => /sv-head \(inline-size >= 36rem\)/.test(x)));
+    assert.match(wide?.body ?? '', /grid-template-areas:\s*"views period people menu"/, 'breit: alles in einer Zeile');
+  });
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup' }, async ({ container }) => {
     const empty = one(container, '.schedule-nav');
     for (const env of [PHONE, DESKTOP]) assert.equal(shown(empty, 'display', env, { state: emptiness(empty) }), 'none', 'Einrichten hat keine Werkzeuge: der leere Slot oeffnet keine Zeile');
   });
 });
 
-test('My plan on phones: the period is never cut, Today lies on the value (#4105)', () => {
-  const stepper = one(MINE.root, '.mine-stepper');
-  const label = one(stepper, '.mine-stepper__label');
-  const reset = one(stepper, '.period-stepper__reset');
-  for (const width of [320, 390, 767]) {
-    const env = at(PHONE, { width });
-    assert.deepEqual([read(label, 'text-overflow', env), read(label, 'overflow', env), read(label, 'white-space', env)], [null, null, 'normal'], `${width}px`);
-    // As a column of its own the button took the room of the period, even while hidden.
-    assert.deepEqual([read(reset, 'position', env), read(reset, 'color', env)], ['absolute', 'transparent'], `${width}px: Today lies on the value`);
-  }
-  assert.equal(read(label, 'white-space', DESKTOP), 'nowrap');
-  assert.notEqual(read(reset, 'position', DESKTOP), 'absolute');
+test('My plan on phones: the period is never cut, Today lies on the value (#4105)', async () => {
+  // Away from today the value itself is the way back and says so below: no button of its own takes room.
+  await withWeek({}, async ({ container, tap }) => {
+    await tap('[data-action="sv-step"][data-direction="next"]');
+    const title = one(container, '.sv-period__title');
+    assert.equal(title.getAttribute('data-action'), 'sv-today');
+    assert.ok(title.querySelector('.sv-period__today'), 'Today stands in the value');
+    assert.equal(container.querySelector('.sv-period .period-stepper__reset'), null);
+    for (const width of [320, 390, 767]) {
+      const env = at(PHONE, { width });
+      for (const sel of ['.sv-period__main', '.sv-period__sub']) {
+        const el = one(container, sel);
+        assert.deepEqual([shown(el, 'text-overflow', env), shown(el, 'overflow', env)], [null, null], `${sel} ${width}px`);
+      }
+    }
+  });
 });
 
 // ------------------------------------------------------------------
@@ -189,13 +197,18 @@ test('R19: die Karten der Auswertung stehen oben, und in der Karte liegt keine z
   }
 });
 
-test('im Druck der Auswertung fehlen Reiter, Werkzeuge und Knoepfe, die Zahlen bleiben', () => {
+test('im Druck der Auswertung fehlen Reiter, Werkzeuge und Knoepfe, die Zahlen bleiben', async () => {
   const paper = /** @type {Env} */ ({ ...DESKTOP, print: true });
-  for (const sel of ['.schedule-tabs', '.schedule-stat-mode', '.schedule-stat-people--content', '.schedule-stat-stepper > button', '.schedule-stat-card__head > .btn']) {
+  for (const sel of ['.schedule-stat-mode', '.schedule-stat-people--content', '.schedule-stat-stepper > button', '.schedule-stat-card__head > .btn']) {
     const el = one(STATISTICS.root, sel);
     assert.equal(read(el, 'display', paper), 'none', `${sel} hat auf Papier keinen Zweck`);
     assert.notEqual(read(el, 'display', DESKTOP), 'none', `${sel} am Bildschirm`);
   }
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/statistics' }, ({ container }) => {
+    const head = one(container, '.sv-head');
+    assert.equal(shown(head, 'display', paper), 'none', 'der Kopf hat auf Papier keinen Zweck');
+    assert.notEqual(shown(head, 'display', DESKTOP), 'none');
+  });
   for (const sel of ['.schedule-stat-metrics', '.schedule-stat-list', '.schedule-stat-period']) {
     for (let el = STATISTICS.root.querySelector(sel); el; el = el.parentElement) assert.notEqual(read(el, 'display', paper), 'none', `${sel} steht auf dem Papier`);
   }

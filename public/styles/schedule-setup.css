@@ -325,8 +325,10 @@
   font-size: var(--text-2xs);
 }
 
-.schedule-type-preview .schedule-shift--block {
-  min-inline-size: 4rem;
+.schedule-type-preview .schedule-type-preview__cell {
+  inline-size: 4.5rem;
+  min-block-size: 3rem;
+  cursor: default;
 }
 
 .schedule-type-preview__today {

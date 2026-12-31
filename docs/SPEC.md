@@ -7342,141 +7342,62 @@ One page module with nine deep-link routes (pattern like Settings, not like the 
 
 ### Schedule (`/schedule`)
 
-Off by default. Four text tabs in the second toolbar row (on a phone they are the second header
-row): **Mein Plan** (`mine`), **Haushalt** (`household`), **Statistik** (`statistics`) and
-**Einrichten** (`setup`). Each tab is its own route (`/schedule/mine`, `/schedule/household`,
-`/schedule/statistics`, `/schedule/setup`) registered like Health's sub-tabs (one exact route per tab,
-`public/utils/schedule-tabs.ts`, soft-navigated via the page module's `update()` export) - a reload
-or a shared/deep link lands on the right tab, and the browser Back button walks between tabs
-instead of leaving the page.
+Off by default. One switch with three views, **Tag | Woche | Monat** (`/schedule/day`, `/schedule/week`,
+`/schedule/month`), and a **⋯ menu** for everything else: fill in a month, rotations, shift types and custom fields,
+statistics. Statistics (`/schedule/statistics`) and shift types/rotations (`/schedule/setup`) are pages with a way back.
+Every address is its own route (`public/utils/schedule-tabs.ts`), soft-navigated through the page module's `update()`.
 
-**Start-tab rule (S-07, rewritten).** The bare `/schedule` opens **Mein Plan** on the first visit
-of a session and afterwards keeps the person's own tab choice; an explicit tab link always wins.
-It no longer depends on the data: a household without shift types opens on Mein Plan too, and
-**every tab except Einrichten** then shows the one empty state that leads to the shift types
-("Go to Setup"), whose FAB is "+ Shift type". **Old routes redirect** (history is replaced,
-not pushed): `/schedule/overview` → `household`, `/schedule/shifts` → `setup`,
-`/schedule/patterns` → `mine`; bookmarks, reminders and the dashboard tile keep working, and
-notification links point at `/schedule/mine`.
+**Start view.** The bare `/schedule` opens the view last used by this account; without one, the day. The choices of
+the former tabs carry over (household layout "Heute"/"Leisten" to the day, "Raster" to the week, the My plan
+Month/Week switch). List or timeline and the people filter are kept per account too. **Old addresses redirect**
+(history is replaced): `mine` and `patterns` to the month, `household` and `overview` to the week (`?view=today` to the
+day), `shifts` to `setup`. The dashboard tile and reminder and notification links point at `/schedule/day`. Without a
+shift type every view shows the empty state that leads to the shift types.
 
-Each tab is a view descriptor in `public/pages/schedule/<tab>.js` (`render`, optional `activate`,
-`fabIntent`, `actions`, `readSafeActions`); `public/pages/schedule/index.ts` is the shell (header,
-tabs, FAB, data load, routing) plus the shared entry dialogs (create, override and extra edit, custom field) and holds no tab-specific rendering - a test keeps action names unique
-across tabs. The one **shift unit** (`shiftUnitHtml`, `shared.js`) is drawn the same everywhere in
-four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-block recipe.
+**Header.** ‹ title ›; a tap on the title returns to today (the subtitle says "heute" when away). People: up to four
+avatars - a tap shows only that person, a second tap everyone - and from five people one stacked button that opens a
+list with names. The same filter holds in all views; the month starts with the signed-in person. On a phone the
+header has no page title (the `h1` stays for screen readers) and the people share one row with the period.
 
-- **Mein Plan:** the month of **one person** (a chip per household member; the signed-in person is selected first) as a calendar: a rotation day is drawn receded with a dashed edge, a day changed for
-  exactly that date solid, a 24-hour duty continues on the next day ("until 08:00"). Beside it
-  (below it on a phone): the next shift, the rotation as a strip, the changes of the month by
-  week ("Back to the rotation" per week, with a confirm) and the month's extra shifts. A tap on a
-  day opens the **day sheet**: the origin of the entry (rotation / changed for this day / entered),
-  a quick row of the shift types - one tap writes immediately as a single-day bulk call and offers
-  an exact **Undo** (note and custom field values come back too) - plus extra shift, note and
-  "fill the month". A member without write access sees the same sheet read-only. "Fill in a month"
-  opens the **month editor**.
-- **Month editor** (`month-editor.js`, state in `month-editor-state.js`): *Paint* mode (pick a
-  shift, tap or drag over days; digits 1-9 pick the shift in Einrichten order, 0 is free,
-  Backspace clears, arrows move, Enter paints, Ctrl/Cmd+Z undoes) and *Day by day* mode (a shift
-  tap fills the cursor day and moves on). Counts and hours per shift follow the cells; days of the
-  neighbouring months are orientation only (no brush, no shift, no markers). Saving is **one bulk
-  request per person**; leaving with unsaved days asks first, saving over notes or custom field
-  values warns first, and a partial failure names who was saved and who is still open in the one
-  toast (a failed refresh afterwards is folded into the same sentence).
-- **Timetables.** An entry's visible name is its **overlay label**: the first value, in field
-  order, of a field that is attached to its shift type with `show_in_overlay` and filled for that
-  entry (`overlayLabel()`, `shared.js`, the one place; `shiftUnitHtml` takes the entry's
-  `values`). It replaces the name in blocks, pills and bars and sits in the title and the
-  screen-reader text of tiles; the code and the colour edge stay, and an entry without such a
-  value is drawn as before. Text is shortened only by CSS ellipsis. In the Household **Raster** a
-  person-day with **three or more entries** (extras included, marked with "+") is **one block**:
-  the span from the earliest start to the latest end (a night ends on the next morning's clock) in
-  the compact form and the count ("8-13:20 · 6"); the edge has the shared colour, or a neutral one
-  when the types differ (one hour's colour would say something false about the others). Two
-  entries stay separate; Leisten and Mein Plan are unchanged. A **quick change on a day with two
-  or more entries** asks once ("Replaces all entries of this day (count: n) with ..."); a day with
-  one entry changes at once, and Undo restores the rotation. The rotation editor's day panel has
-  **Copy to...**: weekday chips (grouped by week for a multi-week cycle) select target days; all
-  entries of the day are copied with their field values, targets are replaced, and a filled
-  target asks first. It is hidden for read-only members.
-- **Today at a glance (Round O).** The pure clock and title rules live in `utils/schedule-today.ts` (re-exported by
-  `schedule/shared.js`; the dashboard imports the small module only): `entryClockState` (`past` / `now` / `next` /
-  `allday`, minutes of the viewed day; a night or 24-h duty from the previous day, `continuesInto`, is `now` until its end
-  today), `dayRows` (continuation first, then by start), `personNow` (a running entry wins over an all-day one) and
-  `personNowText` (lead "Jetzt" / "ab hh:mm" / done / free, `bis hh:mm`, "danach <title · meta>"). **Title rule in list
-  views:** only on a **timetable day** (the person has two or more rotation entries that day) the first overlay value
-  (the subject) names an entry; otherwise the type name comes first and the overlay values follow as meta
-  ("Nachtdienst · ICU", "Training") - an extra next to one shift is no timetable. The meta line shows only fields with
-  `show_in_overlay`; the day sheet shows all of them. The screen-reader name always carries the type name ("3. Stunde,
-  Englisch"). Three surfaces use it: Haushalt **Heute**, the Mein Plan **Woche** list and the dashboard tile. The tests
-  pin the clock (`setNowForTest`, the `clock` option of the browser suite).
-- **Haushalt "Heute".** Third segment *Raster | Leisten | Heute*: one day (the header steps days, "Heute, Mo, 30.11."), a
-  **Jetzt** strip with a chip per person (running title, "ab hh:mm", "fertig", "frei") only when the day is today, then one
-  card per selected person: summary, now line and, for several entries, a row list (time, code tile, title, meta, "jetzt"
-  badge; past rows receded). Cards and rows open the day sheet. **Default** on a narrow content (container <= 719 px) when
-  no layout is stored; a stored choice wins, a wide screen keeps the Raster. The dashboard tile opens it with `?view=today`
-  for that visit without overwriting the stored choice.
-- **Mein Plan "Woche".** Segment *Monat | Woche* (remembered like the household layout, default Monat): the selected
-  person's week as seven day cards (today outlined with a "Heute" pill and the running row, free days one compact line,
-  extras marked, a continuation as "bis 08:00"); a card opens the day sheet; the header steps weeks (at desktop width one centred column - the rail belongs to the month). In the month grid,
-  below a container width of 600 px a cell shows the code only (the subject stays in the screen-reader name).
-- **Dashboard tile "Schichtplan" (Round O).** One row per household member who has an entry today: disc, name, line 1
-  "Jetzt <title> · <meta> bis <end>" / "ab <start> <title>" / done / free with a "jetzt" badge, line 2 span, count and
-  "danach <next>"; the slice also fetches yesterday and a person whose only entry is a night shift or 24-h duty still
-  running from yesterday has a row ("Jetzt ... bis 06:00"). No badge (the line says "Jetzt"). A row leads to Haushalt Heute.
-  On the wide tile grid a row has a fixed height, so line 2 shows on the phone stage only. Still default-hidden.
-- **Haushalt:** the household side by side. *Grid* (people × days, one or two weeks) or *Lines*
-  (one timeline per day, shifts as bars on a shared day axis); a people button (avatar stack)
-  chooses who is shown, a "Free" row names who is off (rule above), hours per week stand at each
-  person, and on a phone the grid is transposed (days down). A cell, block or bar opens the day
-  sheet of that person (read-only where you may not edit that person's schedule; an admin can edit anyone's).
-- **Statistik:** *Month* (hours, shifts, nights, **24-hour duties**, weekends per shift type, a
-  day-by-day strip, weekly target and overtime), *Trend* (hours per month with the target line and
-  a table) and *Range* for one person, or - for people who may see other people's figures (admins) - the chip **All** for the household (common free days);
-  print leaves tabs and filters off the page. The hours meter speaks in the module tone.
-- **Einrichten:** the **day map** of the shift types (grouped with time / all day, a 0-24 h ruler
-  per type, "used N× this month"), the **rotations** as rows with a week strip, and the custom
-  fields with the types that carry them. The quick start offers the templates, a type opens in
-  the **type dialog** (create and edit are one dialog; a live preview shows the roster block,
-  calendar bar and today chip) and a rotation in the **rotation editor**. Shift types and
-  rotations are list rows; editing one opens the same dialog as creating it, with one "Save".
-- **Add dialog and FAB:** on Mein Plan and Haushalt the FAB reads "+ Entry" and opens the
-  intent dialog "What do you want to enter?" with four choices: *single days* (month editor),
-  *a recurring rhythm* (rotation editor), *an extra shift* and *free / vacation* (the one form
-  with the person and the day pre-filled). The person is the one whose plan is open; the date and the month editor's month are the viewed month - today if it contains today, else its first day. Einrichten adds shift types ("+ Shift type"); Statistik
-  has no FAB. The **rotation editor** paints a cycle grid (weeks × weekdays, or a day strip for a
-  cycle that is no multiple of seven days) from templates mapped onto the household's shift types
-  (by name, then by time of day; one that cannot be mapped is left out, never created), keeps days
-  with several entries (a timetable) and the room per entry.
-- **Details:** a tap on a day or an entry anywhere it renders (the Mein Plan calendar and rail,
-  the Haushalt grid and lines) opens the **day sheet** of that person and date: the entries with
-  their shift type, times, note, custom field values and origin (rotation / changed for this day /
-  extra shift). There is no separate read-only detail view; a member who may only read gets the
-  same sheet without the buttons. Month-view calendar chips keep navigating to that day instead.
-- **"Off" (frei):** one rule for the Raster's "free" row, the Lines lane and the common free days
-  in Statistik (`All`). A person is **off** on day D when D has **no entry with a shift type** (no
-  entry at all, or a day off) **and** no night or 24-hour shift continues into D from the day
-  before. All-day types such as Vacation and Sick are therefore **not** "off"; they show with
-  their own code.
-- **Day sheet details:** the sheet also shows the **continuation** of a night or 24-hour shift
-  from the previous day ("24-h duty (from Sat) - until 08:00"), the same pair the tapped cell
-  shows. On a day with **several rotation entries** it offers no "Note", because one changed day
-  cannot keep both entries. **Saving** is guarded against double submission (a double click or
-  Enter twice creates one rotation, one shift type or one extra shift, never two).
-- **Rotation editor:** changing the start date ("Cycle starts on") keeps a weekday template that
-  has not been changed on the same weekdays (Mon-Fri stays Mon-Fri); the grid is redrawn for the
-  new start.
-- **Shift type fields:** detaching a custom field from a shift type removes the values stored for
-  that type's days and rotation entries, so a later Undo or a rotation save never carries a value
-  of a field the type no longer has.
+- **Tag:** a week strip with a mark per person, **"Alle frei ab …"** (the longest common window of at least an hour,
+  from now for today; all-day entries block nothing; hidden with one person), then **Liste** (word, person, time,
+  state running / in x h / done, time bar, the lines of a multi-entry day, extras on their own line, the following
+  three days) or **Zeitstrahl** (hours down, a column per person, now line, night and 24-hour continuation). On a
+  wide page the timeline and the list stand side by side.
+- **Woche:** phone - days down, people across, sideways scrolling with a sticky day column when they do not fit; wide -
+  people down, days across. Holiday chips stand in the day heads. A cell opens that person's day.
+- **Monat:** the calendar and the chosen day for everyone shown. One person: tinted cells with a word. Several: a bar
+  per person on a phone, every entry named on a wide page.
+- **Words, not letters.** A narrow box shows the name while it fits (measured; a week cell may take two lines), else
+  the short code; nothing is cut by a character count. The shift-type dialog suggests a word of the name as the short
+  code of a new type and previews the narrow box. Stored codes are not changed.
+- **Day sheet** (a sheet on a phone, the right-hand column on a wide page): a tile per shift type, one tap saves at
+  once with an exact **Undo** (note and custom field values come back), custom fields as chips of the values used
+  before, the note, "several days at once" and an extra shift. Members without write access see it read-only.
+- **"+"** asks what to enter: change a day, **vacation or sick** (person, an all-day type or free, first and last day
+  in a small calendar; says how many entries it replaces, asks before field values are dropped, one bulk request),
+  **shifts for a month**, or what repeats (rotation editor).
+- **Filling a month** happens in place in Monat: a brush bar (*paint* or *in order*; digits 1-9, 0 free, Backspace
+  clears, Ctrl/Cmd+Z undoes), live counts, undo per step, a question before unsaved days are discarded or notes and
+  field values would be lost, one bulk request per person on save.
+- **Timetables.** An entry's visible name is its **overlay label** (the first filled value of an attached field with
+  `show_in_overlay`) on a day with two or more rotation entries; such a day is one block named after the rotation
+  with its span, and a one-tap change on it asks first, naming how many entries it replaces.
+- **Statistik:** *Month* (hours, shifts, nights, 24-hour duties, weekends per shift type, a day strip, weekly target
+  and overtime), *Trend* and *Range* for one person or - for admins - **All** for the household.
+- **Shift types and rotations** (`setup`): the day map of the shift types, the rotations with a week strip, the custom
+  fields; the type dialog and the **rotation editor** (a cycle grid with templates, "Copy to...", a weekday template
+  stays on its weekdays when the start date changes). Saving is guarded against double submission. Detaching a custom
+  field from a shift type removes the values stored for it.
 
 - **Scoping:** every household member may *read* the whole overlay — the family mostly needs to know
   that one person is unavailable on Tuesday evening. A member writes only their own schedule; an
   admin writes for anyone. Shift types are the exception, because they are shared: anyone may add
-  one, only the creator or an admin may change or remove it. The Statistics tab's owner picker is
+  one, only the creator or an admin may change or remove it. The statistics owner picker is
   narrower than this read scope on purpose: a non-admin sees only themselves there, an admin sees
   everyone. This is a client-side convenience restriction, not a data boundary — `GET
   /schedule/entries` itself stays queryable by any `user_id` for any member with module read access,
-  because the Haushalt tab, the calendar overlay and the dashboard widget all depend on
+  because the schedule views, the calendar overlay and the dashboard widget all depend on
   that being household-wide by design; Statistics just stops making it as convenient to pull up
   someone else's hour totals as it is to look at their shifts directly.
 - **Calendar overlay:** a separate, explicitly toggleable, **read-only** layer — never ordinary
@@ -7489,10 +7410,10 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   *night shift* (counted as such in the statistics) when it crosses midnight **and ends after
   00:00** - a shift ending exactly at 00:00 ("16-24") is a late shift, not a night. `end == start`
   is a **24-hour duty** (start equals end): it counts 24 hours, is **never** a night shift, shows
-  "24 h" in dense cells and continues on the next day ("until 08:00") in the month, the Haushalt timelines and
+  "24 h" in dense cells and continues on the next day ("until 08:00") in the month, the timeline and
   the day sheet. A night shift crosses midnight and ends after 00:00. The compact time text
   of dense grids comes from `shiftTimeShortText()` in `public/utils/date-format.ts` ("6-14",
-  "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler (Haushalt's lines and Einrichten's day map) from
+  "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler (the timeline and the day map of the shift types) from
   `hourAxisText()` - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
   **not** part of the module: the day after stays display-only.
 - **Quick-start templates:** Einrichten offers a one-click "quick start" in three
@@ -7511,16 +7432,8 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   call (e.g. a vacation), instead of one `PUT` per day — see Schedule Overrides above for its cap.
   The client always confirms before submitting, since it silently overwrites any existing overrides
   in range the way the single-date `PUT` already does, just at a larger blast radius.
-- **Range editing:** the day sheet edits the note of a day through the same dialog as before - its
-  From/To are editable, and saving reconciles automatically (`POST /overrides/fill` for the new
-  span, `DELETE /overrides` for whatever fell outside it) rather than requiring a manual
-  delete-then-refill. "Back to the rotation" for a week removes that week's overrides in one bulk
-  call after a confirm; a single day needs no confirm because **Undo** restores it exactly.
-  An **extra shift** is edited and deleted from its card on the day sheet (people who may edit that
-  person's schedule only), for the whole group of consecutive identical days it belongs to: the
-  edit creates the new rows first and only then deletes the old ones, so a failed second step
-  leaves a duplicate rather than losing data; the delete confirms first. The extras list in the
-  Mein Plan rail opens the day sheet of its date.
+- **Extra shifts** are created, edited and deleted from the day sheet, for the whole group of consecutive identical
+  days: an edit creates the new rows before deleting the old ones, a delete confirms first.
 - **Dashboard widget:** an opt-in "who's working today" tile (off by default, like the module
   itself), reusing `GET /entries?from=<today>&to=<today>` (no `user_id` → the whole household).
   It lists only members who have a resolved entry today (a pattern or an override), matching
@@ -7531,7 +7444,7 @@ four variants - `block`, `bar`, `pill`, `tile` - and follows the calendar event-
   /api/v1/schedule/shift-types[/:id]`, `GET/POST/PUT/DELETE /api/v1/schedule/patterns[/:id]`,
   `GET/PUT /api/v1/schedule/patterns/:id/days[/:position]`, `GET /api/v1/schedule/overrides`,
   `POST /api/v1/schedule/overrides/fill`, `PUT /api/v1/schedule/overrides/bulk` (the write path of
-  the month editor and the day sheet), `DELETE /api/v1/schedule/overrides` (a date range),
+  the month fill, the range entry and the day sheet), `DELETE /api/v1/schedule/overrides` (a date range),
   `PUT/DELETE /api/v1/schedule/overrides/:dateKey`.
 
 ### Rewards (`/rewards`)

@@ -78,7 +78,7 @@ export function chipsHtml(ctx: Pick<RotationContext, 'userId'>, pattern: Schedul
  * Radio-Tastatur fuer eine Chipgruppe: Pfeiltasten gehen zum Nachbarn UND waehlen ihn (wie ein natives Radio),
  * nur der gewaehlte Chip steht in der Tabfolge. `onPick(chip)` setzt den Zustand des Aufrufers.
  */
-export function wireRadioChips(group: HTMLElement, selector: string, onPick: (button: HTMLElement) => void) {
+function wireRadioChips(group: HTMLElement, selector: string, onPick: (button: HTMLElement) => void) {
   const chips = () => [...group.querySelectorAll<HTMLButtonElement>(selector)];
   const choose = (chip: HTMLElement) => {
     chips().forEach((item) => {

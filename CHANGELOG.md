@@ -13,30 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pauses, "from this Monday on"), cancel or change one lesson on one day, give one shift its own
   times, and turn a rotation used as a timetable into a plan. There is no screen for it yet; the
   Schedule looks and answers as before until someone creates such data.
-- **Today at a glance on a phone.** The Schedule answers "what is on today?" without tapping:
-  Household has a third view, **Heute** (a "Jetzt" strip with one chip per person, a card per person with the running and
-  next entry, and the day's lessons as a list; the default on a phone until you choose another view), My plan has a
-  **Month | Week** switch with the week as a list, and the dashboard's Schedule tile shows one row per person with what
-  runs now and what comes next. A night shift from yesterday counts as running until it ends. Narrow month cells show the
-  shift code only instead of a clipped subject.
-- **"Fill in a month" for a schedule that changes month by month.** On My plan, the button opens
-  the month editor: pick a shift and tap or drag over days, or step through the month day by day
-  (digits pick the shift, arrows move, Ctrl+Z undoes). It counts shifts and hours as you go,
-  warns before notes or custom fields would be lost, and asks before you leave with unsaved
-  days. A month is saved in one request, and if some people could not be saved the message names
+- **Day, Week and Month in the Schedule.** One switch replaces My plan and Household. **Day** shows a week strip,
+  when everyone is free, and the day as a list or a timeline with what runs now; **Week** shows days and people in one
+  grid; **Month** shows a calendar with the chosen day below. A tap on the title returns to today, a tap on a person
+  shows only them. On a phone the content starts right under the header.
+- **Vacation or sick in three taps.** Pick the person, tap the first and the last day; the sheet says how many entries
+  it replaces and Undo brings them back with their notes and fields.
+- **Words instead of letters.** Narrow cells show the shift's name where it fits, and a new shift type gets a short
+  word ("Night") instead of a letter as its short code.
+- **"Fill in a month" for a schedule that changes month by month.** In the month view (or from the ⋯ menu), pick a
+  shift and tap or drag over days, or go through the month day by day (digits pick the shift, arrows move, Ctrl+Z
+  undoes). It counts shifts and hours as you go, warns before notes or custom fields would be lost, and asks before
+  unsaved days are discarded. A month is saved in one request, and if some people could not be saved the message names
   who was and who is still open.
-- **A "+ Entry" button on My plan and Household.** It asks what you want to enter: shifts for
-  single days (opens the month editor), a repeating rhythm (opens the rotation editor), an extra
-  shift, or time off such as vacation (a range of days, with the person and the month you are viewing
-  already filled in).
-  This is also where single-day changes, ranges and vacation went when the Planning tab was
-  removed (see "Changed").
+- **A "+ Entry" button.** It asks what you want to enter: a change for one day, vacation or sick leave, shifts for a
+  month, or something that repeats.
 - **A school timetable reads as subjects, and a long day stays one block.** When a shift type has
   a field that is shown on the calendar (such as "Subject") and an entry has a value for it, the
-  first such value names the entry in My plan, Household and the rotation editor, with the number
-  or code still next to it (the screen reader says "1. Stunde, Maths, 08:00-08:45"). In the
-  Household grid a day with three or more entries (a timetable) is one block with its span and
-  count ("8-13:20 · 6"); two entries stay separate. A quick change on such a day asks first and
+  first such value names the entry in the schedule views and the rotation editor, with the number
+  or code still next to it (the screen reader says "1. Stunde, Maths, 08:00-08:45"). A day with several lessons is one block with its span and, in Day, a line per lesson. A quick change on such a day asks first and
   names how many entries it replaces. In the rotation editor, "Copy to..." copies the selected
   day, with its field values, onto other days of the cycle.
 - **The rotation editor paints a cycle on a grid.** It starts from templates built from your own
@@ -61,35 +56,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whose type has fields (fields first in the form), and an entry card shows an attached field
   without a value as "Room: –". The field row in the shift-type dialog keeps the name whole and
   clear of the switch on a phone.
-- **The Schedule has four tabs: My plan, Household, Statistics and Setup.** Compare, Shift types
-  and Planning are gone, and `/schedule` opens My plan. The old addresses keep working and
-  redirect: `/schedule/overview` opens Household, `/schedule/shifts` Setup and
-  `/schedule/patterns` My plan. Custom fields now live in **Setup**, with the shift types that
-  carry them; taking a field off a shift type removes the values stored for it. On the Schedule
-  page the entry detail window is replaced by the day sheet (the calendar's week and day views
-  still open the entry detail).
-- **My plan shows one person's month as a calendar.** Days that come from the rotation are drawn
-  lighter than days changed for that date. Beside it are the next shift, the rotation as a week
-  strip, the month's changes by week and the extra shifts. Days of the neighbouring months are
-  washed out. People who may see other people's schedules get a chip per person.
-- **Where the old features went.** Single-day changes, ranges and vacation are entered in the
-  day sheet or with "+ Entry"; the Overrides list is gone. Removing a range for one week is
-  "Back to rotation" in the week's row on My plan (after a confirm; a single day needs none,
-  because Undo restores it). Extra shifts are created from the day sheet or "+ Entry", and edited
-  or deleted on the extra shift's card in the day sheet.
-- **Household shows everyone side by side** as a grid of one or two weeks or as a timeline per
-  day, with a row for who is off, and on a phone with the days running down. A person is off on
-  a day when nothing with a shift is entered and no night or 24-hour shift runs over from the
-  day before; Vacation and Sick show with their own code instead. The same rule is used for the
-  common days off in Statistics.
+- **The Schedule opens on Day, Week or Month**, whichever you used last. Statistics, shift types, rotations and custom
+  fields moved into the ⋯ menu; taking a field off a shift type removes the values stored for it. Old addresses keep
+  working and redirect, and the dashboard tile and reminders open the day. On the Schedule page the entry detail window
+  is replaced by the day sheet (the calendar's week and day views still open the entry detail).
+- **Where the old features went.** Single-day changes are made in the day sheet, ranges and vacation with "+ Entry";
+  the Overrides list is gone. "Week back to rotation" is in the ⋯ menu of the week view when one person is shown.
+  Extra shifts are created, edited and deleted in the day sheet.
 - **Statistics has Month, Trend and Range**, a counter for 24-hour duties, and, for people who
   may see other people's schedules (admins), a chip **All** for the household with the days on
-  which everyone is off. Setup shows the shift types on a day map with their use this month, the
+  which everyone is off. The shift types page shows them on a day map with their use this month, the
   rotations with a week strip, and a type's dialog previews how it looks in the roster, the
   calendar and today's chip.
 - **24-hour duties** (start equals end) count 24 hours, are no longer counted as night shifts,
-  and continue on the next day ("until 08:00") in My plan, the day sheet and the Household
-  timelines. A night shift crosses midnight and ends after
+  and continue on the next day ("until 08:00") in the schedule views and the day sheet. A night shift crosses midnight and ends after
   00:00. A shift that ends at midnight reads "16-24" in dense cells, and time labels follow
   the 12- or 24-hour setting.
 

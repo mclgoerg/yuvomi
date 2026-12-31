@@ -1,11 +1,9 @@
 /* Geteiltes Zeitraster (Kopf, Stundenachse, Jetzt-Linie) - dasselbe wie im
  * Kalender, siehe time-grid.css. */
 @import url('/styles/time-grid.css');
-@import url('/styles/schedule-mine.css');
-@import url('/styles/schedule-household.css');
+@import url('/styles/schedule-views.css');
 @import url('/styles/schedule-statistics.css');
 @import url('/styles/schedule-setup.css');
-@import url('/styles/schedule-editor.css');
 @import url('/styles/schedule-dialogs.css');
 
 @layer pages {
@@ -75,18 +73,6 @@
 
 .schedule-today-slot > .schedule-warnings {
   margin: var(--space-2) var(--page-inline-pad) 0;
-}
-
-/* EINE TITELZEILE, EINE HOEHE (wie die Haushaltshilfe). "Haushalt" und
- * "Statistik" tragen keinen Kopf-Knopf; ohne diese Regel war der Kopf dort
- * 13px niedriger (104 statt 117px bei 1280) und die Reiterleiste sprang beim
- * Wechsel - beim ersten Wechsel WEG vom Startreiter. Nur mit
- * angedocktem Knopf (ab 1024px, dockFabIntoToolbar in router.js): darunter
- * steht der Slot leer und darf keine Zeile oeffnen. */
-@media (min-width: 1024px) {
-  .schedule-toolbar > .page-toolbar__actions {
-    min-height: var(--target-base);
-  }
 }
 
 .schedule-content > section > h2 {
@@ -222,7 +208,7 @@
   /* Die ganze Filterkarte, nicht nur ihre Felder: eine Karte, deren Inhalt
    * komplett ausgeblendet ist, druckt trotzdem ihren eigenen Rahmen als leere
    * Box (der `.card`-Rahmen unten gilt fuer JEDE Karte). */
-  .schedule-tabs,
+  .sv-head,
   .schedule-stat-filters {
     display: none !important;
   }

@@ -54,10 +54,8 @@ const { render: renderPair } = /** @type {any} */ (await import('../public/pages
 const { __test: calendar } = /** @type {any} */ (await import('../public/pages/calendar/index.ts'));
 const filters = /** @type {any} */ (await import('../public/pages/calendar/filters-sheet.ts'));
 const overlays = /** @type {any} */ (await import('../public/pages/calendar/overlays.ts'));
-const { scheduleDoor: schedule } = /** @type {any} */ (await import('./schedule-door.js'));
 const { setCurrentUserId } = /** @type {any} */ (await import('../public/pages/schedule/shared.ts'));
-const { loadSavedOverviewSelection, hasSavedOverviewSelection } = /** @type {any} */ (await import('../public/pages/schedule/household.ts'));
-const { reset: resetMine, __test: myPlan } = /** @type {any} */ (await import('../public/pages/schedule/mine-plan.ts'));
+const view = /** @type {any} */ (await import('../public/pages/schedule/view-state.ts'));
 /** @type {any} */ (globalThis.document).createElement ??= litDocument.createElement.bind(litDocument);
 
 const A = { id: 1 };
@@ -125,37 +123,36 @@ test('calendar: person filter, "assigned to me" and waste types belong to the ac
 
 test('schedule: the people of the overview belong to the account', () => {
   local.clear();
-  const read = (/** @type {number} */ id) => [hasSavedOverviewSelection(id), loadSavedOverviewSelection(id)];
+  const read = (/** @type {number} */ id) => { setCurrentUserId(id); return view.savedFilter(); };
   setCurrentUserId(A.id);
-  schedule.saveOverviewSelection([2, 3]);
-  assert.deepEqual(read(B.id), [false, []]);
-  setCurrentUserId(B.id);
-  schedule.saveOverviewSelection([]);
-  assert.deepEqual(read(A.id), [true, [2, 3]]);
+  view.rememberFilter([2, 3]);
+  assert.equal(read(B.id), null, "B does not see A's choice");
+  view.rememberFilter('all');
+  assert.deepEqual(read(A.id), [2, 3]);
 });
 
-test('schedule: month or week on My plan belongs to the account', () => {
+test('schedule: the last view (Day, Week, Month) belongs to the account', () => {
   local.clear();
-  const viewOf = (/** @type {number | null} */ id) => { setCurrentUserId(id); resetMine(); return myPlan.mine.view; };
+  const viewOf = (/** @type {number | null} */ id) => { setCurrentUserId(id); return view.savedView(); };
   setCurrentUserId(A.id);
-  myPlan.saveView('week');
+  view.rememberView('week');
   assert.equal(viewOf(A.id), 'week');
-  assert.equal(viewOf(B.id), 'month', "B does not see A's choice");
+  assert.equal(viewOf(B.id), 'day', "B does not see A's choice");
   setCurrentUserId(null);
-  myPlan.saveView('week');
-  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:mine:view:${A.id}`], 'without an account nothing is kept');
+  view.rememberView('month');
+  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:view:${A.id}`], 'without an account nothing is kept');
 });
 
-test('schedule: the layout of the household view belongs to the account', () => {
+test('schedule: list or timeline on Day belongs to the account', () => {
   local.clear();
+  const modeOf = (/** @type {number} */ id) => { setCurrentUserId(id); return view.savedDayMode(); };
   setCurrentUserId(A.id);
-  schedule.saveLayout('lines');
-  assert.equal(schedule.loadSavedLayout(), 'lines');
-  setCurrentUserId(B.id);
-  assert.equal(schedule.loadSavedLayout(), 'grid', "B does not see A's layout");
+  view.rememberDayMode('timeline');
+  assert.equal(modeOf(A.id), 'timeline');
+  assert.equal(modeOf(B.id), 'list', "B does not see A's choice");
   setCurrentUserId(null);
-  schedule.saveLayout('today');
-  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:household:layout:${A.id}`], 'without an account nothing is kept');
+  view.rememberDayMode('timeline');
+  assert.deepEqual(Object.keys(stored()), [`yuvomi:schedule:day:mode:${A.id}`], 'without an account nothing is kept');
 });
 
 const OLD = {
@@ -181,17 +178,17 @@ test('old values go once to the account whose session is found', async () => {
 });
 
 test('schedule: the old device-wide view and layout are read by the account, an unknown value is the default', async () => {
-  const choicesAfter = async (/** @type {string} */ view, /** @type {string} */ layout) => {
+  const choicesAfter = async (/** @type {string} */ mine, /** @type {string} */ layout) => {
     local.clear();
-    local.setItem('yuvomi:schedule:mine:view', view);
+    local.setItem('yuvomi:schedule:mine:view', mine);
     local.setItem('yuvomi:schedule:household:layout', layout);
     await signIn(A);
     setCurrentUserId(A.id);
-    resetMine();
-    return [myPlan.mine.view, schedule.loadSavedLayout()];
+    return [view.savedView(), view.savedDayMode()];
   };
-  assert.deepEqual(await choicesAfter('week', 'lines'), ['week', 'lines']);
-  assert.deepEqual(await choicesAfter('agenda', 'columns'), ['month', 'grid']);
+  assert.deepEqual(await choicesAfter('week', 'lines'), ['day', 'timeline'], 'the household layout comes first');
+  assert.deepEqual(await choicesAfter('week', 'columns'), ['week', 'list']);
+  assert.deepEqual(await choicesAfter('agenda', 'columns'), ['day', 'list']);
 });
 
 test('a choice the account already has wins over the old value', async () => {

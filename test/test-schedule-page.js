@@ -8,7 +8,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withSchedule, shiftTypeRow, deferred, settle } from './schedule-harness.js';
-import { stylesheet, hasState, at as fenster, DESKTOP, PHONE } from './css-cascade.js';
 
 /**
  * Das erste Element unter `root`, das `selector` trifft - Pflicht.
@@ -30,20 +29,20 @@ const index = () => import('../public/pages/schedule/index.ts');
 const go = async (page, path) => { await (await index()).update({ path }); await settle(30); };
 
 // Der FAB haengt vor dem Laden des Reiters an der Seite (createPageFab
-// zeichnet sein Plus selbst, #3415). Haelt die Uebersicht ihre Ladung fest, darf er
+// zeichnet sein Plus selbst, #3415). Haelt die Woche ihre Ladung fest, darf er
 // in der Zwischenzeit kein leerer Knopf sein - Schichtplan PR 2c, Befund der
 // Koordination an #3374.
 test('der FAB traegt sein Plus schon, waehrend der Reiter noch laedt', async () => {
   const holidays = deferred();
   await withSchedule({
     types: [shiftTypeRow()],
-    path: '/schedule/household',
+    path: '/schedule/week',
     answers: { ...PLAN, '/calendar/holidays': () => holidays.promise },
     waitForRender: false,
   }, async (page) => {
     try {
       await settle(20);
-      assert.ok(page.asked.some((p) => p.startsWith('/calendar/holidays')), 'der Haushalt laedt gerade');
+      assert.ok(page.asked.some((p) => p.startsWith('/calendar/holidays')), 'die Woche laedt gerade');
       const fab = at(page.container, '#schedule-fab');
       assert.equal(Boolean(fab.querySelector('i[data-lucide]')), false, `kein unverwandelter Platzhalter im FAB: ${fab.outerHTML}`);
       assert.ok(Boolean(fab.querySelector('svg.lucide-plus')), 'das Plus steht im FAB');
@@ -57,33 +56,31 @@ test('der FAB traegt sein Plus schon, waehrend der Reiter noch laedt', async () 
   });
 });
 
-/** Die Reiter der Seite: Id, aktiv, sichtbar, Ziel. @param {any} container */
-const tabsOf = (container) => [...container.querySelectorAll('.schedule-tabs [role="tab"]')].map((b) => ({
-  id: b.dataset.tabId, selected: b.getAttribute('aria-selected') === 'true', hidden: Boolean(b.hidden), controls: b.getAttribute('aria-controls'),
-}));
-/** @param {any} container */
-const activeTab = (container) => tabsOf(container).find((tab) => tab.selected)?.id;
+/** Die Ansichten im Segment: Id und ob gedrueckt. @param {any} container */
+const segmentOf = (container) => [...container.querySelectorAll('.sv-views [data-view]')].map((b) => ({ id: b.dataset.view, pressed: b.getAttribute('aria-pressed') === 'true' }));
+/** Was die Seite zeigt: Tag/Woche/Monat aus dem Segment, sonst die Seite hinter dem Menue. @param {any} container */
+const shown = (container) => segmentOf(container).find((view) => view.pressed)?.id
+  ?? (container.querySelector('.schedule-statistics') ? 'statistics' : container.querySelector('.schedule-library') ? 'setup' : null);
 
-// DER PLAN ZUERST: die nackte Wurzel oeffnet "Mein Plan", auch in einem leeren
-// Haushalt, und bekommt die Adresse ihres Reiters (S-10). Kein Reiter wird
-// versteckt.
-test('die nackte Wurzel startet auf Mein Plan und schreibt die Adresse des Reiters', async () => {
+// Die nackte Wurzel oeffnet ohne fruehere Wahl "Tag", auch in einem leeren
+// Haushalt, und bekommt die Adresse ihrer Ansicht (S-10).
+test('die nackte Wurzel startet auf Tag und schreibt die Adresse der Ansicht', async () => {
   for (const types of [[], [shiftTypeRow()]]) {
     await withSchedule({ types }, async (page) => {
-      assert.equal(activeTab(page.container), 'mine');
-      assert.equal(page.stage.window.location.pathname, '/schedule/mine', 'die Wurzel wird zur Adresse des Reiters');
-      assert.ok(tabsOf(page.container).every((tab) => !tab.hidden), 'alle Reiter sichtbar');
+      assert.equal(shown(page.container), 'day');
+      assert.equal(page.stage.window.location.pathname, '/schedule/day', 'die Wurzel wird zur Adresse der Ansicht');
     });
   }
 });
 
 // S-10: ein ausdruecklicher Deep Link gewinnt immer; die alten Adressen zeigen
 // ihren Nachfolger.
-test('ein Deep Link auf einen Reiter gewinnt, alte Adressen zeigen ihren Reiter', async () => {
-  for (const [path, tab] of [['/schedule/household', 'household'], ['/schedule/setup', 'setup'], ['/schedule/overview', 'household'], ['/schedule/shifts', 'setup'], ['/schedule/patterns', 'mine']]) {
-    await withSchedule({ types: [], path }, async (page) => {
-      assert.equal(activeTab(page.container), tab, path);
-      assert.equal(page.stage.window.location.pathname, `/schedule/${tab}`, path);
+test('ein Deep Link auf eine Ansicht gewinnt, alte Adressen zeigen ihren Nachfolger', async () => {
+  const cases = [['/schedule/week', 'week'], ['/schedule/month', 'month'], ['/schedule/setup', 'setup'], ['/schedule/household', 'week'], ['/schedule/overview', 'week'], ['/schedule/mine', 'month'], ['/schedule/patterns', 'month'], ['/schedule/shifts', 'setup']];
+  for (const [path, view] of cases) {
+    await withSchedule({ types: [shiftTypeRow()], path }, async (page) => {
+      assert.equal(shown(page.container), view, path);
+      assert.equal(page.stage.window.location.pathname, `/schedule/${view}`, path);
     });
   }
 });
@@ -106,53 +103,59 @@ test('eine waehrend des Ladens verlassene Seite schreibt die naechste Adresse ni
   }
 });
 
-// R17/E1: die Reihenfolge der Reiter; Review zu #1099: das Panel traegt die
-// ARIA-Verdrahtung wie #budget-body. Der Warnungs-Slot steht vor dem Panel,
-// nicht darin - ein Reiterwechsel baut nur das Panel neu.
-test('vier Reiter in fester Reihenfolge steuern ein Panel, der Warnungs-Slot steht davor', async () => {
+// Drei Ansichten im Segment, alles andere im Menue. Der Warnungs-Slot steht vor
+// dem Inhalt, nicht darin - ein Ansichtswechsel baut nur den Inhalt neu.
+test('drei Ansichten in fester Reihenfolge, der Rest im Menue; der Warnungs-Slot steht vor dem Inhalt', async () => {
   await withSchedule({ types: [shiftTypeRow()] }, async (page) => {
-    assert.deepEqual(tabsOf(page.container).map((tab) => tab.id), ['mine', 'household', 'statistics', 'setup']);
-    assert.ok(tabsOf(page.container).every((tab) => tab.controls === 'schedule-body'), 'jeder Reiter zeigt auf das Panel');
-    const body = at(page.container, '#schedule-body');
-    assert.equal(body.getAttribute('role'), 'tabpanel');
-    assert.equal(body.getAttribute('tabindex'), '0');
+    assert.deepEqual(segmentOf(page.container).map((view) => view.id), ['day', 'week', 'month']);
+    const menu = ['sv-fill', 'sv-rotations', 'sv-types', 'sv-statistics'];
+    for (const action of menu) at(page.container, `[data-action="${action}"]`);
+    at(page.container, '.sv-head .page-toolbar__title');
     const slot = at(page.container, '.schedule-page > .schedule-today-slot');
-    assert.ok(slot.nextElementSibling === body, 'der Slot steht direkt vor dem Panel');
-    assert.equal(Boolean(body.querySelector('.schedule-today-slot')), false, 'nie im Panel');
+    assert.ok(slot.nextElementSibling === at(page.container, '#schedule-body'), 'der Slot steht direkt vor dem Inhalt');
+    assert.equal(Boolean(page.container.querySelector('#schedule-body .schedule-today-slot')), false, 'nie im Inhalt');
   });
 });
 
-// S-10: ein Reiterklick bestellt die Navigation beim Router (Adresse und
+// S-10: ein Klick bestellt die Navigation beim Router (Adresse und
 // Verlaufseintrag), er schaltet nicht selbst um. Der Router ruft update()
-// mit dem Pfad, und erst das wechselt den Reiter.
-test('ein Reiterklick navigiert ueber den Router, update() wechselt dann den Reiter', async () => {
+// mit dem Pfad, und erst das wechselt die Ansicht.
+test('ein Klick auf eine Ansicht navigiert ueber den Router, update() wechselt sie dann', async () => {
   await withSchedule({ types: [shiftTypeRow()] }, async (page) => {
-    await page.tap('#schedule-tab-household');
-    assert.deepEqual(page.navigated, ['/schedule/household']);
-    assert.ok(page.container.querySelector('.schedule-body .mine'), 'der Klick allein baut das Panel nicht um');
-    const result = await (await import('../public/pages/schedule/index.ts')).update({ path: '/schedule/household' });
+    await page.tap('.sv-views [data-view="week"]');
+    assert.deepEqual(page.navigated, ['/schedule/week']);
+    assert.equal(shown(page.container), 'day', 'der Klick allein baut die Seite nicht um');
+    const result = await (await index()).update({ path: '/schedule/week' });
     await settle(20);
-    assert.equal(result, 'own-scroll', 'der Reiter setzt seinen Port selbst');
-    assert.equal(activeTab(page.container), 'household');
-    assert.equal(Boolean(page.container.querySelector('.schedule-body .mine')), false, 'das Panel zeigt jetzt den Haushalt');
+    assert.equal(result, 'own-scroll', 'die Ansicht setzt ihren Port selbst');
+    assert.equal(shown(page.container), 'week');
+    at(page.container, '.sv-week');
   });
 });
 
-// Die Ueberschneidungs-Warnung steht ueber jedem Reiter (R24 G1-Schichtplan-P2-2):
+// Die Seiten hinter dem Menue haben einen Zurueck-Knopf zur letzten Ansicht.
+test('die Seiten hinter dem Menue fuehren zur letzten Ansicht zurueck', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
+    await page.tap('[data-action="sv-statistics"]');
+    assert.equal(page.navigated.at(-1), '/schedule/statistics');
+    await go(page, '/schedule/statistics');
+    at(page.container, '.sv-head__heading');
+    await page.tap('[data-action="sv-back"]');
+    assert.equal(page.navigated.at(-1), '/schedule/week');
+  });
+});
+
+// Die Ueberschneidungs-Warnung steht ueber jeder Ansicht (R24 G1-Schichtplan-P2-2):
 // der Slot traegt nur sie, keine Heute-Zeile mehr.
-test('der Slot ueber den Reitern traegt die Ueberschneidungs-Warnung und nur sie, auf jedem Reiter', async () => {
+test('der Slot ueber dem Inhalt traegt die Ueberschneidungs-Warnung und nur sie, auf jeder Ansicht', async () => {
   const warning = { date_key: '2026-10-14', user_id: 1 };
   await withSchedule({
     types: [shiftTypeRow()],
     answers: { '/schedule/entries': { data: { entries: [], warnings: [warning] } } },
   }, async (page) => {
-    const index = await import('../public/pages/schedule/index.ts');
-    for (const view of ['mine', 'household', 'statistics', 'setup']) {
-      if (view !== 'mine') {
-        await index.update({ path: `/schedule/${view}` });
-        await settle(20);
-      }
-      assert.equal(activeTab(page.container), view);
+    for (const view of ['day', 'week', 'month', 'statistics', 'setup']) {
+      if (view !== 'day') await go(page, `/schedule/${view}`);
+      assert.equal(shown(page.container), view);
       const slot = at(page.container, '.schedule-today-slot');
       assert.equal(slot.children.length, 1, `${view}: nur die Warnung`);
       assert.ok(slot.firstElementChild.matches('.schedule-warnings[role="status"]'), `${view}: die Warnung`);
@@ -161,16 +164,16 @@ test('der Slot ueber den Reitern traegt die Ueberschneidungs-Warnung und nur sie
   });
 });
 
-// Negativ-Scan "keine Heute-Zeile" ueber den Reitern (R24 G1-Schichtplan-P2-2),
-// mit einem Eintrag fuer heute auf jedem Reiter.
-test('kein Reiter zeichnet die alte Heute-Zeile', async () => {
+// Negativ-Scan "keine Heute-Zeile" ueber dem Inhalt (R24 G1-Schichtplan-P2-2),
+// mit einem Eintrag fuer heute auf jeder Ansicht.
+test('keine Ansicht zeichnet die alte Heute-Zeile', async () => {
   const today = { date_key: '2026-10-14', user_id: 1, source: 'pattern', shift_type: shiftTypeRow() };
-  for (const view of ['mine', 'household', 'statistics', 'setup']) {
+  for (const view of ['day', 'week', 'month', 'statistics', 'setup']) {
     await withSchedule({
       types: [shiftTypeRow()], path: `/schedule/${view}`,
       answers: { ...PLAN, '/schedule/entries': { data: { entries: [today], warnings: [] } } },
     }, async (page) => {
-      if (view === 'household') assert.ok(page.container.querySelectorAll('.schedule-household__cell[data-date="2026-10-14"] .schedule-shift').length > 0, 'heute ist belegt und gezeichnet');
+      if (view === 'week') assert.ok(page.container.querySelectorAll('.sv-cell.sv-shift[data-date="2026-10-14"]').length > 0, 'heute ist belegt und gezeichnet');
       const old = [...page.container.querySelectorAll('*')]
         .flatMap((el) => [...el.classList].filter((name) => /^schedule-today(__|$)/.test(name)));
       assert.deepEqual(old, [], `${view}: keine Heute-Zeile`);
@@ -182,35 +185,34 @@ test('kein Reiter zeichnet die alte Heute-Zeile', async () => {
 // R19 + Re-Kritik 2026-10-17: ein Ladefehler (429) wirft nicht in den Router.
 // Titel und Reiter bleiben stehen, der Fehler steht im Panel mit Wiederholen,
 // und ein Reiterwechsel danach rendert die Seite ganz neu (update() == false).
-test('ein Ladefehler bleibt im Panel unter Titel und Reitern, ein Reiterwechsel laedt neu', async () => {
+test('ein Ladefehler bleibt im Inhalt unter dem Kopf, ein Ansichtswechsel laedt neu', async () => {
   let failures = 1;
   const tooMany = () => {
     if (failures-- <= 0) return { data: [shiftTypeRow()] };
     const err = /** @type {Error & { status?: number }} */ (new Error('Too many requests')); err.status = 429; throw err;
   };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup', answers: { '/schedule/shift-types': tooMany } }, async (page) => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers: { '/schedule/shift-types': tooMany } }, async (page) => {
     await assert.doesNotReject(page.rendered, 'render wirft nicht');
-    at(page.container, '.schedule-toolbar .page-toolbar__title');
-    assert.equal(tabsOf(page.container).length, 4, 'alle vier Reiter');
-    assert.equal(activeTab(page.container), 'setup', 'der Reiter der Adresse ist markiert');
+    at(page.container, '.sv-head .page-toolbar__title');
+    assert.equal(segmentOf(page.container).length, 3, 'alle drei Ansichten');
+    assert.equal(shown(page.container), 'week', 'die Ansicht der Adresse ist markiert');
     const body = at(page.container, '.schedule-body');
     assert.match(body.textContent, /common\.errorOccurred/);
-    const index = await import('../public/pages/schedule/index.ts');
-    assert.equal(await index.update({ path: '/schedule/household' }), false);
+    assert.equal(await (await index()).update({ path: '/schedule/month' }), false);
     const retry = [...body.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'common.retry');
     assert.equal(retry.length, 1, 'genau ein Wiederholen');
     const before = page.asked.filter((p) => p === '/schedule/shift-types').length;
     retry[0].click();
     await settle(30);
     assert.equal(page.asked.filter((p) => p === '/schedule/shift-types').length, before + 1, 'Wiederholen laedt einmal neu');
-    assert.ok(Boolean(page.container.querySelector('.schedule-library--shifts .row-carrier')), 'danach steht die Seite');
+    assert.ok(Boolean(page.container.querySelector('.sv-week')), 'danach steht die Seite');
   });
 });
 
-// Der FAB folgt dem Reiter: Aktion und Nomen je Reiter (R23 D14), versteckt
+// Der FAB folgt der Ansicht: Aktion und Nomen je Ansicht (R23 D14), versteckt
 // nur auf der Auswertung und fuer ein Mitglied mit Leserecht. Ohne Schichtart
 // nennt er auf jedem Reiter das, was fehlt.
-test('der FAB nennt je Reiter seine Aktion und fehlt nur in der Auswertung und bei Leserecht', async () => {
+test('der FAB nennt je Ansicht seine Aktion und fehlt nur in der Auswertung und bei Leserecht', async () => {
   /** @param {any} page */
   const fab = (page) => {
     const el = at(page.container, '#schedule-fab');
@@ -218,13 +220,13 @@ test('der FAB nennt je Reiter seine Aktion und fehlt nur in der Auswertung und b
   };
   const entry = { label: 'schedule.addEntry', noun: 'newLabel.scheduleEntry', hidden: false };
   const type = { label: 'schedule.createShiftType', noun: 'newLabel.scheduleShiftType', hidden: false };
-  for (const [view, want] of /** @type {const} */ ([['mine', entry], ['household', entry], ['setup', type], ['statistics', null]])) {
+  for (const [view, want] of /** @type {const} */ ([['day', entry], ['week', entry], ['month', entry], ['setup', type], ['statistics', null]])) {
     await withSchedule({ types: [shiftTypeRow()], path: `/schedule/${view}`, answers: PLAN }, async (page) => {
       if (!want) assert.equal(fab(page).hidden, true, `${view}: versteckt`);
       else assert.deepEqual(fab(page), want, view);
     });
   }
-  await withSchedule({ types: [], path: '/schedule/mine' }, async (page) => {
+  await withSchedule({ types: [], path: '/schedule/month' }, async (page) => {
     assert.deepEqual(fab(page), type, 'ohne Schichtart');
   });
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup', access: 'read' }, async (page) => {
@@ -415,16 +417,15 @@ test('jeder leere Abschnitt der Einrichtung spricht mit dem geteilten Leerzustan
 // Ein Neuaufbau desselben Reiters (etwa nach einem Schreiben) haelt den
 // Scrollstand seines Ports; ein anderer Reiter beginnt oben. Die Seite selbst
 // rollt nicht mehr, nur der Port des Reiters.
-test('ein Neuaufbau desselben Reiters haelt seinen Scrollstand, ein anderer Reiter beginnt oben', async () => {
+test('ein Neuaufbau derselben Seite haelt ihren Scrollstand, eine andere beginnt oben', async () => {
   await withSchedule({ types: [shiftTypeRow(), shiftTypeRow({ id: 2, name: 'Spaet', short_code: 'S' })], path: '/schedule/setup' }, async (page) => {
     const before = at(page.container, '.schedule-body .page-scrollport');
     before.scrollTop = 120;
-    before.scrollLeft = 8;
     await page.tap('[data-action="delete-shift"]');
     await settle(30);
     const after = at(page.container, '.schedule-body .page-scrollport');
     assert.ok(after !== before, 'der Port ist neu gebaut');
-    assert.deepEqual([after.scrollTop, after.scrollLeft], [120, 8], 'derselbe Reiter: derselbe Stand');
+    assert.equal(after.scrollTop, 120, 'dieselbe Seite: derselbe Stand');
     assert.equal(at(page.doc, '#main-content').scrollTop ?? 0, 0, 'die Seite selbst rollt nicht, nur der Port');
     after.scrollTop = 200;
     await (await import('../public/pages/schedule/index.ts')).update({ path: '/schedule/statistics' });
@@ -435,19 +436,21 @@ test('ein Neuaufbau desselben Reiters haelt seinen Scrollstand, ein anderer Reit
 
 // R22 D5: das Etikett einer Schicht kommt aus EINER Regel - ein Kuerzel, das
 // den Namen nur wiederholt (24 vor "24-Stunden-Schicht", 1 vor "1. Stunde",
-// "n" vor "n"), faellt weg; ein Buchstabe vor einem Wort bleibt. Gemessen an
-// der Uebersicht und an den Zeilen der Schichtarten.
-test('das Etikett einer Schicht doppelt den Namen nicht, auf jedem Reiter', async () => {
+// "n" vor "n"), faellt weg; ein Buchstabe vor einem Wort bleibt. Tag, Woche und
+// Monat nennen den Namen, nie "Kuerzel · Name".
+test('das Etikett einer Schicht doppelt den Namen nicht, auf jeder Ansicht', async () => {
   /** @param {number} id @param {string} short_code @param {string} name */
   const type = (id, short_code, name) => shiftTypeRow({ id, short_code, name, start_time: '10:00', end_time: '12:00' });
   const types = [type(1, '24', '24-Stunden-Schicht'), type(2, '1', '1. Stunde'), type(3, 'F', 'Frühschicht'), type(4, 'N', 'n')];
   const expected = ['24-Stunden-Schicht', '1. Stunde', 'F · Frühschicht', 'n'];
   const entries = types.map((shift_type, i) => ({ date_key: '2026-10-14', user_id: 1, source: 'extra', extra_id: i + 1, shift_type }));
-  await withSchedule({ types, path: '/schedule/household', answers: { ...PLAN, '/schedule/entries': (/** @type {string} */ p) => ({ data: { entries: p.includes('to=2026-10-25') ? entries : [], warnings: [] } }) } }, async (page) => {
-    const titles = [...page.container.querySelectorAll('.schedule-household__cell .schedule-shift')].map((n) => n.getAttribute('title'));
-    assert.ok(titles.length > 0, 'die Zelle von heute');
-    for (const title of titles) assert.doesNotMatch(String(title), /24 · 24|1 · 1\.|N · n/);
-  });
+  for (const view of ['day', 'week', 'month']) {
+    await withSchedule({ types, path: `/schedule/${view}`, width: 390, answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
+      const body = at(page.container, '.schedule-body');
+      assert.match(body.textContent, /24-Stunden-Schicht/, `${view}: der Tag von heute`);
+      assert.doesNotMatch(body.textContent, /24 · 24|1 · 1\.|N · n/, view);
+    });
+  }
   await withSchedule({ types, path: '/schedule/setup' }, async (page) => {
     const names = [...page.container.querySelectorAll('.schedule-body .list-row__name')].map((n) => n.textContent.trim());
     assert.deepEqual([...names].sort(), [...expected].sort(), 'die Zeilen der Schichtarten');
@@ -502,86 +505,77 @@ test('Vorlagen kommen in Palettenfarben und mit dem Kurzcode der Sprache, im Sch
 });
 
 // ------------------------------------------------------------------
-// Kopf, Startreiter, Haushalt
+// Kopf, Startansicht, Tag, Woche, Monat
 // ------------------------------------------------------------------
-
-// #2440/#2443: `--period-inline` stellt den Zeitraum neben den Titel. Beim Schichtplan stehen dort drei Werkzeuge -
-// unter 768px nimmt er deshalb eine eigene Zeile, darueber teilt er sie mit dem Titel.
-test('der Zeitraum steht unter 768px in seiner eigenen Zeile, darueber neben dem Titel', async () => {
-  const css = stylesheet('../public/styles/schedule.css', "@import url('/styles/layout.css');\n@import url('/styles/schedule.css');");
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN }, (page) => {
-    const nav = at(page.container, '.schedule-nav');
-    const basis = (/** @type {typeof PHONE} */ env) => css.value(nav, 'flex-basis', { env, state: hasState() });
-    for (const env of [PHONE, fenster(DESKTOP, { width: 767 })]) assert.equal(basis(env), '100%', `bei ${env.viewport}px eine eigene Zeile`);
-    assert.equal(css.value(nav, 'flex-grow', { env: fenster(DESKTOP, { width: 768 }), state: hasState() }), '0', 'neben dem Titel nimmt er nur, was er braucht (--period-inline)');
-    for (const env of [fenster(DESKTOP, { width: 768 }), DESKTOP]) assert.notEqual(basis(env), '100%', `bei ${env.viewport}px neben dem Titel`);
-  });
-});
 
 /** Was per style-API (setProperty) unter `root` gesetzt ist, `root` eingeschlossen. @param {any} root @returns {string[]} */
 const scriptedStyles = (root) => [root, ...root.querySelectorAll('*')].flatMap((n) => [...n.style.props].map(([k, v]) => `${n.getAttribute('class')} ${k}: ${v}`));
 
-// R24 S7b / R16 / R22: der Kopf der Seite traegt Titel, den Center-Slot und die
-// Reiter; auf dem Haushalt stehen im Slot Zeitraum (zurueck, Wert, vor, dahinter
-// Heute), das Segment der Darstellungen und die Personenwahl. Die Pfeile nennen
-// ihr Objekt, die Pfeiltasten blaettern am Slot; Einrichten laesst ihn leer.
-test('der Kopf traegt den Zeitraum des Haushalts im Slot, mit Segment, Personenwahl und Pfeiltasten', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN }, async (page) => {
-    const g = /** @type {any} */ (globalThis);
-    const header = at(page.container, 'header.page-toolbar.schedule-toolbar');
-    assert.ok(header.classList.contains('page-toolbar--period') && header.classList.contains('page-toolbar--wrap'), 'der Kopf der App mit Zeitraum');
-    assert.deepEqual([...header.children].slice(0, 2).map((c) => c.getAttribute('class')), ['page-toolbar__title', 'page-toolbar__center schedule-nav']);
-    /** @returns {any} */
-    const nav = () => at(page.container, '.schedule-nav');
-    for (const part of ['.schedule-overview__stepper', '.schedule-overview__mode', '.schedule-overview__people']) at(nav(), part);
-    const mode = at(nav(), '.schedule-overview__mode');
-    assert.ok(mode.classList.contains('segmented'), 'das geteilte Segment');
-    assert.deepEqual([...mode.querySelectorAll('button')].map((b) => [b.dataset.layout, b.classList.contains('segmented__item')]), [['grid', true], ['lines', true], ['today', true]]);
-    const order = () => [...nav().querySelectorAll('.schedule-overview__stepper button, .schedule-overview__stepper .period-stepper__value')].map((n) => n.getAttribute('data-direction') ?? 'value');
-    assert.deepEqual(order(), ['prev', 'value', 'next', 'today'], 'zurueck, Wert, vor, dahinter Heute');
-    const label = (/** @type {string} */ dir) => nav().querySelector(`[data-direction="${dir}"]`).getAttribute('aria-label');
-    assert.deepEqual([label('prev'), label('next')], ['calendar.prevWeek', 'calendar.nextWeek'], 'die Pfeile nennen die Woche');
-    const key = new g.Event('keydown', { bubbles: true, cancelable: true });
-    Object.assign(key, { key: 'ArrowRight' });
-    nav().querySelector('[data-direction="prev"]').dispatchEvent(key);
-    await settle(30);
+/** @param {any} page @param {string} key @param {Record<string, unknown>} [over] */
+const press = async (page, /** @type {any} */ target, key, over = {}) => {
+  const event = new (/** @type {any} */ (globalThis).Event)('keydown', { bubbles: true, cancelable: true });
+  Object.assign(event, { key, ...over });
+  at(page.container, target).dispatchEvent(event);
+  await settle(30);
+};
+
+/** Die Tage der gezeigten Woche (Kopf der Zeilen, Telefon). @param {any} page */
+const weekDays = (page) => [...page.container.querySelectorAll('.sv-week [data-action="sv-day-head"]')].map((d) => d.dataset.date);
+const WEEK = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18'];
+/** @param {any} page @param {string} dir */
+const step = (page, dir) => page.tap(`[data-action="sv-step"][data-direction="${dir}"]`);
+const bothPeople = { '/schedule/household-members': { data: PEOPLE }, '/auth/users': { data: PEOPLE } };
+
+// R16 / R22: der Kopf traegt Segment, Zeitraum (zurueck, Titel, vor), Personen
+// und Menue. Die Pfeile nennen ihr Objekt, die Pfeiltasten blaettern am Kopf;
+// die Seiten hinter dem Menue haben keinen Zeitraum.
+test('der Kopf traegt Zeitraum, Segment, Personenwahl und Pfeiltasten', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', width: 390, answers: { ...PLAN, ...bothPeople } }, async (page) => {
+    const header = at(page.container, 'header.page-toolbar.sv-head');
+    for (const part of ['.sv-head__views .segmented', '.sv-head__period', '.sv-head__people', '.sv-head__menu']) at(header, part);
+    const order = () => [...at(header, '.sv-period').querySelectorAll('button')].map((b) => b.dataset.direction ?? b.dataset.action);
+    assert.deepEqual(order(), ['prev', 'sv-today', 'next'], 'zurueck, Titel, vor');
+    const labels = () => ['prev', 'next'].map((dir) => at(header, `[data-direction="${dir}"]`).getAttribute('aria-label'));
+    assert.deepEqual(labels(), ['calendar.prevWeek', 'calendar.nextWeek'], 'die Pfeile nennen die Woche');
+    await press(page, '[data-action="sv-step"][data-direction="prev"]', 'ArrowRight');
     assert.ok(page.asked.some((/** @type {string} */ p) => p.startsWith('/schedule/entries?from=2026-10-18')), 'die Pfeiltaste blaettert vor');
-    await page.tap('[data-action="household-layout"][data-layout="today"]');
-    await settle(30);
-    const pressed = [...nav().querySelectorAll('[data-action="household-layout"]')].map((b) => `${b.dataset.layout}:${b.getAttribute('aria-pressed')}`);
-    assert.deepEqual(pressed, ['grid:false', 'lines:false', 'today:true']);
-    assert.deepEqual([label('prev'), label('next')], ['calendar.prevDay', 'calendar.nextDay'], 'die Pfeile nennen jetzt den Tag');
+    await go(page, '/schedule/day');
+    assert.deepEqual(labels(), ['schedule.views.prevDay', 'schedule.views.nextDay'], 'die Pfeile nennen den Tag');
+    await go(page, '/schedule/month');
+    assert.deepEqual(labels(), ['calendar.prevMonth', 'calendar.nextMonth'], 'und den Monat');
     await go(page, '/schedule/setup');
-    assert.equal(nav().children.length, 0, 'Einrichten: der Slot bleibt leer');
+    assert.equal(Boolean(header.querySelector('.sv-period')), false, 'Einrichten: kein Zeitraum');
+    assert.equal(at(header, '.schedule-nav').children.length, 0, 'der Slot bleibt leer');
   });
 });
 
-// Spalten und Titel stehen im CSS und im Markup, nicht in einer Rechnung: kein
-// Skript setzt am Raster einen Stil, auch nicht beim Rollen oder beim
-// Reiterwechsel mit angedocktem Kopf.
-test('das Raster traegt kein Layout aus Skript', async () => {
+// Die Woche steht in Markup und CSS, nicht in einer Rechnung: kein Skript setzt
+// an ihr einen Stil, auch nicht beim Rollen oder Wechsel mit angedocktem Kopf.
+test('die Woche traegt kein Layout aus Skript', async () => {
   const entries = [{ date_key: '2026-10-14', user_id: 1, source: 'pattern', shift_type: shiftTypeRow() }];
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
     const body = at(page.container, '.schedule-body');
-    assert.ok(body.querySelectorAll('.schedule-household__cell').length > 0, 'das Raster steht');
+    assert.ok(body.querySelectorAll('.sv-cell.sv-shift').length > 0, 'die Woche steht');
     assert.deepEqual(scriptedStyles(body), [], 'nach dem Aufbau');
     at(body, '.page-scrollport').dispatchEvent(new (/** @type {any} */ (globalThis).Event)('scroll'));
     await settle(20);
     assert.deepEqual(scriptedStyles(body), [], 'beim Rollen');
-    at(page.container, '.schedule-toolbar').classList.add('is-docked');
+    at(page.container, '.sv-head').classList.add('is-docked');
     await go(page, '/schedule/setup');
-    assert.deepEqual(scriptedStyles(body), [], 'beim Reiterwechsel mit angedocktem Kopf');
+    assert.deepEqual(scriptedStyles(body), [], 'beim Seitenwechsel mit angedocktem Kopf');
   });
 });
 
-// R17/E1 + D3 / S-10: der Startreiter wird nur beim ALLERERSTEN Besuch
-// entschieden; danach gilt die eigene Wahl der Person. Gemessen an einem zweiten
-// Besuch auf demselben Modulzustand (revisit), wie der Router ihn macht.
-test('der Startreiter wird einmal entschieden: ein spaeterer Besuch der Wurzel behaelt die Wahl', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup' }, async (page) => {
+// S-10: die nackte Wurzel oeffnet die zuletzt gezeigte Ansicht; die Seiten
+// hinter dem Menue zaehlen nicht. Gemessen an einem zweiten Besuch auf demselben
+// Modulzustand (revisit), wie der Router ihn macht.
+test('die Startansicht ist die zuletzt gezeigte: ein spaeterer Besuch der Wurzel behaelt die Wahl', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/month' }, async (page) => {
     await page.revisit('/schedule');
-    assert.equal(activeTab(page.container), 'setup', 'nach einem Tab-Link bleibt die Wurzel dort');
-    assert.ok(Boolean(page.container.querySelector('.schedule-library--shifts')));
+    assert.equal(shown(page.container), 'month');
+    await go(page, '/schedule/setup');
+    await page.revisit('/schedule');
+    assert.equal(shown(page.container), 'month', 'Einrichten wird nicht zur Startansicht');
   });
 });
 
@@ -589,28 +583,34 @@ test('der Startreiter wird einmal entschieden: ein spaeterer Besuch der Wurzel b
 // var(--holi-color) - die Seite muss die Farbe des Feiertags dort inline setzen.
 test('ein Feiertag traegt seine Farbe als --holi-color am eigenen Element', async () => {
   const holiday = { name: 'Tag X', color: '#16A34A', start_date: '2026-10-14', end_date: '2026-10-14' };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: { ...PLAN, '/calendar/holidays': { data: [holiday] } } }, async (page) => {
-    const shown = [...page.container.querySelectorAll('.schedule-household__roster .schedule-household__holiday')];
-    assert.equal(shown.length, 1);
-    assert.match(String(shown[0].getAttribute('style')), /--holi-color:\s*#16A34A/);
-    assert.equal(shown[0].textContent.trim(), 'Tag X');
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers: { ...PLAN, '/calendar/holidays': { data: [holiday] } } }, async (page) => {
+    const chips = [...page.container.querySelectorAll('.sv-week .sv-holiday')];
+    assert.equal(chips.length, 1);
+    assert.match(String(chips[0].getAttribute('style')), /--holi-color:\s*#16A34A/);
+    assert.equal(chips[0].textContent.trim(), 'Tag X');
   });
 });
+
+/** @type {[string, string][]} */
+const TIMELINE = [['yuvomi:schedule:day:mode:1', 'timeline']];
 
 // "Heute" und der Tag kommen aus der Haushaltszone, nicht aus der Uhr des
 // Geraets. Pago Pago (-11) und Kiritimati (+14) liegen 25 Stunden auseinander.
 test('Heute-Tag und Jetzt-Linie folgen der Haushaltsuhr, nicht der Uhr des Geraets', async () => {
   const { setDisplayTimeZone } = await import('../public/shared/timezone.ts');
   const saved = process.env.TZ;
+  // Eine Nacht an beiden Tagen: die Zeitleiste reicht dann von 6 bis 24 Uhr.
+  const night = shiftTypeRow({ start_time: '22:00', end_time: '06:00' });
+  const entries = ['2026-10-12', '2026-10-13', '2026-10-14'].map((date_key) => ({ date_key, user_id: 1, source: 'pattern', shift_type: night }));
   try {
     for (const device of ['UTC', 'Asia/Tokyo']) {
       process.env.TZ = device;
       for (const [zone, hour, day] of /** @type {Array<[string, number, string]>} */ ([['Pacific/Pago_Pago', 21, '2026-10-13'], ['Pacific/Kiritimati', 22, '2026-10-14']])) {
         setDisplayTimeZone(zone);
-        await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN, now: '2026-10-14T08:30:00Z', local: [['yuvomi:schedule:household:layout:1', 'lines']] }, async (page) => {
-          assert.deepEqual([...page.container.querySelectorAll('.schedule-household__day.is-today')].map((d) => d.dataset.date), [day], `${zone} auf ${device}: der Tag des Haushalts`);
-          const at_ = (((hour * 60 + 30) / 1440) * 100).toFixed(3);
-          assert.deepEqual([...page.container.querySelectorAll('.schedule-household__now > span')].map((n) => n.getAttribute('style')), [`inset-inline-start:${at_}%`], `${zone} auf ${device}: die Jetzt-Linie`);
+        await withSchedule({ types: [night], path: '/schedule/day', width: 390, now: '2026-10-14T08:30:00Z', local: TIMELINE, answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
+          assert.deepEqual([...page.container.querySelectorAll('.sv-strip__day.is-today')].map((d) => d.dataset.date), [day], `${zone} auf ${device}: der Tag des Haushalts`);
+          const at_ = (((hour * 60 + 30 - 360) / 1080) * 100).toFixed(2);
+          assert.deepEqual([...page.container.querySelectorAll('.sv-nowline')].map((n) => n.getAttribute('style')), [`inset-block-start:${at_}%`], `${zone} auf ${device}: die Jetzt-Linie`);
         });
       }
     }
@@ -620,40 +620,10 @@ test('Heute-Tag und Jetzt-Linie folgen der Haushaltsuhr, nicht der Uhr des Gerae
   }
 });
 
-// In den Leisten steht beim Oeffnen und bei "Heute" die Karte von heute im
-// Bild - gerollt wird nur der Port des Reiters. Blaettern behaelt den Stand.
-test('die Leisten oeffnen auf heute; Blaettern behaelt den Stand, Heute richtet neu aus', async () => {
-  /** @param {any} el */
-  const geometry = (el) => {
-    const cls = String(el.getAttribute?.('class') ?? '').split(/\s+/);
-    if (cls.includes('page-scrollport')) return { left: 0, top: 0, width: 400, height: 600 };
-    if (cls.includes('schedule-household__day')) {
-      const port = el.closest('.page-scrollport');
-      const nth = [...port.querySelectorAll('.schedule-household__day')].indexOf(el);
-      return { left: 0, top: nth * 200 - port.scrollTop, width: 400, height: 200 };
-    }
-    return null;
-  };
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN, rect: geometry, local: [['yuvomi:schedule:household:layout:1', 'lines']] }, async (page) => {
-    /** @returns {any} */
-    const port = () => at(page.container, '.schedule-body .page-scrollport');
-    assert.equal(port().scrollTop, 2 * 200 - 8, 'Mittwoch steht oben');
-    assert.equal(at(page.doc, '#main-content').scrollTop ?? 0, 0, 'nur der Port rollt (Scan)');
-    port().scrollTop = 30;
-    await page.tap('[data-action="household-step"][data-direction="next"]');
-    await settle(30);
-    assert.equal(port().scrollTop, 30, 'Blaettern behaelt den Stand');
-    port().scrollTop = 0;
-    await page.tap('[data-action="household-step"][data-direction="today"]');
-    await settle(30);
-    assert.equal(port().scrollTop, 2 * 200 - 8, 'Heute richtet neu aus');
-  });
-});
-
-// Der Reiterwechsel setzt den Stand seines Ports selbst und meldet das dem
+// Ein Seitenwechsel setzt den Stand seines Ports selbst und meldet das dem
 // Router ('own-scroll'), der den Seitenport dann nicht noch einmal anfasst.
-test('ein Reiterwechsel meldet dem Router den eigenen Scrollstand, derselbe Reiter nicht', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN }, async () => {
+test('ein Ansichtswechsel meldet dem Router den eigenen Scrollstand, dieselbe Ansicht nicht', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers: PLAN }, async () => {
     const page = await index();
     assert.equal(await page.update({ path: '/schedule/setup' }), 'own-scroll');
     await settle(20);
@@ -661,10 +631,10 @@ test('ein Reiterwechsel meldet dem Router den eigenen Scrollstand, derselbe Reit
   });
 });
 
-// Ein Block steht an seiner Uhrzeit: in den Leisten ist die Spur 0-24 h, eine
-// Nachtschicht steht in zwei Haelften, die Fortsetzung nennt nur ihr Ende; ohne
-// Uhrzeit ist es ein Band ueber den ganzen Tag.
-test('die Leisten stellen Balken an ihre Uhrzeit, eine Nachtschicht in zwei Haelften', async () => {
+// Ein Block steht an seiner Uhrzeit: die Zeitleiste stellt eine Nachtschicht in
+// zwei Haelften (die Fortsetzung nennt ihr Ende); ohne Uhrzeit steht der Eintrag
+// ueber der Spalte.
+test('die Zeitleiste stellt Bloecke an ihre Uhrzeit, eine Nachtschicht in zwei Haelften', async () => {
   /** @param {Record<string, unknown>} over */
   const st = (over) => ({ id: 1, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', ...over });
   const at14 = (/** @type {number} */ id, /** @type {Record<string, unknown> | null} */ type) => ({ date_key: '2026-10-14', user_id: 1, source: 'extra', extra_id: id, shift_type: type });
@@ -673,49 +643,46 @@ test('die Leisten stellen Balken an ihre Uhrzeit, eine Nachtschicht in zwei Hael
     at14(2, st({ id: 3, name: 'Nacht', short_code: 'N', start_time: '22:00', end_time: '06:00' })),
     { date_key: '2026-10-16', user_id: 1, source: 'extra', extra_id: 3, shift_type: st({ id: 4, name: 'Urlaub', short_code: 'U', start_time: null, end_time: null }) },
   ];
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', local: [['yuvomi:schedule:household:layout:1', 'lines']], answers: { ...PLAN, '/schedule/entries': (/** @type {string} */ p) => ({ data: { entries: p.includes('to=2026-10-25') ? entries : [], warnings: [] } }) } }, async (page) => {
-    const bars = (/** @type {string} */ day) => [...page.container.querySelectorAll(`.schedule-household__day[data-date="${day}"] .schedule-household__bar`)];
-    const place = (/** @type {any} */ b) => [b.getAttribute('style').match(/min\(([\d.]+)%/)?.[1], b.getAttribute('style').match(/inline-size:([\d.]+)%/)?.[1]];
-    const pct = (/** @type {number} */ h) => ((h / 24) * 100).toFixed(3);
-    assert.deepEqual(bars('2026-10-14').map(place), [[pct(6), pct(8)], [pct(22), pct(2)]], '06-14 und der Anfang der Nacht');
-    const after = bars('2026-10-15');
-    assert.deepEqual(after.map(place), [[pct(0), pct(6)]], 'die Fortsetzung am Folgetag');
-    assert.ok(after[0].classList.contains('is-cont'));
-    assert.match(after[0].textContent, /schedule\.household\.until\{"time":"06:00"\}/, 'sie nennt nur ihr Ende');
-    assert.ok(bars('2026-10-16')[0].classList.contains('is-band'), 'ohne Uhrzeit ein Band');
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/day', width: 390, local: TIMELINE, answers: { ...PLAN, '/schedule/entries': { data: { entries, warnings: [] } } } }, async (page) => {
+    const blocks = () => [...page.container.querySelectorAll('.sv-timeline .sv-block')];
+    const place = (/** @type {any} */ b) => ['inset-block-start', 'block-size'].map((prop) => b.getAttribute('style').match(new RegExp(`(?:^|;)${prop}:([\\d.]+)%`))?.[1]);
+    /** Anteil an einer Achse von `from` bis `to` Uhr. */
+    const pct = (/** @type {number} */ h, /** @type {number} */ from, /** @type {number} */ to) => ((h / (to - from)) * 100).toFixed(2);
+    assert.deepEqual(blocks().map(place), [[pct(1, 5, 24), pct(8, 5, 24)], [pct(17, 5, 24), pct(2, 5, 24)]], '06-14 und der Anfang der Nacht');
+    await page.tap('[data-action="sv-date"][data-date="2026-10-15"]');
+    assert.equal(blocks().length, 0, 'the night ended by 06, where the axis starts');
+    assert.match(at(page.container, '.sv-col__allday .sv-allday').getAttribute('aria-label') ?? '', /schedule\.mine\.until\{"time":"06:00"\}/, 'sie nennt nur ihr Ende');
+    await page.tap('[data-action="sv-date"][data-date="2026-10-16"]');
+    assert.equal(blocks().length, 0);
+    assert.match(at(page.container, '.sv-col__allday .sv-allday').textContent, /Urlaub/, 'ohne Uhrzeit ueber der Spalte');
   });
 });
 
-// R17/E1: ohne eigene Wahl zeigt der Haushalt alle Mitglieder; eine gespeicherte
-// Wahl gewinnt, und eine geleerte Wahl ist eine Wahl.
-test('der Haushalt oeffnet mit allen Mitgliedern, ausser es wurde gewaehlt', async () => {
+// R17/E1: ohne eigene Wahl zeigt die Woche alle Mitglieder; eine gespeicherte
+// Wahl gewinnt.
+test('die Woche oeffnet mit allen Mitgliedern, ausser es wurde gewaehlt', async () => {
   const cases = /** @type {Array<[Array<[string, string]>, string[], string]>} */ ([
     [[], ['1', '2'], 'nie gewaehlt: alle'],
     [[['yuvomi:schedule:overview:people:1', '[2]']], ['2'], 'die gespeicherte Wahl gewinnt'],
-    [[['yuvomi:schedule:overview:people:1', '[]']], [], 'geleert bleibt leer'],
+    [[['yuvomi:schedule:overview:people:1', '"all"']], ['1', '2'], 'alle ist eine Wahl'],
+    [[['yuvomi:schedule:overview:people:1', '[99]']], ['1', '2'], 'eine Wahl von Gegangenen faellt auf alle'],
   ]);
   for (const [local, people, label] of cases) {
-    await withSchedule({ local, types: [shiftTypeRow()], path: '/schedule/household', answers: { ...PLAN, '/schedule/household-members': { data: PEOPLE }, '/auth/users': { data: PEOPLE } } }, async (page) => {
-      assert.deepEqual([...page.container.querySelectorAll('.schedule-household__roster .schedule-household__who[data-user]')].map((c) => c.getAttribute('data-user')), people, label);
-      if (!people.length) assert.match(at(page.container, '.schedule-household').textContent, /schedule\.overviewEmptyTitle/);
+    await withSchedule({ local, types: [shiftTypeRow()], path: '/schedule/week', width: 390, answers: { ...PLAN, ...bothPeople } }, async (page) => {
+      const columns = new Set([...page.container.querySelectorAll('.sv-week [data-action="sv-open"]')].map((c) => c.getAttribute('data-user')));
+      assert.deepEqual([...columns], people, label);
     });
   }
 });
 
-// Der Wochenwechsel laedt die naechste Woche (ab dem Vortag, fuer Nachtschichten
-// ueber Mitternacht) und ueberholt eine noch laufende Ladung: deren spaete
-// Antwort zeichnet nicht in die neue Woche.
-// Die eine Regel aus utils/period-stepper.ts, an der Seite (wie test:meals-page, test:housekeeping-page).
 test('"Heute" ruht in der laufenden Woche und erscheint, sobald man weiterblaettert', async () => {
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: PLAN }, async (page) => {
-    const reset = () => { const el = /** @type {any} */ (at(page.container, '[data-action="household-step"][data-direction="today"]')); return [el.classList.contains('is-current'), Boolean(el.inert ?? false) || el.hasAttribute('inert')]; };
-    assert.deepEqual(reset(), [true, true]);
-    await page.tap('[data-action="household-step"][data-direction="next"]');
-    await settle(20);
-    assert.deepEqual(reset(), [false, false], 'eine Woche weiter fuehrt "Heute" zurueck');
-    await page.tap('[data-action="household-step"][data-direction="today"]');
-    await settle(20);
-    assert.deepEqual(reset(), [true, true]);
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers: PLAN }, async (page) => {
+    const away = () => { const el = at(page.container, '.sv-period__title'); return [el.classList.contains('is-away'), Boolean(el.querySelector('.sv-period__today'))]; };
+    assert.deepEqual(away(), [false, false]);
+    await step(page, 'next');
+    assert.deepEqual(away(), [true, true], 'eine Woche weiter fuehrt der Titel zurueck');
+    await page.tap('[data-action="sv-today"]');
+    assert.deepEqual(away(), [false, false]);
   });
 });
 
@@ -725,26 +692,54 @@ test('"Heute" ruht in der laufenden Woche und erscheint, sobald man weiterblaett
 // ist (#4105).
 test('der Wochenwechsel laedt die Woche ab dem Vortag und ueberholt eine laufende Ladung', async () => {
   const slow = deferred();
-  const entry = (/** @type {string} */ code) => ({ date_key: '2026-10-14', user_id: 1, source: 'extra', extra_id: 8, shift_type: shiftTypeRow({ short_code: code, name: code }) });
+  const entry = (/** @type {string} */ date_key, /** @type {string} */ name) => ({ date_key, user_id: 1, source: 'extra', extra_id: 8, shift_type: shiftTypeRow({ short_code: name, name }) });
   const entries = (/** @type {string} */ p) => (p.startsWith('/schedule/entries?from=2026-10-18') ? slow.promise
-    : { data: { entries: p.startsWith('/schedule/entries?from=2026-10-11') ? [entry('Jetzt')] : [], warnings: [] } });
-  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/household', answers: { ...PLAN, '/schedule/entries': entries } }, async (page) => {
-    const days = () => [...page.container.querySelectorAll('.schedule-household__roster .schedule-household__day-head')].map((d) => d.dataset.date);
-    const week = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18'];
-    assert.deepEqual(days(), week);
-    await page.tap('[data-action="household-step"][data-direction="next"]');
-    await settle(20);
-    assert.ok(page.asked.includes('/schedule/entries?from=2026-10-18&to=2026-11-01'), 'die naechste Woche ab dem Vortag');
-    assert.deepEqual(days(), week, 'der gezeigte Zeitraum bleibt, bis die Antwort da ist');
-    await page.tap('[data-action="household-step"][data-direction="today"]');
+    : { data: { entries: p.startsWith('/schedule/entries?from=2026-10-11') ? [entry('2026-10-14', 'Jetzt')] : [], warnings: [] } });
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', width: 390, answers: { ...PLAN, '/schedule/entries': entries } }, async (page) => {
+    const words = () => [...page.container.querySelectorAll('.sv-week .sv-cell__word')].map((n) => n.textContent.trim());
+    assert.deepEqual(weekDays(page), WEEK);
+    await step(page, 'next');
+    assert.ok(page.asked.includes('/schedule/entries?from=2026-10-18&to=2026-10-25'), 'die naechste Woche ab dem Vortag');
+    assert.deepEqual(weekDays(page), WEEK, 'der gezeigte Zeitraum bleibt, bis die Antwort da ist');
+    await page.tap('[data-action="sv-today"]');
+    slow.resolve({ data: { entries: [entry('2026-10-21', 'Spaet')], warnings: [] } });
     await settle(30);
-    slow.resolve({ data: { entries: [entry('Spaet')], warnings: [] } });
-    await settle(30);
-    assert.deepEqual(days(), week, 'zurueck in der laufenden Woche');
-    // Das Segment zeichnet ohne neue Ladung aus dem Zustand.
-    await page.tap('[data-action="household-layout"][data-layout="lines"]');
-    await settle(20);
-    const shown = [...page.container.querySelectorAll('.schedule-household__bar .schedule-shift')].map((n) => n.textContent.trim());
-    assert.deepEqual(shown, ['Jetzt+'], 'der Zustand traegt die laufende Woche, nicht die spaete Antwort');
+    assert.deepEqual(weekDays(page), WEEK, 'zurueck in der laufenden Woche');
+    assert.deepEqual(words(), ['Jetzt'], 'der Zustand traegt die laufende Woche, nicht die spaete Antwort');
+  });
+});
+
+// Die Pfeiltasten wandern durch die Zellen des Monats; ueber den Rand hinaus
+// zeigt die Seite den Nachbarmonat.
+test('Pfeiltasten im Monat: Tag, Woche, Wochenrand und Nachbarmonat', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/month', width: 390 }, async (page) => {
+    const chosen = () => at(page.container, '.sv-month [aria-selected="true"]').dataset.date;
+    const key = (/** @type {string} */ k) => press(page, '.sv-month [aria-selected="true"]', k);
+    const seen = [];
+    for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp']) { await key(k); seen.push(chosen()); }
+    assert.deepEqual(seen, ['2026-10-15', '2026-10-14', '2026-10-21', '2026-10-14', '2026-10-12', '2026-10-18', '2026-11-18', '2026-10-18']);
+  });
+});
+
+// "Zurueck zur Rotation" fuer die Woche einer Person: nur wenn sie dort eigene
+// Eintraege hat; gefragt wird mit der Zahl der Tage.
+test('die Woche einer Person geht nach Rueckfrage zurueck zur Rotation', async () => {
+  const override = (/** @type {number} */ id, /** @type {string} */ date_key) => ({ id, user_id: 1, date_key, shift_type_id: 1, note: null, field_values: {} });
+  const answers = { ...PLAN, '/schedule/overrides': { data: [override(1, '2026-10-13'), override(2, '2026-10-15'), override(3, '2026-10-22')] } };
+  for (const confirm of [false, true]) {
+    await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', answers, confirm }, async (page) => {
+      await page.tap('[data-action="sv-revert-week"]');
+      assert.deepEqual(page.asks.map((a) => [a.question, a.opts.detail]), [['schedule.mine.revertTitle', 'schedule.mine.revertWeekDetail{"count":2}']]);
+      assert.deepEqual(page.bodies, confirm ? [['PUT', '/schedule/overrides/bulk', { user_id: 1, days: [], clear: ['2026-10-13', '2026-10-15'] }]] : []);
+    });
+  }
+});
+
+// Wer nur liest, bekommt keine schreibenden Menuepunkte, und ein nachgereichter Klick schreibt nichts.
+test('mit Leserecht fehlen die schreibenden Menuepunkte, und ihre Aktionen sind gesperrt', async () => {
+  await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', access: 'read', answers: PLAN }, async (page) => {
+    assert.equal(page.container.querySelectorAll('[data-action="sv-fill"], [data-action="sv-revert-week"]').length, 0);
+    for (const name of ['sv-fill', 'sv-revert-week']) await page.door.action(/** @type {any} */ ({ dataset: { action: name } }));
+    assert.deepEqual([page.navigated, page.opened, page.bodies], [[], [], []]);
   });
 });

@@ -1,40 +1,38 @@
-// Schedule ist - wie Settings und Gesundheit - EIN Seitenmodul mit einer
-// Wurzel (/schedule) und je einer exakten Route pro Sub-Tab (S-10). Alle
-// Routen laden dasselbe Seitenmodul; die Soft-Navigation zwischen den Tabs
-// laeuft ueber dessen update()-Funktion (siehe shell/router/routes.ts' Registrierung und
-// pages/schedule/index.ts#update()). Anders als Gesundheit (renderSubTabs, alle Panels
-// gleichzeitig im DOM) authort Schedule seine Tab-Leiste weiterhin selbst
-// (wireTablist) - diese Datei traegt nur die Routen-Wahrheit, keinen
-// gemeinsamen Leisten-Renderer.
+// Schedule is ONE page module with a root (/schedule) and one exact route per address (S-10). All routes load the
+// same module; moving between them runs through its update() (shell/router/routes.ts, pages/schedule/index.ts).
 export const SCHEDULE_ROUTES = Object.freeze([
   '/schedule',
-  '/schedule/mine',
-  '/schedule/household',
+  '/schedule/day',
+  '/schedule/week',
+  '/schedule/month',
+  // Behind the menu, as pages with a way back.
   '/schedule/statistics',
   '/schedule/setup',
-  // Alte Adressen (Lesezeichen, Erinnerungen, Dashboard-Kachel vor dem Umbau):
-  // sie bleiben Routen und leiten auf ihren neuen Reiter um (LEGACY_TABS).
+  // Old addresses (bookmarks, reminders, tiles): they stay routes and show the view that took their place.
+  '/schedule/mine',
+  '/schedule/household',
   '/schedule/overview',
   '/schedule/shifts',
   '/schedule/patterns',
 ]);
 
-const TAB_IDS = new Set(['mine', 'household', 'statistics', 'setup']);
+const PAGE_IDS = new Set(['day', 'week', 'month', 'statistics', 'setup']);
 
-// Alter Reiter -> neuer Reiter. pages/schedule/index.ts ersetzt die Adresse beim Aufruf
-// (history.replaceState), es entsteht also kein zusaetzlicher Verlaufseintrag.
-const LEGACY_TABS = new Map([['overview', 'household'], ['shifts', 'setup'], ['patterns', 'mine']]);
+// Old address -> what shows it now. pages/schedule/index.ts rewrites the address (history.replaceState), so no
+// further history entry appears.
+const LEGACY = new Map([['mine', 'month'], ['household', 'week'], ['overview', 'week'], ['shifts', 'setup'], ['patterns', 'month']]);
 
 /**
- * Tab-Id aus einem Pfad (eine alte Adresse liefert ihren neuen Reiter), oder
- * null fuer die nackte Wurzel bzw. einen unbekannten Pfad - beide Faelle entscheidet der Aufrufer (pages/schedule/index.ts:
- * "Mein Plan" beim allerersten Besuch, sonst der aktuell aktive Tab unveraendert).
+ * The view of a path (an old address gives its successor), or null for the bare root and unknown paths - both are
+ * the caller's to decide. `/schedule/household?view=today` was "today at a glance": the day.
  */
-export function scheduleViewFromPath(path: string) {
+export function scheduleViewFromPath(path: string, search = '') {
   if (typeof path !== 'string') return null;
-  const tab = path.slice('/schedule'.length).replace(/^\/+/, '');
-  if (TAB_IDS.has(tab)) return tab;
-  return LEGACY_TABS.get(tab) ?? null;
+  const [clean, query = ''] = path.split('?');
+  const tab = clean.slice('/schedule'.length).replace(/^\/+/, '');
+  if (PAGE_IDS.has(tab)) return tab;
+  if (tab === 'household' && new URLSearchParams(query || search).get('view') === 'today') return 'day';
+  return LEGACY.get(tab) ?? null;
 }
 
 export function scheduleRouteForView(view: string) {

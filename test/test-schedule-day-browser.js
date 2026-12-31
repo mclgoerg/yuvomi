@@ -1,0 +1,304 @@
+/**
+ * Browser probe: the day sheet and the holiday panel of public/pages/schedule with a slow server. Real Chromium
+ * with touch against the built modules; the API is a stub that STORES, so each case compares what is stored in the
+ * end with what a person would expect.
+ * Covered: closing or moving on while a tap is still saving, quick taps one after another, a change from another
+ * device, typing while a save or a load is under way (the field keeps focus and cursor), a failed write, leaving
+ * the page with typed text.
+ * Run: npm run build && npm run test:schedule-day-browser
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer';
+import { launchBrowser } from '../scripts/lib/chrome-executable.js';
+import { fileURLToPath } from 'node:url';
+
+const { default: express } = await import(/** @type {string} */ ('express'));
+
+const PUBLIC = fileURLToPath(new URL('../dist', import.meta.url));
+const WARD = { id: 9, name: 'Ward' };
+const TYPES = [
+  { id: 1, name: 'Early', short_code: 'E', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [WARD] },
+  { id: 2, name: 'Late', short_code: 'L', start_time: '14:00', end_time: '22:00', color: '#C026D3', fields: [WARD] },
+  { id: 3, name: 'Night', short_code: 'N', start_time: '22:00', end_time: '06:00', color: '#2563EB', fields: [] },
+];
+const DAY = '2026-12-09';
+const NEXT = '2026-12-10';
+const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What the server holds: own entries by date. Every other day is the rotation: Early on ward R3. */
+let /** @type {Map<string, any>} */ stored = new Map();
+const /** @type {any[]} */ writes = [];
+let delay = 0;
+let /** @type {(path: string) => boolean} */ fails = () => false;
+let /** @type {any} */ server;
+let baseUrl = '';
+let /** @type {any} */ browser;
+
+const dayKey = (/** @type {Date} */ day) => [day.getUTCFullYear(), String(day.getUTCMonth() + 1).padStart(2, '0'), String(day.getUTCDate()).padStart(2, '0')].join('-');
+const own = (/** @type {string} */ date, /** @type {any} */ body) => ({ user_id: 1, date_key: date, shift_type_id: body.shift_type_id ?? null, note: body.note ?? null, field_values: body.field_values ?? {} });
+const entriesOf = (/** @type {string} */ from, /** @type {string} */ to) => {
+  const out = [];
+  for (let day = new Date(`${from}T12:00:00Z`); day <= new Date(`${to}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+    const date = dayKey(day);
+    const row = stored.get(date);
+    const typeId = row ? row.shift_type_id : 1;
+    out.push({ user_id: 1, date_key: date, source: row ? 'override' : 'pattern', pattern_id: row ? undefined : 3, shift_type_id: typeId,
+      shift_type: TYPES.find((type) => type.id === typeId) ?? null, note: row?.note ?? null, field_values: row ? row.field_values : { 9: 'R3' } });
+  }
+  return out;
+};
+/** The stored day in short: null = the rotation. */
+const held = (/** @type {string} */ date) => {
+  const row = stored.get(date);
+  return row ? [row.shift_type_id, row.note, row.field_values[9] ?? null] : null;
+};
+
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1', (/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ next) => {
+    void sleep(delay).then(() => {
+      if (req.method !== 'GET') writes.push([req.method, req.path, req.body]);
+      if (fails(`${req.method} ${req.path}`)) return res.status(500).json({ error: 'boom', code: 500 });
+      next();
+    });
+  });
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: entriesOf(req.query.from, req.query.to), warnings: [] } }));
+  app.get('/api/v1/schedule/overrides', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: [...stored.values()].filter((row) => !req.query.from || (row.date_key >= req.query.from && row.date_key <= req.query.to)) }));
+  app.put('/api/v1/schedule/days/:date', (/** @type {any} */ req, /** @type {any} */ res) => {
+    const date = req.params.date;
+    const old = stored.get(date);
+    const previous = { user_id: 1, main: old ? { shift_type_id: old.shift_type_id, note: old.note, field_values: old.field_values } : null };
+    if (req.body.main === null) stored.delete(date);
+    else stored.set(date, own(date, req.body.main));
+    res.json({ data: { entries: entriesOf(date, date), previous } });
+  });
+  app.put('/api/v1/schedule/overrides/bulk', (/** @type {any} */ req, /** @type {any} */ res) => {
+    for (const day of req.body.days ?? []) stored.set(day.date_key, own(day.date_key, { ...stored.get(day.date_key), shift_type_id: day.shift_type_id }));
+    for (const date of req.body.clear ?? []) stored.delete(date);
+    res.json({ data: {} });
+  });
+  app.put('/api/v1/schedule/overrides/:date', (/** @type {any} */ req, /** @type {any} */ res) => { stored.set(req.params.date, own(req.params.date, req.body)); res.json({ data: { id: 1 } }); });
+  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }] }));
+  app.get('/api/v1/schedule/shift-types', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: TYPES }));
+  app.get('/api/v1/schedule/custom-fields', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [WARD] }));
+  app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }] }));
+  app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
+  app.get('/__day-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${['tokens', 'reset', 'layout', 'typography', 'panel', 'schedule', 'schedule-views', 'schedule-dialogs'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
+<body><main id="c"></main><div id="toast-container-polite" aria-live="polite"></div><div id="toast-container-assertive" aria-live="assertive"></div><script type="module">
+  import { initI18n } from '/i18n.js';
+  import { setPermissions } from '/permissions.js';
+  await initI18n();
+  setPermissions({ admin: true, modules: { schedule: 'write' }, widgets: {}, capabilities: {} });
+  await import('/components/datepicker/index.js');
+  const shared = await import('/pages/schedule/shared.js');
+  shared.setCurrentUserId(1);
+  shared.setCanManageOthers(true);
+  const page = await import('/pages/schedule/index.js');
+  const visit = new AbortController();
+  await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' }, signal: visit.signal });
+  // As the router does it: the signal first, then the next page's content.
+  window.__leave = () => { visit.abort(); document.getElementById('c').replaceChildren(); };
+  window.__shared = shared;
+  window.__open = (dateKey) => import('/pages/schedule/day-sheet.js').then((sheet) => sheet.openDaySheet({ userId: 1, dateKey }));
+  window.__ready = true;
+</script></body></html>`));
+  app.use(express.static(PUBLIC));
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.on('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  browser = await launchBrowser(puppeteer, { headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+/** Opens the page, then makes the server slow. */
+async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promise<void>} */ probe, { width = 390, open = true } = {}) {
+  stored = new Map([['2026-12-01', own('2026-12-01', { shift_type_id: 1, field_values: { 9: '3B' } })]]);
+  writes.length = 0;
+  delay = 0;
+  fails = () => false;
+  const page = await browser.newPage();
+  await page.setViewport({ width, height: 664, isMobile: width < 700, hasTouch: width < 700 });
+  const /** @type {any[]} */ errors = [];
+  page.on('pageerror', (/** @type {any} */ err) => errors.push(err.message));
+  try {
+    await page.evaluateOnNewDocument(() => { localStorage.clear(); localStorage.setItem('yuvomi-locale', 'en'); });
+    await page.goto(`${baseUrl}/__day-probe.html`);
+    await page.waitForFunction(() => /** @type {any} */ (window).__ready === true);
+    if (open) {
+      await page.evaluate((/** @type {string} */ date) => /** @type {any} */ (window).__open(date), DAY);
+      await page.waitForSelector('.day-sheet');
+      await sleep(400);
+    }
+    delay = ms;
+    await probe(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    delay = 0;
+    await page.close();
+  }
+}
+
+/** A click in the DOM: a toast or a dock must not catch it. */
+const tap = (/** @type {any} */ page, /** @type {string} */ selector) => page.$eval(selector, (/** @type {any} */ el) => el.click());
+const shiftTile = (/** @type {number} */ id) => `[data-panel="change"][data-type-id="${id}"]`;
+const chip = (/** @type {string} */ value) => `[data-panel="field"][data-value="${value}"]`;
+const pressed = (/** @type {any} */ page, /** @type {string} */ selector) => page.$eval(selector, (/** @type {any} */ el) => el.getAttribute('aria-pressed'));
+const type = async (/** @type {any} */ page, /** @type {string} */ selector, /** @type {string} */ text, ms = 0) => {
+  await page.$eval(selector, (/** @type {any} */ el) => el.focus());
+  await page.keyboard.type(text, { delay: ms });
+};
+const field = (/** @type {any} */ page, /** @type {string} */ selector) => page.$eval(selector, (/** @type {any} */ el) => ({ value: el.value, focused: el === document.activeElement, cursor: el.selectionStart }));
+const close = async (/** @type {any} */ page) => {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.day-sheet'));
+};
+/** Until the writes have stopped coming. */
+const settled = async () => {
+  for (let seen = -1; seen !== writes.length;) { seen = writes.length; await sleep(delay * 4 + 300); }
+};
+const undo = async (/** @type {any} */ page) => {
+  await page.waitForSelector('.toast__undo');
+  await tap(page, '.toast__undo');
+  await settled();
+};
+
+for (const ms of [100, 350, 600]) {
+  test(`N1 (${ms} ms): note, tap Late, close while it saves - the day ends on Late with the note, written once`, () => onPage(ms, async (page) => {
+    await type(page, '[name="note"]', 'key');
+    await tap(page, shiftTile(2));
+    await sleep(400);
+    await close(page);
+    await settled();
+    assert.deepEqual(held(DAY), [2, 'key', 'R3']);
+    assert.equal(writes.length, 1);
+  }));
+}
+
+test('N1: a ward chip, then close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
+  await tap(page, chip('3B'));
+  await sleep(100);
+  await close(page);
+  await settled();
+  assert.deepEqual(held(DAY), [1, null, '3B']);
+  assert.equal(writes.length, 1);
+  await undo(page);
+  assert.equal(held(DAY), null, 'back to the rotation');
+}));
+
+test('N1: note, Save, close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
+  await type(page, '[name="note"]', 'key');
+  await tap(page, '[data-note-save]');
+  await sleep(100);
+  await close(page);
+  await settled();
+  assert.deepEqual(held(DAY), [1, 'key', 'R3']);
+  assert.equal(writes.length, 1);
+  await undo(page);
+  assert.equal(held(DAY), null);
+}));
+
+test('N1: another device changes the shift while the sheet is open - typing a note does not put the old one back', () => onPage(150, async (page) => {
+  stored.set(DAY, own(DAY, { shift_type_id: 3 }));
+  await type(page, '[name="note"]', 'key');
+  await close(page);
+  await settled();
+  assert.deepEqual(held(DAY), [3, 'key', null]);
+}));
+
+test('N1: moving to the next day while a tap saves writes nothing for the old day a second time', () => onPage(350, async (page) => {
+  await type(page, '[name="note"]', 'key');
+  await tap(page, shiftTile(2));
+  await sleep(50);
+  await tap(page, '[data-panel="day-next"]');
+  await settled();
+  assert.deepEqual([held(DAY), held(NEXT)], [[2, 'key', 'R3'], null]);
+  assert.equal(writes.length, 1);
+}));
+
+for (const width of [390, 1280]) {
+  test(`N2 (${width}px): typing while a shift is being saved keeps focus, cursor and every letter`, () => onPage(500, async (page) => {
+    await tap(page, shiftTile(2));
+    await sleep(100);
+    await type(page, '[name="note"]', 'am Samstag frueh, Schluessel mitbringen', 70);
+    assert.deepEqual(await field(page, '[name="note"]'), { value: 'am Samstag frueh, Schluessel mitbringen', focused: true, cursor: 39 });
+    await settled();
+    assert.deepEqual(await field(page, '[name="note"]'), { value: 'am Samstag frueh, Schluessel mitbringen', focused: true, cursor: 39 });
+    await page.keyboard.press('Enter');
+    await settled();
+    assert.deepEqual(held(DAY), [2, 'am Samstag frueh, Schluessel mitbringen', 'R3']);
+  }, { width }));
+
+  test(`N2 (${width}px): the holiday note keeps focus, cursor and every letter while the days load`, () => onPage(600, async (page) => {
+    await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('absence', { userId: 1, from: null }));
+    await page.waitForSelector('.sv-absence');
+    await tap(page, '[data-panel="day"][data-date="2026-12-14"]');
+    await tap(page, '[data-panel="day"][data-date="2026-12-18"]');
+    await type(page, '[name="absence_note"]', 'Skiurlaub in Tirol', 90);
+    assert.deepEqual(await field(page, '[name="absence_note"]'), { value: 'Skiurlaub in Tirol', focused: true, cursor: 18 });
+  }, { width, open: false }));
+}
+
+test('N4: leaving the page with text typed in the right-hand column saves it, once and without touching the shift', () => onPage(200, async (page) => {
+  await type(page, '[name="note"]', 'key');
+  await page.evaluate(() => /** @type {any} */ (window).__leave());
+  await settled();
+  assert.deepEqual(held(DAY), [1, 'key', 'R3']);
+  assert.equal(writes.length, 1);
+}, { width: 1280 }));
+
+test('N4: leaving the page with nothing typed writes nothing', () => onPage(200, async (page) => {
+  await page.evaluate(() => /** @type {any} */ (window).__leave());
+  await settled();
+  assert.equal(writes.length, 0);
+}, { width: 1280 }));
+
+test('N3: a tap marks its tile at once, the next tap is taken and both are stored', () => onPage(600, async (page) => {
+  await tap(page, shiftTile(2));
+  assert.equal(await pressed(page, shiftTile(2)), 'true', 'marked before any answer');
+  await tap(page, chip('3B'));
+  assert.equal(await pressed(page, chip('3B')), 'true');
+  await settled();
+  assert.deepEqual(held(DAY), [2, null, '3B']);
+  assert.equal(writes.length, 2);
+}));
+
+test('N3: a failed save takes the mark back, says so and keeps the typed note', () => onPage(200, async (page) => {
+  fails = (call) => call.startsWith('PUT');
+  await type(page, '[name="note"]', 'key');
+  await tap(page, shiftTile(2));
+  await page.waitForFunction(() => /Not saved/.test(document.querySelector('.toast')?.textContent ?? ''));
+  assert.equal(await pressed(page, shiftTile(2)), 'false');
+  assert.equal(await pressed(page, shiftTile(1)), 'true');
+  assert.equal((await field(page, '[name="note"]')).value, 'key');
+  assert.equal(held(DAY), null);
+}));
+
+test('a note alone is named as a note, and the toast leaves the note field free', () => onPage(0, async (page) => {
+  await type(page, '[name="note"]', 'key');
+  await tap(page, '[data-note-save]');
+  await page.waitForSelector('.toast__undo');
+  assert.match(await page.$eval('.toast', (/** @type {any} */ el) => el.textContent), /Note for \w[^{}]* saved/);
+  const covered = await page.evaluate(() => {
+    const note = /** @type {Element} */ (document.querySelector('[name="note"]')).getBoundingClientRect();
+    const toast = /** @type {Element} */ (document.querySelector('.toast')).getBoundingClientRect();
+    return toast.top < note.bottom && toast.bottom > note.top;
+  });
+  assert.equal(covered, false, 'the toast does not lie on the note field');
+}));
+
+test('when the next day cannot be loaded the sheet says so and offers to try again', () => onPage(0, async (page) => {
+  fails = (call) => call.startsWith('GET /schedule/entries');
+  await tap(page, '[data-panel="day-next"]');
+  await page.waitForSelector('[data-panel="retry"]');
+  assert.doesNotMatch(await page.$eval('.day-sheet', (/** @type {any} */ el) => el.textContent), /Nothing|Loading/);
+  fails = () => false;
+  await tap(page, '[data-panel="retry"]');
+  await page.waitForSelector(shiftTile(2));
+}));

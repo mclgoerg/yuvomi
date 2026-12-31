@@ -127,11 +127,9 @@ const PAGE_STYLE_IMPORTS: Readonly<Record<string, string[]>> = Object.freeze({
   '/styles/health.css': ['/styles/fasting-controls.css'],
   '/styles/schedule.css': [
     '/styles/time-grid.css',
-    '/styles/schedule-mine.css',
-    '/styles/schedule-household.css',
+    '/styles/schedule-views.css',
     '/styles/schedule-statistics.css',
     '/styles/schedule-setup.css',
-    '/styles/schedule-editor.css',
     '/styles/schedule-dialogs.css',
   ],
   '/styles/settings.css': ['/styles/settings-shell.css'],
