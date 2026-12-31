@@ -6345,19 +6345,22 @@ API (and therefore MCP) only.
 `schedule_x_entry_times`. They are **not** part of the numbered migrations: `ensureScheduleTables()`
 (`server/db/schedule-tables.ts`) creates whatever is missing at every start, also after a restore, and
 no column is added to an existing table. A database that holds them opens in a build that does not know
-them.
+them. A migration that rebuilds one of the two shift tables with foreign keys on would delete the own
+times by cascade, so `holdEntryTimes()` reads them before `migrate()` and puts them back after. A build
+without these tables cannot do that.
 
 | Table | Holds |
 |---|---|
 | subjects | per person: name (unique per person), short name, usual room, teacher, colour |
-| plans | person, `series_id`, name, category, kind (`timetable`/`times`), `weeks` 1-8, anchor Monday, `valid_from`/`valid_until`, `active`, `only_without_others`, `pause_school_holidays`, `pause_public_holidays`, `counts_as_work` |
+| plans | person, `series_id`, name, category, kind (`timetable`/`times`), `weeks` 1-8, anchor Monday, `valid_from`/`valid_until`, `active`, `only_without_others`, `pause_school_holidays`, `pause_public_holidays`, `counts_as_work`, `revision`, `source_pattern_id` |
 | plan_blocks | date ranges; a plan with blocks applies only inside them |
 | plan_periods | lesson number, start, end |
 | plan_items | a week of the rotation (or every week) and a weekday, or one date; a period or own times; subject or title; label, room, teacher, colour |
-| day_changes | one per lesson and date: cancelled, or other subject, title, room, teacher, times; plus a note |
-| entry_times | own start and end of one override or one extra shift |
+| day_changes | one per lesson and date: cancelled, or other subject, title, room, teacher, times; plus a note (and what a deleted substitute subject showed) |
+| entry_times | own start and end of one override or one extra shift; `keep_lessons` of an override |
 
-**Resolution** (`scheduleData()`): a day override replaces the whole day, lessons included. Otherwise
+**Resolution** (`scheduleData()`): a day override replaces the whole day, lessons included; one with
+`keep_lessons` replaces the rotation only and the lessons stay. Otherwise
 rotation, plus every active plan that applies on that day, plus extra shifts. A plan applies inside its
 validity and blocks, unless a holiday pauses it, and, with `only_without_others`, only when the person
 has no lesson or shift that day from a rotation or a plan without that switch (a cancelled lesson
@@ -6374,20 +6377,36 @@ changes, sharing `series_id`; day changes from that Monday move along. Without i
 Item ids are stable, so a day change stays with its lesson. `PUT /day-changes` writes and clears many
 in one transaction and returns what was there, for undo.
 
+**Saving over an older copy.** Every plan has a `revision`, raised by each write to it, and `PUT` and
+`DELETE` name the one they read. Another value writes nothing and answers 409 `schedule_plan_changed`
+with the plan and all parts of its series. Parts of a series never overlap. A one-off item that is added
+or moved must lie inside the validity and blocks, and before `effective_from` it is refused rather than
+dropped. The answer of a save counts the day changes it removed (`dropped_day_changes`).
+
 **Converting** a rotation used as a timetable (`POST /patterns/{id}/convert`, with `dry_run`) builds a
 plan from its rows, creates the missing subjects and switches the rotation off without deleting it. The
-cycle must be a multiple of seven days, at most eight weeks.
+cycle must be a multiple of seven days, at most eight weeks, and at most 400 lessons. The preview names
+older rotations that apply again (`revealed_pattern_ids`) and newer ones beside which the lessons will
+show (`overlapping_pattern_ids`). While the plan exists, its rotation is not converted again.
 
-**Own times** (leaving early, half a day of holiday) are set per override or extra shift and dropped
-when its shift type changes. The entry then carries `own_times: true` and the type's `type_times`.
+**Own times** (leaving early, half a day of holiday) are `start_time`/`end_time` on the override and extra
+routes and in their lists; left out keeps them, `null` removes them, and a change of shift type drops them.
+The entry then carries `own_times: true`, the type's `type_times` and `absence`. **A type without clock
+times is an absence:** it never counts as working time, a shift or a night, also with own times, and gets
+no start reminder. An override that gets own times keeps the day's lessons unless `keep_lessons` says
+otherwise; `POST /overrides/fill` writes whole days and removes both.
+
+**One day in one write:** `PUT /days/{dateKey}` sets or removes the override and adds, changes and removes
+extra shifts in one transaction. It answers the day and `previous`, a body for the same route that undoes
+it, and takes an `Idempotency-Key` (the one `PUT` that does, because it adds rows).
 
 **Rights** are those of patterns: `read` sees every plan and subject, writing needs `write` and is the
 person's own data, admins anyone's. Deleting a person removes their plans and subjects; deleting a
 subject writes its name, room, teacher and colour into the lessons that used it.
 
 **Other readers.** The ICS feed writes lessons with a stable UID per item and date, room as location,
-and leaves cancelled ones out; own times apply there and to shift-start reminders. **Lessons get no
-reminders.** The dashboard overview lists lessons with `source: "plan"` and a negative `shift_type.id`,
+and leaves cancelled ones out; own times apply there, to shift-start reminders and to the time the push
+message names. **Lessons get no reminders.** The dashboard overview lists lessons with `source: "plan"` and a negative `shift_type.id`,
 cancelled ones left out.
 
 ### Member Availability (migration v287, #1591)
