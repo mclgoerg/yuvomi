@@ -8162,7 +8162,9 @@
             "changedCount": "{{count}} modifiés",
             "changedCount_one": "{{count}} modifié",
             "shiftChanged": "Le poste de ce jour a été modifié entre-temps. Rien n’a été enregistré et la journée a été rechargée.",
-            "replaced": "Remplacé : {{what}}."
+            "replaced": "Remplacé : {{what}}.",
+            "nextDay": "Se termine le lendemain.",
+            "endBeforeStart": "La fin précède le début. Saisissez la fin."
         }
     },
     "pairDisplay": {

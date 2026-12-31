@@ -26,6 +26,31 @@ function input(label: string, name: string, value: string, { type = 'text', hint
     + '<input class="form-input" type="' + type + '" name="' + name + '" value="' + esc(value) + '"' + attrs + (type === 'text' ? ' autocomplete="off"' : '') + '></label>';
 }
 
+/** An end at or before the start means the next day. */
+export const endsNextDay = (start?: string, end?: string) => Boolean(start && end && end <= start);
+
+/** A lesson that ended the same day so far: an end before the start is more likely a slip than a night. */
+export function asksForEnd(entry: ScheduleEntry) {
+  const planned = plannedOf(entry);
+  return !endsNextDay(planned.start, planned.end) && !endsNextDay(entry.shift_type?.start_time ?? '', entry.shift_type?.end_time ?? '');
+}
+
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** The end that keeps the length of `start`–`end` for a new start. */
+export function movedEnd(start: string, end: string, newStart: string) {
+  const at = (minutesOf(newStart) + minutesOf(end) - minutesOf(start) + 1440) % 1440;
+  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+}
+
+/** From and until, and beside them what an end before the start means. */
+function timeInputs(value: LessonForm, ask: boolean) {
+  return '<div class="day-lesson__times">' + input(t('schedule.lesson.from'), 'start', value.start, { type: 'time', attrs: ' required' })
+    + input(t('schedule.lesson.until'), 'end', value.end, { type: 'time', attrs: ' required' }) + '</div>'
+    + '<p class="form-hint day-lesson__overnight" role="status"' + (endsNextDay(value.start, value.end) ? '' : ' hidden') + '>'
+    + esc(t(ask ? 'schedule.lesson.endBeforeStart' : 'schedule.lesson.nextDay')) + '</p>';
+}
+
 /** The subject a typed name means: the person's own of that name, else none (then it stands as typed). */
 const subjectNamed = (subjects: Subject[], name: string) => {
   const wanted = name.trim().toLocaleLowerCase();
@@ -78,8 +103,7 @@ function formHtml(mode: LessonMode, entry: ScheduleEntry, subjects: Subject[], f
   } else if (mode === 'room') {
     fields = input(t('schedule.plans.room'), 'room', value.room, { attrs: ' maxlength="100"' });
   } else if (mode === 'time') {
-    fields = '<div class="day-lesson__times">' + input(t('schedule.lesson.from'), 'start', value.start, { type: 'time', attrs: ' required' })
-      + input(t('schedule.lesson.until'), 'end', value.end, { type: 'time', attrs: ' required' }) + '</div>';
+    fields = timeInputs(value, asksForEnd(entry));
   } else return '';
   return '<form class="day-lesson__form" data-form="' + mode + '" data-dialog-actions>' + fields + '<div class="day-lesson__submit">' + saveButton() + '</div></form>';
 }
@@ -170,9 +194,7 @@ export function timesHtml({ own, entries, types, rest, mode, form }: {
   const choices = [{ id: '', name: t('schedule.freeDay') }, ...types.filter((type) => !hasClockTimes(type)).map((type) => ({ id: String(type.id), name: shiftTypeLabel(type) }))];
   const radios = choices.map((choice) => '<label class="day-lesson__choice"><input type="radio" name="rest" value="' + esc(choice.id) + '"' + (value.rest === choice.id ? ' checked' : '') + '><span>' + esc(choice.name) + '</span></label>').join('');
   return '<div class="day-sheet__rows">' + row + '</div>'
-    + '<form class="day-lesson__form" data-form="times" data-dialog-actions><div class="day-lesson__times">'
-    + input(t('schedule.lesson.from'), 'start', value.start, { type: 'time', attrs: ' required' })
-    + input(t('schedule.lesson.until'), 'end', value.end, { type: 'time', attrs: ' required' }) + '</div>'
+    + '<form class="day-lesson__form" data-form="times" data-dialog-actions>' + timeInputs(value, false)
     + '<fieldset class="day-lesson__rest"><legend class="day-sheet__label">' + esc(t('schedule.lesson.restIs')) + '</legend><div class="day-sheet__chips">' + radios + '</div></fieldset>'
     + '<div class="day-lesson__submit">' + saveButton()
     + (own.own_times ? '<button type="button" class="btn btn--secondary" data-panel="times-normal">' + esc(t('schedule.lesson.normalTime')) + '</button>' : '')

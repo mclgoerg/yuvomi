@@ -8160,7 +8160,9 @@
             "changedCount": "{{count}} thay đổi",
             "changedCount_one": "{{count}} thay đổi",
             "shiftChanged": "Ca của ngày này đã được thay đổi trong lúc đó. Chưa lưu gì và ngày đã được tải lại.",
-            "replaced": "Đã thay thế: {{what}}."
+            "replaced": "Đã thay thế: {{what}}.",
+            "nextDay": "Kết thúc vào ngày hôm sau.",
+            "endBeforeStart": "Giờ kết thúc trước giờ bắt đầu. Vui lòng nhập giờ kết thúc."
         }
     },
     "pairDisplay": {
