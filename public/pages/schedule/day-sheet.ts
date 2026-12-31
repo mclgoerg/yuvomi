@@ -30,6 +30,21 @@ export function writeOverrides({ userId, days = [], clear = [] }: { userId: numb
   return api.put('/schedule/overrides/bulk', { user_id: Number(userId), days, clear });
 }
 
+/**
+ * Reads these days' overrides anew into the page state and returns them. Another device may have written since
+ * the page loaded: undo must restore what the day holds NOW, and a warning must count the values that exist now.
+ */
+export async function freshOverrides(userId: number, dates: string[]) {
+  if (!dates.length) return [];
+  const sorted = [...dates].sort();
+  const result = await api.get(`/schedule/overrides?user_id=${Number(userId)}&from=${sorted[0]}&to=${sorted[sorted.length - 1]}`);
+  const wanted = new Set(dates);
+  const mine = (row: any) => Number(row.user_id) === Number(userId) && wanted.has(row.date_key);
+  const rows = ((result.data ?? []) as typeof state.overrides).filter(mine).sort((a, b) => a.date_key.localeCompare(b.date_key));
+  state.overrides = [...state.overrides.filter((row) => !mine(row)), ...rows];
+  return rows;
+}
+
 /** Die Ausnahme dieser Person an diesem Tag, wie `GET /schedule/overrides` sie liefert - oder null. */
 export function overrideOn(userId: number, dateKey: string, overrides = state.overrides) {
   return overrides.find((row) => Number(row.user_id) === Number(userId) && row.date_key === dateKey) ?? null;
@@ -344,7 +359,7 @@ function undoOffer({ message, previous, userId, clear = [], refresh }: { message
  * single write carries them (the bulk call would leave them out); what the day had before is restored exactly.
  */
 export async function changeDay({ userId, dateKey, typeId, note = '', fieldValues = {}, refresh = refreshPage }: { userId: number; dateKey: string; typeId: number | null; note?: string; fieldValues?: Record<string, string>; refresh?: Refresh }) {
-  const previous = overrideOn(userId, dateKey);
+  const previous = (await freshOverrides(userId, [dateKey]))[0] ?? null;
   const values = attachedFieldValues(typeId, fieldValues);
   if (note || Object.keys(values).length || previous?.note) {
     await api.put('/schedule/overrides/' + dateKey, { user_id: Number(userId), shift_type_id: typeId, note: note || null, field_values: values });
@@ -367,7 +382,7 @@ export async function changeDay({ userId, dateKey, typeId, note = '', fieldValue
  * values of a day whose shift type changes go (the caller asks first); undo restores every day exactly.
  */
 export async function changeRange({ userId, dates, typeId, message, refresh = refreshPage }: { userId: number; dates: string[]; typeId: number | null; message: string; refresh?: Refresh }) {
-  const previous = dates.map((dateKey) => overrideOn(userId, dateKey)).filter((row) => row !== null);
+  const previous = await freshOverrides(userId, dates);
   const had = new Set(previous.map((row) => row.date_key));
   await writeOverrides({ userId, days: dates.map((date_key) => ({ date_key, shift_type_id: typeId })) });
   const offer = undoOffer({ message, previous, clear: dates.filter((dateKey) => !had.has(dateKey)), userId, refresh });
@@ -386,8 +401,10 @@ export async function revertDays({ userId, rows, confirm = false, detail = '', r
     const ok = await ask(t('schedule.mine.revertTitle'), { danger: true, confirmLabel: t('schedule.mine.backToRotation'), detail });
     if (!ok) return false;
   }
-  await writeOverrides({ userId, clear: rows.map((row: any) => row.date_key) });
-  const offer = undoOffer({ message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'), previous: rows, userId, refresh });
+  const dates: string[] = rows.map((row: any) => row.date_key);
+  const current = await freshOverrides(userId, dates);
+  await writeOverrides({ userId, clear: dates });
+  const offer = undoOffer({ message: t(rotation ? 'schedule.mine.reverted' : 'schedule.day.cleared'), previous: current, userId, refresh });
   await reloadAfterWrite(refresh, offer);
   return true;
 }

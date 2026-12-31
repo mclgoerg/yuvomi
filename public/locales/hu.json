@@ -7471,7 +7471,7 @@
         "createShiftType": "Műszaktípus hozzáadása",
         "emptyShiftTypesTitle": "Még nincs műszaktípus",
         "emptyShiftTypesDescription": "Kezdésként adjon hozzá néhány gyakori műszaktípust, vagy hozzon létre sajátot.",
-        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet a Beállítás lapon.",
+        "noShiftTypesHint": "Még nincs műszaktípus - előbb hozzon létre egyet itt: „Műszaktípusok és mezők”.",
         "planningNeedsTypesTitle": "Előbb egy műszaktípus",
         "planningNeedsTypesDescription": "A beosztások, kivételek és extra műszakok műszaktípusokra épülnek - például reggeli műszak, tanóra vagy szabadság. Először adj hozzá egyet.",
         "shiftTypeRequiredError": "Válasszon műszaktípust.",
@@ -7710,10 +7710,10 @@
             "done": "mára kész",
             "freeShort": "szabad"
         },
-        "goToSetup": "A beállításokhoz",
+        "goToSetup": "A műszaktípusokhoz",
         "deleteExtraTitle": "Törli ezt a többletműszakot?",
         "deleteExtraDetail": "Ez eltávolítja {{user}} többletműszakját ezen a napon: {{date}}. Ez nem vonható vissza.",
-        "fieldsValueHint": "Az értékeket napról napra adod meg: a rotációszerkesztőben az adott napnál, vagy a nap részleteinél a „Megjegyzés és mezők” alatt.",
+        "fieldsValueHint": "Az értékeket napról napra adod meg: a rotációszerkesztőben az adott napnál, vagy a „Nap módosítása” alatt.",
         "mine": {
             "until": "eddig: {{time}}",
             "fillMonth": "Hónap kitöltése",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} beírva, {{range}}.",
             "fillTitle": "{{month}} kitöltése",
             "fillDone": "Kész",
-            "fillPaintHint": "{{name}} kiválasztva. Koppints a napokra."
+            "fillPaintHint": "{{name}} kiválasztva. Koppints a napokra.",
+            "fillDiscardDetail": "A megérintett napok még nincsenek elmentve. Ha mentés nélkül lép ki, ezek a módosítások elvesznek, és a hónap olyan marad, mint előtte."
         }
     },
     "pairDisplay": {

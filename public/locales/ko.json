@@ -7471,7 +7471,7 @@
         "createShiftType": "근무 유형 추가",
         "emptyShiftTypesTitle": "아직 근무 유형이 없습니다",
         "emptyShiftTypesDescription": "시작하려면 흔히 쓰는 근무 유형 몇 개를 추가하거나 직접 만드세요.",
-        "noShiftTypesHint": "아직 근무 유형이 없습니다 - 먼저 설정 탭에서 하나를 만드세요.",
+        "noShiftTypesHint": "아직 근무 유형이 없습니다 - 먼저 “근무 유형 및 항목”에서 하나를 만드세요.",
         "planningNeedsTypesTitle": "먼저 근무 유형 추가",
         "planningNeedsTypesDescription": "근무표, 예외, 추가 근무는 근무 유형을 기반으로 합니다(예: 오전 근무, 수업 시간, 휴가). 먼저 하나를 추가하세요.",
         "shiftTypeRequiredError": "근무 유형을 선택하세요.",
@@ -7710,10 +7710,10 @@
             "done": "오늘 일정 끝",
             "freeShort": "휴무"
         },
-        "goToSetup": "설정으로 이동",
+        "goToSetup": "근무 유형으로 이동",
         "deleteExtraTitle": "이 추가 근무를 삭제할까요?",
         "deleteExtraDetail": "{{date}}의 {{user}} 추가 근무가 삭제됩니다. 되돌릴 수 없습니다.",
-        "fieldsValueHint": "값은 날짜별로 입력합니다. 교대 편집기의 해당 날짜에서, 또는 날짜 상세의 “메모 및 필드”에서 입력할 수 있습니다.",
+        "fieldsValueHint": "값은 날짜별로 입력합니다. 교대 편집기의 해당 날짜에서, 또는 “날짜 변경”에서 입력할 수 있습니다.",
         "mine": {
             "until": "{{time}}까지",
             "fillMonth": "월 채우기",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} 입력됨, {{range}}.",
             "fillTitle": "{{month}} 채우기",
             "fillDone": "완료",
-            "fillPaintHint": "{{name}} 선택됨. 날짜를 누르세요."
+            "fillPaintHint": "{{name}} 선택됨. 날짜를 누르세요.",
+            "fillDiscardDetail": "누른 날짜는 아직 저장되지 않았습니다. 저장하지 않고 나가면 이 변경 사항은 모두 사라지고 이번 달 일정은 입력을 시작하기 전 상태 그대로 남습니다. 다시 입력하려면 처음부터 날짜를 골라야 합니다."
         }
     },
     "pairDisplay": {

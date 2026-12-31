@@ -7851,7 +7851,7 @@
         "createShiftType": "Dodaj rodzaj zmiany",
         "emptyShiftTypesTitle": "Brak rodzajów zmian",
         "emptyShiftTypesDescription": "Dodaj kilka typowych rodzajów zmian na początek albo utwórz własne.",
-        "noShiftTypesHint": "Nie ma jeszcze żadnych rodzajów zmian - najpierw utwórz jeden na karcie Konfiguracja.",
+        "noShiftTypesHint": "Nie ma jeszcze żadnych rodzajów zmian - najpierw utwórz jeden w sekcji „Rodzaje zmian i pola”.",
         "planningNeedsTypesTitle": "Najpierw rodzaj zmiany",
         "planningNeedsTypesDescription": "Grafiki, wyjątki i dodatkowe zmiany opierają się na rodzajach zmian - np. zmiana poranna, lekcja lub urlop. Najpierw dodaj jeden.",
         "shiftTypeRequiredError": "Wybierz rodzaj zmiany.",
@@ -8100,10 +8100,10 @@
             "done": "Na dziś koniec",
             "freeShort": "wolne"
         },
-        "goToSetup": "Do konfiguracji",
+        "goToSetup": "Do rodzajów zmian",
         "deleteExtraTitle": "Usunąć tę dodatkową zmianę?",
         "deleteExtraDetail": "To usunie dodatkową zmianę użytkownika {{user}} z dnia {{date}}. Tej operacji nie można cofnąć.",
-        "fieldsValueHint": "Wartości wpisujesz dla każdego dnia: w edytorze rotacji przy danym dniu albo w szczegółach dnia w sekcji „Notatka i pola”.",
+        "fieldsValueHint": "Wartości wpisujesz dla każdego dnia: w edytorze rotacji przy danym dniu albo w sekcji „Zmień dzień”.",
         "mine": {
             "until": "do {{time}}",
             "fillMonth": "Wypełnij miesiąc",
@@ -8241,7 +8241,8 @@
             "absenceSaved": "{{name}}: wpisano {{type}}, {{range}}.",
             "fillTitle": "Wypełnij: {{month}}",
             "fillDone": "Gotowe",
-            "fillPaintHint": "Wybrano: {{name}}. Dotykaj dni."
+            "fillPaintHint": "Wybrano: {{name}}. Dotykaj dni.",
+            "fillDiscardDetail": "Dotknięte dni nie są jeszcze zapisane. Jeśli wyjdziesz bez zapisywania, te zmiany przepadną, a miesiąc zostanie taki jak przedtem."
         }
     },
     "pairDisplay": {

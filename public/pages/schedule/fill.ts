@@ -14,6 +14,7 @@ import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } fr
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
 import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members } from './shared.ts';
+import { refocusAfterRender } from '/components/dialog-focus.ts';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
   buildBaseline, createEditorState, setBaseline, viewOf, beginStroke, endStroke, applyValue, undoStroke,
@@ -332,7 +333,7 @@ async function switchView({ userId = ed!.userId, month = ed!.month, cursor }: { 
 // Leaving and saving
 // ---------------------------------------------------------------------------
 
-const askDiscard = () => confirmModal(t('modal.unsavedChanges'), { detail: t('modal.unsavedChangesDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
+const askDiscard = () => confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.views.fillDiscardDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
 
 const beforeUnload = (event: BeforeUnloadEvent) => {
   if (ed && pendingCount(ed.st)) event.preventDefault();
@@ -347,18 +348,27 @@ export function dropFill() {
   window.removeEventListener?.('beforeunload', beforeUnload);
 }
 
-export async function cancelFill(ask: () => Promise<boolean> = askDiscard) {
+/** Done and Cancel are gone with the fill: the focus moves to the period title instead of the document. */
+function focusHeader() {
+  if (typeof document === 'undefined' || document.activeElement !== document.body) return;
+  document.querySelector<HTMLElement>('.sv-head [data-action="sv-today"]')?.focus();
+}
+
+export async function cancelFill() {
   if (!ed || ed.saving) return false;
-  if (pendingCount(ed.st) && !(await ask())) return false;
+  // Written out here: the focus guard reads which dialog this function closes.
+  if (pendingCount(ed.st) && !(await confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.views.fillDiscardDetail'), confirmLabel: t('modal.discardChanges'), danger: true }))) return false;
   dropFill();
   renderSchedulePage();
+  refocusAfterRender();
+  focusHeader();
   return true;
 }
 
-export async function saveFill() {
+async function saveFill() {
   const session = ed;
   if (!session || session.saving) return;
-  if (!pendingCount(session.st)) { dropFill(); renderSchedulePage(); return; }
+  if (!pendingCount(session.st)) { dropFill(); renderSchedulePage(); focusHeader(); return; }
   // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
   const lost = detailLoss(session.st);
   if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) return;
@@ -371,6 +381,8 @@ export async function saveFill() {
     await reloadAfterSave(() => requestReload());
     if (ed === session) dropFill();
     renderSchedulePage();
+    refocusAfterRender();
+    focusHeader();
   } catch (error) {
     const savedIds: number[] = (error as { savedUserIds?: number[] }).savedUserIds ?? [];
     // The app holds ONE toast: reload first, then one sentence - who is saved, who is open, the error.

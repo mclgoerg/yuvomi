@@ -8,6 +8,7 @@ import { t, setWeekStart, formatMonthYear, formatDayMonth } from '/i18n.js';
 import { dateText } from '/utils/date-format.ts';
 import { esc } from '/utils/html.ts';
 import { wirePeriodArrowKeys, swapPeriod } from '/utils/period-stepper.ts';
+import { swapContent } from '/utils/content-swap.ts';
 import { todayKey, addLocalDays, monthPeriodKeys, startOfLocalWeekKey } from '/shared/date.ts';
 import { createPageFab, setPageFabAction } from '/utils/fab.ts';
 import { mountLoadError } from '/utils/empty-state.ts';
@@ -18,6 +19,7 @@ import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { isGone } from '/utils/friendly-error.ts';
+import { renderSkeletonList } from '/utils/skeleton.ts';
 import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs.ts';
 import {
   registerScheduleHost, activeView, canWrite, emptyPatternState, emptyPlanningNeedsTypesState, formField, members,
@@ -141,34 +143,45 @@ async function load() {
 }
 
 /** Loads the range of the open view and draws; keeps what is on screen until the answer is there. */
-async function showRange({ step = null }: { step?: number | null } = {}) {
+async function showRange({ step = null, reload = false, blend = 0 }: { step?: number | null; reload?: boolean; blend?: number } = {}) {
   if (!isViewId(activeView)) return;
   ui.view = activeView;
   if (needsShiftTypes(activeView)) { renderPage(); return; }
-  if (!covers(ui.view, ui.date) || ui.error) {
+  // A skeleton only for the first load; afterwards the old content stays until the new one is there.
+  if (reload || !covers(ui.view, ui.date) || ui.error) {
     if (!ui.from) { ui.loading = true; renderPage(); }
     if (!(await loadRange())) return;
   }
   if (step) swapPeriod(root?.querySelector<HTMLElement>('.sv-main'), step, renderPage);
+  else if (blend) swapContent(root?.querySelector<HTMLElement>('.schedule-body'), renderPage, { direction: blend });
   else renderPage();
 }
 
-async function activateView(view: string) {
+const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup'];
+
+/** The old "today at a glance" link opens the day for this visit only (#3600: the stored choice is the user's). */
+const isTodayLink = (path: string) => /\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path);
+
+async function activateView(view: string, { visit = false }: { visit?: boolean; step?: number | null } = {}) {
   const changed = view !== activeView;
+  // The view fades in from the side it stands on in the switch.
+  const blend = changed && renderedView !== null ? Math.sign(VIEW_ORDER.indexOf(view) - VIEW_ORDER.indexOf(activeView)) : 0;
   setActiveView(view);
   if (isViewId(view)) {
     lastView = view;
-    rememberView(view);
-    if (changed) { dropRailPanel(); ui.from = ''; ui.to = ''; }
-    await showRange();
+    if (visit) ui.view = view;
+    else rememberView(view);
+    if (changed) dropRailPanel();
+    await showRange({ reload: changed, blend });
     return;
   }
   dropRailPanel();
   dropFill();
   const page = PAGES[view];
   const bodyEl = () => root?.querySelector<HTMLElement>('.schedule-body') ?? null;
-  if (needsShiftTypes(view) || !page?.activate) { renderPage(); return; }
-  await page.activate({ step: null, paint: renderPage, bodyEl });
+  const paint = () => { if (blend) swapContent(bodyEl(), renderPage, { direction: blend }); else renderPage(); };
+  if (needsShiftTypes(view) || !page?.activate) { paint(); return; }
+  await page.activate({ step: null, paint, bodyEl });
 }
 
 async function reloadAfterWrite() {
@@ -229,7 +242,7 @@ function peopleHtml() {
     const faces = all.filter((person) => shown.includes(Number(person.id)));
     const names = shown.length === all.length ? t('schedule.views.everyone') : faces.map((person) => person.display_name).join(', ');
     return `<button type="button" class="sv-people sv-people--stack" data-action="sv-people" aria-haspopup="dialog" aria-label="${esc(`${t('schedule.views.people')}: ${names}`)}">`
-      + renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 28, maxVisible: 6 }) + icon('chevron-down') + '</button>';
+      + renderAvatarStack(faces.map((person) => ({ ...person, color: person.avatar_color })), { size: 24, maxVisible: 2 }) + icon('chevron-down') + '</button>';
   }
   return `<div class="sv-people" role="group" aria-label="${esc(t('schedule.views.people'))}">${all.map((person) => {
     const id = Number(person.id);
@@ -314,13 +327,15 @@ function railFallback() {
     + `<p class="sv-rail__hint">${esc(t('schedule.views.clickPerson'))}</p>`;
 }
 
+const loadingHtml = () => `<div role="status"><span class="sr-only">${esc(t('common.loading'))}</span>${renderSkeletonList({ rows: 4, lines: 2 })}</div>`;
+
 function viewHtml() {
   const wide = isWide();
   if (needsShiftTypes(activeView)) return { main: `<section class="schedule-library schedule-library--empty">${emptyPlanningNeedsTypesState()}</section>`, rail: '' };
   if (isFilling()) {
     return wide ? { main: fillGridHtml(), rail: fillBarHtml() } : { main: fillGridHtml() + fillBarHtml(), rail: '' };
   }
-  if (ui.loading || ui.error) return { main: ui.error ? '' : `<p class="sv-loading" role="status">${esc(t('common.loading'))}</p>`, rail: '' };
+  if (ui.loading || ui.error) return { main: ui.error ? '' : loadingHtml(), rail: '' };
   const main = ui.view === 'day' ? renderDay(wide) : ui.view === 'week' ? renderWeek(wide) : renderMonth(wide);
   const column = wide && (ui.view !== 'week' || railPanel || contentWidth() >= WEEK_RAIL_MIN);
   return { main, rail: column ? railHtml(railFallback()) : '' };
@@ -662,8 +677,9 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   // The FAB stands there while the view loads, and its icon is a placeholder (#3413).
   window.lucide?.createIcons({ el: scheduleFab });
   // The address stands BEFORE loading: who leaves meanwhile must not rewrite the next page's entry.
+  const visit = isTodayLink(`${window.location?.pathname ?? ''}${window.location?.search ?? ''}`);
   normaliseUrl(view);
-  await activateView(view);
+  await activateView(view, { visit });
   if (root !== container || !container.isConnected) return;
   watchWidth();
   window.lucide?.createIcons({ el: root });
@@ -673,10 +689,11 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
 export async function update({ path }: { path?: string } = {}) {
   if (!root?.isConnected || loadFailed) return false;
   const next = scheduleViewFromPath(path || window.location.pathname, window.location?.search ?? '') ?? activeView;
+  const visit = isTodayLink(`${path || window.location.pathname}${window.location?.search ?? ''}`);
   normaliseUrl(next);
   if (next !== activeView) {
     if (next !== 'month') dropFill();
-    await activateView(next);
+    await activateView(next, { visit });
     return 'own-scroll';
   }
   return true;

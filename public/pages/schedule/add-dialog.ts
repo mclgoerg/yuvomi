@@ -43,7 +43,7 @@ export function addContext(userId: number | null, dateKey: string): AddContext |
   return { userId: chosen, dateKey, writable };
 }
 
-export function addPanel(context: AddContext): Panel {
+function addPanel(context: AddContext): Panel {
   return {
     title: t('schedule.views.addTitle'),
     body: addDialogHtml,

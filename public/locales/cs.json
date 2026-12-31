@@ -7679,7 +7679,7 @@
         "createShiftType": "Přidat typ směny",
         "emptyShiftTypesTitle": "Zatím žádné typy směn",
         "emptyShiftTypesDescription": "Přidejte několik běžných typů směn pro začátek, nebo si vytvořte vlastní.",
-        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte na kartě Nastavení.",
+        "noShiftTypesHint": "Zatím žádné typy směn - nejprve nějaký vytvořte v části „Typy směn a pole“.",
         "planningNeedsTypesTitle": "Nejdřív typ směny",
         "planningNeedsTypesDescription": "Rozpisy, výjimky a směny navíc stojí na typech směn - třeba ranní směna, vyučovací hodina nebo dovolená. Nejdřív jeden přidejte.",
         "shiftTypeRequiredError": "Vyberte typ směny.",
@@ -7923,10 +7923,10 @@
             "done": "Pro dnešek hotovo",
             "freeShort": "volno"
         },
-        "goToSetup": "Do nastavení",
+        "goToSetup": "K typům směn",
         "deleteExtraTitle": "Smazat tuto přídavnou směnu?",
         "deleteExtraDetail": "Tím se odstraní přídavná směna uživatele {{user}} dne {{date}}. Nelze vrátit zpět.",
-        "fieldsValueHint": "Hodnoty zadáváš pro každý den zvlášť: v editoru rotace u daného dne, nebo v detailu dne pod „Poznámka a pole“.",
+        "fieldsValueHint": "Hodnoty zadáváš pro každý den zvlášť: v editoru rotace u daného dne, nebo pod „Změnit den“.",
         "mine": {
             "until": "do {{time}}",
             "fillMonth": "Vyplnit měsíc",
@@ -8063,7 +8063,8 @@
             "absenceSaved": "{{name}}: zapsáno {{type}}, {{range}}.",
             "fillTitle": "Vyplnit: {{month}}",
             "fillDone": "Hotovo",
-            "fillPaintHint": "Vybráno: {{name}}. Klepejte na dny."
+            "fillPaintHint": "Vybráno: {{name}}. Klepejte na dny.",
+            "fillDiscardDetail": "Dny, na které jste klepli, ještě nejsou uložené. Pokud odejdete bez uložení, tyto změny se ztratí a měsíc zůstane jako dřív."
         }
     },
     "pairDisplay": {

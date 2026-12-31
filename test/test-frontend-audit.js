@@ -11464,7 +11464,8 @@ test('D3: die Reiter der Haushaltshilfe sind Text-Reiter ohne Icon', () => {
 // zweiten Form. (Der Lese-/Bearbeiten-Umschalter im Notizdialog ist keine
 // Unternavigation und bleibt aussen vor.)
 test('D3: die Unternavigation der Module ist Text, keine Icon-Reiter', () => {
-  for (const page of ['budget', 'rewards', 'housekeeping', 'schedule']) {
+  // Der Schichtplan hat keine Reiter mehr (Segment Tag | Woche | Monat, der Rest im Menue).
+  for (const page of ['budget', 'rewards', 'housekeeping']) {
     const src = read(`../public/pages/${page}.js`);
     assert.match(src, /class="[^"]*\bsub-tab\b/, `Vorbedingung: ${page} rendert Reiter`);
     assert.doesNotMatch(src, /sub-tab__icon/, `${page}: Reiter tragen nur ihr Wort`);

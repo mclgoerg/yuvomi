@@ -4065,7 +4065,7 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
   Kategorie y 292 -> 186, Haushaltshilfe erste Besuchszeile y 475 -> 418. Eine Kennzahl mit
   dem Wert 0 entfaellt in der Zeile und mobil auch aufgeklappt (`metric-card--empty`); ein
   aktiver Kachel-Filter (Inventar „Braucht Aufmerksamkeit") haelt die Zeile aufgeklappt.
-- **Filter und Zeitraum eines Reiters sind hoechstens zwei Zeilen.** Schichtplan/Haushalt
+- **Filter und Zeitraum eines Reiters sind hoechstens zwei Zeilen.** Schichtplan/Haushalt (bis zum Umbau Tag | Woche | Monat)
   seit R22 (D6) EINE Werkzeugzeile: Zeitraum (der Reset liegt mobil auf dem Wert), Woche/Tag
   und die Personen als ein Knopf mit den Gesichtern der Gewaehlten (`renderAvatarStack`), der
   das Personenblatt des Kalenders oeffnet (`openFilterSheet`) - bis R21 Ansicht und Chipreihe
@@ -4075,60 +4075,41 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
   `.schedule-nav`, siehe "EIN Wochenraster"). Auswertung: Person und Zeitraum nebeneinander ohne
   Kartenflaeche, die Aktionen darunter (257 -> 104px). Feld-Labels, die dabei weichen,
   bleiben im Baum (geclippt), nie `display: none`.
-- **Schichtplan nach dem Umbau (2026-11): vier Reiter, EINE Schichteinheit.** Die Reiter sind
-  Text-Sub-Tabs in der zweiten Kopfzeile (mobil SIND sie die Zeile 2): „Mein Plan", „Haushalt",
-  „Statistik", „Einrichten"; `/schedule` oeffnet „Mein Plan", die alten Adressen (`overview`,
-  `shifts`, `patterns`) leiten um. Ohne Schichtart zeigt jeder Reiter ausser „Einrichten" den
-  EINEN Leerzustand, der sie anlegt. Der Center-Slot `.schedule-nav` traegt je Reiter, was dessen
-  Frage braucht, hoechstens zwei Zeilen: „Mein Plan" Monat und Personenchips, „Haushalt" Zeitraum,
-  das Segment „Raster | Leisten" und den Personenknopf, „Statistik" Zeitraum, das Segment
-  „Monat | Verlauf | Zeitraum" und Chips mit „Alle" zuerst; auf den anderen Reitern ist der Slot
-  leer. Jeder Reiter scrollt im eigenen Port (`.schedule-content.page-scrollport`), der Kopf
-  liegt ausserhalb; ein Reiterwechsel beginnt oben, `update()` meldet `'own-scroll'`.
-- **Die Schichteinheit (`shiftUnitHtml`, `.schedule-shift`) gibt es EINMAL, in vier Varianten.**
-  Kein Reiter baut eine eigene: `block` (Kuerzel + dichte Zeit, Raster und Kalenderzelle),
-  `bar` (Kuerzel, Name, Zeitspanne - Zeile, Hero), `pill` (Kuerzel + Name - Legende, Chip) und
-  `tile` (nur das Kuerzel - Wochenstreifen, Matrix, Palette, Tagesblatt). Rezept ist der
-  Ereignisblock des Kalenders (siehe dort): Vollton-Kante `--cal-event-edge`, `--tint-surface`
-  auf `--color-surface-work`, Tinte 35 % der Nutzerfarbe, `--radius-xs`; die freie Farbe steht
-  sonst nur als Ring, Kante oder Punkt, nie als Textfarbe oder ganze Flaeche. **Was aus dem
-  Rhythmus stammt und nicht fuer den Tag eingetragen ist, tritt zurueck** (`plan`: gestrichelte
-  Kante, Waschung), nie per `opacity`; ein fuer den Tag Geaendertes steht voll.
+- **Schichtplan: ein Schalter Tag | Woche | Monat.** Alles andere (Monat ausfuellen, Rotationen, Schichtarten und
+  Felder, Statistik) steht im ⋯-Menue; Statistik und Schichtarten sind Seiten mit Rueckweg. Am Telefon hat der Kopf
+  keine Titelzeile (die `h1` bleibt fuer Vorlesegeraete): Zeile 1 Ansicht und ⋯, Zeile 2 ‹ Zeitraum › und die
+  Personen - auch bei sechs Personen bei 320px EINE Zeile (ab fuenf ein gestapelter Knopf mit Namensliste). Ein Tipp
+  auf den Titel fuehrt zu heute. Breit (Container) steht alles in einer Zeile und der gewaehlte Tag samt Editoren in
+  der rechten Spalte, nicht im Modal (`pages/schedule/panel.ts`: dasselbe Markup in Blatt und Spalte).
+- **Woerter statt Buchstaben.** Eine schmale Zelle zeigt den Namen, solange er gemessen passt (`wordHtml()` +
+  `fitWords()`; in der Wochenzelle auch auf zwei Zeilen), sonst den Kurzcode; nie nach Zeichenzahl gekuerzt. Neue
+  Schichtarten bekommen als Kurzcode ein Wort des Namens.
+- **Die Schichtfarbe (`.sv-shift`, `--shift-color`)** folgt dem Ereignisblock des Kalenders: Vollton-Kante
+  `--cal-event-edge`, `--tint-surface` auf `--color-surface-work`, Tinte 35 % der Nutzerfarbe, `--radius-xs`; aus dem
+  Rhythmus: gestrichelte Kante und Waschung, nie `opacity`. In der Monatszelle einer Person fuellt die Toenung die
+  Zelle, ohne Kante. `shiftUnitHtml` (`.schedule-shift`) zeichnet weiter Statistik, Schichtarten und
+  Rotations-Editor.
 - **Die kompakte Zeit hat EINE Quelle: `shiftTimeShortText()` (utils/date-format.ts).** „6-14",
   „22-6", „16-24" (ein Ende um Mitternacht ist das Ende des Tages, nie „16-0"), „24 h" fuer
   einen 24-Stunden-Dienst, „ganztaegig" ohne Zeiten; sie folgt der 12-/24-Stunden-Einstellung und
-  den Ziffern der Sprache. Die Achse eines 0-24-h-Lineals beschriftet `hourAxisText()`, in „Haushalt" (Leisten) wie in
-  „Einrichten" (Tageskarte). Nichts
+  den Ziffern der Sprache. Die Achse eines 0-24-h-Lineals beschriftet `hourAxisText()`, im Zeitstrahl wie in
+  der Tageskarte der Schichtarten. Nichts
   im Schichtplan formatiert eine Uhrzeit oder einen Wochentag von Hand (Wochentage:
   `weekdayShortByIndex()` bzw. `weekdayShort()`, nie ein Zeichenschnitt - „Mo" und „Mi"
   kollidieren in pt/id/hu und zerreissen Hindi).
-- **24-Stunden-Dienste setzen sich fort.** Beginn gleich Ende zaehlt 24 Stunden, ist KEINE
-  Nachtschicht (Nacht = ueber Mitternacht HINAUS) und steht in dichten Zellen als „24 h". Am
-  Folgetag zeigen die Zelle in „Mein Plan" („24 bis 08:00", Kuerzel im Ton der Schicht, schmal
-  nur das Kuerzel), das Tagesblatt (leise Zeile „Laeuft weiter von …") und die Leisten des
-  Haushalts (ein Balken, offen zum Tagesanfang) die Fortsetzung; das Raster des Haushalts zeichnet
-  sie nicht, seine Zeile „Frei" rechnet sie aber ein. Eine
-  Ruhetag-Empfehlung nach dem Dienst gibt es nicht; der Folgetag bleibt Anzeige.
-- **Auswahlkarten im Dialog („Was moechtest du eintragen?", `.add-choice`).** Kommt eine
-  Handlung in mehreren Absichten vor, fragt der Dialog zuerst: jede Wahl ist EINE Karte aus
-  Zeichen, Titel und einem Satz, ein Knopf mit vollem Text - keine Radiogruppe, die
-  nichts bewirkt, bis man bestaetigt. Der FAB „+ Eintrag" (Mein Plan, Haushalt) oeffnet ihn;
-  „Einrichten" legt Schichtarten an („+ Schichtart"), „Statistik" hat keinen FAB. Die Person
-  steht als Radiogruppe darueber, nicht als Auswahlliste.
-- **Der Monatskalender zum Eintragen ist ein Kalenderraster, keine Liste** (Monats-Editor, die
-  Vorschau des Rotations-Editors, „Mein Plan"): Wochentagskoepfe, Ziffer mit Akzentkreis fuer
-  heute (keine Zellflaeche), Wochenende als ruhige Mulde, Tage ausserhalb des Monats nur als
-  Orientierung: in „Mein Plan" mit leiser Ziffer und ausgewaschener Schicht, im Monats-Editor
-  leer (keine Schicht, keine Notiz- oder Zusatzmarke). Ungespeichertes
-  traegt einen Akzentpunkt in der Ecke, Auswahl den Akzentring (in jedem Modul dasselbe), die
-  Palette steht breit als Schiene rechts, am Telefon als Leiste im Daumenbereich.
-- **Schichtplan: der Plan zuerst, Einrichten zuletzt.** „Mein Plan" ist Startreiter, die eigene
-  Person vorgewaehlt. Ein Tipp auf einen Tag oeffnet das Tagesblatt: die Herkunft des Eintrags,
-  eine Reihe Schichtarten, die mit einem Tipp sofort schreibt und mit „Rueckgaengig" EXAKT
-  zurueckgibt (samt Notiz und Feldwerten); wer nur lesen darf, sieht dasselbe Blatt ohne die
-  Knoepfe. Schichtart und Rotation sind `.list-row` in „Einrichten" mit „Bearbeiten"/„Loeschen";
-  Bearbeiten oeffnet den Dialog des Anlegens mit EINEM „Speichern". Die Stundenleiste der
-  Statistik spricht im Ton des Moduls (`--module-accent`), nicht im Akzent der Marke.
+- **24-Stunden-Dienste setzen sich fort.** Beginn gleich Ende zaehlt 24 Stunden, ist KEINE Nachtschicht (Nacht =
+  ueber Mitternacht HINAUS) und steht in dichten Zellen als „24 h". Am Folgetag zeigen Zelle („bis 08:00"), Zeile,
+  Zeitstrahl und Tagesblatt („Laeuft weiter von …") die Fortsetzung. Eine Ruhetag-Empfehlung gibt es nicht.
+- **Auswahlkarten im Dialog („Was moechtest du eintragen?", `.add-choice`).** Kommt eine Handlung in mehreren
+  Absichten vor, fragt der Dialog zuerst: jede Wahl ist EINE Karte aus Zeichen, Titel und einem Satz. Das „+" des
+  Schichtplans bietet: einen Tag aendern, Urlaub oder krank, Dienste fuer einen Monat, was sich wiederholt.
+- **Monat ausfuellen ist ein eigener Modus im Monat**, kein Dialog: Kopf „Abbrechen | Monat | Fertig", am Telefon
+  die Pinselleiste im Daumenbereich (ueber der Navigation), breit in der rechten Spalte. Tage ausserhalb des Monats
+  sind Orientierung ohne Schicht und Marke; Ungespeichertes traegt einen Akzentrahmen. Verlassen mit
+  Ungespeichertem fragt.
+- **Ein Tipp auf einen Tag oeffnet das Tagesblatt**: die Herkunft des Eintrags, eine Kachel je Schichtart, die mit
+  einem Tipp sofort schreibt und mit „Rueckgaengig" EXAKT zurueckgibt (samt Notiz und Feldwerten); wer nur lesen
+  darf, sieht es ohne Knoepfe.
 - **Zeitraster (Kalender, Woche/Tag).** Tageskopf, 24-Stunden-Achse in `--cal-hour-height`, Stundenlinien und
   Jetzt-Linie kommen aus `utils/time-grid.ts` + `styles/time-grid.css`. Der Scroll zur laufenden Stunde
   (`alignedHourScroll`, `scrollGridToNow`) beginnt morgens ab 07:00 bzw. ab dem ersten frueheren Block und haelt die

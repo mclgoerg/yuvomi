@@ -10,7 +10,7 @@ import { personDiscHtml, state, userName } from './shared.ts';
 import type { PersonDay } from './model.ts';
 import { people } from './view-state.ts';
 
-export const personOf = (userId: number): SchedulePerson =>
+const personOf = (userId: number): SchedulePerson =>
   people().find((person) => Number(person.id) === Number(userId))
   ?? state.users.find((person) => Number(person.id) === Number(userId))
   ?? { id: userId, display_name: userName(userId) };
@@ -19,7 +19,7 @@ export const personName = (userId: number) => personOf(userId).display_name || u
 
 export const disc = (userId: number, size = 32) => personDiscHtml(personOf(userId), { size });
 
-export const colorOf = (type: ShiftType | null | undefined) => safeHexColor(type?.color, USER_COLOR_DEFAULT);
+const colorOf = (type: ShiftType | null | undefined) => safeHexColor(type?.color, USER_COLOR_DEFAULT);
 export const colorStyle = (type: ShiftType | null | undefined) => ` style="--shift-color:${esc(colorOf(type))}"`;
 
 /**
@@ -73,12 +73,13 @@ export function daySummary(day: PersonDay) {
   const first = main[0] ?? day.extras[0] ?? null;
   const extras = main[0] ? day.extras : day.extras.slice(1);
   const also = main.length > 1 && !day.timetable ? main.slice(1) : [];
-  const word = !first ? '' : day.timetable ? blockTitle(day) : entryWord(first);
+  const word = !first ? '' : !day.timetable ? entryWord(first) : main.length === 1 ? entryWord(first, true) : blockTitle(day);
   return {
     first,
     type: first?.shift_type ?? null,
     word,
-    short: !first || day.timetable ? '' : entryShort(first),
+    // A lesson day without a plan name: its count, where "6 entries" does not fit.
+    short: !first ? '' : !day.timetable ? entryShort(first) : main.length > 1 ? String(main.length) : '',
     time: !first ? '' : day.timetable ? blockTime(day) : hasClockTimes(first.shift_type) ? timeText(first) : '',
     plan: first?.source === 'pattern',
     meta: first && !day.timetable ? rowMeta(first, false) : '',

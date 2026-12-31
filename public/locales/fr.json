@@ -7471,7 +7471,7 @@
         "createShiftType": "Ajouter un type de poste",
         "emptyShiftTypesTitle": "Aucun type de poste pour l'instant",
         "emptyShiftTypesDescription": "Ajoutez quelques types de poste courants pour commencer, ou créez les vôtres.",
-        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans l'onglet Configuration.",
+        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans « Types de poste et champs ».",
         "planningNeedsTypesTitle": "D’abord un type de poste",
         "planningNeedsTypesDescription": "Les roulements, exceptions et postes supplémentaires reposent sur les types de poste - par exemple poste du matin, heure de cours ou congé. Ajoutez-en un d’abord.",
         "shiftTypeRequiredError": "Choisissez un type de poste.",
@@ -7710,10 +7710,10 @@
             "done": "Terminé pour aujourd’hui",
             "freeShort": "libre"
         },
-        "goToSetup": "Aller à Configuration",
+        "goToSetup": "Aller aux types de poste",
         "deleteExtraTitle": "Supprimer ce poste supplémentaire ?",
         "deleteExtraDetail": "Cela supprime le poste supplémentaire de {{user}} le {{date}}. Cette action est irréversible.",
-        "fieldsValueHint": "Les valeurs se saisissent jour par jour : dans l’éditeur de rotation, sur le jour, ou dans le détail du jour sous « Note et champs ».",
+        "fieldsValueHint": "Les valeurs se saisissent jour par jour : dans l’éditeur de rotation, sur le jour, ou sous « Modifier le jour ».",
         "mine": {
             "until": "jusqu'à {{time}}",
             "fillMonth": "Remplir le mois",
@@ -7841,7 +7841,8 @@
             "absenceSaved": "{{name}} : {{type}} ajouté, {{range}}.",
             "fillTitle": "Remplir {{month}}",
             "fillDone": "Terminé",
-            "fillPaintHint": "{{name}} sélectionné. Touchez les jours."
+            "fillPaintHint": "{{name}} sélectionné. Touchez les jours.",
+            "fillDiscardDetail": "Les jours touchés ne sont pas encore enregistrés. Si vous quittez sans enregistrer, ces changements sont perdus et le mois reste comme avant."
         }
     },
     "pairDisplay": {

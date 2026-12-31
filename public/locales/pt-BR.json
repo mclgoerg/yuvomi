@@ -7261,7 +7261,7 @@
         "createShiftType": "Adicionar tipo de turno",
         "emptyShiftTypesTitle": "Nenhum tipo de turno cadastrado",
         "emptyShiftTypesDescription": "Adicione tipos de turno comuns para começar ou crie os seus personalizados.",
-        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro na aba \"Configuração\".",
+        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro em \"Tipos de turno e campos\".",
         "planningNeedsTypesTitle": "Primeiro um tipo de turno",
         "planningNeedsTypesDescription": "Escalas, exceções e turnos extras dependem de tipos de turno - por exemplo turno da manhã, aula ou férias. Crie um primeiro.",
         "shiftTypeRequiredError": "Escolha um tipo de turno.",
@@ -7500,10 +7500,10 @@
             "done": "Terminou por hoje",
             "freeShort": "folga"
         },
-        "goToSetup": "Ir para Configuração",
+        "goToSetup": "Ir para os tipos de turno",
         "deleteExtraTitle": "Excluir este turno extra?",
         "deleteExtraDetail": "Isso remove o turno extra de {{user}} em {{date}}. Esta ação não pode ser desfeita.",
-        "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou no detalhe do dia, em “Observação e campos”.",
+        "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou em “Alterar dia”.",
         "mine": {
             "until": "até {{time}}",
             "fillMonth": "Preencher mês",
@@ -7631,7 +7631,8 @@
             "absenceSaved": "{{name}}: {{type}} registrado, {{range}}.",
             "fillTitle": "Preencher {{month}}",
             "fillDone": "Concluir",
-            "fillPaintHint": "{{name}} selecionado. Toque nos dias."
+            "fillPaintHint": "{{name}} selecionado. Toque nos dias.",
+            "fillDiscardDetail": "Os dias que você tocou ainda não foram salvos. Se sair sem salvar, essas alterações serão perdidas e o mês ficará como antes."
         }
     },
     "waste": {

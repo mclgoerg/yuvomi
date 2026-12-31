@@ -12,7 +12,7 @@ import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { shiftMonth, MAX_BULK_DAYS } from './month-editor-state.ts';
 import { canWrite, hasClockTimes, renderSchedulePage, requestReload, scheduleErrorMessage, state, userName, weekdayShortByIndex } from './shared.ts';
 import { showPanel, type Panel, type PanelControl } from './panel.ts';
-import { changeRange, overrideOn } from './day-sheet.ts';
+import { changeRange, freshOverrides, overrideOn } from './day-sheet.ts';
 import { indexEntries, personDay } from './model.ts';
 import { colorStyle, disc, daySummary, dayText } from './parts.ts';
 import { people, monthGridOf, weekStart } from './view-state.ts';
@@ -28,7 +28,7 @@ export interface AbsenceDraft {
 }
 
 /** The kinds offered: the shift types without clock times (vacation, sick, ...), then "free". */
-export const absenceTypes = (types: ShiftType[] = state.types) => types.filter((type) => !hasClockTimes(type));
+const absenceTypes = (types: ShiftType[] = state.types) => types.filter((type) => !hasClockTimes(type));
 
 export function rangeDates(from: string, to: string): string[] {
   const dates = [];
@@ -45,10 +45,10 @@ export function pickDay(draft: Pick<AbsenceDraft, 'from' | 'to'>, dateKey: strin
 const dayOf = (draft: AbsenceDraft, dateKey: string) => personDay(indexEntries(draft.entries), dateKey, draft.userId);
 
 /** The days of the range that already carry a planned entry. */
-export const replacedCount = (draft: AbsenceDraft, dates: string[]) => dates.filter((dateKey) => dayOf(draft, dateKey).main.length > 0).length;
+const replacedCount = (draft: AbsenceDraft, dates: string[]) => dates.filter((dateKey) => dayOf(draft, dateKey).main.length > 0).length;
 
 /** The days whose entered field values the new shift type would drop. */
-export const lossCount = (userId: number, dates: string[], typeId: number | null) => dates.filter((dateKey) => {
+const lossCount = (userId: number, dates: string[], typeId: number | null) => dates.filter((dateKey) => {
   const row = overrideOn(userId, dateKey);
   return row && Object.keys(row.field_values ?? {}).length > 0 && (row.shift_type_id ?? null) !== typeId;
 }).length;
@@ -64,7 +64,7 @@ async function loadEntries(draft: AbsenceDraft) {
   draft.entries = result.data?.entries ?? [];
 }
 
-export function absenceHtml(draft: AbsenceDraft) {
+function absenceHtml(draft: AbsenceDraft) {
   const writable = people().filter((person) => canWrite(person.id));
   const chip = (attrs: string, active: boolean, label: string, lead = '') => `<button type="button" class="filter-chip${active ? ' filter-chip--active' : ''}" ${attrs} aria-pressed="${active}">${lead}${esc(label)}</button>`;
   const who = writable.length > 1 ? `<div class="day-sheet__chips" role="group" aria-label="${esc(t('schedule.owner'))}">${writable.map((person) => chip(`data-panel="person" data-user="${person.id}"`, Number(person.id) === draft.userId, person.display_name, disc(person.id, 20))).join('')}</div>` : '';
@@ -100,11 +100,12 @@ async function submit(draft: AbsenceDraft, control: PanelControl) {
   if (writing || !draft.from || !canWrite(draft.userId)) return;
   const dates = rangeDates(draft.from, draft.to ?? draft.from);
   if (dates.length > MAX_BULK_DAYS) return;
-  const lost = lossCount(draft.userId, dates, draft.typeId);
-  if (lost && !(await control.confirm(t('schedule.editor.loseDetails', { count: lost }), { confirmLabel: t('schedule.save') }))) return;
   writing = true;
   const context = captureModalContext();
   try {
+    await freshOverrides(draft.userId, dates);
+    const lost = lossCount(draft.userId, dates, draft.typeId);
+    if (lost && !(await control.confirm(t('schedule.editor.loseDetails', { count: lost }), { confirmLabel: t('schedule.save') }))) return;
     const range = dates.length === 1 ? dateText(dates[0]) : dateRangeText(dates[0], dates[dates.length - 1]);
     await changeRange({
       userId: draft.userId,

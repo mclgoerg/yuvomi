@@ -7471,7 +7471,7 @@
         "createShiftType": "Add shift type",
         "emptyShiftTypesTitle": "No shift types yet",
         "emptyShiftTypesDescription": "Add a few common shift types to get started, or create your own.",
-        "noShiftTypesHint": "No shift types yet - create one on the Setup tab first.",
+        "noShiftTypesHint": "No shift types yet - create one under “Shift types & fields” first.",
         "planningNeedsTypesTitle": "Add a shift type first",
         "planningNeedsTypesDescription": "Schedules, exceptions and extra shifts build on shift types - such as an early shift, a school period or vacation. Add one first.",
         "shiftTypeRequiredError": "Choose a shift type.",
@@ -7710,10 +7710,10 @@
             "done": "Done for today",
             "freeShort": "off"
         },
-        "goToSetup": "Go to Setup",
+        "goToSetup": "Go to shift types",
         "deleteExtraTitle": "Delete this extra shift?",
         "deleteExtraDetail": "This removes the extra shift of {{user}} on {{date}}. This cannot be undone.",
-        "fieldsValueHint": "You enter the values per day: in the rotation editor on the day, or in the day detail under “Note & fields”.",
+        "fieldsValueHint": "You enter the values per day: in the rotation editor on the day, or under “Change day”.",
         "mine": {
             "until": "until {{time}}",
             "fillMonth": "Fill in month",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} entered, {{range}}.",
             "fillTitle": "Fill {{month}}",
             "fillDone": "Done",
-            "fillPaintHint": "{{name}} selected. Tap the days."
+            "fillPaintHint": "{{name}} selected. Tap the days.",
+            "fillDiscardDetail": "The days you tapped are not saved yet. If you leave without saving, these changes are lost and the month stays as it was."
         }
     },
     "pairDisplay": {

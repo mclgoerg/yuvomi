@@ -33,9 +33,9 @@ const control = (form: HTMLFormElement | null | undefined, name: string) => (for
  * the month when the name does not fit. The first word of the name without "-schicht"/"-dienst"/"shift"; '' when
  * that is still longer than the field takes (nothing is cut).
  */
-export function suggestShortWord(name: string) {
+function suggestShortWord(name: string) {
   const first = String(name ?? '').trim().split(/[\s\-\u2013/]+/)[0] ?? '';
-  const word = first.replace(/(?<=.{3})(schicht|dienst|shift)$/i, '').replace(/\.$/, '');
+  const word = first.replace(/^(.{3,})(schicht|dienst|shift)$/i, '$1').replace(/\.$/, '');
   return word.length <= 12 ? word : '';
 }
 

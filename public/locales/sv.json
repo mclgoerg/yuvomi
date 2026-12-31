@@ -7471,7 +7471,7 @@
         "createShiftType": "Lägg till skifttyp",
         "emptyShiftTypesTitle": "Inga skifttyper ännu",
         "emptyShiftTypesDescription": "Lägg till några vanliga skifttyper för att komma igång, eller skapa egna.",
-        "noShiftTypesHint": "Inga skifttyper ännu - skapa en först på fliken Inställning.",
+        "noShiftTypesHint": "Inga skifttyper ännu - skapa en först under ”Skifttyper och fält”.",
         "planningNeedsTypesTitle": "Först en skifttyp",
         "planningNeedsTypesDescription": "Scheman, undantag och extrapass bygger på skifttyper - till exempel morgonpass, lektion eller semester. Lägg till en först.",
         "shiftTypeRequiredError": "Välj en skifttyp.",
@@ -7710,10 +7710,10 @@
             "done": "Klar för i dag",
             "freeShort": "ledig"
         },
-        "goToSetup": "Till Inställning",
+        "goToSetup": "Till skifttyperna",
         "deleteExtraTitle": "Ta bort det här extrapasset?",
         "deleteExtraDetail": "Det här tar bort extrapasset för {{user}} den {{date}}. Det går inte att ångra.",
-        "fieldsValueHint": "Värdena anger du per dag: i rotationsredigeraren vid dagen eller i dagdetaljerna under ”Anteckning och fält”.",
+        "fieldsValueHint": "Värdena anger du per dag: i rotationsredigeraren vid dagen eller under ”Ändra dag”.",
         "mine": {
             "until": "till {{time}}",
             "fillMonth": "Fyll i månaden",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} inlagt, {{range}}.",
             "fillTitle": "Fyll i {{month}}",
             "fillDone": "Klar",
-            "fillPaintHint": "{{name}} valt. Tryck på dagarna."
+            "fillPaintHint": "{{name}} valt. Tryck på dagarna.",
+            "fillDiscardDetail": "Dagarna du har tryckt på är inte sparade än. Om du lämnar utan att spara går ändringarna förlorade och månaden är som förut."
         }
     },
     "pairDisplay": {

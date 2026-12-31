@@ -55,7 +55,7 @@ export function monthCellHtml(dateKey: string, ids: number[], { wide = false, mo
     + `<span class="sv-month__body" aria-hidden="true">${body}</span></button>`;
 }
 
-export function monthGridHtml(wide: boolean) {
+function monthGridHtml(wide: boolean) {
   const ids = shownIds('month');
   const month = ui.date.slice(0, 7);
   const [year, number] = month.split('-').map(Number);

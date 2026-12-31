@@ -464,9 +464,9 @@
   place-items: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-accent) var(--tint-state), var(--color-surface));
-  color: var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-fill-well);
+  color: var(--color-text-primary);
 }
 
 .add-choice__text {

@@ -7471,7 +7471,7 @@
         "createShiftType": "新增班次類型",
         "emptyShiftTypesTitle": "還沒有班次類型",
         "emptyShiftTypesDescription": "新增幾種常見的班次類型開始使用，或者自行建立。",
-        "noShiftTypesHint": "還沒有班次類型 - 請先在\"設定\"標籤頁中建立一個。",
+        "noShiftTypesHint": "還沒有班次類型 - 請先在「班別與欄位」中建立一個。",
         "planningNeedsTypesTitle": "請先新增班次類型",
         "planningNeedsTypesDescription": "排班、例外和額外班次都以班次類型為基礎 - 例如早班、上課時段或休假。請先新增一個。",
         "shiftTypeRequiredError": "請選擇一個班次類型。",
@@ -7710,10 +7710,10 @@
             "done": "今天已結束",
             "freeShort": "休息"
         },
-        "goToSetup": "前往設定",
+        "goToSetup": "前往班別",
         "deleteExtraTitle": "要刪除這個額外班次嗎？",
         "deleteExtraDetail": "這會移除 {{user}} 在 {{date}} 的額外班次。此操作無法復原。",
-        "fieldsValueHint": "數值依日期輸入：在輪替編輯器的該日，或在日期詳情的「備註與欄位」中。",
+        "fieldsValueHint": "數值依日期輸入：在輪替編輯器的該日，或在「修改日期」中。",
         "mine": {
             "until": "至 {{time}}",
             "fillMonth": "填滿整月",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}：已登錄{{type}}，{{range}}。",
             "fillTitle": "填寫{{month}}",
             "fillDone": "完成",
-            "fillPaintHint": "已選擇{{name}}。請點選日期。"
+            "fillPaintHint": "已選擇{{name}}。請點選日期。",
+            "fillDiscardDetail": "你點選過的日期還沒有儲存。如果現在不儲存就離開，這些變更會全部遺失，這個月的班表會維持開始填寫之前的樣子。如果想再填一次，需要從頭重新選擇班別，再逐一點選每一天，已經點過的內容不會保留下來。"
         }
     },
     "pairDisplay": {

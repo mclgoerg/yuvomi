@@ -1,0 +1,177 @@
+/**
+ * Modul: Schichtplan - Tag, Woche, Monat.
+ * Zweck: was die drei Ansichten neu tun: die gemeinsame freie Zeit, die Wahl der Personen, die Uebernahme der
+ *        alten Ansichten und Adressen, das Eintragen ueber einen Zeitraum (ein Bulk-Aufruf, exaktes
+ *        Zurueck), Urlaub/Krank mit Rueckfrage, das Ausfuellen im Monat samt seiner Knoepfe im Kopf und das
+ *        kurze Wort einer neuen Schichtart.
+ * Ausfuehren: npm run test:schedule-views
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { withSchedule, shiftTypeRow, settle } from './schedule-harness.js';
+
+const model = await import('../public/pages/schedule/model.ts');
+const viewState = await import('../public/pages/schedule/view-state.ts');
+const absence = await import('../public/pages/schedule/absence.ts');
+const { scheduleViewFromPath } = await import('../public/utils/schedule-tabs.ts');
+
+const early = shiftTypeRow();
+const vacation = shiftTypeRow({ id: 2, name: 'Urlaub', short_code: 'U', start_time: null, end_time: null, is_all_day: 1 });
+const entry = (/** @type {any} */ date_key, /** @type {any} */ user_id, /** @type {any} */ type, over = {}) => ({ date_key, user_id, shift_type: type, source: 'override', field_values: {}, ...over });
+const times = (/** @type {any} */ start_time, /** @type {any} */ end_time) => shiftTypeRow({ start_time, end_time });
+const days = (/** @type {any} */ entries, /** @type {any} */ ids, date = '2026-10-14') => ids.map((/** @type {any} */ id) => model.personDay(model.indexEntries(entries), date, id));
+
+test('common free time: the longest window of an hour, from now for today, all-day entries block nothing', () => {
+  const entries = [entry('2026-10-14', 1, times('08:00', '12:00')), entry('2026-10-14', 2, times('14:00', '22:00'))];
+  assert.deepEqual(model.commonFree(days(entries, [1, 2])), { kind: 'between', from: 360, to: 480 }, 'two equal windows: the first');
+  assert.deepEqual(model.commonFree(days(entries, [1, 2]), { nowMinutes: 9 * 60 }), { kind: 'between', from: 720, to: 840 });
+  assert.deepEqual(model.commonFree(days(entries, [1, 2]), { nowMinutes: 15 * 60 }), { kind: 'from', from: 22 * 60 });
+  assert.deepEqual(model.commonFree(days([entry('2026-10-14', 1, vacation)], [1, 2])), { kind: 'allDay' });
+  assert.deepEqual(model.commonFree(days([entry('2026-10-14', 1, times('06:00', '23:30'))], [1, 2])), { kind: 'never' });
+});
+
+test('a night reaches into the next day, ends at midnight on its own day and blocks both', () => {
+  const night = entry('2026-10-13', 1, times('22:00', '06:00'));
+  const [today] = days([night], [1]);
+  assert.deepEqual(today.cont, [night]);
+  assert.deepEqual(model.daySpans(today), [[0, 360]]);
+  assert.deepEqual(model.clockSpan(night), [22 * 60, 24 * 60]);
+});
+
+test('field values used before: newest first, each once, the rotation days last', () => {
+  const overrides = [{ date_key: '2026-10-01', updated_at: '1', field_values: { 7: '3B' } }, { date_key: '2026-10-02', updated_at: '3', field_values: { 7: 'ICU' } }];
+  const extras = [{ date_key: '2026-10-03', updated_at: '2', field_values: { 7: '3B' } }];
+  assert.deepEqual(model.recentFieldValues(7, { overrides, extras, patterns: [{ days: [{ field_values: { 7: 'ER' } }] }] }), ['ICU', '3B', 'ER']);
+});
+
+test('older addresses lead to the view that took their place', () => {
+  assert.equal(scheduleViewFromPath('/schedule/mine'), 'month');
+  assert.equal(scheduleViewFromPath('/schedule/household'), 'week');
+  assert.equal(scheduleViewFromPath('/schedule/household', '?view=today'), 'day');
+  assert.equal(scheduleViewFromPath('/schedule/overview'), 'week');
+  assert.equal(scheduleViewFromPath('/schedule/shifts'), 'setup');
+  assert.equal(scheduleViewFromPath('/schedule/patterns'), 'month');
+  assert.equal(scheduleViewFromPath('/schedule'), null, 'the bare address is the remembered view');
+});
+
+test('the old layout and My plan choices carry over until a view is chosen, per account', async () => {
+  await withSchedule({ types: [early] }, async () => {
+    const { accountKey } = await import('../public/utils/account-storage.ts');
+    const set = (/** @type {any} */ base, /** @type {any} */ value) => localStorage.setItem(/** @type {string} */ (accountKey(base, 1)), value);
+    const clear = () => ['view', 'day:mode', 'household:layout', 'mine:view'].forEach((name) => localStorage.removeItem(/** @type {string} */ (accountKey(`yuvomi:schedule:${name}`, 1))));
+    for (const [layout, view, mode] of [['today', 'day', 'list'], ['lines', 'day', 'timeline'], ['grid', 'week', 'list']]) {
+      clear();
+      set('yuvomi:schedule:household:layout', layout);
+      assert.equal(viewState.savedView(), view, layout);
+      assert.equal(viewState.savedDayMode(), mode, layout);
+    }
+    clear();
+    set('yuvomi:schedule:mine:view', 'month');
+    assert.equal(viewState.savedView(), 'month');
+    set('yuvomi:schedule:view', 'week');
+    assert.equal(viewState.savedView(), 'week', 'the new choice wins');
+    clear();
+    assert.equal(viewState.savedView(), 'day', 'the phone starts on the day');
+  });
+});
+
+test('Month starts with me, the other views with everyone; a tap picks one person, a second tap all', async () => {
+  const two = { data: [{ id: 1, display_name: 'Admin' }, { id: 2, display_name: 'Sam' }] };
+  await withSchedule({ types: [early], answers: { '/schedule/household-members': two } }, () => {
+    assert.deepEqual(viewState.shownIds('day', null), [1, 2]);
+    assert.deepEqual(viewState.shownIds('month', null), [1]);
+    assert.deepEqual(viewState.shownIds('month', 'all'), [1, 2]);
+    assert.deepEqual(viewState.shownIds('day', [99]), [1, 2], 'a stored person who is gone');
+    assert.deepEqual(viewState.toggledFilter(2, [1, 2]), [2]);
+    assert.equal(viewState.toggledFilter(2, [2]), 'all');
+  });
+});
+
+test('a range is picked in either order; a third tap starts again', () => {
+  assert.deepEqual(absence.pickDay({ from: null, to: null }, '2026-10-20'), { from: '2026-10-20', to: null });
+  assert.deepEqual(absence.pickDay({ from: '2026-10-20', to: null }, '2026-10-18'), { from: '2026-10-18', to: '2026-10-20' });
+  assert.deepEqual(absence.pickDay({ from: '2026-10-18', to: '2026-10-20' }, '2026-10-01'), { from: '2026-10-01', to: null });
+  assert.equal(absence.rangeDates('2026-12-30', '2027-01-02').length, 4);
+});
+
+const overrides = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'Schluessel', field_values: { 7: '3B' } }];
+const typeWithField = shiftTypeRow({ fields: [{ id: 7, name: 'Station', show_in_overlay: true }] });
+
+test('a range is written in one bulk request; undo restores note and field values and clears the other days', async () => {
+  /** @type {any} */
+  let undo = null;
+  await withSchedule({ types: [typeWithField, vacation], answers: { '/schedule/overrides': { data: overrides } } }, async (page) => {
+    window.yuvomi.showToast = (message, type, duration, action) => { undo ??= typeof action === 'function' ? action : action?.onClick; return true; };
+    const { __test: daySheet } = await import('../public/pages/schedule/day-sheet.ts');
+    await daySheet.changeRange({ userId: 1, dates: ['2026-10-20', '2026-10-21'], typeId: 2, message: 'm', refresh: async () => {} });
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/bulk', { user_id: 1, days: [{ date_key: '2026-10-20', shift_type_id: 2 }, { date_key: '2026-10-21', shift_type_id: 2 }], clear: [] }]]);
+    page.bodies.length = 0;
+    await undo();
+    await settle(20);
+    assert.deepEqual(page.bodies, [
+      ['PUT', '/schedule/overrides/bulk', { user_id: 1, days: [], clear: ['2026-10-21'] }],
+      ['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'Schluessel', field_values: { 7: '3B' } }],
+    ]);
+  });
+});
+
+test('undo restores what the day held just before the tap, not what the page loaded earlier', async () => {
+  /** @type {any} */
+  let undo = null;
+  const rows = structuredClone(overrides);
+  await withSchedule({ types: [typeWithField, vacation], answers: { '/schedule/overrides': { data: rows } } }, async (page) => {
+    window.yuvomi.showToast = (message, type, duration, action) => { undo ??= typeof action === 'function' ? action : action?.onClick; return true; };
+    const { __test: daySheet } = await import('../public/pages/schedule/day-sheet.ts');
+    // Written from another device after the page was loaded.
+    Object.assign(rows[0], { note: 'neu', field_values: { 7: 'ICU' } });
+    await daySheet.changeDay({ userId: 1, dateKey: '2026-10-20', typeId: 2, note: 'neu', refresh: async () => {} });
+    page.bodies.length = 0;
+    await undo();
+    await settle(20);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'neu', field_values: { 7: 'ICU' } }]]);
+  });
+});
+
+test('holiday or sick asks before field values are dropped and writes nothing on "no"', async () => {
+  for (const confirm of [false, true]) {
+    await withSchedule({ types: [typeWithField, vacation], confirm, answers: { '/schedule/overrides': { data: overrides } } }, async (page) => {
+      await absence.openAbsence({ userId: 1, from: '2026-10-20' });
+      // A narrow page shows a sheet, a wide one the right-hand column.
+      if (page.opened.length) await page.dialog();
+      await page.tap('[data-panel="submit"]');
+      assert.equal(page.asks.length, 1, 'asked once');
+      assert.match(page.asks[0].question, /schedule\.editor\.loseDetails/);
+      assert.equal(page.bodies.length, confirm ? 1 : 0);
+    });
+  }
+});
+
+test('filling the month works from its header buttons: cancel ends it, done saves one bulk request', async () => {
+  await withSchedule({ types: [early], path: '/schedule/month', now: '2026-10-14T12:00:00' }, async (page) => {
+    const door = page.door;
+    await page.tap('[data-action="sv-fill"]');
+    assert.equal(door.isFilling(), true);
+    await page.tap('[data-fill="cancel"]');
+    assert.equal(door.isFilling(), false, 'the header button reaches the fill');
+
+    await page.tap('[data-action="sv-fill"]');
+    await page.tap('.sv-fill [data-date="2026-10-21"]');
+    assert.equal(page.bodies.length, 0, 'painting writes nothing yet');
+    await page.tap('[data-fill="save"]');
+    assert.equal(page.bodies.length, 1);
+    assert.equal(page.bodies[0][1], '/schedule/overrides/bulk');
+    assert.deepEqual(/** @type {any} */ (page.bodies[0][2]).days, [{ date_key: '2026-10-21', shift_type_id: 1 }]);
+    assert.equal(door.isFilling(), false);
+  });
+});
+
+test('a new shift type gets a word, not a letter, as its short code', async () => {
+  await withSchedule({ types: [early] }, (page) => {
+    const { suggestShortWord } = page.door;
+    assert.equal(suggestShortWord('Fruehschicht'), 'Fruehschicht'.replace('schicht', ''));
+    assert.equal(suggestShortWord('Night shift'), 'Night');
+    assert.equal(suggestShortWord('Urlaub'), 'Urlaub');
+    assert.equal(suggestShortWord('24-h duty'), '24');
+    assert.equal(suggestShortWord('Bereitschaftsdienst'), '', 'nothing is cut to fit');
+  });
+});

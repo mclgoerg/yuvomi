@@ -7471,7 +7471,7 @@
         "createShiftType": "Magdagdag ng uri ng shift",
         "emptyShiftTypesTitle": "Wala pang uri ng shift",
         "emptyShiftTypesDescription": "Magdagdag ng ilang karaniwang uri ng shift para makapagsimula, o gumawa ng sarili mo.",
-        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa tab na Pag-setup.",
+        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa “Mga uri ng shift at field”.",
         "planningNeedsTypesTitle": "Magdagdag muna ng uri ng shift",
         "planningNeedsTypesDescription": "Nakabatay sa mga uri ng shift ang mga iskedyul, eksepsiyon at dagdag na shift - gaya ng maagang shift, oras ng klase o bakasyon. Magdagdag muna ng isa.",
         "shiftTypeRequiredError": "Pumili ng uri ng shift.",
@@ -7710,10 +7710,10 @@
             "done": "Tapos na para ngayon",
             "freeShort": "walang pasok"
         },
-        "goToSetup": "Pumunta sa Pag-setup",
+        "goToSetup": "Pumunta sa mga uri ng shift",
         "deleteExtraTitle": "Burahin ang dagdag na shift na ito?",
         "deleteExtraDetail": "Aalisin nito ang dagdag na shift ni {{user}} sa {{date}}. Hindi ito mababawi.",
-        "fieldsValueHint": "Ang mga value ay inilalagay kada araw: sa rotation editor sa araw mismo, o sa detalye ng araw sa ilalim ng “Tala at mga field”.",
+        "fieldsValueHint": "Ang mga value ay inilalagay kada araw: sa rotation editor sa araw mismo, o sa ilalim ng “Baguhin ang araw”.",
         "mine": {
             "until": "hanggang {{time}}",
             "fillMonth": "Punan ang buwan",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: nailagay ang {{type}}, {{range}}.",
             "fillTitle": "Punan ang {{month}}",
             "fillDone": "Tapos na",
-            "fillPaintHint": "Napili ang {{name}}. I-tap ang mga araw."
+            "fillPaintHint": "Napili ang {{name}}. I-tap ang mga araw.",
+            "fillDiscardDetail": "Hindi pa nase-save ang mga araw na pinindot mo. Kapag umalis ka nang hindi nagse-save, mawawala ang mga pagbabagong ito at mananatili ang buwan gaya ng dati."
         }
     },
     "pairDisplay": {

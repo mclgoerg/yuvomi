@@ -147,7 +147,9 @@ export async function loadRange(): Promise<boolean> {
       api.get(`/schedule/entries?from=${from}&to=${to}`),
       api.get(`/calendar/holidays?from=${from}&to=${to}`).catch(() => ({ data: [] })),
     ]);
-    if (id !== ui.requestId) return false;
+    // The person may have moved back to a range that was already there: a late answer must not replace it.
+    const needed = rangeOf(ui.view, ui.date);
+    if (id !== ui.requestId || needed.from < from || needed.to > to) return false;
     ui.entries = entries.data?.entries ?? [];
     ui.index = indexEntries(ui.entries);
     ui.holidays = holidays.data ?? [];

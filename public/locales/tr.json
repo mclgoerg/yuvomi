@@ -7471,7 +7471,7 @@
         "createShiftType": "Vardiya türü ekle",
         "emptyShiftTypesTitle": "Henüz vardiya türü yok",
         "emptyShiftTypesDescription": "Başlamak için birkaç yaygın vardiya türü ekleyin ya da kendinizinkini oluşturun.",
-        "noShiftTypesHint": "Henüz vardiya türü yok - önce Kurulum sekmesinde bir tane oluşturun.",
+        "noShiftTypesHint": "Henüz vardiya türü yok - önce “Vardiya türleri ve alanlar” altında bir tane oluşturun.",
         "planningNeedsTypesTitle": "Önce bir vardiya türü",
         "planningNeedsTypesDescription": "Planlar, istisnalar ve ek vardiyalar vardiya türlerine dayanır - örneğin sabah vardiyası, ders saati veya izin. Önce bir tane ekleyin.",
         "shiftTypeRequiredError": "Bir vardiya türü seçin.",
@@ -7710,10 +7710,10 @@
             "done": "Bugün için bitti",
             "freeShort": "izinli"
         },
-        "goToSetup": "Kurulum'a git",
+        "goToSetup": "Vardiya türlerine git",
         "deleteExtraTitle": "Bu ek vardiya silinsin mi?",
         "deleteExtraDetail": "Bu işlem {{user}} kişisinin {{date}} tarihli ek vardiyasını kaldırır. Geri alınamaz.",
-        "fieldsValueHint": "Değerleri gün gün girersin: rotasyon düzenleyicisinde ilgili günde ya da gün ayrıntısında “Not ve alanlar” altında.",
+        "fieldsValueHint": "Değerleri gün gün girersin: rotasyon düzenleyicisinde ilgili günde ya da “Günü değiştir” altında.",
         "mine": {
             "until": "{{time}} saatine kadar",
             "fillMonth": "Ayı doldur",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} girildi, {{range}}.",
             "fillTitle": "{{month}} ayını doldur",
             "fillDone": "Bitti",
-            "fillPaintHint": "{{name}} seçildi. Günlere dokunun."
+            "fillPaintHint": "{{name}} seçildi. Günlere dokunun.",
+            "fillDiscardDetail": "Dokunduğunuz günler henüz kaydedilmedi. Kaydetmeden çıkarsanız bu değişiklikler kaybolur ve ay önceki haliyle kalır."
         }
     },
     "pairDisplay": {

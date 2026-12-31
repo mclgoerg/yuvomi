@@ -7471,7 +7471,7 @@
         "createShiftType": "Thêm loại ca",
         "emptyShiftTypesTitle": "Chưa có loại ca nào",
         "emptyShiftTypesDescription": "Thêm vài loại ca phổ biến để bắt đầu, hoặc tự tạo loại ca của bạn.",
-        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong tab Thiết lập trước.",
+        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong “Loại ca và trường” trước.",
         "planningNeedsTypesTitle": "Trước tiên thêm một loại ca",
         "planningNeedsTypesDescription": "Lịch, ngoại lệ và ca thêm đều dựa trên loại ca - ví dụ ca sáng, tiết học hoặc nghỉ phép. Hãy thêm một loại trước.",
         "shiftTypeRequiredError": "Hãy chọn một loại ca.",
@@ -7710,10 +7710,10 @@
             "done": "Xong cho hôm nay",
             "freeShort": "nghỉ"
         },
-        "goToSetup": "Đến Thiết lập",
+        "goToSetup": "Đến loại ca",
         "deleteExtraTitle": "Xóa ca bổ sung này?",
         "deleteExtraDetail": "Thao tác này xóa ca bổ sung của {{user}} vào {{date}}. Không thể hoàn tác.",
-        "fieldsValueHint": "Bạn nhập giá trị theo từng ngày: trong trình chỉnh sửa luân phiên tại ngày đó, hoặc trong chi tiết ngày ở mục “Ghi chú & trường”.",
+        "fieldsValueHint": "Bạn nhập giá trị theo từng ngày: trong trình chỉnh sửa luân phiên tại ngày đó, hoặc ở mục “Đổi ngày”.",
         "mine": {
             "until": "đến {{time}}",
             "fillMonth": "Điền cả tháng",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: đã nhập {{type}}, {{range}}.",
             "fillTitle": "Điền {{month}}",
             "fillDone": "Xong",
-            "fillPaintHint": "Đã chọn {{name}}. Chạm vào các ngày."
+            "fillPaintHint": "Đã chọn {{name}}. Chạm vào các ngày.",
+            "fillDiscardDetail": "Các ngày bạn đã chạm chưa được lưu. Nếu thoát mà không lưu, những thay đổi này sẽ mất và tháng vẫn giữ nguyên như trước."
         }
     },
     "pairDisplay": {

@@ -7471,7 +7471,7 @@
         "createShiftType": "Adicionar tipo de turno",
         "emptyShiftTypesTitle": "Ainda não há tipos de turno",
         "emptyShiftTypesDescription": "Adicione alguns tipos de turno comuns para começar, ou crie os seus.",
-        "noShiftTypesHint": "Ainda não há tipos de turno - crie um primeiro no separador Configuração.",
+        "noShiftTypesHint": "Ainda não há tipos de turno - crie um primeiro em \"Tipos de turno e campos\".",
         "planningNeedsTypesTitle": "Primeiro um tipo de turno",
         "planningNeedsTypesDescription": "Escalas, exceções e turnos extra baseiam-se em tipos de turno - por exemplo turno da manhã, aula ou férias. Adicione um primeiro.",
         "shiftTypeRequiredError": "Escolha um tipo de turno.",
@@ -7710,10 +7710,10 @@
             "done": "Terminou por hoje",
             "freeShort": "folga"
         },
-        "goToSetup": "Ir para Configuração",
+        "goToSetup": "Ir para os tipos de turno",
         "deleteExtraTitle": "Eliminar este turno extra?",
         "deleteExtraDetail": "Isto remove o turno extra de {{user}} em {{date}}. Esta ação não pode ser anulada.",
-        "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou no detalhe do dia, em “Nota e campos”.",
+        "fieldsValueHint": "Os valores são preenchidos por dia: no editor de rotação, no dia, ou em “Alterar dia”.",
         "mine": {
             "until": "até às {{time}}",
             "fillMonth": "Preencher mês",
@@ -7841,7 +7841,8 @@
             "absenceSaved": "{{name}}: {{type}} adicionado, {{range}}.",
             "fillTitle": "Preencher {{month}}",
             "fillDone": "Concluído",
-            "fillPaintHint": "{{name}} selecionado. Toque nos dias."
+            "fillPaintHint": "{{name}} selecionado. Toque nos dias.",
+            "fillDiscardDetail": "Os dias em que tocou ainda não foram guardados. Se sair sem guardar, estas alterações perdem-se e o mês fica como estava."
         }
     },
     "pairDisplay": {

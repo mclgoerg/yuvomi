@@ -48,6 +48,12 @@
 
 [dir="rtl"] .sv-flip { transform: scaleX(-1); }
 
+/* Names the household typed keep their own direction in a right-to-left page ("1. Stunde" stays in that order). */
+[dir="rtl"] :is(.sv-period__main, .sv-word, .sv-row__title, .sv-row__sub, .sv-line__name, .sv-lesson__name, .sv-holiday > span, .day-sheet__shift-name) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
 /* ------------------------------------------------------------------ Header */
 
 .sv-head {
@@ -180,9 +186,6 @@
   gap: var(--space-0h);
 }
 
-.sv-people--stack .avatar-stack { gap: 0; }
-
-.sv-people--stack .avatar-stack__item + .avatar-stack__item { margin-inline-start: calc(-1 * var(--space-2h)); }
 
 @container sv-head (inline-size < 24rem) {
   .sv-period__main { font-size: var(--text-base); }
@@ -271,8 +274,6 @@
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
 }
-
-.sv-loading { color: var(--color-text-secondary); }
 
 .sv-card {
   border-radius: var(--radius-lg);
@@ -752,13 +753,15 @@
   min-inline-size: 0;
 }
 
+/* The holiday carries its colour as a dot; the text stays neutral. */
 .sv-holiday {
   --holi-color: var(--color-text-tertiary);
   display: block;
   overflow: hidden;
-  border-radius: var(--radius-2xs);
-  border-block-end: 2px solid var(--holi-color);
-  color: var(--color-text-secondary);
+  padding: var(--space-0h) var(--space-1);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--holi-color) var(--tint-surface), var(--color-surface-work));
+  color: var(--color-text-primary);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
@@ -769,6 +772,17 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.sv-holiday > span::before {
+  content: '';
+  display: inline-block;
+  inline-size: var(--space-1h);
+  block-size: var(--space-1h);
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--holi-color);
+  vertical-align: middle;
 }
 
 .sv-cell {
@@ -1045,6 +1059,7 @@
   inset-inline: 0;
   inset-block-end: 0;
   z-index: calc(var(--z-nav) + 1);
+  max-block-size: 55vh;
   max-block-size: 55dvh;
   overflow-y: auto;
   padding: var(--space-3) var(--page-inline-pad) calc(var(--space-3) + var(--safe-area-inset-bottom));
@@ -1053,7 +1068,10 @@
   box-shadow: 0 -4px 24px color-mix(in srgb, var(--color-text-primary) var(--tint-state), transparent);
 }
 
-.sv-root.is-filling:not(.has-rail) > .sv-main { padding-block-end: 60dvh; }
+.sv-root.is-filling:not(.has-rail) > .sv-main {
+  padding-block-end: 60vh;
+  padding-block-end: 60dvh;
+}
 
 .sv-fill__mode { display: flex; }
 .sv-fill__mode .segmented__item { flex: 1 1 0; }

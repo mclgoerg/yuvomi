@@ -366,7 +366,7 @@ test('Bedienung: "-" bei einer Woche ist gesperrt, die Personenwahl hat einen Ta
     assert.equal(/** @type {any} */ (options).initialFocus, 'edit', 'beim Bearbeiten kein Tastatur-Fokus auf das Namensfeld');
   } finally { /** @type {any} */ (globalThis).__openModal = saved; state.types = typesBefore; }
   // Der Leerzustand legt eine Rotation an, nicht die Auswahl.
-  assert.match(scheduleSourceText(), /openCreateEntry\(button\.dataset\.view \|\| scheduleFabIntent\(activeView\)\.view, \{ mode: button\.dataset\.mode \|\| 'pattern' \}\)/);
+  assert.match(scheduleSourceText(), /openCreateEntry\('entry', \{ mode: button\.dataset\.mode \|\| 'pattern' \}\)/);
 });
 
 // ---- Speichern ----------------------------------------------------------------------------------
@@ -500,44 +500,31 @@ test('Speichern: scheitert nach dem POST nur das Neuladen, speichert der zweite 
 
 // ---- Eintragen-Dialog ---------------------------------------------------------------------------
 
-test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', async () => {
+test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewaehlten Person', () => {
   const /** @type {any[]} */ trace = [];
-  const openers = {
-    monthEditor: (/** @type {any} */ options) => trace.push(['monthEditor', options]),
-    rotationEditor: (/** @type {any} */ options) => trace.push(['rotationEditor', options]),
-    dialog: (/** @type {any[]} */ ...args) => trace.push(['dialog', ...args]),
-  };
-  const context = { userId: '7', month: '2031-02', types: TYPES };
-  for (const choice of ['single-days', 'rhythm', 'extra', 'off']) add.chooseAddIntent(choice, /** @type {any} */ (context), openers);
+  const open = /** @type {any} */ ((/** @type {any[]} */ ...args) => trace.push(args));
+  const context = { userId: 7, dateKey: '2031-02-10', writable: [7, 8] };
+  for (const choice of /** @type {const} */ (['day', 'absence', 'month', 'rhythm'])) add.ADD_CHOICES[choice](context, open);
   assert.deepEqual(trace, [
-    ['monthEditor', { userId: 7, month: '2031-02', mode: 'paint' }],
-    ['rotationEditor', { userId: 7 }],
-    ['dialog', 'create', 'mine', { mode: 'add', userId: 7, dateKey: '2031-02-01' }],
-    ['dialog', 'create', 'mine', { mode: 'replace', userId: 7, dateKey: '2031-02-01', typeId: 5 }],
+    ['day', { userId: 7, dateKey: '2031-02-10', choose: [7, 8] }],
+    ['absence', { userId: 7 }],
+    ['fill', { userId: 7, month: '2031-02' }],
+    ['create', 'mine', { mode: 'pattern', userId: 7 }],
   ]);
-  // R3-m9: das Datum liegt im angesehenen Monat - heute, wenn der Monat heute enthaelt, sonst sein erster Tag.
-  const { todayKey } = await import('../public/shared/date.ts');
-  const /** @type {any[]} */ here = [];
-  add.chooseAddIntent('extra', { userId: 7, month: todayKey().slice(0, 7) }, { ...openers, dialog: (...args) => here.push(args) });
-  assert.equal(here[0][2].dateKey, todayKey(), 'der laufende Monat nimmt heute');
-  const /** @type {any[]} */ dated = [];
-  add.chooseAddIntent('off', { userId: 7, month: '2031-02', dateKey: '2031-02-10' }, { ...openers, dialog: (...args) => dated.push(args) });
-  assert.equal(dated[0][2].dateKey, '2031-02-10', 'ein ausdruecklich gegebener Tag (der angesehenen Woche) schlaegt den Monatsanfang');
-  const /** @type {any[]} */ spanning = [];
-  add.chooseAddIntent('single-days', { userId: 7, month: '2031-03', dateKey: '2031-02-24' }, { ...openers, monthEditor: (options) => spanning.push(options) });
-  assert.equal(spanning[0].month, '2031-02', 'der Monat folgt dem gegebenen Tag');
-  assert.equal(add.chooseAddIntent('unbekannt', /** @type {any} */ (context), openers), undefined, 'eine unbekannte Wahl tut nichts');
-  assert.equal(trace.length, 4);
-  assert.deepEqual(Object.keys(add.ADD_CHOICES), ['single-days', 'rhythm', 'extra', 'off']);
+  assert.deepEqual(Object.keys(add.ADD_CHOICES), ['day', 'absence', 'month', 'rhythm']);
 });
 
-test('Eintragen: Urlaub waehlt eine ganztaegige Abwesenheit vor, ohne sie bleibt der freie Tag', () => {
-  assert.equal(add.absenceType(TYPES).id, 5);
-  assert.equal(add.absenceType(TYPES.filter((type) => type.id !== 5)), null, 'keine erfundene Abwesenheit');
-  assert.equal(add.absenceType([{ id: 8, name: 'Krank', start_time: null, end_time: null }, { id: 9, name: 'Urlaub', start_time: '', end_time: '' }]).id, 9, 'Urlaub bevorzugt');
+test('Eintragen: die Person ist die gefragte, wenn waehlbar, sonst ich; ohne waehlbare Person gibt es nichts', () => {
+  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }, { id: 8, display_name: 'Bo' }], me: 7, mayManageOthers: true, people: [{ id: 7 }, { id: 8 }] });
+  try {
+    assert.deepEqual(add.addContext(8, '2031-02-10'), { userId: 8, dateKey: '2031-02-10', writable: [7, 8] });
+    assert.equal(add.addContext(99, '2031-02-10')?.userId, 7);
+    __test.setOwnerContext({ users: [{ id: 8, display_name: 'Bo' }], me: 7, people: [{ id: 8 }] });
+    assert.equal(add.addContext(8, '2031-02-10'), null, 'ein fremder Plan ohne Recht: kein Eintragen');
+  } finally { __test.setOwnerContext({}); }
 });
 
-test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und Urlaubsart vorbelegt', async () => {
+test('Eintragen: Rhythmus und Zusatzschicht landen im echten Formular, die Person vorbelegt', async () => {
   const { openDialog } = await import('../public/pages/schedule/shared.ts');
   const saved = /** @type {any} */ (globalThis).__openModal;
   let content = '';
@@ -547,26 +534,16 @@ test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und 
   const typesBefore = state.types;
   state.types = TYPES;
   try {
-    add.chooseAddIntent('off', { userId: 8 });
-    assert.match(content, /name="mode" value="replace"/);
-    assert.match(content, /<option value="8" selected>/, 'die gewaehlte Person');
-    assert.match(content, /name="shift_type_id">[^]*<option value="5" selected>/, 'die Urlaubsart ist vorgewaehlt');
-    add.chooseAddIntent('extra', { userId: 8 });
-    assert.match(content, /name="mode" value="add"/);
-    assert.match(content, /<option value="8" selected>/);
-    // Tagesblatt: Modus + Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
-    for (const [mode, view] of [['add', 'patterns'], ['replace', 'mine']]) {
+    // Tagesblatt: Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
+    for (const view of ['patterns', 'mine']) {
       content = '';
-      openDialog('create', view, { mode, userId: 8, dateKey: '2026-12-24' });
-      assert.doesNotMatch(content, /add-choice/, `${mode}: keine Auswahl davor`);
-      assert.match(content, new RegExp(`name="mode" value="${mode}"`));
-      assert.match(content, /<option value="8" selected>/, `${mode}: die Person`);
-      assert.match(content, /name="range_from"[^>]*value="2026-12-24"/, `${mode}: Von ist der Tag`);
-      assert.match(content, /name="range_to"[^>]*value="2026-12-24"/, `${mode}: Bis ist der Tag`);
+      openDialog('create', view, { mode: 'add', userId: 8, dateKey: '2026-12-24' });
+      assert.doesNotMatch(content, /add-choice/, 'keine Auswahl davor');
+      assert.match(content, /data-form="extra-create"/);
+      assert.match(content, /<option value="8" selected>/, 'die Person');
+      assert.match(content, /name="range_from"[^>]*value="2026-12-24"/, 'Von ist der Tag');
+      assert.match(content, /name="range_to"[^>]*value="2026-12-24"/, 'Bis ist der Tag');
     }
-    // Ohne Modus fragt der Eintragen-Dialog zuerst; mit Modus 'pattern' (alter Aufruf) geht es in den Editor.
-    openDialog('create', 'mine');
-    assert.match(content, /class="add-choice"/);
     openDialog('create', 'mine', { mode: 'pattern', userId: 8 });
     assert.match(content, /class="form-stack schedule-modal-form rotation-form"/);
     assert.match(content, /name="user_id" value="8"/);
@@ -577,24 +554,12 @@ test('Eintragen: Zusatzschicht und Urlaub landen im echten Formular, Person und 
   }
 });
 
-test('Eintragen-Dialog: die Wahlen sind Knoepfe mit vollem Text, die Person eine Radiogruppe', () => {
-  __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }, { id: 8, display_name: 'Bo' }], me: 7, mayManageOthers: true, people: [{ id: 7 }, { id: 8 }] });
-  const state = __test.scheduleState();
-  const typesBefore = state.types;
-  state.types = TYPES;
-  try {
-    const html = add.addDialogHtml(7);
-    const choices = [...html.matchAll(/<button type="button" class="add-choice" data-add-choice="([a-z-]+)">([\s\S]*?)<\/button>/g)];
-    assert.deepEqual(choices.map((match) => match[1]), ['single-days', 'rhythm', 'extra', 'off']);
-    for (const [, id, body] of choices) {
-      assert.match(body, /<b>schedule\.add\./, `${id}: der Titel steht als Text im Knopf`);
-      assert.match(body, /add-choice__examples" aria-hidden="true"/, `${id}: die Beispielkacheln sind Zierde fuer Screenreader`);
-    }
-    assert.match(html, /role="radiogroup"/);
-    assert.equal((html.match(/role="radio"/g) || []).length, 2);
-    assert.match(html, /data-add-user="7"[^>]*>|aria-checked="true"[^>]*data-add-user="7"/);
-  } finally {
-    state.types = typesBefore;
-    __test.setOwnerContext({});
+test('Eintragen-Dialog: die Wahlen sind Knoepfe mit vollem Text', () => {
+  const html = add.addDialogHtml();
+  const choices = [...html.matchAll(/<button type="button" class="add-choice" data-panel="choice" data-choice="([a-z-]+)">([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(choices.map((match) => match[1]), ['day', 'absence', 'month', 'rhythm']);
+  for (const [, id, body] of choices) {
+    assert.match(body, /<b>schedule\.(add|views)\./, `${id}: der Titel steht als Text im Knopf`);
+    assert.match(body, /<i data-lucide="[a-z-]+" aria-hidden="true">/, `${id}: das Symbol ist Zierde`);
   }
 });

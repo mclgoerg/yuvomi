@@ -7471,7 +7471,7 @@
         "createShiftType": "Afegeix un tipus de torn",
         "emptyShiftTypesTitle": "Encara no hi ha tipus de torn",
         "emptyShiftTypesDescription": "Afegeix uns quants tipus de torn habituals per començar, o crea'n de propis.",
-        "noShiftTypesHint": "Encara no hi ha cap tipus de torn: primer crea'n un a la pestanya Configuració.",
+        "noShiftTypesHint": "Encara no hi ha cap tipus de torn: primer crea'n un a «Tipus de torn i camps».",
         "planningNeedsTypesTitle": "Primer afegeix un tipus de torn",
         "planningNeedsTypesDescription": "Els plans de torns, les excepcions i els torns addicionals es basen en els tipus de torn, com ara un torn de matí, una hora de classe o unes vacances. Afegeix-ne un primer.",
         "shiftTypeRequiredError": "Tria un tipus de torn.",
@@ -7710,10 +7710,10 @@
             "done": "Per avui ja està",
             "freeShort": "lliure"
         },
-        "goToSetup": "Ves a Configuració",
+        "goToSetup": "Ves als tipus de torn",
         "deleteExtraTitle": "Vols suprimir aquest torn addicional?",
         "deleteExtraDetail": "Se suprimeix el torn addicional de {{user}} del {{date}}. No es pot desfer.",
-        "fieldsValueHint": "Els valors s'introdueixen per dia: a l'editor de rotació, al dia corresponent, o al detall del dia a «Nota i camps».",
+        "fieldsValueHint": "Els valors s'introdueixen per dia: a l'editor de rotació, al dia corresponent, o a «Canviar el dia».",
         "mine": {
             "until": "fins a les {{time}}",
             "fillMonth": "Omple el mes",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} afegit, {{range}}.",
             "fillTitle": "Omplir {{month}}",
             "fillDone": "Fet",
-            "fillPaintHint": "{{name}} seleccionat. Toqueu els dies."
+            "fillPaintHint": "{{name}} seleccionat. Toqueu els dies.",
+            "fillDiscardDetail": "Els dies que has tocat encara no s'han desat. Si surts sense desar, aquests canvis es perden i el mes queda com estava abans."
         }
     },
     "pairDisplay": {

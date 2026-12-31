@@ -468,13 +468,14 @@ test('Kalender: die Scheibe im Filterblatt', async () => {
 
 test('Dienstplan: die Kopfzeile einer Person (Haushalt)', async () => {
   const { scheduleDoor: schedule } = await import('./schedule-door.js');
+  const { disc } = await import('../public/pages/schedule/parts.ts');
   const state = schedule.scheduleState();
   const before = state.users;
   state.users = [{ id: 5, display_name: MINSU }];
   try {
     // Die Scheibe ist die geteilte Komponente (der Loader stubbt sie, ein Haken holt das Original).
     ;/** @type {any} */ (globalThis).__renderAvatarStack = (await import('../public/components/user-multi-select.ts')).renderAvatarStack;
-    assertShows(schedule.personHeadHtml(5), '민수', 'Spur');
+    assertShows(disc(5, 32), '민수', 'Spur');
   } finally {
     delete /** @type {any} */ (globalThis).__renderAvatarStack;
     state.users = before;
@@ -675,6 +676,7 @@ test('mit Haushalt: JEDER Aufrufer zeigt fuer Linda LI und fuer Leo LE', async (
   const permissions = await import('../public/settings/pages/admin-permissions.ts');
   const { __test: calendar } = await import('../public/pages/calendar/index.ts');
   const { scheduleDoor: schedule } = await import('./schedule-door.js');
+  const { disc: scheduleDisc } = await import('../public/pages/schedule/parts.ts');
   const { __test: contacts } = /** @type {{ __test: any }} */ (await import('../public/pages/contacts/index.ts'));
   const { __test: birthdays } = await import('../public/pages/birthdays/index.ts');
   const { __test: rewards } = /** @type {{ __test: any }} */ (await import('../public/pages/rewards/index.ts'));
@@ -700,7 +702,7 @@ test('mit Haushalt: JEDER Aufrufer zeigt fuer Linda LI und fuer Leo LE', async (
     'Dienstplan Spur': (name) => withState(schedule.scheduleState(), { users: [{ id: 5, display_name: name }] },
       () => {
         /** @type {any} */ (globalThis).__renderAvatarStack = ums.renderAvatarStack;
-        try { return schedule.personHeadHtml(5); } finally { delete /** @type {any} */ (globalThis).__renderAvatarStack; }
+        try { return scheduleDisc(5, 32); } finally { delete /** @type {any} */ (globalThis).__renderAvatarStack; }
       }),
     Kontaktzeile: (name) => markupOf(contacts.renderContactItem({
       id: 1, name, category: 'family', family_user_id: 5, family_display_name: name, family_avatar_color: '#34C759',

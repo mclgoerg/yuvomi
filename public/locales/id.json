@@ -7471,7 +7471,7 @@
         "createShiftType": "Tambah jenis shift",
         "emptyShiftTypesTitle": "Belum ada jenis shift",
         "emptyShiftTypesDescription": "Tambahkan beberapa jenis shift umum untuk memulai, atau buat sendiri.",
-        "noShiftTypesHint": "Belum ada jenis shift - buat satu dulu di tab Pengaturan.",
+        "noShiftTypesHint": "Belum ada jenis shift - buat satu dulu di “Jenis sif dan bidang”.",
         "planningNeedsTypesTitle": "Tambahkan jenis sif dulu",
         "planningNeedsTypesDescription": "Jadwal, pengecualian, dan sif tambahan bergantung pada jenis sif - misalnya sif pagi, jam pelajaran, atau cuti. Tambahkan satu dulu.",
         "shiftTypeRequiredError": "Pilih jenis shift.",
@@ -7710,10 +7710,10 @@
             "done": "Selesai untuk hari ini",
             "freeShort": "libur"
         },
-        "goToSetup": "Ke Pengaturan",
+        "goToSetup": "Ke jenis sif",
         "deleteExtraTitle": "Hapus shift tambahan ini?",
         "deleteExtraDetail": "Ini menghapus shift tambahan {{user}} pada {{date}}. Tindakan ini tidak dapat dibatalkan.",
-        "fieldsValueHint": "Nilai diisi per hari: di editor rotasi pada hari itu, atau di detail hari di bawah “Catatan & kolom”.",
+        "fieldsValueHint": "Nilai diisi per hari: di editor rotasi pada hari itu, atau di bawah “Ubah hari”.",
         "mine": {
             "until": "hingga {{time}}",
             "fillMonth": "Isi bulan",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} dimasukkan, {{range}}.",
             "fillTitle": "Isi {{month}}",
             "fillDone": "Selesai",
-            "fillPaintHint": "{{name}} dipilih. Ketuk harinya."
+            "fillPaintHint": "{{name}} dipilih. Ketuk harinya.",
+            "fillDiscardDetail": "Hari yang Anda ketuk belum disimpan. Jika keluar tanpa menyimpan, perubahan ini akan hilang dan bulan tetap seperti sebelumnya."
         }
     },
     "pairDisplay": {

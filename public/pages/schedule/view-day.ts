@@ -19,7 +19,7 @@ const daysOf = (dateKey: string, ids: number[], now: number | null) => ids.map((
 
 // ---------------------------------------------------------------- week strip
 
-export function stripHtml() {
+function stripHtml() {
   const today = todayKey();
   const ids = shownIds('day');
   const days = weekDaysOf(ui.date).map((dateKey) => {
@@ -59,7 +59,7 @@ function durationText(minutes: number) {
 }
 
 /** "läuft, noch 2 Std", "in 3 Std", "fertig": the state of a row of today against the clock. */
-export function stateText(row: DayRow | undefined, now: number | null) {
+function stateText(row: DayRow | undefined, now: number | null) {
   if (!row || now === null) return { kind: '', text: '' };
   const type = row.entry.shift_type;
   if (row.state === 'now' && hasClockTimes(type)) {
@@ -150,7 +150,7 @@ export function dayCardHtml(dateKey: string, ids: number[], { compact = false }:
 export const dayHeading = (dateKey: string) =>
   `<h2 class="sv-heading">${esc(dayTitle(dateKey))} <span class="sv-heading__date">${esc(shortDate(dateKey))}</span></h2>`;
 
-export function listHtml() {
+function listHtml() {
   const ids = shownIds('day');
   const following = Array.from({ length: FOLLOWING_DAYS }, (_, i) => addLocalDays(ui.date, i + 1))
     .filter((dateKey) => dateKey <= ui.to)
@@ -161,7 +161,7 @@ export function listHtml() {
 // ---------------------------------------------------------------- timeline
 
 /** Overlapping blocks of one person stand side by side. */
-export function lanes(spans: Span[]): { lane: number; of: number }[] {
+function lanes(spans: Span[]): { lane: number; of: number }[] {
   const ends: number[] = [];
   const lane = spans.map(([start, end]) => {
     let index = ends.findIndex((taken) => taken <= start);
@@ -172,7 +172,7 @@ export function lanes(spans: Span[]): { lane: number; of: number }[] {
   return lane.map((index) => ({ lane: index, of: ends.length }));
 }
 
-export function timelineHtml() {
+function timelineHtml() {
   const ids = shownIds('day');
   const now = ui.date === todayKey() ? nowMinutes() : null;
   const persons = daysOf(ui.date, ids, now);
@@ -211,7 +211,7 @@ export function timelineHtml() {
     + `<div class="sv-cols">${columns}</div></div>`;
 }
 
-export function modeHtml() {
+function modeHtml() {
   const item = (mode: string, label: string) => `<button type="button" class="segmented__item${ui.dayMode === mode ? ' is-active' : ''}" data-action="sv-mode" data-mode="${mode}" aria-pressed="${ui.dayMode === mode}">${esc(label)}</button>`;
   return `<div class="segmented sv-mode" role="group" aria-label="${esc(t('schedule.views.modeLabel'))}">${item('list', t('schedule.views.list'))}${item('timeline', t('schedule.views.timeline'))}</div>`;
 }

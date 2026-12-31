@@ -7471,7 +7471,7 @@
         "createShiftType": "Diensttype toevoegen",
         "emptyShiftTypesTitle": "Nog geen diensttypes",
         "emptyShiftTypesDescription": "Voeg een paar gangbare diensttypes toe om te beginnen, of maak je eigen.",
-        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan op het tabblad Instellen.",
+        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan onder “Diensttypen en velden”.",
         "planningNeedsTypesTitle": "Eerst een diensttype",
         "planningNeedsTypesDescription": "Roosters, uitzonderingen en extra diensten bouwen op diensttypes - bijvoorbeeld vroege dienst, lesuur of vakantie. Voeg er eerst een toe.",
         "shiftTypeRequiredError": "Kies een diensttype.",
@@ -7710,10 +7710,10 @@
             "done": "Klaar voor vandaag",
             "freeShort": "vrij"
         },
-        "goToSetup": "Naar Instellen",
+        "goToSetup": "Naar diensttypen",
         "deleteExtraTitle": "Deze extra dienst verwijderen?",
         "deleteExtraDetail": "Dit verwijdert de extra dienst van {{user}} op {{date}}. Dit kan niet ongedaan worden gemaakt.",
-        "fieldsValueHint": "De waarden vul je per dag in: in de rotatie-editor bij de dag, of in het dagdetail onder “Notitie en velden”.",
+        "fieldsValueHint": "De waarden vul je per dag in: in de rotatie-editor bij de dag, of onder “Dag wijzigen”.",
         "mine": {
             "until": "tot {{time}}",
             "fillMonth": "Maand invullen",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}: {{type}} ingevoerd, {{range}}.",
             "fillTitle": "{{month}} invullen",
             "fillDone": "Klaar",
-            "fillPaintHint": "{{name}} gekozen. Tik op de dagen."
+            "fillPaintHint": "{{name}} gekozen. Tik op de dagen.",
+            "fillDiscardDetail": "De dagen die je hebt aangetikt, zijn nog niet opgeslagen. Ga je weg zonder op te slaan, dan gaan de wijzigingen verloren."
         }
     },
     "pairDisplay": {

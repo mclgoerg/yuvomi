@@ -7471,7 +7471,7 @@
         "createShiftType": "添加班次类型",
         "emptyShiftTypesTitle": "还没有班次类型",
         "emptyShiftTypesDescription": "添加几种常见的班次类型开始使用，或者自行创建。",
-        "noShiftTypesHint": "还没有班次类型 - 请先在\"设置\"标签页中创建一个。",
+        "noShiftTypesHint": "还没有班次类型 - 请先在“班次类型与字段”中创建一个。",
         "planningNeedsTypesTitle": "请先添加班次类型",
         "planningNeedsTypesDescription": "排班、例外和加班都基于班次类型 - 例如早班、课时或休假。请先添加一个。",
         "shiftTypeRequiredError": "请选择一个班次类型。",
@@ -7710,10 +7710,10 @@
             "done": "今天已结束",
             "freeShort": "休息"
         },
-        "goToSetup": "前往设置",
+        "goToSetup": "前往班次类型",
         "deleteExtraTitle": "要删除这个额外班次吗？",
         "deleteExtraDetail": "这会移除 {{user}} 在 {{date}} 的额外班次。此操作无法撤销。",
-        "fieldsValueHint": "数值按天填写：在轮换编辑器的当天，或在日详情的“备注和字段”中。",
+        "fieldsValueHint": "数值按天填写：在轮换编辑器的当天，或在“修改日期”中。",
         "mine": {
             "until": "至 {{time}}",
             "fillMonth": "填满整月",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}：已录入{{type}}，{{range}}。",
             "fillTitle": "填写{{month}}",
             "fillDone": "完成",
-            "fillPaintHint": "已选择{{name}}。请点选日期。"
+            "fillPaintHint": "已选择{{name}}。请点选日期。",
+            "fillDiscardDetail": "你点选过的日期还没有保存。如果现在不保存就离开，这些更改会全部丢失，这个月的排班会保持开始填写之前的样子。如果想再填一次，需要从头重新选择班次，再逐一点选每一天，已经点过的内容不会保留下来。"
         }
     },
     "pairDisplay": {

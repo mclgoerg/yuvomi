@@ -14,34 +14,30 @@
 # GET /api/v1/schedule/shift-types 200
 <main data-popover-menus="true" id="component-root">
   <div class="app-page app-page--full schedule-page" data-composition="full">
-    <header class="page-toolbar page-toolbar--period page-toolbar--period-inline page-toolbar--wrap schedule-toolbar">
+    <header class="page-toolbar sv-head sv-head--page" data-period-keys="1">
       <h1 class="page-toolbar__title">
         Schichtplan
       </h1>
-      <div class="page-toolbar__center schedule-nav" data-period-keys="1">
+      <div class="sv-head__content">
+        <div class="sv-head__page">
+          <button class="btn btn--ghost sv-back" data-action="sv-back" type="button">
+            <i aria-hidden="true" class="sv-flip" data-lucide="chevron-left">
+            </i>
+            Zurück
+          </button>
+          <h2 class="sv-head__heading">
+            Schichtarten &amp; Rotationen
+          </h2>
+        </div>
+        <div class="schedule-nav">
+        </div>
       </div>
       <div class="page-toolbar__actions">
-      </div>
-      <div aria-label="Schichtplan" class="has-seg-indicator page-toolbar__bar schedule-tabs sub-tabs-bar u-scroll-fade" role="tablist">
-        <span aria-hidden="true" class="seg-indicator" style="border-radius: measured; transform: translate(measured, measured); width: measured; height: measured;">
-        </span>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="mine" id="schedule-tab-mine" role="tab" tabindex="-1" type="button">
-          Mein Plan
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="household" id="schedule-tab-household" role="tab" tabindex="-1" type="button">
-          Haushalt
-        </button>
-        <button aria-controls="schedule-body" aria-selected="false" class="sub-tab" data-tab-id="statistics" id="schedule-tab-statistics" role="tab" tabindex="-1" type="button">
-          Statistik
-        </button>
-        <button aria-controls="schedule-body" aria-current="page" aria-selected="true" class="sub-tab sub-tab--active" data-seg-active data-tab-id="setup" id="schedule-tab-setup" role="tab" tabindex="0" type="button">
-          Einrichten
-        </button>
       </div>
     </header>
     <div class="schedule-today-slot">
     </div>
-    <div class="schedule-body" id="schedule-body" role="tabpanel" tabindex="0">
+    <div class="schedule-body" id="schedule-body">
       <div class="page-scrollport schedule-content" data-scroll-port="schedule">
         <section class="schedule-library schedule-library--shifts">
           <div class="schedule-library__head">
@@ -699,12 +695,9 @@
             <small>
               Dienstplan
             </small>
-            <span class="schedule-shift schedule-shift--allday schedule-shift--block" style="--shift-color: #0891B2;" title="Schichtart · Ganztägig">
-              <span class="schedule-shift__code">
-                S
-              </span>
-              <span class="schedule-shift__time">
-                Ganztägig
+            <span class="schedule-type-preview__cell sv-cell sv-shift" style="--shift-color: #0891B2;">
+              <span class="sv-cell__word sv-word">
+                Schichtart
               </span>
             </span>
           </span>
@@ -817,7 +810,7 @@
             <label class="form-label" for="schedule-field-3">
               Kurzcode
             </label>
-            <input :value class="form-input" id="schedule-field-3" maxlength="12" name="short_code">
+            <input :value class="form-input" data-follow="1" id="schedule-field-3" maxlength="12" name="short_code">
           </div>
           <div class="form-field">
             <label class="form-label">

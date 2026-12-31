@@ -76,7 +76,7 @@ export function showPanel(panel: Panel) {
       const control: PanelControl = {
         refresh: () => paint(host, panel),
         close: () => { void closeModal({ force: true, context }); },
-        confirm: ((title: string, options: any) => confirmOverModal(title, { ...options, closeOnConfirm: false })) as typeof confirmModal,
+        confirm: ((title: string, options: any) => confirmOverModal(title, { confirmLabel: options.confirmLabel, closeOnConfirm: false })) as typeof confirmModal,
         inSheet: true,
         host,
       };

@@ -17,7 +17,7 @@ export function indexEntries(entries: readonly ScheduleEntry[]): DayIndex {
   return byKey;
 }
 
-export const entriesOf = (index: DayIndex, dateKey: string, userId: number) => index.get(`${dateKey}:${userId}`) ?? [];
+const entriesOf = (index: DayIndex, dateKey: string, userId: number) => index.get(`${dateKey}:${userId}`) ?? [];
 
 /** One person on one day, as every view draws it. */
 export interface PersonDay {
@@ -65,15 +65,8 @@ export const daySpans = (day: PersonDay): Span[] => day.rows
   .map((row) => clockSpan(row.entry, row.cont))
   .filter((span): span is Span => !!span && span[1] > span[0]);
 
-/** The first start and the last end of the entries, in minutes; null without a timed entry. */
-export function spanOf(entries: readonly ScheduleEntry[]): Span | null {
-  const spans = entries.map((entry) => clockSpan(entry)).filter((span): span is Span => !!span);
-  if (!spans.length) return null;
-  return [Math.min(...spans.map((s) => s[0])), Math.max(...spans.map((s) => s[1]))];
-}
-
 /** The time of day from which a common free window is looked for on a day other than today. */
-export const FREE_FROM_MINUTES = 6 * 60;
+const FREE_FROM_MINUTES = 6 * 60;
 const FREE_WINDOW_MINUTES = 60;
 
 export type CommonFree =
@@ -102,8 +95,8 @@ export function commonFree(days: readonly PersonDay[], { nowMinutes = null }: { 
 /** The hours the timeline shows: at least 06-22, wider when something lies outside. */
 export function timelineHours(days: readonly PersonDay[]): Span {
   const spans = days.flatMap(daySpans);
-  const from = Math.min(6 * 60, ...spans.map((s) => s[0]));
-  const to = Math.max(22 * 60, ...spans.map((s) => s[1]));
+  const from = Math.min(6 * 60, ...spans.map(([from]) => from));
+  const to = Math.max(22 * 60, ...spans.map(([, to]) => to));
   return [Math.floor(from / 120) * 2, Math.min(24, Math.ceil(to / 120) * 2)];
 }
 

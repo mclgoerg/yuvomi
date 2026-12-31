@@ -7471,7 +7471,7 @@
         "createShiftType": "シフトの種類を追加",
         "emptyShiftTypesTitle": "シフトの種類はまだありません",
         "emptyShiftTypesDescription": "よくあるシフトの種類をいくつか追加して始めるか、自分で作成してください。",
-        "noShiftTypesHint": "シフトの種類がまだありません。まず「設定」タブで作成してください。",
+        "noShiftTypesHint": "シフトの種類がまだありません。まず「シフトの種類と項目」で作成してください。",
         "planningNeedsTypesTitle": "まずシフトの種類を追加",
         "planningNeedsTypesDescription": "シフトパターン、例外、追加シフトはシフトの種類をもとにします（早番、授業時間、休暇など）。まず1つ追加してください。",
         "shiftTypeRequiredError": "シフトの種類を選択してください。",
@@ -7710,10 +7710,10 @@
             "done": "今日は終了",
             "freeShort": "休み"
         },
-        "goToSetup": "設定へ",
+        "goToSetup": "シフトの種類へ",
         "deleteExtraTitle": "この追加シフトを削除しますか？",
         "deleteExtraDetail": "{{date}}の{{user}}さんの追加シフトを削除します。この操作は元に戻せません。",
-        "fieldsValueHint": "値は日ごとに入力します。ローテーションエディターのその日、または日の詳細の「メモとフィールド」から入力できます。",
+        "fieldsValueHint": "値は日ごとに入力します。ローテーションエディターのその日、または「日を変更」から入力できます。",
         "mine": {
             "until": "{{time}}まで",
             "fillMonth": "月を埋める",
@@ -7839,7 +7839,8 @@
             "absenceSaved": "{{name}}：{{type}}を登録しました（{{range}}）。",
             "fillTitle": "{{month}}を入力",
             "fillDone": "完了",
-            "fillPaintHint": "{{name}}を選択中。日をタップしてください。"
+            "fillPaintHint": "{{name}}を選択中。日をタップしてください。",
+            "fillDiscardDetail": "タップした日はまだ保存されていません。保存せずに閉じると、これらの変更はすべて失われ、この月の予定は入力を始める前の状態のまま残ります。もう一度入力するには、最初から日を選び直す必要があります。"
         }
     },
     "pairDisplay": {

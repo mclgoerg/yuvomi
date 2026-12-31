@@ -7471,7 +7471,7 @@
         "createShiftType": "Aggiungi tipo di turno",
         "emptyShiftTypesTitle": "Ancora nessun tipo di turno",
         "emptyShiftTypesDescription": "Aggiungi alcuni tipi di turno comuni per iniziare, oppure crea i tuoi.",
-        "noShiftTypesHint": "Ancora nessun tipo di turno - creane prima uno nella scheda Configurazione.",
+        "noShiftTypesHint": "Ancora nessun tipo di turno - creane prima uno in «Tipi di turno e campi».",
         "planningNeedsTypesTitle": "Prima un tipo di turno",
         "planningNeedsTypesDescription": "Rotazioni, eccezioni e turni extra si basano sui tipi di turno, come turno del mattino, ora di lezione o ferie. Aggiungine prima uno.",
         "shiftTypeRequiredError": "Scegli un tipo di turno.",
@@ -7710,10 +7710,10 @@
             "done": "Finito per oggi",
             "freeShort": "libero"
         },
-        "goToSetup": "Vai a Configurazione",
+        "goToSetup": "Vai ai tipi di turno",
         "deleteExtraTitle": "Eliminare questo turno aggiuntivo?",
         "deleteExtraDetail": "Questo rimuove il turno aggiuntivo di {{user}} del {{date}}. L'operazione non può essere annullata.",
-        "fieldsValueHint": "I valori si inseriscono giorno per giorno: nell’editor della rotazione, sul giorno, oppure nel dettaglio del giorno sotto «Nota e campi».",
+        "fieldsValueHint": "I valori si inseriscono giorno per giorno: nell’editor della rotazione, sul giorno, oppure sotto «Modifica giorno».",
         "mine": {
             "until": "fino alle {{time}}",
             "fillMonth": "Compila il mese",
@@ -7841,7 +7841,8 @@
             "absenceSaved": "{{name}}: {{type}} inserito, {{range}}.",
             "fillTitle": "Compila {{month}}",
             "fillDone": "Fatto",
-            "fillPaintHint": "{{name}} selezionato. Tocca i giorni."
+            "fillPaintHint": "{{name}} selezionato. Tocca i giorni.",
+            "fillDiscardDetail": "I giorni toccati non sono ancora salvati. Se esci senza salvare, queste modifiche vanno perse e il mese resta com’era prima."
         }
     },
     "pairDisplay": {
