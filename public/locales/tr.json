@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} ders boş zamana denk geliyor.",
             "inTimeOff_one": "{{count}} ders boş zamana denk geliyor.",
             "changedCount": "{{count}} değişiklik",
-            "changedCount_one": "{{count}} değişiklik"
+            "changedCount_one": "{{count}} değişiklik",
+            "shiftChanged": "Bu günün vardiyası bu arada değiştirilmiş. Hiçbir şey kaydedilmedi ve gün yeniden yüklendi.",
+            "replaced": "Değiştirildi: {{what}}."
         }
     },
     "pairDisplay": {

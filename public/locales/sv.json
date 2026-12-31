@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} lektioner ligger på ledig tid.",
             "inTimeOff_one": "{{count}} lektion ligger på ledig tid.",
             "changedCount": "{{count}} ändrade",
-            "changedCount_one": "{{count}} ändrad"
+            "changedCount_one": "{{count}} ändrad",
+            "shiftChanged": "Passet den här dagen har ändrats under tiden. Inget sparades och dagen har lästs in på nytt.",
+            "replaced": "Ersatt: {{what}}."
         }
     },
     "pairDisplay": {

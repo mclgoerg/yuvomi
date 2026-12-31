@@ -221,7 +221,7 @@ test('cancel, substitute, other room, other time and note, and undo from the ans
   assert.equal(cancelled.cancelled, true);
   assert.equal(cancelled.note, 'Teacher ill');
   assert.equal(cancelled.lesson.room, 'B12');
-  assert.equal(cancelled.change.room, null);
+  assert.equal(cancelled.change.room, 'ignored', 'kept, not shown');
   assert.deepEqual([moved.shift_type.start_time, moved.lesson.room, moved.original.start_time, moved.original.room], ['10:00', 'Hall', '08:50', 'A1']);
 
   const again = await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, subject_id: art.id }] });
@@ -241,6 +241,57 @@ test('cancel, substitute, other room, other time and note, and undo from the ans
   const cleared = await ok('PUT', '/day-changes', { clear: [{ item_id: first.id, date_key: day }, { item_id: second.id, date_key: day }] });
   assert.equal(cleared.cleared, 2);
   assert.ok((await entries(day)).every((/** @type {any} */ entry) => entry.change === null));
+});
+
+test('cancelling keeps what was changed about a lesson, and nothing shows it until the lesson takes place again', async () => {
+  const { first, second, art } = await school();
+  const day = '2027-01-04';
+  const kept = { subject_id: art.id, room: 'Hall', teacher: 'Roth', start_time: '07:00', end_time: '07:45', note: 'Bring a brush' };
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, ...kept }] });
+  const [held] = await entries(day);
+  const { id: _id, ...stored } = held.change;
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, ...stored, cancelled: true }] });
+
+  const [off] = await entries(day);
+  assert.equal(off.cancelled, true);
+  assert.deepEqual([off.lesson.title, off.lesson.subject_id, off.lesson.room, off.lesson.teacher, off.shift_type.start_time, off.shift_type.end_time, off.shift_type.short_code],
+    ['Maths', first.subject_id, 'B12', 'Weber', '08:00', '08:45', 'Ma']);
+  assert.deepEqual([off.change.subject_id, off.change.room, off.change.start_time, off.note], [art.id, 'Hall', '07:00', 'Bring a brush']);
+  const feed = buildScheduleFeed(db, sam, NOW);
+  assert.ok(!feed.includes(`${day}-plan-${first.id}@`) && !feed.includes('Hall') && feed.includes(`${day}-plan-${second.id}@`));
+  const slice = scheduleOverviewSlice(db, /** @type {any} */ (null), { today: day, zone: 'UTC', now: NOW }, { userId: sam });
+  assert.deepEqual(slice.myShiftsToday.map((row) => row.shift_type.name), ['Art'], 'only the second lesson');
+
+  const [again] = await entries(day);
+  const { id: _other, ...back } = again.change;
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, ...back, cancelled: false }] });
+  const [on] = await entries(day);
+  assert.deepEqual([on.lesson.title, on.lesson.room, on.lesson.teacher, on.shift_type.start_time, on.shift_type.end_time, on.note],
+    ['Art', 'Hall', 'Roth', '07:00', '07:45', 'Bring a brush']);
+
+  // The request states the whole change: left out is gone.
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, cancelled: true }] });
+  assert.equal((await entries(day))[0].change.room, null);
+  // What is kept is checked like any change.
+  await refused('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, cancelled: true, start_time: '10:00' }] }, 400);
+  await refused('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, cancelled: true, subject_id: 999999 }] }, 400, 'schedule_subject_not_found');
+});
+
+test('a substitute subject deleted while its lesson is cancelled still comes back with name, room and colour', async () => {
+  const { first } = await school();
+  const gym = await ok('POST', '/subjects', { user_id: sam, name: 'Gym', teacher: 'Roth', color: '#059669' });
+  const day = '2027-01-11';
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, subject_id: gym.id }] });
+  const look = (/** @type {any} */ entry) => [entry.lesson.title, entry.lesson.room, entry.lesson.teacher, entry.shift_type.color];
+  const before = look((await entries(day))[0]);
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, subject_id: gym.id, cancelled: true }] });
+  await ok('DELETE', `/subjects/${gym.id}`);
+
+  const [off] = await entries(day);
+  assert.deepEqual([off.lesson.title, off.change.subject_id, off.change.title], ['Maths', null, 'Gym']);
+  const { id: _id, ...stored } = off.change;
+  await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: day, ...stored, cancelled: false }] });
+  assert.deepEqual(look((await entries(day))[0]), before);
 });
 
 test('a day change is refused when it names nothing, a date twice or a day without the lesson, and then writes nothing', async () => {

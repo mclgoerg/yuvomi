@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} tiết rơi vào giờ nghỉ.",
             "inTimeOff_one": "{{count}} tiết rơi vào giờ nghỉ.",
             "changedCount": "{{count}} thay đổi",
-            "changedCount_one": "{{count}} thay đổi"
+            "changedCount_one": "{{count}} thay đổi",
+            "shiftChanged": "Ca của ngày này đã được thay đổi trong lúc đó. Chưa lưu gì và ngày đã được tải lại.",
+            "replaced": "Đã thay thế: {{what}}."
         }
     },
     "pairDisplay": {

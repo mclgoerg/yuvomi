@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} pelajaran jatuh di waktu bebas.",
             "inTimeOff_one": "{{count}} pelajaran jatuh di waktu bebas.",
             "changedCount": "{{count}} diubah",
-            "changedCount_one": "{{count}} diubah"
+            "changedCount_one": "{{count}} diubah",
+            "shiftChanged": "Sif hari ini sudah diubah sementara itu. Tidak ada yang disimpan dan hari dimuat ulang.",
+            "replaced": "Diganti: {{what}}."
         }
     },
     "pairDisplay": {

@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} lessons fall into the time off.",
             "inTimeOff_one": "{{count}} lesson falls into the time off.",
             "changedCount": "{{count}} changed",
-            "changedCount_one": "{{count}} changed"
+            "changedCount_one": "{{count}} changed",
+            "shiftChanged": "The shift of this day was changed in the meantime. Nothing was saved, and the day has been reloaded.",
+            "replaced": "Replaced: {{what}}."
         }
     },
     "pairDisplay": {

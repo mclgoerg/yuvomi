@@ -8580,7 +8580,9 @@
             "changedCount": "{{count}} zmian",
             "changedCount_one": "{{count}} zmiana",
             "changedCount_few": "{{count}} zmiany",
-            "changedCount_many": "{{count}} zmian"
+            "changedCount_many": "{{count}} zmian",
+            "shiftChanged": "Zmiana tego dnia została w międzyczasie zmieniona. Nic nie zapisano, a dzień wczytano ponownie.",
+            "replaced": "Zastąpiono: {{what}}."
         }
     },
     "pairDisplay": {

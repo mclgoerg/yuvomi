@@ -292,6 +292,11 @@
   .schedule-widget-row__sub {
     display: none;
   }
+
+  /* Was ausfaellt oder sich geaendert hat, steht auch auf der breiten Buehne. */
+  .schedule-widget-row__sub.schedule-widget-row__change {
+    display: block;
+  }
 }
 
 .schedule-widget-row__muted {

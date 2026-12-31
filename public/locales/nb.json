@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} timer faller i fritiden.",
             "inTimeOff_one": "{{count}} time faller i fritiden.",
             "changedCount": "{{count}} endret",
-            "changedCount_one": "{{count}} endret"
+            "changedCount_one": "{{count}} endret",
+            "shiftChanged": "Vakten denne dagen er endret i mellomtiden. Ingenting ble lagret, og dagen er lastet inn på nytt.",
+            "replaced": "Erstattet: {{what}}."
         }
     },
     "pairDisplay": {

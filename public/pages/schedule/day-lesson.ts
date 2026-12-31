@@ -127,9 +127,16 @@ export function lessonViewHtml({ entry, lessons, subjects, mode, form, note, not
   const noteForm = '<form class="day-sheet__field" data-form="lesson-note"><label class="day-sheet__label" for="day-lesson-note">' + esc(t('schedule.lesson.note')) + '</label>'
     + '<div class="day-sheet__inline" data-dialog-actions><input class="form-input" id="day-lesson-note" name="note" maxlength="200" autocomplete="off" placeholder="' + esc(t('schedule.lesson.notePlaceholder')) + '" value="' + esc(note) + '">'
     + '<button type="submit" class="btn btn--secondary" data-note-save' + (noteDirty ? '' : ' hidden') + '>' + esc(t('schedule.save')) + '</button></div></form>';
-  const later = !cancelled && lessons.some((other) => other !== entry && !isCancelled(other) && (other.shift_type?.start_time ?? '') >= (entry.shift_type?.start_time ?? ''));
-  const end = later ? endBefore(lessons, entry) : '';
-  const rows = (later ? '<button type="button" class="day-sheet__row" data-panel="lesson-cancel-from"><span>' + esc(t('schedule.lesson.cancelFrom')) + '</span><span class="day-sheet__row-hint">' + esc(end ? t('schedule.lesson.endsAt', { time: clock(end) }) : t('schedule.lesson.allCancelled')) + '</span></button>' : '')
+  // "From here on" means this plan: a club date in the evening stays.
+  const samePlan = lessons.filter((other) => other.plan_id === entry.plan_id);
+  const later = !cancelled && samePlan.some((other) => other !== entry && !isCancelled(other) && (other.shift_type?.start_time ?? '') >= (entry.shift_type?.start_time ?? ''));
+  const end = later ? endBefore(samePlan, entry) : '';
+  // With a date of another plan still to come, "done at" and "all cancelled" are not true: the number then.
+  const follows = later && lessons.some((other) => other.plan_id !== entry.plan_id && !isCancelled(other)
+    && (!end || (other.shift_type?.end_time ?? '') > end || (other.shift_type?.start_time ?? '') >= end));
+  const going = samePlan.filter((other) => !isCancelled(other) && (other.shift_type?.start_time ?? '') >= (entry.shift_type?.start_time ?? '')).length;
+  const hint = follows ? t('schedule.plans.lessons', { count: going }) : end ? t('schedule.lesson.endsAt', { time: clock(end) }) : t('schedule.lesson.allCancelled');
+  const rows = (later ? '<button type="button" class="day-sheet__row" data-panel="lesson-cancel-from"><span>' + esc(t('schedule.lesson.cancelFrom')) + '</span><span class="day-sheet__row-hint">' + esc(hint) + '</span></button>' : '')
     + (entry.change ? '<button type="button" class="day-sheet__row" data-panel="lesson-clear"><span>' + esc(t('schedule.lesson.remove')) + '</span><span class="day-sheet__row-hint"><i data-lucide="undo-2" class="sv-flip" aria-hidden="true"></i></span></button>' : '');
   return back + cardHtml(entry, dateKey, person)
     + '<div class="day-lesson__actions">' + tiles + '</div>'

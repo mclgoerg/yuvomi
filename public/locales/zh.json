@@ -8140,7 +8140,9 @@
             "inTimeOff": "有 {{count}} 节课落在空闲时间。",
             "inTimeOff_one": "有 {{count}} 节课落在空闲时间。",
             "changedCount": "{{count}} 项更改",
-            "changedCount_one": "{{count}} 项更改"
+            "changedCount_one": "{{count}} 项更改",
+            "shiftChanged": "这一天的班次在此期间已被更改。未保存任何内容，已重新加载当天。",
+            "replaced": "已替换：{{what}}。"
         }
     },
     "pairDisplay": {

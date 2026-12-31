@@ -7942,7 +7942,9 @@
             "inTimeOff": "{{count}} aulas caem no tempo livre.",
             "inTimeOff_one": "{{count}} aula cai no tempo livre.",
             "changedCount": "{{count}} alterações",
-            "changedCount_one": "{{count}} alteração"
+            "changedCount_one": "{{count}} alteração",
+            "shiftChanged": "O turno deste dia foi alterado nesse meio-tempo. Nada foi salvo e o dia foi recarregado.",
+            "replaced": "Substituído: {{what}}."
         }
     },
     "waste": {

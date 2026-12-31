@@ -8142,7 +8142,9 @@
             "inTimeOff": "{{count}} cours tombent dans le temps libre.",
             "inTimeOff_one": "{{count}} cours tombe dans le temps libre.",
             "changedCount": "{{count}} modifiés",
-            "changedCount_one": "{{count}} modifié"
+            "changedCount_one": "{{count}} modifié",
+            "shiftChanged": "Le poste de ce jour a été modifié entre-temps. Rien n’a été enregistré et la journée a été rechargée.",
+            "replaced": "Remplacé : {{what}}."
         }
     },
     "pairDisplay": {

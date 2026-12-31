@@ -8142,7 +8142,9 @@
             "inTimeOff": "{{count}} clases caen en el tiempo libre.",
             "inTimeOff_one": "{{count}} clase cae en el tiempo libre.",
             "changedCount": "{{count}} cambios",
-            "changedCount_one": "{{count}} cambio"
+            "changedCount_one": "{{count}} cambio",
+            "shiftChanged": "El turno de este día se ha cambiado mientras tanto. No se ha guardado nada y se ha vuelto a cargar el día.",
+            "replaced": "Sustituido: {{what}}."
         }
     },
     "pairDisplay": {

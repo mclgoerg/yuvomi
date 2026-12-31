@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} lesuren vallen in de vrije tijd.",
             "inTimeOff_one": "{{count}} lesuur valt in de vrije tijd.",
             "changedCount": "{{count}} gewijzigd",
-            "changedCount_one": "{{count}} gewijzigd"
+            "changedCount_one": "{{count}} gewijzigd",
+            "shiftChanged": "De dienst van deze dag is intussen gewijzigd. Er is niets opgeslagen en de dag is opnieuw geladen.",
+            "replaced": "Vervangen: {{what}}."
         }
     },
     "pairDisplay": {

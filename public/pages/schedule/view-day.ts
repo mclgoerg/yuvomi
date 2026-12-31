@@ -219,7 +219,7 @@ function timelineHtml() {
       // A lesson is too low for a second line: there the sign of the month stands for the words.
       const low = end - start < 75;
       const sign = changed.length && low ? `<i data-lucide="${isCancelled(entry) ? 'ban' : 'repeat'}" class="sv-month__sign sv-block__sign" aria-hidden="true"></i>` : '';
-      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}"${lessonAttr(entry)} aria-label="${esc([`${personName(day.userId)}: ${word} ${time}`, ...changed].join(', '))}">`
+      return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${row.cont && entry.source === 'plan' ? entry.date_key : day.dateKey}"${lessonAttr(entry)} aria-label="${esc([`${personName(day.userId)}: ${word} ${time}`, ...changed].join(', '))}">`
         + wordHtml(word, entryShort(entry, day.timetable))
         + (end - start >= 100 ? `<span class="sv-block__time">${esc(time)}</span>` : '')
         + sign

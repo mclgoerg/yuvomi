@@ -619,7 +619,7 @@ const changeItem = {
   properties: {
     item_id: { type: 'integer' },
     date_key: day('The day'),
-    cancelled: { type: 'boolean', description: 'Then only the note is kept.' },
+    cancelled: { type: 'boolean', description: 'The lesson does not take place. The other fields are stored and not shown until it takes place again; send them along to keep them.' },
     subject_id: nullableInt('Substituted subject, of the same person.'),
     title: planText('Substituted title.'),
     room: planText('Other room.'),

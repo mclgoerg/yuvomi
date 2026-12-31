@@ -8383,7 +8383,9 @@
             "inTimeOff_few": "{{count}} hodiny spadají do volného času.",
             "changedCount": "{{count}} změn",
             "changedCount_one": "{{count}} změna",
-            "changedCount_few": "{{count}} změny"
+            "changedCount_few": "{{count}} změny",
+            "shiftChanged": "Směna tohoto dne se mezitím změnila. Nic se neuložilo a den byl znovu načten.",
+            "replaced": "Nahrazeno: {{what}}."
         }
     },
     "pairDisplay": {

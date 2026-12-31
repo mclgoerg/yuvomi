@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} μαθήματα πέφτουν στον ελεύθερο χρόνο.",
             "inTimeOff_one": "{{count}} μάθημα πέφτει στον ελεύθερο χρόνο.",
             "changedCount": "{{count}} αλλαγές",
-            "changedCount_one": "{{count}} αλλαγή"
+            "changedCount_one": "{{count}} αλλαγή",
+            "shiftChanged": "Η βάρδια αυτής της ημέρας άλλαξε στο μεταξύ. Δεν αποθηκεύτηκε τίποτα και η ημέρα φορτώθηκε ξανά.",
+            "replaced": "Αντικαταστάθηκε: {{what}}."
         }
     },
     "pairDisplay": {

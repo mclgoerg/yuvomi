@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} classes cauen en el temps lliure.",
             "inTimeOff_one": "{{count}} classe cau en el temps lliure.",
             "changedCount": "{{count}} canvis",
-            "changedCount_one": "{{count}} canvi"
+            "changedCount_one": "{{count}} canvi",
+            "shiftChanged": "El torn d’aquest dia s’ha canviat mentrestant. No s’ha desat res i s’ha tornat a carregar el dia.",
+            "replaced": "Substituït: {{what}}."
         }
     },
     "pairDisplay": {

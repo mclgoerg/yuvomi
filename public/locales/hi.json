@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} पीरियड खाली समय में पड़ते हैं।",
             "inTimeOff_one": "{{count}} पीरियड खाली समय में पड़ता है।",
             "changedCount": "{{count}} बदलाव",
-            "changedCount_one": "{{count}} बदलाव"
+            "changedCount_one": "{{count}} बदलाव",
+            "shiftChanged": "इस दिन की शिफ़्ट इस बीच बदल दी गई है। कुछ भी सहेजा नहीं गया और दिन फिर से लोड किया गया है।",
+            "replaced": "बदला गया: {{what}}।"
         }
     },
     "pairDisplay": {

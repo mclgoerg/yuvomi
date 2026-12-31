@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} زنگ در وقت آزاد است.",
             "inTimeOff_one": "{{count}} زنگ در وقت آزاد است.",
             "changedCount": "{{count}} تغییر",
-            "changedCount_one": "{{count}} تغییر"
+            "changedCount_one": "{{count}} تغییر",
+            "shiftChanged": "شیفت این روز در این فاصله تغییر کرده است. چیزی ذخیره نشد و روز دوباره بارگیری شد.",
+            "replaced": "جایگزین شد: {{what}}."
         }
     },
     "pairDisplay": {

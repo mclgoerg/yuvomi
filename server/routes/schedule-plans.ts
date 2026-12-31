@@ -156,7 +156,7 @@ router.delete('/subjects/:id', validateRequest(), answering((req, res, database)
       SELECT plan_id FROM schedule_x_plan_items WHERE subject_id = @id
       UNION SELECT i.plan_id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE c.subject_id = @id)`).run({ id: subject.id });
     const changed = database.prepare(`SELECT c.id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id
-      WHERE c.cancelled = 0 AND (c.subject_id = @id OR i.subject_id = @id)`).all({ id: subject.id }) as Row[];
+      WHERE c.subject_id = @id OR i.subject_id = @id`).all({ id: subject.id }) as Row[];
     const shown = changed.map((change) => ({ id: change.id, before: lessonShown(database, change.id) }));
     // Lessons keep what they showed: the name becomes the title. Day changes
     // first, while the items still say whether they have a room of their own.
@@ -496,8 +496,6 @@ function changeBody(row: Row | undefined) {
 function changeFrom(row: Row) {
   const change: Row = { cancelled: Boolean(row.cancelled), subject_id: row.subject_id ?? null };
   for (const key of ['title', 'room', 'teacher', 'start_time', 'end_time', 'note']) change[key] = textOrNull(row[key]);
-  // A cancelled lesson has nothing to substitute.
-  if (change.cancelled) Object.assign(change, { subject_id: null, title: null, room: null, teacher: null, start_time: null, end_time: null });
   return change;
 }
 
@@ -545,7 +543,8 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
     const upsert = database.prepare(`INSERT INTO schedule_x_day_changes (item_id, date_key, ${CHANGE_COLUMNS.join(', ')})
       VALUES (@item_id, @date_key, ${named(CHANGE_COLUMNS)})
       ON CONFLICT (item_id, date_key) DO UPDATE SET ${CHANGE_COLUMNS.map((key) => `${key} = excluded.${key}`).join(', ')},
-        kept_color = NULL, kept_no_room = 0`);
+        kept_color = CASE WHEN excluded.subject_id IS subject_id AND excluded.title IS title THEN kept_color END,
+        kept_no_room = CASE WHEN excluded.subject_id IS subject_id AND excluded.title IS title AND excluded.room IS room THEN kept_no_room ELSE 0 END`);
     const previous = [];
     for (const { itemId, dateKey, change } of writes) {
       previous.push({ item_id: itemId, date_key: dateKey, change: changeBody(find.get(itemId, dateKey) as Row | undefined) });

@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} Stunden liegen in der freien Zeit.",
             "inTimeOff_one": "{{count}} Stunde liegt in der freien Zeit.",
             "changedCount": "{{count}} geändert",
-            "changedCount_one": "{{count}} geändert"
+            "changedCount_one": "{{count}} geändert",
+            "shiftChanged": "Die Schicht dieses Tages wurde inzwischen geändert. Nichts wurde gespeichert, der Tag wurde neu geladen.",
+            "replaced": "Ersetzt: {{what}}."
         }
     },
     "pairDisplay": {

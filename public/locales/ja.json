@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}}コマが空き時間にあります。",
             "inTimeOff_one": "{{count}}コマが空き時間にあります。",
             "changedCount": "変更 {{count}}件",
-            "changedCount_one": "変更 {{count}}件"
+            "changedCount_one": "変更 {{count}}件",
+            "shiftChanged": "この日のシフトは途中で変更されました。何も保存せず、日を再読み込みしました。",
+            "replaced": "置き換えました: {{what}}。"
         }
     },
     "pairDisplay": {

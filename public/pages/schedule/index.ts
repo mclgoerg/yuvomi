@@ -581,6 +581,7 @@ function sameDayInMonth(dateKey: string, delta: number) {
 }
 
 async function showDate(dateKey: string, step: number | null = null) {
+  if (!(await mayDropPanel())) return;
   ui.date = dateKey;
   // An open editor belongs to the day it was opened for.
   dropRailPanel();

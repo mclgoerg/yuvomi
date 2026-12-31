@@ -13,9 +13,10 @@ import { memberRanks, memberRankOf } from '/utils/member-order.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { confirmModal, confirmOverModal, closeModal, captureModalContext } from '/components/modal/index.ts';
 import { changeWords, isCancelled, isPlanEntry, lessonRoom, lessonTeacher } from '/utils/schedule-plan.ts';
-import { showPanel, typingIn, type Panel, type PanelControl } from './panel.ts';
+import { showPanel, typingIn, panelHost, mayDropPanel, type Panel, type PanelControl } from './panel.ts';
+import { setLeaveGuard } from '/utils/leave-guard.ts';
 import { recentFieldValues } from './model.ts';
-import { enqueueDay, daySettled, freshOverrides, pendingIntents, withIntents, type DayIntent, type DayResult } from './day-queue.ts';
+import { enqueueDay, daySettled, freshOverrides, pendingIntents, withIntents, isLessonIntent, type DayIntent, type DayResult } from './day-queue.ts';
 import { lessonViewHtml, timesHtml, patchOf, formDefaults, lessonsInTimeOff, type LessonForm, type LessonMode, type Subject } from './day-lesson.ts';
 import { restExtras, type LessonPatch } from './lesson-change.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
@@ -195,10 +196,17 @@ export interface DayDraft {
   form: LessonForm;
   /** The person's own subjects, for a substitute. */
   subjects: Subject[];
+  /** Text a failed write gave back for a lesson (or the day, null) that is not open now. */
+  held: Map<number | null, Held>;
+  /** The shift type the times form was opened for. */
+  formType?: number | null;
 }
 
+/** A form as it was filled in when its write failed. */
+interface Held { mode: LessonMode; form: LessonForm }
+
 export const newDayDraft = (userId: number, dateKey: string, entries: ScheduleEntry[] = [], previous: ScheduleEntry[] = [], choose?: number[]): DayDraft =>
-  ({ userId, dateKey, entries, previous, note: null, fields: {}, typing: null, allTypes: false, choose, lesson: null, mode: null, form: {}, subjects: [] });
+  ({ userId, dateKey, entries, previous, note: null, fields: {}, typing: null, allTypes: false, choose, lesson: null, mode: null, form: {}, subjects: [], held: new Map() });
 
 /** The entries as they read once the queue is through. */
 const shownEntries = (draft: DayDraft) => withIntents(draft.entries, pendingIntents(draft.userId, draft.dateKey));
@@ -540,10 +548,10 @@ function lostText(intents: DayIntent[]) {
 }
 
 /** What was typed or filled in, by where it stood. */
-interface Typed { note: string | null; fields: Record<string, string>; lesson: number | null; mode: LessonMode; form: LessonForm }
+interface Typed { note: string | null; fields: Record<string, string>; lesson: number | null; held: Map<number | null, Held> }
 
 /** The form a failed write came from, filled as it was. */
-function formBehind(intent: DayIntent): { lesson: number | null; mode: LessonMode; form: LessonForm } | null {
+function formBehind(intent: DayIntent): (Held & { lesson: number | null }) | null {
   if (intent.kind === 'times') return intent.start ? { lesson: null, mode: 'times', form: { start: intent.start, end: intent.end!, rest: String(intent.rest ?? '') } } : null;
   if (intent.kind !== 'lesson') return null;
   const { patch, itemId: lesson } = intent;
@@ -554,32 +562,57 @@ function formBehind(intent: DayIntent): { lesson: number | null; mode: LessonMod
   return null;
 }
 
+/** Adds a returned form to those kept, per lesson; of two failures the later one holds what was typed last. */
+function hold(held: Map<number | null, Held>, lesson: number | null, back: Held) {
+  const earlier = held.get(lesson);
+  held.set(lesson, { mode: back.mode ?? earlier?.mode ?? null, form: { ...earlier?.form, ...back.form } });
+}
+
+/** Puts what is kept for the view that is shown into its form. What was typed since is newer. */
+function reopen(draft: DayDraft) {
+  const back = draft.held.get(draft.lesson);
+  if (!back || draft.loading) return;
+  draft.held.delete(draft.lesson);
+  draft.mode ??= back.mode;
+  draft.form = { ...back.form, ...draft.form };
+}
+
+const unsavedKey = (userId: number, dateKey: string) => `${userId}:${dateKey}`;
+
+function unsavedFor(key: string, lesson: number | null = null) {
+  const kept = unsaved.get(key) ?? { note: null, fields: {}, lesson, held: new Map<number | null, Held>() };
+  unsaved.set(key, kept);
+  return kept;
+}
+
+/** The day is left (closed, or another one is shown): what is kept for its lessons stays with the day. */
+function park(draft: DayDraft) {
+  if (!draft.held.size) return;
+  const { held } = unsavedFor(unsavedKey(draft.userId, draft.dateKey));
+  for (const [lesson, back] of draft.held) hold(held, lesson, back);
+  draft.held = new Map();
+}
+
 /** Typed text of a failed write goes back to where it was typed. */
 function giveBack(userId: number, dateKey: string, intents: DayIntent[], origin?: DayDraft) {
   const note = intents.find((intent): intent is Extract<DayIntent, { kind: 'note' }> => intent.kind === 'note');
   const fields = intents.filter((intent): intent is Extract<DayIntent, { kind: 'field' }> => intent.kind === 'field' && Boolean(intent.typed));
   const forms = intents.map(formBehind).filter((form) => form !== null);
   if (!note && !fields.length && !forms.length) return;
-  const restore = (target: Typed) => {
+  const restore = (target: { note: string | null; fields: Record<string, string>; held: Map<number | null, Held> }) => {
     // What was typed since is newer.
     if (note) target.note ??= note.text;
     for (const field of fields) target.fields[field.fieldId] ??= field.value;
-    for (const back of forms) {
-      if (target.lesson !== back.lesson) continue;
-      target.mode ??= back.mode;
-      target.form = { ...back.form, ...target.form };
-    }
+    for (const back of forms) hold(target.held, back.lesson, back);
   };
   const open = shows(userId, dateKey);
   if (open) {
     restore(open);
+    reopen(open);
     if (fields.length) open.typing ??= fields[0].fieldId;
     return;
   }
-  const key = `${userId}:${dateKey}`;
-  const kept = unsaved.get(key) ?? { note: null, fields: {}, lesson: forms[0]?.lesson ?? null, mode: null, form: {} };
-  restore(kept);
-  unsaved.set(key, kept);
+  restore(unsavedFor(unsavedKey(userId, dateKey), forms[0]?.lesson ?? null));
   // No day sheet and no other dialog: the day comes back with the text in it.
   if (!mounted && origin && !document.querySelector('.modal-panel')) {
     const again = newDayDraft(userId, dateKey, origin.entries, origin.previous, origin.choose);
@@ -590,18 +623,17 @@ function giveBack(userId: number, dateKey: string, intents: DayIntent[], origin?
 }
 
 function takeUnsaved(draft: DayDraft) {
-  const key = `${draft.userId}:${draft.dateKey}`;
+  const key = unsavedKey(draft.userId, draft.dateKey);
   const kept = unsaved.get(key);
-  if (!kept) return;
-  unsaved.delete(key);
-  draft.note ??= kept.note;
-  draft.fields = { ...kept.fields, ...draft.fields };
-  draft.typing ??= Object.keys(kept.fields)[0] ?? null;
-  draft.lesson ??= kept.lesson;
-  if (draft.lesson === kept.lesson) {
-    draft.mode ??= kept.mode;
-    draft.form = { ...kept.form, ...draft.form };
+  if (kept) {
+    unsaved.delete(key);
+    draft.note ??= kept.note;
+    draft.fields = { ...kept.fields, ...draft.fields };
+    draft.typing ??= Object.keys(kept.fields)[0] ?? null;
+    draft.lesson ??= kept.lesson;
+    for (const [lesson, back] of kept.held) hold(draft.held, lesson, back);
   }
+  reopen(draft);
 }
 
 /** The undo toast of a write, or what was left out of one that wrote nothing. */
@@ -611,6 +643,7 @@ function announce(userId: number, dateKey: string, intents: DayIntent[], result:
   const extra = [
     gone.length ? t('schedule.views.valuesDropped', { values: valuesText(gone) }) : '',
     missed.length ? t('schedule.views.notSaved', { what: valuesText(missed) }) : '',
+    result.replaced.length ? t('schedule.lesson.replaced', { what: result.replaced.map((entry) => `${entry.shift_type!.name} ${timeText(entry)}`).join(', ') }) : '',
   ].filter(Boolean).join(' ');
   const { previous } = result;
   if (!previous) {
@@ -628,6 +661,12 @@ function announce(userId: number, dateKey: string, intents: DayIntent[], result:
  */
 export function sendDay(userId: number, dateKey: string, intents: DayIntent[], { origin, refresh = refreshDays }: { origin?: DayDraft; refresh?: Refresh } = {}): Promise<boolean> {
   if (!intents.length) return Promise.resolve(true);
+  // A day and its lessons are written by different calls, so each gets a queue entry and a message of its own.
+  const lessons = intents.filter(isLessonIntent);
+  if (lessons.length && lessons.length < intents.length) {
+    const both = [intents.filter((intent) => !isLessonIntent(intent)), lessons].map((part) => sendDay(userId, dateKey, part, { origin, refresh }));
+    return Promise.all(both).then((saved) => saved.every(Boolean));
+  }
   const job = enqueueDay(userId, dateKey, intents);
   redraw();
   return job.then(async (result) => {
@@ -639,7 +678,16 @@ export function sendDay(userId: number, dateKey: string, intents: DayIntent[], {
     // The write stands whatever the reload does.
     if (result.previous) await reloadAfterWrite(refresh, offer);
     return true;
-  }, (error) => {
+  }, async (error) => {
+    // Old times are not offered for the new shift: the day is read again instead.
+    if (error?.message === 'times_shift_changed') {
+      showToast(t('schedule.lesson.shiftChanged'), 'warning');
+      const open = shows(userId, dateKey);
+      if (open) await loadDraft(open).catch(toastError);
+      redraw();
+      await reloadAfterWrite(refresh);
+      return false;
+    }
     giveBack(userId, dateKey, intents, origin);
     redraw();
     showToast(t('schedule.views.notSaved', { what: lostText(intents) }) + ' ' + scheduleErrorMessage(error), 'danger');
@@ -720,6 +768,7 @@ async function moveTo(draft: DayDraft, patch: Partial<DayDraft>, control: PanelC
   // The field belongs to the day that is left.
   typingIn(control.host)?.blur();
   void flushDraft(draft);
+  park(draft);
   Object.assign(draft, patch, { entries: [], previous: [], note: null, fields: {}, typing: null, lesson: null, mode: null, form: {}, subjects: [], loading: true, failed: false });
   control.refresh();
   try { if (!(await loadDraft(draft))) return; } catch (error) {
@@ -773,6 +822,7 @@ function showLesson(draft: DayDraft, itemId: number | null, control: PanelContro
   void flushDraft(draft);
   const left = draft.lesson;
   Object.assign(draft, { lesson: itemId, mode: null, form: {} });
+  reopen(draft);
   control.refresh();
   // Back on the day, the lesson that was open has the focus again.
   hostNow(control).querySelector<HTMLElement>(itemId == null ? `[data-panel="lesson"][data-item="${left}"]` : '.day-lesson__card h3')?.focus();
@@ -786,6 +836,7 @@ async function loadSubjects(draft: DayDraft) {
 
 function showForm(draft: DayDraft, mode: LessonMode, control: PanelControl) {
   draft.mode = draft.mode === mode ? null : mode;
+  if (mode === 'times') draft.formType = outlook(draft).typeId;
   draft.form = draft.form.note === undefined ? {} : { note: draft.form.note };
   control.refresh();
   if (draft.mode === 'room') hostNow(control).querySelector<HTMLInputElement>('[data-form="room"] input')?.focus();
@@ -812,18 +863,17 @@ async function changeLesson(draft: DayDraft, patch: LessonPatch, control?: Panel
   await sent;
 }
 
-async function cancelLessons(draft: DayDraft, which: { from?: string; ids?: number[] }) {
+async function cancelLessons(draft: DayDraft, which: { from?: string; plan?: number; ids?: number[] }) {
   const text = takeText(draft);
-  // The day's note and the lessons are written apart.
-  if (draft.lesson == null) void sendDay(draft.userId, draft.dateKey, text);
-  await sendDay(draft.userId, draft.dateKey, [...(draft.lesson == null ? [] : text), { kind: 'cancel-lessons', ...which }]);
+  await sendDay(draft.userId, draft.dateKey, [...text, { kind: 'cancel-lessons', ...which }], { origin: { ...draft } });
 }
 
 async function changeTimes(draft: DayDraft, start: string | null, end: string | null, rest: number | null) {
+  const typeId = draft.formType !== undefined ? draft.formType : outlook(draft).typeId;
   void flushDraft(draft);
   draft.mode = null;
   draft.form = {};
-  await sendDay(draft.userId, draft.dateKey, [{ kind: 'times', start, end, rest }], { origin: { ...draft } });
+  await sendDay(draft.userId, draft.dateKey, [{ kind: 'times', start, end, rest, typeId }], { origin: { ...draft } });
 }
 
 async function onLessonClick(draft: DayDraft, button: HTMLElement, control: PanelControl) {
@@ -841,7 +891,7 @@ async function onLessonClick(draft: DayDraft, button: HTMLElement, control: Pane
   } else if (action === 'lesson-cancel') await changeLesson(draft, { do: 'cancel' }, control);
   else if (action === 'lesson-hold') await changeLesson(draft, { do: 'hold' }, control);
   else if (action === 'lesson-clear') await changeLesson(draft, { do: 'clear' }, control);
-  else if (action === 'lesson-cancel-from') await cancelLessons(draft, { from: openLesson(draft)?.shift_type?.start_time ?? '' });
+  else if (action === 'lesson-cancel-from') await cancelLessons(draft, { from: openLesson(draft)?.shift_type?.start_time ?? '', plan: openLesson(draft)?.plan_id });
   else if (action === 'cancel-off') await cancelLessons(draft, { ids: lessonsInTimeOff(onlyEntry(draft), shownEntries(draft)).map((entry) => entry.plan_item_id!) });
   else if (action === 'times-normal') await changeTimes(draft, null, null, null);
   else return false;
@@ -957,14 +1007,33 @@ function onChange(draft: DayDraft, event: UiEvent, control: PanelControl) {
   if (button) button.hidden = !isDirty(draft);
 }
 
+let dropGuard: (() => void) | null = null;
+
+/** In the column, another view or module takes an open form away: ask first, as another day does. */
+function guardForm(draft: DayDraft) {
+  dropGuard?.();
+  dropGuard = null;
+  if (!panelHost.isWide() || draft.mode == null) return;
+  dropGuard = setLeaveGuard(async () => {
+    if (formDirty(draft) && !(await mayDropPanel())) return false;
+    // Given up: nothing asks a second time, a typed note is still saved on the way out.
+    draft.mode = null;
+    return true;
+  });
+}
+
 export function dayPanel(draft: DayDraft): Panel {
   return {
     title: canWrite(draft.userId) ? t('schedule.views.dayTitle') : t('schedule.views.day'),
     onClose: () => {
       if (mounted?.draft === draft) mounted = null;
+      dropGuard?.();
+      dropGuard = null;
       void flushDraft(draft);
+      park(draft);
     },
     onMount: (control) => { mounted = { draft, control }; },
+    onPaint: () => guardForm(draft),
     target: () => ({ userId: draft.userId, dateKey: draft.dateKey }),
     hasInput: () => formDirty(draft),
     body: () => daySheetHtml(draft),

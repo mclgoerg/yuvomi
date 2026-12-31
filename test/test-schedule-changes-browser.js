@@ -27,6 +27,9 @@ const LESSONS = [
   { id: 12, name: 'German', start: '08:50', end: '09:35', room: 'N2' },
   { id: 13, name: 'Sport', start: '09:55', end: '10:40', room: 'Hall' },
 ];
+/** A date of another plan on the same day. */
+const CLUB = { id: 20, name: 'Handball', start: '17:00', end: '18:00', room: 'Court', plan_id: 9 };
+let club = false;
 const SUBJECTS = [{ id: 5, user_id: 1, name: 'English', room: 'B12', teacher: 'Lind' }];
 const DAY = '2026-12-09';
 const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,7 +64,7 @@ function lessonEntry(/** @type {any} */ lesson) {
   const subject = SUBJECTS.find((item) => item.id === active?.subject_id);
   const name = active?.title ?? subject?.name ?? lesson.name;
   return {
-    user_id: 1, date_key: DAY, source: 'plan', plan_id: 4, plan_item_id: lesson.id, plan: { name: 'Class 7b', category: 'school', kind: 'timetable' },
+    user_id: 1, date_key: DAY, source: 'plan', plan_id: /** @type {any} */ (lesson).plan_id ?? 4, plan_item_id: lesson.id, plan: { name: 'Class 7b', category: 'school', kind: 'timetable' },
     lesson: { subject_id: subject?.id ?? null, title: name, room: active?.room ?? (subject ? subject.room : lesson.room), teacher: active?.teacher ?? subject?.teacher ?? null, period: lesson.id - 10 },
     shift_type: { id: null, name, short_code: name.slice(0, 2), color: '#2563EB', start_time: active?.start_time ?? lesson.start, end_time: active?.end_time ?? lesson.end, fields: [] },
     cancelled: Boolean(change?.cancelled), note: change?.note ?? null, change: change ? { id: lesson.id, ...change } : null,
@@ -70,7 +73,7 @@ function lessonEntry(/** @type {any} */ lesson) {
 }
 const entries = () => [
   ...(override ? [shiftEntry(override, 'override', {})] : rotation ? [shiftEntry({ shift_type_id: 1 }, 'pattern', { pattern_id: 3 })] : []),
-  ...(!override || override.keep_lessons ? LESSONS.map(lessonEntry) : []),
+  ...(!override || override.keep_lessons ? [...LESSONS, ...(club ? [CLUB] : [])].map(lessonEntry) : []),
   ...extras.map((row) => shiftEntry(row, 'extra', { extra_id: row.id })),
 ];
 /** A lesson's stored change in short: only what differs from nothing. */
@@ -163,6 +166,7 @@ async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promis
   override = null;
   extras = [];
   rotation = false;
+  club = false;
   setup();
   writes.length = 0;
   delay = 0;
@@ -258,7 +262,7 @@ test('substitute: an own subject brings its usual room, a typed one stands as ty
 test('cancel from here takes the later lessons in one call; undo restores what each was', () => onPage(250, async (page) => {
   await tap(page, panel('lesson-cancel-from'));
   await settled();
-  assert.deepEqual([held(11), held(12), held(13)], [null, { cancelled: true }, { cancelled: true }]);
+  assert.deepEqual([held(11), held(12), held(13)], [null, { cancelled: true, room: 'X9' }, { cancelled: true }]);
   assert.equal(writes.length, 1);
   await undo(page);
   assert.deepEqual([held(11), held(12), held(13)], [null, { room: 'X9' }, null]);
@@ -327,6 +331,130 @@ test('keyboard in the right-hand column: the room field gets the focus, a cancel
   await page.$eval(panel('lesson-cancel'), (/** @type {any} */ el) => el.focus());
   await page.keyboard.press('Space');
   await settled();
-  assert.deepEqual(held(11), { cancelled: true });
+  assert.deepEqual(held(11), { cancelled: true, room: 'C3' });
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement).dataset.panel), 'lesson-hold');
 }, { width: 1280, lesson: 11 }));
+
+const toasts = (/** @type {any} */ page) => page.$$eval('.toast', (/** @type {any[]} */ all) => all.map((toast) => toast.textContent.replace(/\s+/g, ' ')).join(' | '));
+/** The button of the dialog on top that reads `label`. */
+const answer = async (/** @type {any} */ page, /** @type {string} */ label) => {
+  await page.waitForFunction((/** @type {string} */ wanted) => [...document.querySelectorAll('.modal-panel button')].some((button) => button.textContent?.trim() === wanted), {}, label);
+  await page.evaluate((/** @type {string} */ wanted) => /** @type {any} */ ([...document.querySelectorAll('.modal-panel button')].reverse().find((button) => button.textContent?.trim() === wanted)).click(), label);
+  await sleep(400);
+};
+
+test('"takes place" brings back the substitute, room, time and note a cancelled lesson had', () => onPage(100, async (page) => {
+  const before = { subject_id: 5, room: 'Lab', start_time: '07:00', end_time: '07:45', note: 'coat' };
+  await tap(page, panel('lesson-cancel'));
+  await settled();
+  assert.deepEqual(held(11), { cancelled: true, ...before });
+  await tap(page, panel('lesson-hold'));
+  await settled();
+  assert.deepEqual(held(11), before);
+}, { lesson: 11, setup: () => { changes.set(11, { ...CHANGE, subject_id: 5, room: 'Lab', start_time: '07:00', end_time: '07:45', note: 'coat' }); } }));
+
+test('a day note whose save failed does not swallow the next tap on a lesson', () => onPage(300, async (page) => {
+  fails = (path) => path.startsWith('PUT /schedule/days/');
+  await fill(page, '[data-form="note"] [name="note"]', 'key');
+  await tap(page, '[data-panel="lesson"][data-item="11"]');
+  await settled();
+  fails = () => false;
+  await tap(page, panel('lesson-cancel'));
+  await settled();
+  assert.deepEqual([held(11), override?.note], [{ cancelled: true }, 'key']);
+}, { setup: () => { rotation = true; } }));
+
+test('lesson notes whose save failed come back, each on its lesson, also after the sheet was closed', () => onPage(150, async (page) => {
+  const note = '[data-form="lesson-note"] [name="note"]';
+  const open = async (/** @type {number} */ id) => { await tap(page, `[data-panel="lesson"][data-item="${id}"]`); await sleep(150); };
+  fails = (path) => path === 'PUT /schedule/day-changes';
+  for (const [id, words] of /** @type {const} */ ([[11, 'ruler'], [12, 'poem']])) {
+    await open(id);
+    await fill(page, note, words);
+    await tap(page, panel('lesson-back'));
+    await settled();
+  }
+  await open(11);
+  assert.equal(await page.$eval(note, (/** @type {any} */ el) => el.value), 'ruler');
+  // Leaving saves it, fails again, and it is still there; so is the other one.
+  await tap(page, panel('lesson-back'));
+  await settled();
+  await page.keyboard.press('Escape');
+  await settled();
+  await page.evaluate((/** @type {string} */ date) => /** @type {any} */ (window).__open(date, null), DAY);
+  await page.waitForSelector('.day-sheet');
+  await sleep(1200);
+  for (const [id, words] of /** @type {const} */ ([[12, 'poem'], [11, 'ruler']])) {
+    if (!(await page.$('[data-panel="lesson"][data-item="11"]'))) await tap(page, panel('lesson-back'));
+    await sleep(200);
+    await open(id);
+    assert.equal(await page.$eval(note, (/** @type {any} */ el) => el.value), words);
+  }
+}));
+
+test('"cancel from here" keeps to the plan of the lesson, and says the number while a club date remains', () => onPage(150, async (page) => {
+  assert.match(await text(page, panel('lesson-cancel-from')), /3 lessons/);
+  await tap(page, panel('lesson-cancel-from'));
+  await settled();
+  assert.deepEqual([held(11), held(12), held(13), held(20)], [{ cancelled: true }, { cancelled: true }, { cancelled: true }, null]);
+}, { lesson: 11, setup: () => { club = true; } }));
+
+test('times chosen for a shift that somebody changed meanwhile are not stored; the day is read again', () => onPage(150, async (page) => {
+  await tap(page, panel('mode-times'));
+  await fill(page, '[data-form="times"] [name="end"]', '09:00');
+  override = { ...override, shift_type_id: 2 };
+  await save(page, 'times');
+  await settled();
+  assert.deepEqual([override.shift_type_id, override.start_time, writes.length], [2, null, 0]);
+  assert.match(await toasts(page), /changed in the meantime/);
+  assert.equal(await page.$('[data-form="times"]'), null);
+  assert.equal(await page.$eval('[data-panel="change"][data-type-id="2"]', (/** @type {any} */ el) => el.getAttribute('aria-pressed')), 'true');
+}, { setup: officeDay }));
+
+test('a part-day absence entered by hand is named as replaced; the one the times made is not', () => onPage(100, async (page) => {
+  await leaveEarly(page);
+  assert.match(await toasts(page), /Replaced: Sick/);
+}, { setup: () => { officeDay(); extras = [{ id: 7, user_id: 1, date_key: DAY, shift_type_id: 4, start_time: '12:00', end_time: '14:00', note: 'dentist' }]; } }));
+
+test('own times changed twice name nothing as replaced', () => onPage(100, async (page) => {
+  await leaveEarly(page);
+  await tap(page, panel('mode-times'));
+  await fill(page, '[data-form="times"] [name="end"]', '10:00');
+  await save(page, 'times');
+  await settled();
+  assert.equal(override.end_time, '10:00');
+  assert.doesNotMatch(await toasts(page), /Replaced/);
+}, { setup: officeDay }));
+
+test('in the column an open, filled form asks before another view, module or date takes it', () => onPage(0, async (page) => {
+  const ask = () => page.evaluate(() => { void import('/utils/leave-guard.js').then((guard) => guard.mayLeave('/tasks')).then((may) => { /** @type {any} */ (window).__may = may; }); });
+  const may = () => page.evaluate(() => /** @type {any} */ (window).__may);
+  await tap(page, panel('mode-room'));
+  await fill(page, '[data-form="room"] [name="room"]', 'C3');
+  await ask();
+  await answer(page, 'Cancel');
+  assert.equal(await may(), false);
+  await tap(page, '[data-action="sv-step"][data-direction="next"]');
+  await answer(page, 'Cancel');
+  assert.equal(await page.$eval('[data-form="room"] [name="room"]', (/** @type {any} */ el) => el.value), 'C3');
+  await ask();
+  await answer(page, 'Discard');
+  assert.equal(await may(), true);
+}, { width: 1280, lesson: 11 }));
+
+test('the dashboard tile keeps its lines about cancelled and changed lessons on a wide screen', () => onPage(0, async (page) => {
+  const shown = await page.evaluate(async () => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/styles/dashboard.css';
+    const loaded = new Promise((resolve, reject) => { link.onload = resolve; link.onerror = reject; });
+    document.head.append(link);
+    await loaded;
+    return ['schedule-widget-row__sub', 'schedule-widget-row__sub schedule-widget-row__change'].map((names) => {
+      const line = document.body.appendChild(document.createElement('span'));
+      line.className = names;
+      return getComputedStyle(line).display;
+    });
+  });
+  assert.deepEqual(shown, ['none', 'block']);
+}, { width: 1280 }));

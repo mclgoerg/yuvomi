@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} na aralin ang tumatapat sa libreng oras.",
             "inTimeOff_one": "{{count}} aralin ang tumatapat sa libreng oras.",
             "changedCount": "{{count}} binago",
-            "changedCount_one": "{{count}} binago"
+            "changedCount_one": "{{count}} binago",
+            "shiftChanged": "Nabago na pala ang shift ng araw na ito. Walang na-save, at ni-load muli ang araw.",
+            "replaced": "Pinalitan: {{what}}."
         }
     },
     "pairDisplay": {

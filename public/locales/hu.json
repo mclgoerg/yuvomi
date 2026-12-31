@@ -8140,7 +8140,9 @@
             "inTimeOff": "{{count}} óra esik a szabadidőre.",
             "inTimeOff_one": "{{count}} óra esik a szabadidőre.",
             "changedCount": "{{count}} módosítva",
-            "changedCount_one": "{{count}} módosítva"
+            "changedCount_one": "{{count}} módosítva",
+            "shiftChanged": "A nap műszakját időközben módosították. Semmi nem lett mentve, a napot újra betöltöttük.",
+            "replaced": "Lecserélve: {{what}}."
         }
     },
     "pairDisplay": {

@@ -8580,7 +8580,9 @@
             "changedCount": "Змін: {{count}}",
             "changedCount_one": "{{count}} зміна",
             "changedCount_few": "{{count}} зміни",
-            "changedCount_many": "{{count}} змін"
+            "changedCount_many": "{{count}} змін",
+            "shiftChanged": "Зміну цього дня тим часом змінили. Нічого не збережено, день завантажено знову.",
+            "replaced": "Замінено: {{what}}."
         }
     },
     "pairDisplay": {

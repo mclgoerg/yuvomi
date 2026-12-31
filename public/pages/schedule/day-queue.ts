@@ -19,10 +19,10 @@ export type DayIntent =
   /** Remove the day's own entry. */
   | { kind: 'revert' }
   /** Own times of the day's shift (null = the type's own again); `rest` is the absence for the time left open. */
-  | { kind: 'times'; start: string | null; end: string | null; rest: number | null }
+  | { kind: 'times'; start: string | null; end: string | null; rest: number | null; typeId: number | null }
   | { kind: 'lesson'; itemId: number; name: string; patch: LessonPatch }
-  /** Cancel every lesson starting at or after `from`, or the ones named. */
-  | { kind: 'cancel-lessons'; from?: string; ids?: number[] }
+  /** Cancel every lesson of one plan starting at or after `from`, or the ones named. */
+  | { kind: 'cancel-lessons'; from?: string; plan?: number; ids?: number[] }
   /** Write what an earlier call answered as `previous` (undo). Stands alone in its list. */
   | { kind: 'restore'; undo: DayUndo };
 
@@ -54,6 +54,8 @@ interface DayPlan {
   changed: { shift: boolean; note: boolean; fields: { id: string; value: string }[] };
   /** Values that have no place any more: the shift type has no such field. `tapped` = asked for in this change. */
   dropped: { id: string; value: string; tapped: boolean }[];
+  /** Absences of part of the day that went and that own times had not made like this: somebody entered them. */
+  replaced: ScheduleEntry[];
 }
 
 export interface DayResult extends DayPlan {
@@ -63,7 +65,7 @@ export interface DayResult extends DayPlan {
   previous: DayUndo | null;
 }
 
-const cleared = (): DayPlan => ({ body: null, lessons: [], changed: { shift: false, note: false, fields: [] }, dropped: [] });
+const cleared = (): DayPlan => ({ body: null, lessons: [], changed: { shift: false, note: false, fields: [] }, dropped: [], replaced: [] });
 
 const filled = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
 
@@ -73,14 +75,15 @@ const differing = (a: Record<string, string>, b: Record<string, string>) =>
 type TimesIntent = Extract<DayIntent, { kind: 'times' }>;
 type LessonIntent = Extract<DayIntent, { kind: 'lesson' | 'cancel-lessons' }>;
 
-const isLessonIntent = (intent: DayIntent): intent is LessonIntent => intent.kind === 'lesson' || intent.kind === 'cancel-lessons';
+export const isLessonIntent = (intent: DayIntent): intent is LessonIntent => intent.kind === 'lesson' || intent.kind === 'cancel-lessons';
 
 /** Which lessons an intent means, on the day as given. */
 function lessonTargets(entries: ScheduleEntry[], intent: LessonIntent): { id: number; patch: LessonPatch }[] {
   if (intent.kind === 'lesson') return [{ id: intent.itemId, patch: intent.patch }];
   return entries
     .filter((entry) => entry.source === 'plan' && !entry.cancelled
-      && (intent.ids ? intent.ids.includes(entry.plan_item_id!) : (entry.shift_type?.start_time ?? '') >= (intent.from ?? '')))
+      && (intent.ids ? intent.ids.includes(entry.plan_item_id!)
+        : (intent.plan === undefined || entry.plan_id === intent.plan) && (entry.shift_type?.start_time ?? '') >= (intent.from ?? '')))
     .map((entry) => ({ id: entry.plan_item_id!, patch: { do: 'cancel' } as LessonPatch }));
 }
 
@@ -125,11 +128,20 @@ function planLessons(dateKey: string, entries: ScheduleEntry[], intents: LessonI
   });
 }
 
+/** Of the absences about to go, those that are not just what the day's own times left open. */
+function enteredByHand(going: ScheduleEntry[], row: any) {
+  const type = state.types.find((item) => Number(item.id) === Number(row?.shift_type_id));
+  const made = row?.start_time ? timeOff(type, row.start_time, row.end_time) : [];
+  return going.filter((entry) => entry.note || !made.some((gap) => gap.start_time === entry.shift_type?.start_time && gap.end_time === entry.shift_type?.end_time));
+}
+
 /** Own times of the day's shift, and the absence that covers what they leave open. */
 function planTimes({ row, entries }: FreshDay, intent: TimesIntent, plan: DayPlan): DayPlan {
   const own = entries.filter((entry) => entry.source !== 'extra' && entry.source !== 'plan');
   const only = !row && own.length === 1 ? own[0] : null;
   const typeId = Number((row ? row.shift_type_id : only?.shift_type?.id) ?? 0);
+  // The times were chosen for the shift the form showed, not for one somebody put there since.
+  if (typeId !== Number(intent.typeId ?? 0)) throw new Error('times_shift_changed');
   const type = state.types.find((item) => Number(item.id) === typeId);
   if (!type?.start_time || !type.end_time) throw new Error('times_need_shift');
   const source: any = row ?? only;
@@ -141,6 +153,7 @@ function planTimes({ row, entries }: FreshDay, intent: TimesIntent, plan: DayPla
   const sameRest = spans(old.map((entry) => ({ shift_type_id: entry.shift_type?.id, start_time: entry.shift_type?.start_time, end_time: entry.shift_type?.end_time }))) === spans(add);
   if (sameRest && (row?.start_time ?? null) === intent.start && (row?.end_time ?? null) === intent.end) return plan;
   plan.changed.shift = true;
+  if (!sameRest) plan.replaced = enteredByHand(old, row);
   plan.body = {
     main: {
       shift_type_id: typeId,
@@ -159,6 +172,9 @@ function planTimes({ row, entries }: FreshDay, intent: TimesIntent, plan: DayPla
 function planDay(dateKey: string, { row, entries }: FreshDay, intents: DayIntent[]): DayPlan {
   const plan = cleared();
   const [head] = intents;
+  // Days and lessons are written by different calls: a mixed list would lose one of the two without a word.
+  const lessonIntents = intents.filter(isLessonIntent);
+  if (lessonIntents.length && lessonIntents.length !== intents.length) throw new Error('mixed_intents');
   if (head?.kind === 'restore') {
     const { body, changes } = head.undo;
     const main = body?.main;
@@ -168,13 +184,15 @@ function planDay(dateKey: string, { row, entries }: FreshDay, intents: DayIntent
   }
   if (head?.kind === 'revert') {
     // The absence for the rest of a shortened shift goes with it.
-    const rest = row?.start_time ? restExtras(entries).map((entry) => entry.extra_id) : [];
+    const going = row?.start_time ? restExtras(entries) : [];
+    const rest = going.map((entry) => entry.extra_id);
+    plan.replaced = enteredByHand(going, row);
     if (row) plan.body = { main: null, ...(rest.length ? { extras: { remove: rest } } : {}) };
     return plan;
   }
   if (head?.kind === 'times') return planTimes({ row, entries }, head, plan);
   if (head && isLessonIntent(head)) {
-    plan.lessons = planLessons(dateKey, entries, intents.filter(isLessonIntent));
+    plan.lessons = planLessons(dateKey, entries, lessonIntents);
     return plan;
   }
   // The day's own entries: lessons are never a value of the day.
@@ -229,8 +247,9 @@ function planDay(dateKey: string, { row, entries }: FreshDay, intents: DayIntent
   const keeps = !row && !shifted && lessons ? { keep_lessons: true } : {};
   plan.body = { main: { shift_type_id: typeId, note: note || null, field_values: kept, ...own, ...keeps } };
   // Another shift drops the own times, and with them the absence that filled what they left open.
-  const rest = row?.start_time && typeId !== base.typeId ? restExtras(entries).map((entry) => entry.extra_id) : [];
-  if (rest.length) plan.body.extras = { remove: rest };
+  const going = row?.start_time && typeId !== base.typeId ? restExtras(entries) : [];
+  plan.replaced = enteredByHand(going, row);
+  if (going.length) plan.body.extras = { remove: going.map((entry) => entry.extra_id) };
   return plan;
 }
 

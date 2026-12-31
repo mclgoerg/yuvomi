@@ -53,7 +53,8 @@ function nextChange(entry: ScheduleEntry, patch: LessonPatch): LessonChange | nu
   if (patch.do === 'clear') return null;
   const planned = plannedOf(entry);
   const next: LessonChange = { ...EMPTY, ...changeOf(entry) };
-  if (patch.do === 'cancel') return { ...EMPTY, cancelled: true, note: next.note };
+  // What was changed about the lesson is kept while it is cancelled, and applies again when it takes place.
+  if (patch.do === 'cancel') return { ...next, cancelled: true };
   if (patch.do === 'note') next.note = patch.text.trim() || null;
   else {
     next.cancelled = false;
@@ -85,6 +86,8 @@ export function withPatch(entry: ScheduleEntry, patch: LessonPatch): ScheduleEnt
   if (!change || change.cancelled) [name, room, teacher] = [planned.name, planned.room, planned.teacher];
   else if (patch.do === 'substitute') [name, room, teacher] = [patch.name, change.room ?? patch.shownRoom, change.teacher ?? ''];
   else if (patch.do === 'room') room = change.room ?? planned.room;
+  // Back again, with what was kept; the subject's own name comes with the answer.
+  else if (patch.do === 'hold') [name, room, teacher] = [change.title ?? name, change.room ?? planned.room, change.teacher ?? planned.teacher];
   return {
     ...entry,
     cancelled: Boolean(change?.cancelled),
