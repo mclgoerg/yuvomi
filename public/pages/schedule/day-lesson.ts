@@ -81,7 +81,7 @@ function formHtml(mode: LessonMode, entry: ScheduleEntry, subjects: Subject[], f
     fields = '<div class="day-lesson__times">' + input(t('schedule.lesson.from'), 'start', value.start, { type: 'time', attrs: ' required' })
       + input(t('schedule.lesson.until'), 'end', value.end, { type: 'time', attrs: ' required' }) + '</div>';
   } else return '';
-  return '<form class="day-lesson__form" data-form="' + mode + '">' + fields + '<div class="day-lesson__submit" data-dialog-actions>' + saveButton() + '</div></form>';
+  return '<form class="day-lesson__form" data-form="' + mode + '" data-dialog-actions>' + fields + '<div class="day-lesson__submit">' + saveButton() + '</div></form>';
 }
 
 function cardHtml(entry: ScheduleEntry, dateKey: string, person: string) {
@@ -156,18 +156,18 @@ export function timesHtml({ own, entries, types, rest, mode, form }: {
     + '<span class="day-sheet__row-hint">' + esc(own.own_times ? timeText(own) : t('schedule.lesson.onlyThisDay')) + '<i data-lucide="chevron-' + (open ? 'down' : 'right') + '" class="sv-flip" aria-hidden="true"></i></span></button>';
   const off = lessonsInTimeOff(own, entries);
   const warning = off.length
-    ? '<div class="day-lesson__off" role="status"><p>' + esc(t('schedule.lesson.inTimeOff', { count: off.length })) + '</p><button type="button" class="btn btn--secondary btn--sm" data-panel="cancel-off">' + esc(t('schedule.lesson.cancelThese')) + '</button></div>' : '';
+    ? '<div class="day-lesson__off" role="status" data-dialog-actions><p>' + esc(t('schedule.lesson.inTimeOff', { count: off.length })) + '</p><button type="button" class="btn btn--secondary btn--sm" data-panel="cancel-off">' + esc(t('schedule.lesson.cancelThese')) + '</button></div>' : '';
   if (!open) return '<div class="day-sheet__rows">' + row + '</div>' + warning;
   const value: LessonForm = { ...formDefaults('time', own, [], {}), rest, ...form };
   // The rest of the day: free, or one of the whole-day types (holiday, sick).
   const choices = [{ id: '', name: t('schedule.freeDay') }, ...types.filter((type) => !hasClockTimes(type)).map((type) => ({ id: String(type.id), name: shiftTypeLabel(type) }))];
   const radios = choices.map((choice) => '<label class="day-lesson__choice"><input type="radio" name="rest" value="' + esc(choice.id) + '"' + (value.rest === choice.id ? ' checked' : '') + '><span>' + esc(choice.name) + '</span></label>').join('');
   return '<div class="day-sheet__rows">' + row + '</div>'
-    + '<form class="day-lesson__form" data-form="times"><div class="day-lesson__times">'
+    + '<form class="day-lesson__form" data-form="times" data-dialog-actions><div class="day-lesson__times">'
     + input(t('schedule.lesson.from'), 'start', value.start, { type: 'time', attrs: ' required' })
     + input(t('schedule.lesson.until'), 'end', value.end, { type: 'time', attrs: ' required' }) + '</div>'
     + '<fieldset class="day-lesson__rest"><legend class="day-sheet__label">' + esc(t('schedule.lesson.restIs')) + '</legend><div class="day-sheet__chips">' + radios + '</div></fieldset>'
-    + '<div class="day-lesson__submit" data-dialog-actions>' + saveButton()
+    + '<div class="day-lesson__submit">' + saveButton()
     + (own.own_times ? '<button type="button" class="btn btn--secondary" data-panel="times-normal">' + esc(t('schedule.lesson.normalTime')) + '</button>' : '')
     + '</div></form>' + warning;
 }

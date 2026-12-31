@@ -16,7 +16,7 @@ const CHIPS_MAX = 4;
 
 /** A sign by its shape, not its colour: something is cancelled, something takes place differently. */
 function changeSigns(day: PersonDay) {
-  const { cancelled, changed } = daySummary(day).changes;
+  const { cancelled, changed } = changeCounts(day.main);
   const sign = (icon: string) => `<i data-lucide="${icon}" class="sv-month__sign" aria-hidden="true"></i>`;
   return (cancelled ? sign('ban') : '') + (changed ? sign('repeat') : '');
 }

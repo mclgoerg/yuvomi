@@ -99,3 +99,23 @@ test('a narrow box says what kind of plan it is, never "Plan" or a letter', asyn
     assert.equal(parts.shortWord(/** @type {any} */ ({ source: 'pattern', shift_type: { name: 'Stundenplan 7b', short_code: '' } })), 'Stundenplan');
   });
 });
+
+const week = await import('../public/pages/schedule/view-week.ts');
+
+test('changes are said in words: the week cell counts the block it names, the spoken name says what changed', async () => {
+  await withSchedule({}, () => {
+    const moved = lesson(1, 'Mathematics', '08:00', '08:45', { change: { room: 'C3', subject_id: null, title: null, start_time: null }, original: { room: 'B12' }, lesson: { subject_id: 1, title: 'Mathematics', label: null, room: 'C3', teacher: null, period: 1, week_index: null }, note: 'class test' });
+    const gone = { ...swim, cancelled: true };
+    const day = dayOf([moved, school[1], school[2], gone]);
+    assert.deepEqual(parts.daySummary(day).changes, { cancelled: 1, changed: 1 }, 'the club date stands on its own line');
+    const cell = week.weekCellHtml(day, { wide: true });
+    assert.match(cell, /class="sv-cell__change">schedule\.plans\.cancelledCount/);
+    assert.match(cell, /class="sv-cell__change">schedule\.lesson\.changedCount/);
+    assert.match(cell, /class="sv-cell__more is-cancelled"/, 'the cancelled club date is struck through');
+    assert.match(parts.dayText(day), /Mathematics [^,]*\(schedule\.lesson\.newRoom, C3\), class test/);
+    assert.match(parts.dayText(day), /Sport[^,]*\(schedule\.plans\.cancelled\)/);
+    const off = week.weekCellHtml(dayOf(school.map((entry) => ({ ...entry, cancelled: true }))), { wide: true });
+    assert.match(off, /sv-cell [^"]*is-cancelled/);
+    assert.match(off, /schedule\.lesson\.allCancelled/);
+  });
+});

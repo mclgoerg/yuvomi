@@ -757,13 +757,25 @@ async function setShift(draft: DayDraft, control: PanelControl, typeId: number |
   await sendDay(userId, dateKey, intents, { origin: { ...draft } });
 }
 
+/** The panel's content as it is now: the column is a new element after the page was drawn again. */
+const hostNow = (control: PanelControl) => (control.inSheet ? control.host : document.querySelector<HTMLElement>('.sv-rail__panel') ?? control.host);
+
+/** A tap replaced the button that had the focus: it goes to what stands there now. */
+function keepFocus(control: PanelControl) {
+  const host = hostNow(control);
+  // A button: the page draws again after the answer and finds it by its data, a heading it would not.
+  if (!host.contains(document.activeElement)) (host.querySelector<HTMLElement>('.day-lesson__action') ?? host.querySelector<HTMLElement>('.day-lesson__card h3'))?.focus();
+}
+
 /** Opens a lesson of the day, or (null) the day again. */
 function showLesson(draft: DayDraft, itemId: number | null, control: PanelControl) {
   typingIn(control.host)?.blur();
   void flushDraft(draft);
+  const left = draft.lesson;
   Object.assign(draft, { lesson: itemId, mode: null, form: {} });
   control.refresh();
-  control.host.querySelector<HTMLElement>(itemId == null ? '[data-panel="lesson"]' : '.day-lesson__card h3')?.focus();
+  // Back on the day, the lesson that was open has the focus again.
+  hostNow(control).querySelector<HTMLElement>(itemId == null ? `[data-panel="lesson"][data-item="${left}"]` : '.day-lesson__card h3')?.focus();
 }
 
 async function loadSubjects(draft: DayDraft) {
@@ -776,19 +788,28 @@ function showForm(draft: DayDraft, mode: LessonMode, control: PanelControl) {
   draft.mode = draft.mode === mode ? null : mode;
   draft.form = draft.form.note === undefined ? {} : { note: draft.form.note };
   control.refresh();
-  if (draft.mode === 'room') control.host.querySelector<HTMLInputElement>('[data-form="room"] input')?.focus();
-  else control.host.querySelector<HTMLElement>('.day-lesson__form')?.scrollIntoView?.({ block: 'nearest' });
+  if (draft.mode === 'room') hostNow(control).querySelector<HTMLInputElement>('[data-form="room"] input')?.focus();
+  else hostNow(control).querySelector<HTMLElement>('.day-lesson__form')?.scrollIntoView?.({ block: 'nearest' });
   // Without the list the subject is still typed by hand.
-  if (draft.mode === 'substitute') void loadSubjects(draft).then((subjects) => { draft.subjects = subjects; redraw(); }, toastError);
+  if (draft.mode === 'substitute') {
+    void loadSubjects(draft).then((subjects) => {
+      draft.subjects = subjects;
+      redraw();
+      // The chips pushed the form down.
+      hostNow(control).querySelector<HTMLElement>('.day-lesson__submit')?.scrollIntoView?.({ block: 'nearest' });
+    }, toastError);
+  }
 }
 
 /** One tap or a saved form on the open lesson; a typed note goes first. */
-async function changeLesson(draft: DayDraft, patch: LessonPatch) {
+async function changeLesson(draft: DayDraft, patch: LessonPatch, control?: PanelControl) {
   const intent = lessonIntent(draft, patch);
   const text = takeText(draft);
   draft.mode = null;
   draft.form = {};
-  await sendDay(draft.userId, draft.dateKey, [...text, intent], { origin: { ...draft } });
+  const sent = sendDay(draft.userId, draft.dateKey, [...text, intent], { origin: { ...draft } });
+  if (control) keepFocus(control);
+  await sent;
 }
 
 async function cancelLessons(draft: DayDraft, which: { from?: string; ids?: number[] }) {
@@ -817,9 +838,9 @@ async function onLessonClick(draft: DayDraft, button: HTMLElement, control: Pane
     draft.form.subject = button.dataset.name!;
     delete draft.form.room;
     control.refresh();
-  } else if (action === 'lesson-cancel') await changeLesson(draft, { do: 'cancel' });
-  else if (action === 'lesson-hold') await changeLesson(draft, { do: 'hold' });
-  else if (action === 'lesson-clear') await changeLesson(draft, { do: 'clear' });
+  } else if (action === 'lesson-cancel') await changeLesson(draft, { do: 'cancel' }, control);
+  else if (action === 'lesson-hold') await changeLesson(draft, { do: 'hold' }, control);
+  else if (action === 'lesson-clear') await changeLesson(draft, { do: 'clear' }, control);
   else if (action === 'lesson-cancel-from') await cancelLessons(draft, { from: openLesson(draft)?.shift_type?.start_time ?? '' });
   else if (action === 'cancel-off') await cancelLessons(draft, { ids: lessonsInTimeOff(onlyEntry(draft), shownEntries(draft)).map((entry) => entry.plan_item_id!) });
   else if (action === 'times-normal') await changeTimes(draft, null, null, null);
@@ -879,7 +900,7 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
   }
 }
 
-async function onSubmit(draft: DayDraft, event: UiEvent) {
+async function onSubmit(draft: DayDraft, event: UiEvent, control: PanelControl) {
   const form = event.target as HTMLFormElement;
   if (!canWrite(draft.userId) || draft.loading) return;
   const kind = form.dataset.form;
@@ -888,7 +909,7 @@ async function onSubmit(draft: DayDraft, event: UiEvent) {
     const patch = entry && patchOf(kind, entry, draft.subjects, draft.form);
     if (!patch) return;
     (document.activeElement as HTMLElement | null)?.blur?.();
-    return changeLesson(draft, patch);
+    return changeLesson(draft, patch, control);
   }
   if (kind === 'times') {
     const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | RadioNodeList).value;
@@ -948,7 +969,7 @@ export function dayPanel(draft: DayDraft): Panel {
     hasInput: () => formDirty(draft),
     body: () => daySheetHtml(draft),
     onClick: (button, control) => onClick(draft, button, control),
-    onSubmit: (event) => onSubmit(draft, event),
+    onSubmit: (event, control) => onSubmit(draft, event, control),
     onChange: (event, control) => onChange(draft, event, control),
   };
 }

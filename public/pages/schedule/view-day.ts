@@ -216,10 +216,14 @@ function timelineHtml() {
       const changed = changeWords(entry);
       const meta = [...changed, rowMeta(entry, day.timetable)].filter(Boolean).join(' \u00b7 ');
       const style = `${colorStyle(entry.shift_type).replace(/"$/, '')};inset-block-start:${at(start)};block-size:${((Math.max(end - start, 30) / length) * 100).toFixed(2)}%;inset-inline-start:${(placed[i].lane * 100) / placed[i].of}%;inline-size:${100 / placed[i].of}%"`;
+      // A lesson is too low for a second line: there the sign of the month stands for the words.
+      const low = end - start < 75;
+      const sign = changed.length && low ? `<i data-lucide="${isCancelled(entry) ? 'ban' : 'repeat'}" class="sv-month__sign sv-block__sign" aria-hidden="true"></i>` : '';
       return `<button type="button" class="sv-block sv-shift${entry.source === 'pattern' || entry.source === 'plan' ? ' sv-shift--plan' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}"${style} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}"${lessonAttr(entry)} aria-label="${esc([`${personName(day.userId)}: ${word} ${time}`, ...changed].join(', '))}">`
         + wordHtml(word, entryShort(entry, day.timetable))
         + (end - start >= 100 ? `<span class="sv-block__time">${esc(time)}</span>` : '')
-        + ((end - start >= 180 || changed.length) && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
+        + sign
+        + ((end - start >= 180 || (changed.length && !low)) && meta ? `<span class="sv-block__time">${esc(meta)}</span>` : '')
         + '</button>';
     }).join('');
     const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type) && !isCancelled(row.entry)).map((row) =>

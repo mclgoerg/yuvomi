@@ -112,7 +112,8 @@ export function daySummary(day: PersonDay) {
     cont: day.cont,
     /** Nothing of the leading entry takes place. */
     cancelled: Boolean(unit?.cancelled),
-    changes: changeCounts(day.main),
+    /** Of the leading entry; further entries stand on lines of their own. */
+    changes: changeCounts(lines ?? (first ? [first] : [])),
   };
 }
 

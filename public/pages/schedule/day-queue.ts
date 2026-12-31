@@ -228,6 +228,9 @@ function planDay(dateKey: string, { row, entries }: FreshDay, intents: DayIntent
   // A note or value on the shift of a lesson day must not take the lessons with it.
   const keeps = !row && !shifted && lessons ? { keep_lessons: true } : {};
   plan.body = { main: { shift_type_id: typeId, note: note || null, field_values: kept, ...own, ...keeps } };
+  // Another shift drops the own times, and with them the absence that filled what they left open.
+  const rest = row?.start_time && typeId !== base.typeId ? restExtras(entries).map((entry) => entry.extra_id) : [];
+  if (rest.length) plan.body.extras = { remove: rest };
   return plan;
 }
 

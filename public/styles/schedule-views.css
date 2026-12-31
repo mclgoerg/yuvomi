@@ -1377,6 +1377,19 @@
   text-decoration: line-through;
 }
 
+/* The subject keeps its word whole; what was changed about it wraps beside it. */
+.sv-lesson__name {
+  flex: 1 0 auto;
+  max-inline-size: 55%;
+}
+
+.sv-lesson__meta {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
 /* A lesson line is a tap target of its own inside the row of its day. */
 .sv-lesson[data-action] {
   min-block-size: var(--target-sm);
@@ -1389,7 +1402,13 @@
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
-  text-align: center;
+  text-align: start;
+}
+
+.sv-block__sign {
+  position: absolute;
+  inset-block-start: var(--space-0h);
+  inset-inline-end: var(--space-0h);
 }
 
 .sv-month__signs {
