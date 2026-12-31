@@ -27,8 +27,9 @@ type Rows = {
   prepare(sql: string): { get(...args: unknown[]): unknown; all(): unknown[]; run(...args: unknown[]): unknown };
 };
 
-const entryTimesTable = (name: string) => `
-  CREATE TABLE IF NOT EXISTS ${name} (
+// On its own because the upgrade to version 2 creates it anew.
+const ENTRY_TIMES = `
+  CREATE TABLE IF NOT EXISTS schedule_x_entry_times (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     override_id INTEGER UNIQUE REFERENCES schedule_overrides(id) ON DELETE CASCADE,
     extra_id INTEGER UNIQUE REFERENCES schedule_extra_shifts(id) ON DELETE CASCADE,
@@ -131,7 +132,7 @@ const TABLES = `
     kept_no_room INTEGER NOT NULL DEFAULT 0,
     UNIQUE (item_id, date_key)
   );
-${entryTimesTable('schedule_x_entry_times')}`;
+${ENTRY_TIMES}`;
 
 // After the upgrade steps: an index may name a column a step adds.
 const INDEXES_AND_TRIGGERS = `
@@ -199,11 +200,11 @@ const UPGRADES: { version: number; run(database: Database): void }[] = [
       database.exec(`
         DROP TRIGGER IF EXISTS schedule_x_trg_override_retyped;
         DROP TRIGGER IF EXISTS schedule_x_trg_extra_retyped;
-        ${entryTimesTable('schedule_x_entry_times_new')}
-        INSERT INTO schedule_x_entry_times_new (id, override_id, extra_id, start_time, end_time)
-          SELECT id, override_id, extra_id, start_time, end_time FROM schedule_x_entry_times;
-        DROP TABLE schedule_x_entry_times;
-        ALTER TABLE schedule_x_entry_times_new RENAME TO schedule_x_entry_times;
+        ALTER TABLE schedule_x_entry_times RENAME TO schedule_x_entry_times_old;
+        ${ENTRY_TIMES}
+        INSERT INTO schedule_x_entry_times (id, override_id, extra_id, start_time, end_time)
+          SELECT id, override_id, extra_id, start_time, end_time FROM schedule_x_entry_times_old;
+        DROP TABLE schedule_x_entry_times_old;
       `);
     },
   },
