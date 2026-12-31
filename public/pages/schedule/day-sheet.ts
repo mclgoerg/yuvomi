@@ -343,12 +343,26 @@ function undoReport({ failure, reloadError, restored = null }: { failure: unknow
   if (parts.length) showToast(parts.join(' '), 'danger');
 }
 
-function undoOffer({ message, previous, userId, clear = [], refresh }: { message: string; previous: any[]; userId: number; clear?: string[]; refresh: Refresh }) {
+/** What one person's days held before a write: overrides to restore, days to clear. */
+type Before = { userId: number; previous: any[]; clear?: string[] };
+
+function undoOffer({ message, refresh, ...first }: { message: string; refresh: Refresh } & Before) {
+  return offerDaysUndo(message, [first], refresh);
+}
+
+/** One undo toast for days written for one or several persons. */
+export function offerDaysUndo(message: string, parts: Before[], refresh: Refresh) {
   const offer = offerUndo({
     message,
     undo: async () => {
-      if (clear.length) await writeOverrides({ userId, clear });
-      const restored = await restoreOverrides(userId, previous);
+      const restored: Awaited<ReturnType<typeof restoreOverrides>> = { restored: 0, total: 0, failures: [] };
+      for (const { userId, previous, clear = [] } of parts) {
+        if (clear.length) await writeOverrides({ userId, clear });
+        const one = await restoreOverrides(userId, previous);
+        restored.restored += one.restored;
+        restored.total += one.total;
+        restored.failures.push(...one.failures);
+      }
       let reloadError: unknown = null;
       try { await refresh!(); } catch (error) { reloadError = error; }
       undoReport({ failure: restored.failures[0]?.error, reloadError, restored });

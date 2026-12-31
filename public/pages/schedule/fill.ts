@@ -13,7 +13,8 @@ import { isApplePlatform } from '/shell/router/shortcuts.ts';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/shared/date.ts';
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
-import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members } from './shared.ts';
+import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members, currentUserId } from './shared.ts';
+import { freshOverrides, offerDaysUndo } from './day-sheet.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import {
   FREE, CLEAR, typeValue, typeIdOf, monthOf, monthStart, shiftMonth, gridDays, nextDayInMonth,
@@ -365,19 +366,56 @@ export async function cancelFill() {
   return true;
 }
 
+/** What the unsaved days hold NOW: another device may have written since filling began. */
+async function reloadPending() {
+  const session = ed!;
+  for (const [userId, map] of session.st.pending) {
+    for (const month of new Set([...map.keys()].map(monthOf))) {
+      session.loaded.delete(`${userId}|${month}`);
+      await ensureBaseline(userId, month);
+    }
+  }
+}
+
+/** The overrides of the unsaved days as they are, for undo: restore these, clear the other days. */
+async function beforeSave() {
+  const parts = [];
+  for (const [userId, map] of ed!.st.pending) {
+    if (!map.size) continue;
+    const dates = [...map.keys()].sort();
+    const previous = await freshOverrides(userId, dates);
+    parts.push({ userId, previous, clear: dates.filter((date) => !previous.some((row: { date_key: string }) => row.date_key === date)) });
+  }
+  return parts;
+}
+
 async function saveFill() {
   const session = ed;
   if (!session || session.saving) return;
   if (!pendingCount(session.st)) { dropFill(); renderSchedulePage(); focusHeader(); return; }
-  // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
-  const lost = detailLoss(session.st);
-  if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) return;
-  if (ed !== session) return;
   session.saving = true;
   refreshChrome();
   try {
+    await reloadPending();
+  } catch (error) {
+    showToast(scheduleErrorMessage(error), 'danger');
+    session.saving = false;
+    refreshChrome();
+    return;
+  }
+  if (ed !== session) return;
+  // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
+  const lost = detailLoss(session.st);
+  if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) {
+    session.saving = false;
+    refreshChrome();
+    return;
+  }
+  if (ed !== session) return;
+  try {
+    const before = await beforeSave();
     const count = await savePending(session.st, api.put);
-    showToast(te('saved', { count }), 'success');
+    offerDaysUndo(te('saved', { count }), before, async () => { await requestReload(); renderSchedulePage(); });
     await reloadAfterSave(() => requestReload());
     if (ed === session) dropFill();
     renderSchedulePage();
@@ -518,7 +556,8 @@ export async function startFill({ userId = null, month = null, mode = 'paint' }:
     people,
     types,
     typeById: new Map(types.map((type) => [Number(type.id), type])),
-    userId: Number(people.find((person) => Number(person.id) === Number(userId))?.id ?? people[0].id),
+    // Nobody asked for: one's own month, and only without that the first of the list.
+    userId: Number(people.find((person) => Number(person.id) === Number(userId ?? currentUserId))?.id ?? people[0].id),
     month: startMonth,
     cursor: monthOf(todayKey()) === startMonth ? todayKey() : monthStart(startMonth),
     mode: mode === 'sequence' ? 'sequence' : 'paint',

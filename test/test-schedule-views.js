@@ -246,7 +246,7 @@ test('holiday or sick: nothing is preselected, fast taps all count and a late an
   await withSchedule({ types: [vacation], answers }, async (page) => {
     await absence.openAbsence({ userId: 1 });
     if (page.opened.length) await page.dialog();
-    const submit = () => page.doc.querySelector('[data-panel="submit"]');
+    const submit = () => /** @type {any} */ (page.doc.querySelector('[data-panel="submit"]'));
     hold = true;
     await page.tap('[data-panel="day"][data-date="2026-10-20"]');
     await page.tap('[data-panel="day"][data-date="2026-10-23"]');
@@ -264,4 +264,38 @@ test('filling the month leaves the finger free to scroll over the day cells', as
   const { readFileSync } = await import('node:fs');
   const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
   assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
+});
+
+test('a shift type without the field says which value goes with the tap', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField, { field_values: { 7: '3B' } })];
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: null, field_values: { 7: '3B' } }];
+  await withSchedule({ width: 390, types: [typeWithField, shiftTypeRow({ id: 3, name: 'Spaet' })], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held), '/schedule/custom-fields': { data: [{ id: 7, name: 'Station' }] } } }, async (page) => {
+    await openSheet(page);
+    await page.tap('[data-panel="change"][data-type-id="3"]');
+    assert.match(String(page.toasts.at(-1)?.[0]), /schedule\.views\.valuesDropped.*Station 3B/);
+    assert.ok(page.doc.querySelector('[data-panel="change"]'), 'the sheet stays after a tap');
+  });
+});
+
+test('filling the month starts with my own, warns from what the server holds now and can be undone', async () => {
+  const two = { data: [{ id: 2, display_name: 'Mia' }, { id: 1, display_name: 'Admin' }] };
+  let other = false;
+  const held = () => (other ? [entry('2026-10-20', 1, typeWithField, { note: 'from the tablet', shift_type_id: 1 })] : [entry('2026-10-20', 1, typeWithField, { shift_type_id: 1 })]);
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }];
+  /** @type {any} */
+  let undo = null;
+  await withSchedule({ types: [typeWithField], path: '/schedule/month', now: '2026-10-14T12:00:00', confirm: true, answers: { '/schedule/household-members': two, '/schedule/entries': () => answerEntries(held()), '/schedule/overrides': { data: rows } } }, async (page) => {
+    window.yuvomi.showToast = (message, type, duration, action) => { undo ??= typeof action === 'function' ? action : action?.onClick; return true; };
+    await page.tap('[data-action="sv-fill"]');
+    assert.equal(page.doc.querySelector('[data-fill-person="1"]')?.getAttribute('aria-pressed'), 'true', 'my month, not the first in the list');
+    other = true;
+    await page.tap('[data-brush="clear"]');
+    await page.tap('.sv-fill [data-date="2026-10-20"]');
+    await page.tap('[data-fill="save"]');
+    assert.equal(page.asks.length, 1, 'the note added meanwhile is asked about');
+    page.bodies.length = 0;
+    await undo();
+    await settle(20);
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }]]);
+  });
 });
