@@ -7,7 +7,7 @@ import type { MonthEditorSession, SchedulePerson, ShiftType, UiEvent } from './t
 import { api } from '/api.js';
 import { t, formatMonthYear } from '/i18n.js';
 import { esc } from '/utils/html.ts';
-import { confirmModal } from '/components/modal/index.ts';
+import { confirmModal, beginModalOpen } from '/components/modal/index.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { isApplePlatform } from '/shell/router/shortcuts.ts';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/shared/date.ts';
@@ -395,6 +395,8 @@ async function saveFill() {
   if (!pendingCount(session.st)) { dropFill(); renderSchedulePage(); focusHeader(); return; }
   session.saving = true;
   refreshChrome();
+  // The question comes after a read: it must not open over something opened meanwhile.
+  const wish = beginModalOpen();
   try {
     await reloadPending();
   } catch (error) {
@@ -404,6 +406,7 @@ async function saveFill() {
     return;
   }
   if (ed !== session) return;
+  if (wish.aborted) { session.saving = false; refreshChrome(); return; }
   // What saving costs unseen is said first: clearing deletes note and field values, another shift type the values.
   const lost = detailLoss(session.st);
   if (lost.length && !(await confirmModal(te('loseDetails', { count: lost.length }), { confirmLabel: t('common.save') }))) {
