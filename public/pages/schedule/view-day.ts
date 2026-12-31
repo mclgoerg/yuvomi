@@ -176,14 +176,17 @@ function timelineHtml() {
   const ids = shownIds('day');
   const now = ui.date === todayKey() ? nowMinutes() : null;
   const persons = daysOf(ui.date, ids, now);
-  const [fromHour, toHour] = timelineHours(persons);
+  const [fromHour, toHour] = timelineHours(persons, now);
   const from = fromHour * 60;
   const length = (toHour - fromHour) * 60;
   const at = (minutes: number) => (((minutes - from) / length) * 100).toFixed(2) + '%';
   const hours = [];
   for (let hour = fromHour; hour < toHour; hour += 2) hours.push(`<span class="sv-axis__hour" style="inset-block-start:${at(hour * 60)}">${esc(hourAxisText(hour))}</span>`);
   const columns = persons.map((day) => {
-    const timed = day.rows.map((row) => ({ row, span: clockSpan(row.entry, row.cont) })).filter((item) => item.span).sort((a, b) => a.span![0] - b.span![0]);
+    const spans = day.rows.map((row) => ({ row, span: clockSpan(row.entry, row.cont) })).filter((item) => item.span);
+    // A night that ended before the axis starts stands above it, with the whole-day entries.
+    const over = spans.filter((item) => item.span![1] <= from);
+    const timed = spans.filter((item) => item.span![1] > from).map(({ row, span }) => ({ row, span: [Math.max(span![0], from), span![1]] as [number, number] })).sort((a, b) => a.span[0] - b.span[0]);
     const placed = lanes(timed.map((item) => item.span!));
     const blocks = timed.map(({ row, span }, i) => {
       const entry = row.entry;
@@ -199,7 +202,8 @@ function timelineHtml() {
         + '</button>';
     }).join('');
     const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type)).map((row) =>
-      `<button type="button" class="sv-shift sv-allday" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">${wordHtml(row.entry.shift_type?.name ?? '', row.entry.shift_type?.short_code)}</button>`).join('');
+      `<button type="button" class="sv-shift sv-allday" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">${wordHtml(row.entry.shift_type?.name ?? '', row.entry.shift_type?.short_code)}</button>`).join('')
+      + over.map(({ row }) => `<button type="button" class="sv-shift sv-allday sv-shift--plan" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${row.entry.shift_type?.name ?? ''} ${untilShort(row.entry)}`)}">${wordHtml(untilShort(row.entry))}</button>`).join('');
     return `<div class="sv-col"><div class="sv-col__head">${disc(day.userId, 24)}<span class="sv-col__name">${esc(personName(day.userId))}</span></div>`
       + `<div class="sv-col__allday">${allDay}</div>`
       + `<div class="sv-col__body">${blocks}</div></div>`;

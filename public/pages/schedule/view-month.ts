@@ -7,7 +7,7 @@ import { todayKey, parseLocalDateKey, weekdayOrder, isWeekendKey } from '/shared
 import { weekdayShortByIndex } from './shared.ts';
 import { personDay, type PersonDay } from './model.ts';
 import { breakable, colorStyle, dayText, daySummary, disc, holidaysOn, personName, untilShort, wordHtml } from './parts.ts';
-import { ui, shownIds, monthGridOf, weekStart } from './view-state.ts';
+import { ui, people, shownIds, monthGridOf, weekStart } from './view-state.ts';
 import { dayCardHtml, dayHeading } from './view-day.ts';
 
 const CHIPS_MAX = 4;
@@ -71,7 +71,10 @@ function monthGridHtml(wide: boolean) {
 
 /** The chosen day below the calendar (wide: in the right-hand column). */
 export function monthDayHtml() {
-  return `<section class="sv-following" aria-label="${esc(t('schedule.views.chosenDay'))}">${dayHeading(ui.date)}${dayCardHtml(ui.date, shownIds('month'))}</section>`;
+  // Everyone, also with a filter on: the chosen person first.
+  const shown = shownIds('month');
+  const ids = [...shown, ...people().map((person) => Number(person.id)).filter((id) => !shown.includes(id))];
+  return `<section class="sv-following" aria-label="${esc(t('schedule.views.chosenDay'))}">${dayHeading(ui.date)}${dayCardHtml(ui.date, ids)}</section>`;
 }
 
 export function renderMonth(wide: boolean) {

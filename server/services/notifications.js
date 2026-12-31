@@ -113,8 +113,8 @@ export const REMINDER_ORIGINS = {
   // '/schedule/day', nicht bloss '/schedule' (S-10, UX-Audit): die nackte
   // Adresse oeffnet die zuletzt gewaehlte Ansicht, die Erinnerung meint den Tag
   // mit der eigenen Schicht (public/utils/schedule-tabs.ts; alte Adressen leiten um).
-  schedule_entry:         { titleKey: 'nav.schedule',           url: '/schedule/day' },
-  schedule_extra_entry:   { titleKey: 'nav.schedule',           url: '/schedule/day' },
+  schedule_entry:         { titleKey: 'nav.schedule',           url: '/schedule/day?visit=1' },
+  schedule_extra_entry:   { titleKey: 'nav.schedule',           url: '/schedule/day?visit=1' },
   // url here is only the fallback used when waste_type_id/waste_date_key are
   // unavailable (entity deleted between sync and delivery) - the normal path
   // overrides it in reminderPayload() with the stable ?type=&date= deep link

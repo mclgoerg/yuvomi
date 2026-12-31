@@ -160,7 +160,8 @@ async function showRange({ step = null, reload = false, blend = 0 }: { step?: nu
 const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup'];
 
 /** The old "today at a glance" link opens the day for this visit only (#3600: the stored choice is the user's). */
-const isTodayLink = (path: string) => /\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path);
+/** A link from the dashboard or a reminder shows a view without making it the remembered one. */
+const isTodayLink = (path: string) => /[?&]visit=1\b/.test(path) || (/\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path));
 
 async function activateView(view: string, { visit = false }: { visit?: boolean; step?: number | null } = {}) {
   const changed = view !== activeView;
@@ -418,7 +419,22 @@ function renderPage() {
     const mode = body.querySelector<HTMLElement>('.sv-mode');
     if (mode) attachSegmentIndicator(mode, { key: 'schedule-day-mode' });
   } else if (!needsShiftTypes(activeView)) PAGES[activeView].afterRender?.(body);
+  revealNow(body);
   if (focusKey) root.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
+}
+
+let nowShown = false;
+
+/** A timeline that opens scrolls down to the current time; later draws leave the scroll where the person put it. */
+function revealNow(body: HTMLElement) {
+  const line = body.querySelector<HTMLElement>('.sv-timeline .sv-nowline');
+  if (!line) { nowShown = false; return; }
+  if (nowShown) return;
+  nowShown = true;
+  const port = body.querySelector<HTMLElement>('.page-scrollport');
+  if (!port?.getBoundingClientRect || !line.getBoundingClientRect) return;
+  const below = line.getBoundingClientRect().top - port.getBoundingClientRect().top - port.clientHeight * 0.6;
+  if (below > 0) port.scrollTop += below;
 }
 
 // The column appears and goes with the width; words are measured again.
@@ -711,6 +727,7 @@ function resetForTest() {
   lastView = 'day';
   renderedView = null;
   loadFailed = false;
+  nowShown = false;
 }
 
 /** For tests only: the state the owner choices read. */

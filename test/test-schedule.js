@@ -1773,11 +1773,12 @@ test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 2
     assert.deepEqual(columns().map((el) => textOf(el, '.sv-col__name')), ['Ada Lovelace', 'Bo Lovelace', 'Cy Lovelace'], 'je Person eine Spalte');
     assert.equal(all(columns()[0], '.sv-block').length, 1);
     await page.tap(`[data-action="sv-date"][data-date="${TODAY}"]`);
-    for (const [i, until] of [[0, '06:00'], [1, '08:00']]) {
-      const block = columns()[/** @type {number} */ (i)].querySelector('.sv-block');
-      assert.equal(styleOf(block, 'inset-block-start'), '0.00%', 'am Folgetag ab 00:00');
-      assert.match(block.getAttribute('aria-label'), new RegExp(`schedule\\.mine\\.until\\{"time":"${until}"\\}`));
-    }
+    // The axis starts at 06 and does not go back to midnight for a night: what ended by then stands above the column.
+    const above = columns()[0].querySelector('.sv-col__allday .sv-allday');
+    assert.match(above.getAttribute('aria-label'), /schedule\.mine\.until\{"time":"06:00"\}/);
+    const block = columns()[1].querySelector('.sv-block');
+    assert.equal(styleOf(block, 'inset-block-start'), '0.00%', 'runs on from the top of the axis');
+    assert.match(block.getAttribute('aria-label'), /schedule\.mine\.until\{"time":"08:00"\}/);
   });
 });
 
@@ -1840,8 +1841,8 @@ test('Haushalt Leisten: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile,
     assert.match(early.className, /sv-shift--plan/, 'Rhythmus');
     assert.doesNotMatch(later.className, /sv-shift--plan/);
     assert.deepEqual([early, later].map((el) => styleOf(el, 'inline-size')), ['100%', '100%'], 'Schicht an Schicht in einer Spur');
-    // Hours 06-24 (the night needs the end of the day): 12:00 is a third of the way.
-    assert.equal(styleOf(page.container.querySelector('.sv-nowline'), 'inset-block-start'), '33.33%');
+    // Hours 05-24 (an hour before the 06:00 start; the night needs the end of the day): 12:00 is 7 of 19 hours down.
+    assert.equal(styleOf(page.container.querySelector('.sv-nowline'), 'inset-block-start'), '36.84%');
     const night = columns[1].querySelector('.sv-block');
     const bottom = parseFloat(styleOf(night, 'inset-block-start')) + parseFloat(styleOf(night, 'block-size'));
     assert.ok(bottom <= 100.01, `der Balken endet an 24:00 (${bottom})`);
@@ -2694,8 +2695,8 @@ test('the schedule-tabs helper resolves a path to exactly one of the four known 
 
 test('a shift reminder deep-links into Day, not the bare module root (S-10)', () => {
   const notifications = readFileSync(new URL('../server/services/notifications.js', import.meta.url), 'utf8');
-  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day' \}/);
-  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day' \}/);
+  assert.match(notifications, /schedule_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day\?visit=1' \}/);
+  assert.match(notifications, /schedule_extra_entry:\s*\{ titleKey: 'nav\.schedule',\s*url: '\/schedule\/day\?visit=1' \}/);
 });
 
 test('the empty Planning state points to creating shift types first when the household has none, reusing the existing hint key (S-07)', () => {

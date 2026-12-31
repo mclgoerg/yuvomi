@@ -299,3 +299,32 @@ test('filling the month starts with my own, warns from what the server holds now
     assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'from the tablet', field_values: {} }]]);
   });
 });
+
+test('the timeline starts at six or an hour before the earliest start; a night from before does not pull it to midnight', () => {
+  const night = entry('2026-10-13', 1, times('22:00', '06:00'));
+  const early5 = entry('2026-10-14', 2, times('05:30', '13:00'));
+  assert.deepEqual(model.timelineHours(days([night, entry('2026-10-14', 2, times('08:00', '16:00'))], [1, 2])), [6, 22]);
+  assert.deepEqual(model.timelineHours(days([night, early5], [1, 2])), [4, 22]);
+  assert.deepEqual(model.timelineHours(days([night], [1]), 2 * 60), [2, 22], 'the current time is always on it');
+});
+
+test('below the month everyone stands for the chosen day, the filtered person first', async () => {
+  const two = { data: [{ id: 1, display_name: 'Admin' }, { id: 2, display_name: 'Sam' }] };
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers: { '/schedule/household-members': two, '/schedule/entries': answerEntries([entry('2026-10-14', 1, early), entry('2026-10-14', 2, early)]) } }, async (page) => {
+    viewState.ui.filter = [2];
+    await page.tap('[data-action="sv-month-day"][data-date="2026-10-14"]');
+    const rows = [...page.container.querySelectorAll('.sv-following [data-user]')].map((el) => el.getAttribute('data-user'));
+    assert.deepEqual([...new Set(rows)], ['2', '1']);
+  });
+});
+
+test('a link from outside shows the day without changing the remembered view', async () => {
+  await withSchedule({ types: [early], path: '/schedule/week' }, async (page) => {
+    const before = viewState.savedView();
+    for (const loc of [window.location, globalThis.location]) { loc.pathname = '/schedule/day'; loc.search = '?visit=1'; }
+    const { update } = await import('../public/pages/schedule/index.ts');
+    await update({ path: '/schedule/day' });
+    await settle(20);
+    assert.equal(viewState.savedView(), before);
+  });
+});
