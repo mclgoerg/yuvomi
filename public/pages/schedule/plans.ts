@@ -16,7 +16,7 @@ import { categoryName } from '/utils/schedule-plan.ts';
 import { navigate } from '/shell/navigation.ts';
 import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
 import {
-  canWrite, currentUserId, openDialog, readOnly, renderSchedulePage, requestReload,
+  canWrite, currentUserId, foldHtml, openDialog, readOnly, resetFolds, renderSchedulePage, requestReload,
   root, scheduleErrorMessage, state, userName,
 } from './shared.ts';
 import type { Subject } from './plan-model.ts';
@@ -60,10 +60,30 @@ function cardHtml({ name, text, open, attrs, toggle, foot = '' }: { name: string
 
 const rotationsOf = (userId: number) => state.patterns.filter((pattern) => Number(pattern.user_id) === userId);
 
-const rotationText = (pattern: SchedulePattern) => [
+const rotationText = (pattern: SchedulePattern, today = todayKey()) => [
   t('schedule.plans.rotationKind'),
   pattern.cycle_length % 7 === 0 ? repeatText(pattern.cycle_length / 7) : t('schedule.plans.everyNDays', { count: pattern.cycle_length }),
-].join(' \u00b7 ');
+  pattern.valid_from && pattern.valid_from > today ? t('schedule.plans.fromDate', { date: dateText(pattern.valid_from) }) : '',
+  pattern.valid_until ? t('schedule.plans.untilDate', { date: dateText(pattern.valid_until) }) : '',
+].filter(Boolean).join(' \u00b7 ');
+
+/** Two of one name get a word that tells them apart: the former version, the end date, else a number. */
+function toldApart<T extends { on: boolean; name: string; old: boolean; period: string }>(cards: T[]) {
+  const count = new Map<string, number>();
+  for (const card of cards) count.set(card.name, (count.get(card.name) ?? 0) + 1);
+  const seen = new Set<string>();
+  // Those switched on keep the plain name.
+  const names = new Map<T, string>();
+  for (const card of [...cards].sort((a, b) => Number(b.on) - Number(a.on))) {
+    let name = card.name;
+    if (seen.has(name) && card.old) name = t('schedule.plans.oldVersion', { name: card.name });
+    else if (seen.has(name) && card.period) name = `${card.name} (${card.period})`;
+    for (let number = 2; seen.has(name); number += 1) name = `${card.name} (${number})`;
+    seen.add(name);
+    names.set(card, name);
+  }
+  return cards.map((card) => ({ card, name: (count.get(card.name) ?? 0) > 1 ? names.get(card)! : card.name }));
+}
 
 /** An active rotation used as a timetable: several entries on one day. */
 function isTimetableRotation(pattern: SchedulePattern) {
@@ -81,28 +101,44 @@ function plansHtml(today = todayKey()) {
   const writable = canWrite(userId);
   const all = plansOf(userId);
   // One card per plan, however often it was changed "from a date on"; it opens the part of today.
-  const planCards = seriesOf(all, today).map(({ current: plan, later }) => cardHtml({
-    name: plan.name, text: planSummary(plan, today, later), open: 'plan-open', attrs: `data-id="${plan.id}"`,
-    toggle: switchHtml(t('schedule.plans.activeSwitch', { name: plan.name }), plan.active, { 'data-plan-active': String(plan.id) }, !writable),
-    foot: writable ? hiddenOfferHtml(plan) : '',
-  })).join('');
-  const rotations = rotationsOf(userId).map((pattern) => cardHtml({
-    name: pattern.name, text: rotationText(pattern), open: 'plan-rotation', attrs: `data-id="${pattern.id}"`,
-    toggle: switchHtml(t('schedule.plans.activeSwitch', { name: pattern.name }), Boolean(pattern.is_active), { 'data-rotation-active': String(pattern.id) }, !writable),
-  })).join('');
+  const cards = [
+    ...seriesOf(all, today).map(({ current: plan, later }) => ({
+      on: plan.active, name: plan.name, old: false, period: '',
+      html: (name: string) => cardHtml({
+        name, text: planSummary(plan, today, later), open: 'plan-open', attrs: `data-id="${plan.id}"`,
+        toggle: switchHtml(t('schedule.plans.activeSwitch', { name }), plan.active, { 'data-plan-active': String(plan.id) }, !writable),
+        foot: writable ? hiddenOfferHtml(plan) : '',
+      }),
+    })),
+    ...rotationsOf(userId).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((pattern) => ({
+      on: Boolean(pattern.is_active), name: pattern.name,
+      // Taken over as a timetable: this is what it was before.
+      old: all.some((plan) => plan.source_pattern_id === Number(pattern.id)),
+      period: pattern.valid_until ? t('schedule.plans.untilDate', { date: dateText(pattern.valid_until) }) : '',
+      html: (name: string) => cardHtml({
+        name, text: rotationText(pattern, today), open: 'plan-rotation', attrs: `data-id="${pattern.id}"`,
+        toggle: switchHtml(t('schedule.plans.activeSwitch', { name }), Boolean(pattern.is_active), { 'data-rotation-active': String(pattern.id) }, !writable),
+      }),
+    })),
+  ];
+  const named = toldApart(cards);
+  const shown = named.filter(({ card }) => card.on).map(({ card, name }) => card.html(name)).join('');
+  const off = named.filter(({ card }) => !card.on);
+  const offHtml = off.length ? foldHtml('plans-off', t('schedule.plans.off'), off.map(({ name }) => name).join(', '), off.map(({ card, name }) => card.html(name)).join('')) : '';
   const convert = writable ? convertible(userId).map((pattern) => `<div class="sp-offer"><p>${esc(t('schedule.plans.convertCard', { name: pattern.name }))}</p>`
     + `<button type="button" class="btn btn--secondary" data-action="plan-convert" data-id="${pattern.id}">${esc(t('schedule.plans.convert'))}</button></div>`).join('') : '';
   const drafts = draftsOf(currentUserId).filter((draft) => canWrite(Number(draft.plan.user_id))).map((draft) => `<div class="sp-offer"><p>${esc(t('schedule.plans.draftText', { name: `${draft.plan.name} (${userName(Number(draft.plan.user_id))})` }))}</p><div class="sp-two">`
     + `<button type="button" class="btn btn--secondary" data-action="plan-draft" data-key="${esc(draft.key)}">${esc(t('schedule.plans.draftResume'))}</button>`
     + `<button type="button" class="btn btn--ghost" data-action="plan-draft-drop" data-key="${esc(draft.key)}">${esc(t('schedule.plans.draftDiscard'))}</button></div></div>`).join('');
-  const empty = !planCards && !rotations
+  const empty = !cards.length
     ? `<div class="sp-empty"><b>${esc(t('schedule.plans.none'))}</b><p>${esc(t('schedule.plans.noneText', { name: userName(userId) }))}</p></div>` : '';
   const subjectCount = subjectsOf(userId).length;
   const subjects = subjectCount || all.some((plan) => plan.kind === 'timetable')
     ? `<div class="sp-rows"><button type="button" class="sp-row" data-action="plan-subjects"><span>${esc(t('schedule.plans.subjectsRooms'))}</span><span class="sp-row__end">${esc(t('schedule.plans.subjectCount', { count: subjectCount }))}<i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></span></button></div>` : '';
-  return `<section class="sp-page">${personChipsHtml('plan-person', userId)}${drafts}${convert}${empty}${planCards}${rotations}`
-    + (writable ? `<button type="button" class="btn btn--primary sp-new" data-action="plan-new"><i data-lucide="plus" aria-hidden="true"></i>${esc(t('schedule.plans.new'))}</button>` : '')
-    + subjects + `<p class="sp-note">${esc(t('schedule.plans.many'))}</p></section>`;
+  // With plans on the page the "+" of the head or the dock makes a new one; without any, a button stands here too.
+  return `<section class="sp-page">${personChipsHtml('plan-person', userId)}${drafts}${convert}${empty}${shown}`
+    + (writable && !cards.length ? `<button type="button" class="btn btn--primary sp-new" data-action="plan-new"><i data-lucide="plus" aria-hidden="true"></i>${esc(t('schedule.plans.new'))}</button>` : '')
+    + subjects + offHtml + `<p class="sp-note">${esc(t('schedule.plans.many'))}</p></section>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -170,7 +206,13 @@ interface ConvertPreview {
   overlapping_pattern_ids: number[];
 }
 
-function convertHtml(preview: ConvertPreview, choice: { name: string; category: string }) {
+/** What was chosen in the sheet; `pause` null = as the kind of plan suggests. */
+interface Choice { name: string; category: string; pause: boolean | null }
+
+/** A school timetable rests in the school holidays unless said otherwise. */
+const pauses = (choice: Choice) => choice.pause ?? choice.category === 'school';
+
+function convertHtml(preview: ConvertPreview, choice: Choice, holidays = planData.holidays.school) {
   const select = (key: keyof ConvertPreview['mapping'], label: string) => `<label class="sp-field"><span class="form-label">${esc(label)}</span><select class="form-input" name="${key}">`
     + `<option value="">${esc(t('schedule.plans.noField'))}</option>`
     + preview.fields.map((field) => `<option value="${field.id}"${preview.mapping[key] === field.id ? ' selected' : ''}>${esc(field.name)}</option>`).join('') + '</select></label>';
@@ -182,6 +224,8 @@ function convertHtml(preview: ConvertPreview, choice: { name: string; category: 
   return `<div class="sp-sheet"><label class="sp-field"><span class="form-label">${esc(t('schedule.name'))}</span><input class="form-input" name="name" maxlength="100" value="${esc(choice.name)}"></label>`
     + `<label class="sp-field"><span class="form-label">${esc(t('schedule.plans.kindOfPlan'))}</span><select class="form-input" name="category">${['school', 'university', 'vocational'].map((id) => `<option value="${id}"${choice.category === id ? ' selected' : ''}>${esc(categoryName(id))}</option>`).join('')}</select></label>`
     + select('subject_field_id', t('schedule.plans.subjectField')) + select('room_field_id', t('schedule.plans.roomField')) + select('teacher_field_id', t('schedule.plans.teacherField'))
+    // Without a source of holidays there is nothing to pause for.
+    + (holidays ? toggleRowHtml({ label: t('schedule.plans.pauseSchool'), checked: pauses(choice), control: 'switch', className: 'sp-switch', attrs: { name: 'pause_school_holidays' } }) : '')
     + `<p class="sp-hint">${esc(t('schedule.plans.convertSummary', { lessons: preview.plan.items.length, subjects: preview.subjects.join(', ') || '\u2013' }))}</p>`
     + warnings.map((warning) => `<p class="sp-warning">${esc(warning)}</p>`).join('')
     + `<p class="sp-hint">${esc(t('schedule.plans.convertOff'))}</p>`
@@ -238,7 +282,7 @@ async function convert(pattern: SchedulePattern, body: Record<string, unknown>) 
 async function openConvert(pattern: SchedulePattern) {
   const ask = async (body: Record<string, unknown>): Promise<ConvertPreview> => (await api.post(`/schedule/patterns/${pattern.id}/convert`, { ...body, dry_run: true })).data;
   let preview = await ask({});
-  const choice = { name: pattern.name, category: 'school' };
+  const choice: Choice = { name: pattern.name, category: 'school', pause: null };
   // Room and teacher are only taken over when named: a field that says so by its name is suggested.
   const guess = (words: RegExp) => preview.fields.find((field) => words.test(field.name) && field.id !== preview.mapping.subject_field_id)?.id ?? null;
   const room = preview.mapping.room_field_id ?? guess(/raum|room|salle|aula|sala/i);
@@ -260,7 +304,9 @@ async function openConvert(pattern: SchedulePattern) {
     hasInput: () => touched && !converted,
     onChange: async (event: UiEvent, control) => {
       touched = true;
+      if (event.target?.name === 'pause_school_holidays') choice.pause = Boolean(event.target.checked);
       read(control);
+      if (event.type === 'change' && event.target?.name === 'category') control.refresh();
       if (event.type !== 'change' || !String(event.target?.name ?? '').endsWith('_field_id')) return;
       try { preview = await ask(read(control)); control.refresh(); } catch (error) { showToast(scheduleErrorMessage(error), 'danger'); }
     },
@@ -272,7 +318,7 @@ async function openConvert(pattern: SchedulePattern) {
         const mapping = read(control);
         // The sheet stays until the answer: a second tap must not land on what lies under it.
         button.setAttribute('aria-busy', 'true');
-        await convert(pattern, { ...mapping, ...choice });
+        await convert(pattern, { ...mapping, name: choice.name, category: choice.category, pause_school_holidays: planData.holidays.school && pauses(choice) });
         converted = true;
         control.close();
       } catch (error) {
@@ -393,7 +439,10 @@ async function onChange(event: UiEvent) {
     switching.delete(key);
     await reloadPlans().catch((error) => showToast(scheduleErrorMessage(error), 'danger'));
     refocusAfterRender();
-    root?.querySelector<HTMLElement>(planId ? `[data-plan-active="${planId}"]` : `[data-rotation-active="${rotationId}"]`)?.focus({ preventScroll: true });
+    const toggle = root?.querySelector<HTMLElement>(planId ? `[data-plan-active="${planId}"]` : `[data-rotation-active="${rotationId}"]`);
+    // Switched off, the card stands in the closed group: the focus goes to its head, not into the hidden.
+    const fold = toggle?.closest<HTMLElement>('details:not([open])');
+    (fold?.querySelector<HTMLElement>('summary') ?? toggle)?.focus({ preventScroll: true });
   }
 }
 
@@ -406,7 +455,8 @@ const actions = {
   'plan-new': () => openTemplates(),
   'plan-rotation': (button: HTMLElement) => {
     const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
-    if (pattern && canWrite(pattern.user_id)) openDialog('pattern-edit', pattern);
+    // Somebody else's opens too: the dialog is then read only.
+    if (pattern) openDialog('pattern-edit', pattern);
   },
   'plan-subjects': async () => { choosePlanPerson(planPerson()); await navigate(scheduleRouteForView('subjects')); },
   'plan-draft': (button: HTMLElement) => {
@@ -435,10 +485,10 @@ export const view: ScheduleView = {
   render: () => plansHtml(),
   activate,
   reload: fetchPlans,
-  reset: () => { choosePlanPerson(null); failed = null; forgetHidden(); resetPlanData(); },
+  reset: () => { choosePlanPerson(null); failed = null; forgetHidden(); resetPlanData(); resetFolds(); },
   onChange,
   fabIntent: () => (canWrite(planPerson()) ? 'plans' : null),
   actions,
-  readSafeActions: ['plan-person', 'plan-open', 'plan-subjects', 'plan-retry'],
+  readSafeActions: ['plan-person', 'plan-open', 'plan-rotation', 'plan-subjects', 'plan-retry'],
   testApi: { plansHtml, templatesHtml, convertHtml, planSummary, isTimetableRotation },
 };

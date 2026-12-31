@@ -2770,7 +2770,7 @@
         "countdownGraceDaysInvalid": "請輸入 0 到 {{max}} 之間的整數。",
         "countdownGraceDaysSaved": "寬限期已儲存。",
         "scheduleTemplatesTitle": "快速開始模板",
-        "scheduleTemplatesHint": "班次類型的快速開始提供哪些模板。已建立的班次類型不受任何影響，隨時可以重新命名或刪除。課表可使用課堂節次模板。",
+        "scheduleTemplatesHint": "是否在快速開始和新增班次類型時提供工作班次範本。已建立的班次類型保持不變。",
         "scheduleTemplatesSaved": "快速開始模板已儲存。",
         "breadcrumbLabel": "導航路徑",
         "caldavAccountAdded": "CalDAV 帳戶新增成功",
@@ -7451,7 +7451,9 @@
         "rewards": "獎品",
         "rewardsBonus": "獎勵",
         "scheduleShiftType": "班次類型",
-        "scheduleEntry": "條目"
+        "scheduleEntry": "條目",
+        "schedulePlan": "新計畫",
+        "scheduleSubject": "新科目"
     },
     "iconPicker": {
         "title": "選擇圖示",
@@ -7471,7 +7473,7 @@
         "createShiftType": "新增班次類型",
         "emptyShiftTypesTitle": "還沒有班次類型",
         "emptyShiftTypesDescription": "新增幾種常見的班次類型開始使用，或者自行建立。",
-        "noShiftTypesHint": "還沒有班次類型 - 請先在「班別與欄位」中建立一個。",
+        "noShiftTypesHint": "還沒有班次類型 - 請先在「班次類型」中建立一個。",
         "planningNeedsTypesTitle": "請先新增班次類型",
         "planningNeedsTypesDescription": "排班、例外和額外班次都以班次類型為基礎 - 例如早班、上課時段或休假。請先新增一個。",
         "shiftTypeRequiredError": "請選擇一個班次類型。",
@@ -7650,12 +7652,6 @@
             "hasNote": "備註或欄位值"
         },
         "setup": {
-            "usedThisMonth": "本月 {{uses}} 次",
-            "rotations": "輪班週期",
-            "addRotation": "輪班週期",
-            "rotationFrom": "自 {{date}} 起",
-            "rotationUntil": "至 {{date}} 止",
-            "rotationInactive": "未啟用",
             "fieldUnattached": "尚未歸屬任何班次類型",
             "previewLabel": "預覽",
             "previewRoster": "排班表",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "隔天早上結束 · 於開始當天計為 {{duration}}",
             "hintFullDay": "開始與結束時間相同 = 24 小時值勤，計為 24 小時",
             "hintAllDay": "未設定時間時，班次是整天的標籤，例如休假或病假",
-            "rotationsEmpty": "為家庭成員建立重複的班次週期。"
+            "groupWork": "工作",
+            "groupAway": "缺勤",
+            "retiredTypes": "僅用於已停用的計畫",
+            "fromTime": "{{time}}起",
+            "fieldUsedBy": "用於{{types}}",
+            "toPlans": "中小學與大學課表請在「計畫」中建立",
+            "othersTypes": "他人的班次類型只能由本人或管理員修改。"
         },
         "stats": {
             "modeMonth": "月",
@@ -7678,7 +7680,7 @@
             "nights": "夜班",
             "nightsNote": "在午夜之後結束",
             "full24": "24 小時值班",
-            "full24Note": "每次 24 小時，從不計為夜班",
+            "full24Note": "不計為夜班",
             "weekends": "週末班次",
             "weekendsNote": "週六或週日",
             "dayByDay": "逐日",
@@ -7701,7 +7703,8 @@
             "commonFree": "所有人都休息的日子",
             "commonFreeCount": "全員休息：{{n}}",
             "commonFreeHint": "這些日子沒有班次開始",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "7天內超過{{hours}}小時"
         },
         "today": {
             "now": "現在",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "將取代已有內容之 {{count}} 天的項目。",
             "copyConfirm": "取代",
             "dayFree": "休息。為這一天塗上班次，或加入項目。",
-            "previewTitle": "{{month}}的樣子"
+            "previewTitle": "{{month}}的樣子",
+            "everyWeek": "每週"
         },
         "add": {
             "rhythm": "重複的節奏",
@@ -7786,8 +7790,6 @@
             "month": "月",
             "viewsLabel": "檢視",
             "menu": "更多操作",
-            "setupTitle": "班別與輪班週期",
-            "typesAndFields": "班別與欄位",
             "revertWeek": "本週恢復輪班週期",
             "weekNumber": "第{{week}}週",
             "everyone": "所有人",
@@ -7814,7 +7816,6 @@
             "timeline": "時間軸",
             "modeLabel": "版面",
             "chosenDay": "所選日期",
-            "allTypes": "所有班別",
             "otherValue": "其他",
             "noShift": "無班別",
             "whatApplies": "這一天怎麼安排？",
@@ -7855,6 +7856,7 @@
             "fieldRemoved": "已移除 {{date}} 的 {{field}}。",
             "daySaved": "已儲存 {{date}}。",
             "notSaved": "未儲存：{{what}}。",
+            "moreTypes": "更多班次類型",
             "freeLabel": "有空",
             "weekFree": "整週有空",
             "freeAfter": "{{time}}起有空",
@@ -8059,7 +8061,8 @@
             "conflictSplit": "計畫自 {{date}} 起已重新編排。你的變更僅在此之前有效。",
             "savedFrom": "自 {{date}} 起生效。復原會捨棄之後的單日修改。",
             "on": "開",
-            "off": "關",
+            "off": "已停用",
+            "switchOff": "關",
             "open": "未定",
             "weekStart": "A 週起始",
             "inUse": "使用中",
@@ -8132,7 +8135,8 @@
             "undoLost": "一次復原未送達，且無法再重試。請重新登入並檢查班表。",
             "covered": "目前被單日項目覆蓋",
             "coveredChange": "變更",
-            "coveredTitle": "被單日項目覆蓋"
+            "coveredTitle": "被單日項目覆蓋",
+            "oldVersion": "{{name}}（舊版）"
         },
         "lesson": {
             "back": "整天",

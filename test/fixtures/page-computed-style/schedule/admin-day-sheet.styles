@@ -2107,162 +2107,178 @@ main#component-root
               flex-direction: column
               row-gap: 12px
               column-gap: 12px
-              div.day-sheet__who
-                display: flex
+              div.day-sheet__head
+                display: grid
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
                 align-items: center
-                row-gap: 8px
                 column-gap: 8px
-                span.avatar-stack
-                  display: flex
+                grid-template-columns: auto minmax(0px, 1fr) auto
+                div.day-sheet__who
+                  display: contents
                   box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  align-items: center
-                  row-gap: 2px
-                  column-gap: 2px
-                  span.avatar-stack__item
+                  span.avatar-stack
                     display: flex
                     box-sizing: border-box
                     min-width: auto
                     min-height: auto
-                    border-top-width: 2px
-                    border-right-width: 2px
-                    border-bottom-width: 2px
-                    border-left-width: 2px
-                    border-top-style: solid
-                    border-right-style: solid
-                    border-bottom-style: solid
-                    border-left-style: solid
+                    align-items: center
+                    row-gap: 2px
+                    column-gap: 2px
+                    grid-column-start: 1
+                    grid-row-start: 1
+                    span.avatar-stack__item
+                      display: flex
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      border-top-width: 2px
+                      border-right-width: 2px
+                      border-bottom-width: 2px
+                      border-left-width: 2px
+                      border-top-style: solid
+                      border-right-style: solid
+                      border-bottom-style: solid
+                      border-left-style: solid
+                      border-top-left-radius: 9999px
+                      border-top-right-radius: 9999px
+                      border-bottom-right-radius: 9999px
+                      border-bottom-left-radius: 9999px
+                      background-color: rgb(219, 39, 119)
+                      overflow-x: hidden
+                      overflow-y: hidden
+                      flex-shrink: 0
+                      justify-content: center
+                      align-items: center
+                      color: rgb(255, 255, 255)
+                      font-size: 13px
+                      font-weight: 700
+                      line-height: 19.11px
+                  div.day-sheet__who-text
+                    display: contents
+                    box-sizing: border-box
+                    span.day-sheet__person
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      grid-column-start: 2
+                      grid-row-start: 1
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__origin
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      grid-column-start: 2
+                      grid-column-end: -1
+                      grid-row-start: 3
+                      color: rgb(99, 97, 91)
+                      font-size: 12px
+                      font-weight: 500
+                      line-height: 17.64px
+                div.day-sheet__date
+                  display: flex
+                  box-sizing: border-box
+                  min-width: auto
+                  min-height: auto
+                  justify-content: space-between
+                  align-items: center
+                  justify-self: stretch
+                  row-gap: 4px
+                  column-gap: 4px
+                  grid-column-start: 1
+                  grid-column-end: -1
+                  grid-row-start: 2
+                  font-weight: 600
+                  white-space: nowrap
+                  button.btn.btn--ghost.btn--icon
+                    display: flex
+                    min-width: 44px
+                    min-height: 44px
+                    padding-top: 8px
+                    padding-right: 8px
+                    padding-bottom: 8px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 0px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: none
                     border-top-left-radius: 9999px
                     border-top-right-radius: 9999px
                     border-bottom-right-radius: 9999px
                     border-bottom-left-radius: 9999px
-                    background-color: rgb(219, 39, 119)
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    flex-shrink: 0
+                    background-color: rgba(0, 0, 0, 0)
                     justify-content: center
                     align-items: center
-                    color: rgb(255, 255, 255)
-                    font-size: 13px
-                    font-weight: 700
-                    line-height: 19.11px
-                div.day-sheet__who-text
-                  display: flex
-                  box-sizing: border-box
-                  min-height: auto
-                  flex-direction: column
-                  span.day-sheet__person
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-weight: 600
-                  span.day-sheet__origin
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
+                    row-gap: 8px
+                    column-gap: 8px
                     color: rgb(99, 97, 91)
-                    font-size: 12px
+                    font-size: 14px
                     font-weight: 500
-                    line-height: 17.64px
-              div.day-sheet__date
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                justify-content: space-between
-                align-items: center
-                row-gap: 8px
-                column-gap: 8px
-                font-weight: 600
-                button.btn.btn--ghost.btn--icon
-                  display: flex
-                  min-width: 44px
-                  min-height: 44px
-                  padding-top: 8px
-                  padding-right: 8px
-                  padding-bottom: 8px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 0px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: none
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgba(0, 0, 0, 0)
-                  justify-content: center
-                  align-items: center
-                  row-gap: 8px
-                  column-gap: 8px
-                  color: rgb(99, 97, 91)
-                  font-size: 14px
-                  font-weight: 500
-                  line-height: 20.58px
-                  text-align: center
-                  white-space: nowrap
-                  cursor: pointer
-                  i.sv-flip
-                    display: block
+                    line-height: 20.58px
+                    text-align: center
+                    cursor: pointer
+                    i.sv-flip
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      pointer-events: none
+                      font-style: italic
+                  span.day-sheet__day
+                    display: flex
                     box-sizing: border-box
                     min-width: auto
                     min-height: auto
-                    pointer-events: none
-                    font-style: italic
-                span
-                  display: block
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                button.btn.btn--ghost.btn--icon
-                  display: flex
-                  min-width: 44px
-                  min-height: 44px
-                  padding-top: 8px
-                  padding-right: 8px
-                  padding-bottom: 8px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 0px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: none
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgba(0, 0, 0, 0)
-                  justify-content: center
-                  align-items: center
-                  row-gap: 8px
-                  column-gap: 8px
-                  color: rgb(99, 97, 91)
-                  font-size: 14px
-                  font-weight: 500
-                  line-height: 20.58px
-                  text-align: center
-                  white-space: nowrap
-                  cursor: pointer
-                  i.sv-flip
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    pointer-events: none
-                    font-style: italic
+                    flex-direction: column
+                    align-items: center
+                    line-height: 19.2px
+                  button.btn.btn--ghost.btn--icon
+                    display: flex
+                    min-width: 44px
+                    min-height: 44px
+                    padding-top: 8px
+                    padding-right: 8px
+                    padding-bottom: 8px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 0px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: none
+                    border-top-left-radius: 9999px
+                    border-top-right-radius: 9999px
+                    border-bottom-right-radius: 9999px
+                    border-bottom-left-radius: 9999px
+                    background-color: rgba(0, 0, 0, 0)
+                    justify-content: center
+                    align-items: center
+                    row-gap: 8px
+                    column-gap: 8px
+                    color: rgb(99, 97, 91)
+                    font-size: 14px
+                    font-weight: 500
+                    line-height: 20.58px
+                    text-align: center
+                    cursor: pointer
+                    i.sv-flip
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      pointer-events: none
+                      font-style: italic
               div.day-sheet__cards
                 display: flex
                 box-sizing: border-box
@@ -2491,287 +2507,269 @@ main#component-root
                   font-size: 13px
                   font-weight: 500
                   line-height: 15.73px
-              div.day-sheet__types
-                display: grid
+              div.day-sheet__tiles
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
-                row-gap: 8px
-                column-gap: 8px
-                grid-template-columns: repeat(auto-fill, minmax(92px, 1fr))
-                button.day-sheet__type.sv-shift
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 3px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: solid
-                  border-left-color: rgb(14, 165, 233)
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  outline-style: solid
-                  outline-width: 2px
-                  outline-color: rgb(108, 58, 237)
-                  background-color: color(srgb 0.848784 0.943529 0.986196)
-                  flex-direction: column
-                  justify-content: center
-                  color: color(srgb 0.0931373 0.295294 0.378431)
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
-                button.day-sheet__type.sv-shift
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 3px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: solid
-                  border-left-color: rgb(239, 68, 68)
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  background-color: color(srgb 0.989961 0.882667 0.882667)
-                  flex-direction: column
-                  justify-content: center
-                  color: color(srgb 0.401961 0.162157 0.151961)
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
-                button.day-sheet__type.sv-shift
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 3px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: solid
-                  border-left-color: rgb(245, 158, 11)
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  background-color: color(srgb 0.993725 0.939137 0.846902)
-                  flex-direction: column
-                  justify-content: center
-                  color: color(srgb 0.410196 0.285686 0.0737255)
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
-                button.day-sheet__type.sv-shift
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 3px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: solid
-                  border-left-color: rgb(99, 102, 241)
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  background-color: color(srgb 0.902118 0.904 0.991216)
-                  flex-direction: column
-                  justify-content: center
-                  color: color(srgb 0.209804 0.208824 0.389412)
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
-                button.day-sheet__type.sv-shift
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 3px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: solid
-                  border-left-color: rgb(16, 185, 129)
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  background-color: color(srgb 0.850039 0.956078 0.920941)
-                  flex-direction: column
-                  justify-content: center
-                  color: color(srgb 0.0958824 0.322745 0.235686)
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
-                button.day-sheet__type.day-sheet__type--free
-                  display: flex
-                  min-height: 48px
-                  padding-top: 4px
-                  padding-right: 8px
-                  padding-bottom: 4px
-                  padding-left: 8px
-                  border-top-width: 0px
-                  border-right-width: 0px
-                  border-bottom-width: 0px
-                  border-left-width: 0px
-                  border-top-style: none
-                  border-right-style: none
-                  border-bottom-style: none
-                  border-left-style: none
-                  border-top-left-radius: 12px
-                  border-top-right-radius: 12px
-                  border-bottom-right-radius: 12px
-                  border-bottom-left-radius: 12px
-                  background-color: rgb(237, 234, 227)
-                  flex-direction: column
-                  justify-content: center
-                  cursor: pointer
-                  span.day-sheet__type-name.sv-word
-                    display: flow-root
-                    box-sizing: border-box
-                    min-width: auto
-                    max-width: 100%
-                    min-height: auto
-                    overflow-x: hidden
-                    overflow-y: hidden
-                    text-overflow: ellipsis
-                    font-size: 14px
-                    font-weight: 600
-                    line-height: 17.5px
-                    overflow-wrap: anywhere
-                    hyphens: auto
-                  span.day-sheet__type-time
-                    display: block
-                    box-sizing: border-box
-                    min-width: auto
-                    min-height: auto
-                    font-size: 10px
-                    font-variant-numeric: tabular-nums
-                    line-height: 14.7px
+                div.day-sheet__types
+                  display: grid
+                  box-sizing: border-box
+                  row-gap: 8px
+                  column-gap: 8px
+                  grid-template-columns: repeat(2, minmax(0px, 1fr))
+                  button.day-sheet__type.sv-shift
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 3px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: solid
+                    border-left-color: rgb(14, 165, 233)
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    outline-style: solid
+                    outline-width: 2px
+                    outline-color: rgb(108, 58, 237)
+                    background-color: color(srgb 0.848784 0.943529 0.986196)
+                    flex-direction: column
+                    justify-content: center
+                    color: color(srgb 0.0931373 0.295294 0.378431)
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
+                  button.day-sheet__type.sv-shift
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 3px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: solid
+                    border-left-color: rgb(239, 68, 68)
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    background-color: color(srgb 0.989961 0.882667 0.882667)
+                    flex-direction: column
+                    justify-content: center
+                    color: color(srgb 0.401961 0.162157 0.151961)
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
+                  button.day-sheet__type.sv-shift
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 3px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: solid
+                    border-left-color: rgb(245, 158, 11)
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    background-color: color(srgb 0.993725 0.939137 0.846902)
+                    flex-direction: column
+                    justify-content: center
+                    color: color(srgb 0.410196 0.285686 0.0737255)
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
+                  button.day-sheet__type.sv-shift
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 3px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: solid
+                    border-left-color: rgb(99, 102, 241)
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    background-color: color(srgb 0.902118 0.904 0.991216)
+                    flex-direction: column
+                    justify-content: center
+                    color: color(srgb 0.209804 0.208824 0.389412)
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
+                  button.day-sheet__type.sv-shift
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 3px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: solid
+                    border-left-color: rgb(16, 185, 129)
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    background-color: color(srgb 0.850039 0.956078 0.920941)
+                    flex-direction: column
+                    justify-content: center
+                    color: color(srgb 0.0958824 0.322745 0.235686)
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
+                  button.day-sheet__type.day-sheet__type--free
+                    display: flex
+                    min-height: 48px
+                    padding-top: 4px
+                    padding-right: 8px
+                    padding-bottom: 4px
+                    padding-left: 8px
+                    border-top-width: 0px
+                    border-right-width: 0px
+                    border-bottom-width: 0px
+                    border-left-width: 0px
+                    border-top-style: none
+                    border-right-style: none
+                    border-bottom-style: none
+                    border-left-style: none
+                    border-top-left-radius: 12px
+                    border-top-right-radius: 12px
+                    border-bottom-right-radius: 12px
+                    border-bottom-left-radius: 12px
+                    background-color: rgb(237, 234, 227)
+                    flex-direction: column
+                    justify-content: center
+                    cursor: pointer
+                    span.day-sheet__type-name
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      max-width: 100%
+                      min-height: auto
+                      font-weight: 600
+                      overflow-wrap: anywhere
+                      hyphens: auto
+                    span.day-sheet__type-time
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-size: 10px
+                      font-variant-numeric: tabular-nums
+                      line-height: 14.7px
               form.day-sheet__field
                 display: flex
                 box-sizing: border-box
@@ -2896,8 +2894,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -2951,8 +2949,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -2961,6 +2959,15 @@ main#component-root
                     font-weight: 500
                     line-height: 19.11px
                     text-align: end
+                    span.day-sheet__row-text
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      overflow-x: hidden
+                      overflow-y: hidden
+                      text-overflow: ellipsis
+                      white-space: nowrap
                     i.sv-flip
                       display: block
                       box-sizing: border-box
@@ -3000,8 +3007,8 @@ main#component-root
                   span.day-sheet__row-hint
                     display: flex
                     box-sizing: border-box
-                    min-width: auto
                     min-height: auto
+                    flex-shrink: 1000
                     align-items: center
                     row-gap: 4px
                     column-gap: 4px
@@ -3010,6 +3017,15 @@ main#component-root
                     font-weight: 500
                     line-height: 19.11px
                     text-align: end
+                    span.day-sheet__row-text
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      overflow-x: hidden
+                      overflow-y: hidden
+                      text-overflow: ellipsis
+                      white-space: nowrap
                     i.sv-flip
                       display: block
                       box-sizing: border-box

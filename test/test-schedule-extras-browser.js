@@ -292,10 +292,10 @@ test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12
 
 // Endpruefung B1: die Personenwahl stand auf dem Desktop NIRGENDS. In jeder Breite ist sie sichtbar, ueber dem Inhalt.
 for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
-  test(`Personenchips sind bei ${width}px auf Monat und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+  test(`Die Personenwahl ist bei ${width}px auf Monat und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
     // "Sichtbar" heisst: im ersten Viewport und oberhalb des Monatsrasters bzw. der Kennzahlen - nicht bloss eine Groesse ungleich 0.
     const place = (/** @type {any} */ below) => page.evaluate((/** @type {any} */ belowSelector) => {
-      const chips = [...document.querySelectorAll('.sv-people button, .schedule-stat-people button')].filter((el) => el.getClientRects().length > 0);
+      const chips = [...document.querySelectorAll('.sv-people button, [data-action="stats-who"]')].filter((el) => el.getClientRects().length > 0);
       const anchor = document.querySelector(belowSelector);
       const top = Math.min(...chips.map((el) => el.getBoundingClientRect().top));
       return { count: chips.length, top, anchorTop: anchor?.getBoundingClientRect().top ?? null, height: window.innerHeight };
@@ -308,11 +308,12 @@ for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
     assert.ok(found.top < found.height, `Monat: Personen im ersten Bild (${found.top} < ${found.height})`);
     assert.ok(found.top < found.anchorTop, `Monat: Personen ueber dem Monatsraster (${found.top} < ${found.anchorTop})`);
     await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/statistics' }));
-    await page.waitForFunction(() => document.querySelector('.schedule-statistics, .schedule-stat-people'));
+    await page.waitForSelector('[data-action="stats-who"]');
     found = await place('.schedule-stat-metrics, .schedule-stat-people-cards, .schedule-stat-card');
-    assert.ok(found.count >= 2, `Statistik: Chips da bei ${width}px`);
-    assert.ok(found.top < found.height, `Statistik: Chips im ersten Bild`);
-    if (found.anchorTop != null) assert.ok(found.top < found.anchorTop, 'Statistik: Chips ueber den Kennzahlen');
+    // Statistics: one button in the head names the person, as elsewhere.
+    assert.equal(found.count, 1, `Statistik: Personenwahl da bei ${width}px`);
+    assert.ok(found.top < found.height, `Statistik: Personenwahl im ersten Bild`);
+    if (found.anchorTop != null) assert.ok(found.top < found.anchorTop, 'Statistik: Personenwahl ueber den Kennzahlen');
   }, { width }));
 }
 

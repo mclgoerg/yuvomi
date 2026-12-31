@@ -128,7 +128,7 @@ export function dayNumberText(day: number) {
  * neutralen Bindestrich dazwischen stellte der Bidi-Algorithmus sonst um ("6-14" erschiene als "14-6"). U+2066 ... U+2069
  * isolieren ihn; in links-nach-rechts-Sprachen bleibt der Text unveraendert.
  */
-function isolateRange(text: string) {
+export function isolateRange(text: string) {
   return ['ar', 'fa'].includes(getLocale()) ? `\u2066${text}\u2069` : text;
 }
 

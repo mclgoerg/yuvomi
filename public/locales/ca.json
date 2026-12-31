@@ -3060,7 +3060,7 @@
         "countdownGraceDaysInvalid": "Introdueix un nombre enter entre 0 i {{max}}.",
         "countdownGraceDaysSaved": "S'ha desat el període de gràcia.",
         "scheduleTemplatesTitle": "Plantilles d'inici ràpid",
-        "scheduleTemplatesHint": "Quines plantilles ofereix l'inici ràpid de tipus de torn. Els tipus de torn ja creats no es modifiquen en cap cas, i sempre els pots canviar de nom o suprimir. Per als horaris escolars hi ha plantilles de classes.",
+        "scheduleTemplatesHint": "Si els torns de feina s’ofereixen com a plantilla, a l’inici ràpid i en crear un tipus de torn. Els tipus ja creats no canvien.",
         "scheduleTemplatesSaved": "S'han desat les plantilles d'inici ràpid.",
         "breadcrumbLabel": "Camí de navegació",
         "emptyStateAddFirst": "Afegeix el teu primer compte",
@@ -7451,7 +7451,9 @@
         "rewards": "Recompensa",
         "rewardsBonus": "Bonificació",
         "scheduleShiftType": "Tipus de torn",
-        "scheduleEntry": "Entrada"
+        "scheduleEntry": "Entrada",
+        "schedulePlan": "Pla nou",
+        "scheduleSubject": "Assignatura nova"
     },
     "iconPicker": {
         "title": "Tria una icona",
@@ -7471,7 +7473,7 @@
         "createShiftType": "Afegeix un tipus de torn",
         "emptyShiftTypesTitle": "Encara no hi ha tipus de torn",
         "emptyShiftTypesDescription": "Afegeix uns quants tipus de torn habituals per començar, o crea'n de propis.",
-        "noShiftTypesHint": "Encara no hi ha cap tipus de torn: primer crea'n un a «Tipus de torn i camps».",
+        "noShiftTypesHint": "Encara no hi ha cap tipus de torn: primer crea'n un a «Tipus de torn».",
         "planningNeedsTypesTitle": "Primer afegeix un tipus de torn",
         "planningNeedsTypesDescription": "Els plans de torns, les excepcions i els torns addicionals es basen en els tipus de torn, com ara un torn de matí, una hora de classe o unes vacances. Afegeix-ne un primer.",
         "shiftTypeRequiredError": "Tria un tipus de torn.",
@@ -7650,12 +7652,6 @@
             "hasNote": "Nota o valors de camps"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× aquest mes",
-            "rotations": "Rotacions de torns",
-            "addRotation": "Rotació de torns",
-            "rotationFrom": "des del {{date}}",
-            "rotationUntil": "fins al {{date}}",
-            "rotationInactive": "inactiva",
             "fieldUnattached": "Encara no és a cap tipus de torn",
             "previewLabel": "Previsualització",
             "previewRoster": "Quadrant",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "Acaba l'endemà al matí · compta com a {{duration}} el dia que comença",
             "hintFullDay": "Mateixa hora d'inici i de final = guàrdia de 24 hores, compta com a 24 hores",
             "hintAllDay": "Sense hores, el torn és una etiqueta per a tot el dia, com ara vacances o baixa per malaltia",
-            "rotationsEmpty": "Crea un cicle de torns repetitiu per a un membre de la llar."
+            "groupWork": "Feina",
+            "groupAway": "Absència",
+            "retiredTypes": "Només en plans desactivats",
+            "fromTime": "des de les {{time}}",
+            "fieldUsedBy": "a {{types}}",
+            "toPlans": "Els horaris d'escola i universitat es creen a Plans",
+            "othersTypes": "Els tipus de torn d’altres només els poden canviar ells mateixos o un administrador."
         },
         "stats": {
             "modeMonth": "Mes",
@@ -7678,7 +7680,7 @@
             "nights": "Torns de nit",
             "nightsNote": "Acaben després de mitjanit",
             "full24": "Guàrdies de 24 hores",
-            "full24Note": "24 h cadascuna, mai no compten com a nits",
+            "full24Note": "no compten com a nit",
             "weekends": "Torns de cap de setmana",
             "weekendsNote": "Dissabte o diumenge",
             "dayByDay": "Dia a dia",
@@ -7701,7 +7703,8 @@
             "commonFree": "Dies lliures per a tothom",
             "commonFreeCount": "Lliures per a tothom: {{n}}",
             "commonFreeHint": "Aquests dies no comença cap torn",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "més de {{hours}} h en 7 dies"
         },
         "today": {
             "now": "Ara",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "Substitueix les entrades de {{count}} dia que ja està ple.",
             "copyConfirm": "Substitueix",
             "dayFree": "Lliure. Pinta un torn en aquest dia o afegeix una entrada.",
-            "previewTitle": "Com queda el mes: {{month}}"
+            "previewTitle": "Com queda el mes: {{month}}",
+            "everyWeek": "Cada setmana"
         },
         "add": {
             "rhythm": "Un ritme repetitiu",
@@ -7786,8 +7790,6 @@
             "month": "Mes",
             "viewsLabel": "Vista",
             "menu": "Més accions",
-            "setupTitle": "Tipus de torn i rotacions de torns",
-            "typesAndFields": "Tipus de torn i camps",
             "revertWeek": "Setmana: tornar a la rotació de torns",
             "weekNumber": "Setmana {{week}}",
             "everyone": "Tothom",
@@ -7814,7 +7816,6 @@
             "timeline": "Cronologia",
             "modeLabel": "Presentació",
             "chosenDay": "Dia triat",
-            "allTypes": "Tots els tipus",
             "otherValue": "Un altre",
             "noShift": "sense torn",
             "whatApplies": "Què s’aplica aquest dia?",
@@ -7855,6 +7856,7 @@
             "fieldRemoved": "{{field}} eliminat per al {{date}}.",
             "daySaved": "{{date}} desat.",
             "notSaved": "No s'ha desat: {{what}}.",
+            "moreTypes": "Més tipus de torn",
             "freeLabel": "Lliure",
             "weekFree": "Lliure tota la setmana",
             "freeAfter": "lliure des de {{time}}",
@@ -8059,7 +8061,8 @@
             "conflictSplit": "El pla s'ha refet a partir del {{date}}. Els teus canvis només valen fins llavors.",
             "savedFrom": "S'aplica des del {{date}}. Desfer descarta els canvis en dies solts a partir de llavors.",
             "on": "actiu",
-            "off": "inactiu",
+            "off": "Desactivats",
+            "switchOff": "inactiu",
             "open": "obert",
             "weekStart": "Inici de la setmana A",
             "inUse": "En ús",
@@ -8132,7 +8135,8 @@
             "undoLost": "Una acció de desfer no ha arribat i ja no es pot repetir. Torna a iniciar la sessió i revisa l'horari.",
             "covered": "Ara tapat per entrades",
             "coveredChange": "Canvia",
-            "coveredTitle": "Tapat per entrades"
+            "coveredTitle": "Tapat per entrades",
+            "oldVersion": "{{name}} (versió antiga)"
         },
         "lesson": {
             "back": "Tot el dia",

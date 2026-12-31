@@ -840,6 +840,7 @@ const NUMBER_UNIT_KEYS = new Map([
   ['schedule.hoursValue', { numbers: ['value'] }],
   ['schedule.overtimeNote', { numbers: ['hours'] }],
   ['schedule.stats.overtimeNone', { numbers: ['hours'] }],
+  ['schedule.stats.overtimeShort', { numbers: ['hours'] }],
   ['schedule.stats.monthsCount', { numbers: ['n'] }],
   ['schedule.stats.hoursInMonths', { numbers: ['n'] }],
   ['schedule.reminderMinutesBefore', { numbers: ['minutes'] }],

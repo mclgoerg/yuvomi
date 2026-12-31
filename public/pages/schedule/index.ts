@@ -24,7 +24,7 @@ import { scheduleViewFromPath, scheduleRouteForView } from '/utils/schedule-tabs
 import {
   registerScheduleHost, activeView, canWrite, emptyPatternState, emptyPlanningNeedsTypesState, formField, members,
   planningNeedsShiftTypes, readOnly, root, scheduleErrorMessage, setActiveView, setCanManageOthers, setCurrentUserId,
-  setMembers, setRoot, setState, state, userName, userOptions,
+  setMembers, setRoot, setState, state, toggleFold, userName, userOptions,
 } from './shared.ts';
 import { view as statisticsView } from './statistics.ts';
 import { view as setupView } from './setup.ts';
@@ -216,7 +216,7 @@ async function reloadDays() {
 
 const icon = (name: string, className = '') => `<i data-lucide="${name}"${className ? ` class="${className}"` : ''} aria-hidden="true"></i>`;
 
-const PAGE_TITLES: Record<string, string> = { statistics: 'schedule.tabs.statistics', setup: 'schedule.views.setupTitle', plans: 'schedule.plans.title', subjects: 'schedule.plans.subjectsRooms' };
+const PAGE_TITLES: Record<string, string> = { statistics: 'schedule.tabs.statistics', setup: 'schedule.shiftTypes', plans: 'schedule.plans.title', subjects: 'schedule.plans.subjectsRooms' };
 const pageTitle = (view: string) => t(PAGE_TITLES[view]);
 
 /** The one person shown, else null. */
@@ -294,7 +294,7 @@ function menuHtml() {
       ...(write ? [{ action: 'sv-fill', icon: 'calendar-range', label: t('schedule.mine.fillMonth') }] : []),
       ...(write && weekOverrides().length ? [{ action: 'sv-revert-week', icon: 'undo-2', label: t('schedule.views.revertWeek') }] : []),
       { action: 'sv-plans', icon: 'repeat', label: t('schedule.plans.title') },
-      { action: 'sv-types', icon: 'shapes', label: t('schedule.views.typesAndFields') },
+      { action: 'sv-types', icon: 'shapes', label: t('schedule.shiftTypes') },
       { action: 'sv-statistics', icon: 'chart-column', label: t('schedule.tabs.statistics') },
     ],
   });
@@ -534,7 +534,7 @@ function scheduleFabIntent(view = activeView) {
   return { view: PAGES[view]?.fabIntent() ?? null };
 }
 
-const FAB_LABELS: Record<string, string> = { plans: 'schedule.plans.new', subjects: 'schedule.plans.newSubjectLong' };
+const FAB_LABELS: Record<string, string> = { plans: 'newLabel.schedulePlan', subjects: 'newLabel.scheduleSubject' };
 
 function updateScheduleFab() {
   if (!scheduleFab) return;
@@ -631,6 +631,7 @@ const VIEW_ACTIONS: Record<string, (button: HTMLElement) => unknown> = {
   'sv-plans': () => goTo('plans'),
   'sv-statistics': () => goTo('statistics'),
   'sv-types': () => goTo('setup'),
+  'sv-fold': (button) => toggleFold(button.dataset.fold!),
   'go-to-shift-types': () => goTo('setup'),
   'sv-step': (button) => {
     const delta = button.dataset.direction === 'prev' ? -1 : 1;

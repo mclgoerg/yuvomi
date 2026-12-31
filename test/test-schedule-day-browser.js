@@ -302,3 +302,48 @@ test('when the next day cannot be loaded the sheet says so and offers to try aga
   await tap(page, '[data-panel="retry"]');
   await page.waitForSelector(shiftTile(2));
 }));
+
+// Paging with the arrows: the finger stays where the button is, whatever the day says about itself.
+for (const width of [390, 320, 1200]) {
+  test(`the day stepper does not move while paging, at ${width}px`, () => onPage(0, async (page) => {
+    // Days whose text differs in length: from a rhythm with a long name, and one entered by hand.
+    stored.set('2027-01-01', own('2027-01-01', { shift_type_id: 2 }));
+    await page.evaluate(() => {
+      const shared = /** @type {any} */ (window).__shared;
+      shared.setState({ ...shared.state, patterns: [{ id: 3, user_id: 1, name: 'The very long rotation of the intensive care ward, second floor, winter', cycle_length: 7, is_active: 1, days: [] }] });
+    });
+    await page.evaluate(() => /** @type {any} */ (window).__open('2026-12-30'));
+    await page.waitForSelector('.day-sheet[data-date="2026-12-30"] .day-sheet__person');
+    await sleep(500);
+    const where = () => page.evaluate(() => {
+      const box = (/** @type {string} */ s) => /** @type {any} */ (document.querySelector(s)).getBoundingClientRect();
+      const [next, prev, person] = [box('[data-panel="day-next"]'), box('[data-panel="day-prev"]'), box('.day-sheet__person')];
+      return { next: [Math.round(next.x), Math.round(next.y)], prev: [Math.round(prev.x), Math.round(prev.y)], sameRow: Math.abs((person.y + person.height / 2) - (next.y + next.height / 2)) < next.height / 2 };
+    });
+    const first = await where();
+    const told = () => page.$eval('.day-sheet__origin', (/** @type {any} */ el) => Math.round(el.getBoundingClientRect().height));
+    const heights = new Set([await told()]);
+    // Into the next year and on: the year appears under the date, the arrows stay.
+    for (const day of ['2026-12-31', '2027-01-01', '2027-01-02']) {
+      await tap(page, '[data-panel="day-next"]');
+      await page.waitForSelector(`.day-sheet[data-date="${day}"] [data-panel="change"]`);
+      assert.deepEqual(await where(), first, day);
+      heights.add(await told());
+    }
+    assert.ok(heights.size > 1, `the text about the day changes its height: ${[...heights]}`);
+    assert.equal(first.sameRow, width === 390, width === 390 ? 'person and stepper share the row' : 'the stepper has its own row on a narrow phone');
+  }, { width, open: false }));
+}
+
+for (const width of [390, 1200]) test(`after "more shift types" the focus is on the first tile it brought, at ${width}px`, () => onPage(0, async (page) => {
+  await page.evaluate(() => {
+    const shared = /** @type {any} */ (window).__shared;
+    shared.setState({ ...shared.state, patterns: [{ id: 8, user_id: 1, name: 'Old', cycle_length: 7, is_active: 0, days: [{ position: 0, shift_type_id: 3 }] }], overrides: [], extras: [] });
+  });
+  await page.evaluate((/** @type {string} */ date) => /** @type {any} */ (window).__open(date), DAY);
+  await page.waitForSelector('[data-panel="all-types"]');
+  await sleep(400);
+  await tap(page, '[data-panel="all-types"]');
+  await page.waitForSelector('[data-panel="change"][data-type-id="3"]');
+  assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset?.typeId), '3');
+}, { open: false, width }));

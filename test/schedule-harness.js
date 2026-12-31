@@ -31,6 +31,7 @@
  * mit test/test-browser-loader.mjs.
  */
 import { setPermissions, clearPermissions } from '../public/permissions.ts';
+import { mountFooter } from '../public/components/modal/footer.ts';
 import { registerNavigation } from '../public/shell/navigation.ts';
 import { installGlobals, settle, stage, frozenDate, PlainEvent } from './overview-harness/stage.js';
 
@@ -275,6 +276,8 @@ export async function renderSchedule({
       s.doc.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay" id="shared-modal-overlay"><div class="modal-panel"><div class="modal-panel__body">${content}</div></div></div>`);
       const panel = /** @type {FakeElement} */ ([...s.doc.querySelectorAll('.modal-panel')].at(-1));
       if (typeof config.mount === 'function') config.mount(panel.querySelector('.modal-panel__body'), { signal: new AbortController().signal });
+      // Die Funktion des echten Modals: die Fusszeile steht am Panel, nicht im Formular (#543).
+      mountFooter(/** @type {any} */ (panel));
       // Wie modal.js: onSave(panel, lifecycle) mit dem Signal des Dialogs.
       await config.onSave?.(panel, { signal: new AbortController().signal });
       await settle(20);

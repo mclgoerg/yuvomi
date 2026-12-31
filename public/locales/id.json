@@ -2276,7 +2276,7 @@
         "countdownGraceDaysInvalid": "Masukkan bilangan bulat antara 0 dan {{max}}.",
         "countdownGraceDaysSaved": "Masa tenggang disimpan.",
         "scheduleTemplatesTitle": "Templat mulai cepat",
-        "scheduleTemplatesHint": "Templat mana yang ditawarkan mulai cepat untuk jenis shift. Jenis shift yang sudah dibuat tetap tidak terpengaruh, dan selalu bisa diganti nama atau dihapus. Untuk jadwal pelajaran tersedia templat jam pelajaran.",
+        "scheduleTemplatesHint": "Apakah shift kerja ditawarkan sebagai templat, di mulai cepat dan saat membuat jenis shift. Jenis yang sudah ada tidak berubah.",
         "scheduleTemplatesSaved": "Templat mulai cepat disimpan.",
         "breadcrumbLabel": "Jalur navigasi",
         "sectionPersonal": "Pribadi",
@@ -7451,7 +7451,9 @@
         "rewards": "Hadiah",
         "rewardsBonus": "Bonus",
         "scheduleShiftType": "Jenis shift",
-        "scheduleEntry": "Entri"
+        "scheduleEntry": "Entri",
+        "schedulePlan": "Rencana baru",
+        "scheduleSubject": "Mapel baru"
     },
     "iconPicker": {
         "title": "Pilih ikon",
@@ -7471,7 +7473,7 @@
         "createShiftType": "Tambah jenis shift",
         "emptyShiftTypesTitle": "Belum ada jenis shift",
         "emptyShiftTypesDescription": "Tambahkan beberapa jenis shift umum untuk memulai, atau buat sendiri.",
-        "noShiftTypesHint": "Belum ada jenis shift - buat satu dulu di “Jenis sif dan bidang”.",
+        "noShiftTypesHint": "Belum ada jenis shift - buat satu dulu di “Jenis shift”.",
         "planningNeedsTypesTitle": "Tambahkan jenis sif dulu",
         "planningNeedsTypesDescription": "Jadwal, pengecualian, dan sif tambahan bergantung pada jenis sif - misalnya sif pagi, jam pelajaran, atau cuti. Tambahkan satu dulu.",
         "shiftTypeRequiredError": "Pilih jenis shift.",
@@ -7650,12 +7652,6 @@
             "hasNote": "Catatan atau nilai kolom"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× bulan ini",
-            "rotations": "Rotasi shift",
-            "addRotation": "Rotasi shift",
-            "rotationFrom": "mulai {{date}}",
-            "rotationUntil": "sampai {{date}}",
-            "rotationInactive": "tidak aktif",
             "fieldUnattached": "Belum ada di jenis shift mana pun",
             "previewLabel": "Pratinjau",
             "previewRoster": "Jadwal",
@@ -7664,7 +7660,13 @@
             "hintOvernight": "Berakhir keesokan paginya · dihitung {{duration}} pada hari mulai",
             "hintFullDay": "Waktu mulai dan selesai sama = tugas 24 jam, dihitung 24 jam",
             "hintAllDay": "Tanpa jam, shift menjadi label untuk seharian penuh, misalnya cuti atau sakit",
-            "rotationsEmpty": "Buat siklus shift berulang untuk anggota rumah tangga."
+            "groupWork": "Kerja",
+            "groupAway": "Tidak hadir",
+            "retiredTypes": "Hanya di rencana yang nonaktif",
+            "fromTime": "mulai {{time}}",
+            "fieldUsedBy": "pada {{types}}",
+            "toPlans": "Jadwal pelajaran sekolah dan kuliah dibuat di Rencana",
+            "othersTypes": "Jenis shift milik orang lain hanya bisa diubah oleh mereka sendiri atau admin."
         },
         "stats": {
             "modeMonth": "Bulan",
@@ -7678,7 +7680,7 @@
             "nights": "Shift malam",
             "nightsNote": "Berakhir setelah tengah malam",
             "full24": "Jaga 24 jam",
-            "full24Note": "masing-masing 24 jam, tidak pernah dihitung sebagai malam",
+            "full24Note": "tidak dihitung sebagai malam",
             "weekends": "Shift akhir pekan",
             "weekendsNote": "Sabtu atau Minggu",
             "dayByDay": "Hari demi hari",
@@ -7701,7 +7703,8 @@
             "commonFree": "Hari ketika semua orang libur",
             "commonFreeCount": "Libur untuk semua: {{n}}",
             "commonFreeHint": "Tidak ada shift yang dimulai pada hari-hari ini",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "lebih dari {{hours}} jam dalam 7 hari"
         },
         "today": {
             "now": "Sekarang",
@@ -7774,7 +7777,8 @@
             "copyReplace_one": "Mengganti entri pada {{count}} hari yang sudah terisi.",
             "copyConfirm": "Ganti",
             "dayFree": "Libur. Cat shift pada hari ini atau tambahkan entri.",
-            "previewTitle": "Tampilan {{month}}"
+            "previewTitle": "Tampilan {{month}}",
+            "everyWeek": "Setiap minggu"
         },
         "add": {
             "rhythm": "Ritme yang berulang",
@@ -7786,8 +7790,6 @@
             "month": "Bulan",
             "viewsLabel": "Tampilan",
             "menu": "Tindakan lain",
-            "setupTitle": "Jenis sif dan rotasi shift",
-            "typesAndFields": "Jenis sif dan bidang",
             "revertWeek": "Kembalikan minggu ke rotasi shift",
             "weekNumber": "Minggu {{week}}",
             "everyone": "Semua orang",
@@ -7814,7 +7816,6 @@
             "timeline": "Linimasa",
             "modeLabel": "Tata letak",
             "chosenDay": "Hari terpilih",
-            "allTypes": "Semua jenis sif",
             "otherValue": "Lainnya",
             "noShift": "tanpa sif",
             "whatApplies": "Apa yang berlaku pada hari ini?",
@@ -7855,6 +7856,7 @@
             "fieldRemoved": "{{field}} dihapus untuk {{date}}.",
             "daySaved": "{{date}} disimpan.",
             "notSaved": "Tidak disimpan: {{what}}.",
+            "moreTypes": "Jenis shift lainnya",
             "freeLabel": "Libur",
             "weekFree": "Libur sepanjang minggu",
             "freeAfter": "libur mulai {{time}}",
@@ -8059,7 +8061,8 @@
             "conflictSplit": "Rencana disusun ulang mulai {{date}}. Perubahan Anda hanya berlaku sampai saat itu.",
             "savedFrom": "Berlaku mulai {{date}}. Urungkan membuang perubahan hari tertentu sejak itu.",
             "on": "aktif",
-            "off": "mati",
+            "off": "Nonaktif",
+            "switchOff": "mati",
             "open": "terbuka",
             "weekStart": "Awal minggu A",
             "inUse": "Sedang dipakai",
@@ -8132,7 +8135,8 @@
             "undoLost": "Sebuah pembatalan tidak sampai dan tidak bisa diulang lagi. Masuk lagi dan periksa jadwalnya.",
             "covered": "Saat ini tertutup entri",
             "coveredChange": "Ubah",
-            "coveredTitle": "Tertutup entri"
+            "coveredTitle": "Tertutup entri",
+            "oldVersion": "{{name}} (versi lama)"
         },
         "lesson": {
             "back": "Seharian",

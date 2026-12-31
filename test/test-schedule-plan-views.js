@@ -123,3 +123,40 @@ test('changes are said in words: the week cell counts the block it names, the sp
     assert.match(off, /schedule\.lesson\.allCancelled/);
   });
 });
+
+// ------------------------------------------------------------------ the day sheet's tiles
+
+const timed = (/** @type {number} */ id, /** @type {string} */ name, /** @type {string} */ start_time) => shiftTypeRow({ id, name, short_code: name.slice(0, 2), start_time, end_time: '23:00' });
+const oldLessons = { id: 1, user_id: 2, name: 'Old timetable', cycle_length: 7, is_active: 0, days: [{ position: 0, shift_type_id: 3 }] };
+
+test('a lesson type of a former timetable has no tile: it stands behind "more shift types", by name', async () => {
+  await withSchedule({}, () => {
+    const state = shared.state;
+    const saved = { types: state.types, patterns: state.patterns, overrides: state.overrides, extras: state.extras };
+    try {
+      Object.assign(state, { types: [timed(3, '1st period', '08:00'), timed(4, 'Early', '06:00')], patterns: [oldLessons], overrides: [], extras: [] });
+      const draft = daySheet.newDayDraft(2, DATE);
+      const html = daySheet.daySheetHtml(draft);
+      assert.deepEqual([...html.matchAll(/data-panel="change" data-type-id="(\d*)"/g)].map((m) => m[1]), ['4', '']);
+      assert.match(html, /data-panel="all-types"><span>schedule\.views\.moreTypes<\/span><span class="day-sheet__row-hint"><span class="day-sheet__row-text"></);
+      assert.doesNotMatch(html, /1st period/, 'the row names no type of a switched-off plan');
+      draft.allTypes = true;
+      assert.deepEqual([...daySheet.daySheetHtml(draft).matchAll(/data-panel="change" data-type-id="(\d*)"/g)].map((m) => m[1]), ['4', '3', ''], 'nothing is gone');
+      assert.match(html, /<div class="day-sheet__head"><div class="day-sheet__who">[\s\S]*<div class="day-sheet__date">[\s\S]*<\/div><\/div>/, 'who and which day in one row');
+      assert.doesNotMatch(html, /day-sheet__type-name[^>]*data-short/, 'a tile never shrinks to the short code');
+      assert.deepEqual(daySheet.quickTypes(2).map((type) => type.id), [4]);
+    } finally {
+      Object.assign(state, saved);
+    }
+  });
+});
+
+test('the sheet of a single lesson is titled with its subject', async () => {
+  await withSchedule({}, () => {
+    const draft = daySheet.newDayDraft(2, DATE, school);
+    const panel = daySheet.__test.dayPanel(draft);
+    assert.match(panel.title, /^schedule\.views\.day/);
+    draft.lesson = 2;
+    assert.equal(panel.title, 'English');
+  });
+});

@@ -733,6 +733,7 @@ function planPaths() {
             subject_field_id: nullableInt('Custom field holding the subject.'),
             room_field_id: nullableInt('Custom field holding the room.'),
             teacher_field_id: nullableInt('Custom field holding the teacher.'),
+            pause_school_holidays: { type: 'boolean', description: 'The plan rests in the school holidays; default false.' },
           },
         }, false),
         responses: { ...answers(201, 'Plan created', { ...FORBIDDEN, ...notFound('Pattern'), 409: { description: 'The rotation already has a plan' } }), 200: { description: 'Preview (`dry_run`)' } },

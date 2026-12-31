@@ -2715,7 +2715,7 @@
         "countdownGraceDaysInvalid": "Insira um número inteiro entre 0 e {{max}}.",
         "countdownGraceDaysSaved": "Prazo de carência salvo.",
         "scheduleTemplatesTitle": "Modelos de início rápido",
-        "scheduleTemplatesHint": "Que modelos o início rápido oferece para os tipos de turno. Os tipos de turno já criados permanecem inalterados de qualquer forma, e podem sempre ser renomeados ou eliminados. Para grades horárias há modelos de aulas.",
+        "scheduleTemplatesHint": "Se os turnos de trabalho são oferecidos como modelos, no início rápido e ao criar um tipo de turno. Os tipos já criados não mudam.",
         "scheduleTemplatesSaved": "Modelos de início rápido salvos.",
         "backupSchedulerDisabled": "Desativado",
         "backupSchedulerEnabled": "Ativado",
@@ -6912,7 +6912,9 @@
         "rewards": "Prêmio",
         "rewardsBonus": "Bônus",
         "scheduleShiftType": "Tipo de turno",
-        "scheduleEntry": "Registro"
+        "scheduleEntry": "Registro",
+        "schedulePlan": "Novo plano",
+        "scheduleSubject": "Nova matéria"
     },
     "pairDisplay": {
         "title": "Conectar tablet",
@@ -7261,7 +7263,7 @@
         "createShiftType": "Adicionar tipo de turno",
         "emptyShiftTypesTitle": "Nenhum tipo de turno cadastrado",
         "emptyShiftTypesDescription": "Adicione tipos de turno comuns para começar ou crie os seus personalizados.",
-        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro em \"Tipos de turno e campos\".",
+        "noShiftTypesHint": "Nenhum tipo de turno disponível - crie um primeiro em \"Tipos de turno\".",
         "planningNeedsTypesTitle": "Primeiro um tipo de turno",
         "planningNeedsTypesDescription": "Escalas, exceções e turnos extras dependem de tipos de turno - por exemplo turno da manhã, aula ou férias. Crie um primeiro.",
         "shiftTypeRequiredError": "Escolha um tipo de turno.",
@@ -7440,12 +7442,6 @@
             "hasNote": "Nota ou valores de campos"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× neste mês",
-            "rotations": "Rodízios de turnos",
-            "addRotation": "Rodízio de turnos",
-            "rotationFrom": "a partir de {{date}}",
-            "rotationUntil": "até {{date}}",
-            "rotationInactive": "inativo",
             "fieldUnattached": "Ainda não está em nenhum tipo de turno",
             "previewLabel": "Pré-visualização",
             "previewRoster": "Escala",
@@ -7454,7 +7450,13 @@
             "hintOvernight": "Termina na manhã seguinte · conta {{duration}} no dia do início",
             "hintFullDay": "Mesmo horário de início e fim = plantão de 24 horas, conta 24 horas",
             "hintAllDay": "Sem horários, o turno é um rótulo para o dia inteiro, como férias ou atestado",
-            "rotationsEmpty": "Crie um ciclo de turnos recorrente para um membro da família."
+            "groupWork": "Trabalho",
+            "groupAway": "Ausência",
+            "retiredTypes": "Somente em planos desativados",
+            "fromTime": "a partir das {{time}}",
+            "fieldUsedBy": "em {{types}}",
+            "toPlans": "Os horários da escola e da faculdade são criados em Planos",
+            "othersTypes": "Os tipos de turno de outras pessoas só podem ser alterados por elas ou por um administrador."
         },
         "stats": {
             "modeMonth": "Mês",
@@ -7468,7 +7470,7 @@
             "nights": "Turnos da noite",
             "nightsNote": "Terminam depois da meia-noite",
             "full24": "Plantões de 24 horas",
-            "full24Note": "24 h cada, nunca contam como noite",
+            "full24Note": "não contam como noite",
             "weekends": "Turnos de fim de semana",
             "weekendsNote": "Sábado ou domingo",
             "dayByDay": "Dia a dia",
@@ -7491,7 +7493,8 @@
             "commonFree": "Dias em que todos folgam",
             "commonFreeCount": "Folga para todos: {{n}}",
             "commonFreeHint": "Nenhum turno começa nesses dias",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "mais de {{hours}} h em 7 dias"
         },
         "today": {
             "now": "Agora",
@@ -7566,7 +7569,8 @@
             "copyConfirm": "Substituir",
             "dayFree": "Folga. Pinte um turno neste dia ou adicione uma entrada.",
             "previewTitle": "Como fica {{month}}",
-            "copyReplace_many": "Substitui os registros de {{count}} dias já preenchidos."
+            "copyReplace_many": "Substitui os registros de {{count}} dias já preenchidos.",
+            "everyWeek": "Toda semana"
         },
         "add": {
             "rhythm": "Um ritmo recorrente",
@@ -7578,8 +7582,6 @@
             "month": "Mês",
             "viewsLabel": "Visualização",
             "menu": "Mais ações",
-            "setupTitle": "Tipos de turno e rodízios de turnos",
-            "typesAndFields": "Tipos de turno e campos",
             "revertWeek": "Semana: voltar ao rodízio de turnos",
             "weekNumber": "Semana {{week}}",
             "everyone": "Todos",
@@ -7606,7 +7608,6 @@
             "timeline": "Linha do tempo",
             "modeLabel": "Exibição",
             "chosenDay": "Dia escolhido",
-            "allTypes": "Todos os tipos",
             "otherValue": "Outro",
             "noShift": "sem turno",
             "whatApplies": "O que vale neste dia?",
@@ -7647,6 +7648,7 @@
             "fieldRemoved": "{{field}} removido para {{date}}.",
             "daySaved": "{{date}} guardado.",
             "notSaved": "Não guardado: {{what}}.",
+            "moreTypes": "Mais tipos de turno",
             "freeLabel": "Livre",
             "weekFree": "Livre a semana toda",
             "freeAfter": "livre a partir das {{time}}",
@@ -7851,7 +7853,8 @@
             "conflictSplit": "O plano foi refeito a partir de {{date}}. Suas alterações só valem até lá.",
             "savedFrom": "Vale a partir de {{date}}. Desfazer descarta alterações em dias avulsos dali em diante.",
             "on": "ligado",
-            "off": "desligado",
+            "off": "Desativados",
+            "switchOff": "desligado",
             "open": "aberto",
             "weekStart": "Início da semana A",
             "inUse": "Em uso",
@@ -7934,7 +7937,8 @@
             "undoLost": "Uma ação de desfazer não chegou e não pode mais ser repetida. Entre novamente e confira a escala.",
             "covered": "No momento coberto por registros",
             "coveredChange": "Alterar",
-            "coveredTitle": "Coberto por registros"
+            "coveredTitle": "Coberto por registros",
+            "oldVersion": "{{name}} (versão antiga)"
         },
         "lesson": {
             "back": "Dia inteiro",

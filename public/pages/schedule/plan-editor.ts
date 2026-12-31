@@ -269,8 +269,10 @@ function editorHtml(today = todayKey()) {
   const name = `<label class="sp-field"><span class="form-label">${esc(t('schedule.name'))}</span><input class="form-input" name="plan-name" maxlength="100" value="${esc(plan.name)}" autocomplete="off"${can ? '' : ' disabled'}></label>`;
   // Above the grid: whoever has weeks A and B should find it before filling one.
   const repeat = '<div class="sp-rows">' + row('plan-repeat', t('schedule.plans.repeats'), repeatText(plan.weeks), can) + '</div>';
-  const settings = '<div class="sp-rows">'
-    + row('plan-subject-list', t('schedule.plans.subjectsRooms'), t('schedule.plans.subjectCount', { count: subjectsOf(plan.user_id).length }), can)
+  // A club has no school subjects; one that names some keeps the way to them.
+  const subjects = plan.category === 'club' && !plan.items.some((item) => item.subject_id != null) ? ''
+    : row('plan-subject-list', t('schedule.plans.subjectsRooms'), t('schedule.plans.subjectCount', { count: subjectsOf(plan.user_id).length }), can);
+  const settings = '<div class="sp-rows">' + subjects
     + (grid && plan.periods.length ? row('plan-times', t('schedule.plans.lessonTimes'), `${plan.periods[0].start_time}\u2013${plan.periods[plan.periods.length - 1].end_time}`, can) : '')
     + row('plan-validity', t('schedule.plans.validity'), validityText(plan), can)
     + switchRow('pause_school_holidays', t('schedule.plans.pauseSchool'), plan.pause_school_holidays, !can)
@@ -676,7 +678,7 @@ async function finish(saved: Saved, message: string) {
 const MAX_LISTED = 8;
 
 function valueText(field: string, value: unknown) {
-  if (typeof value === 'boolean') return t(value ? 'schedule.plans.on' : 'schedule.plans.off');
+  if (typeof value === 'boolean') return t(value ? 'schedule.plans.on' : 'schedule.plans.switchOff');
   if (field === 'weeks') return repeatText(Number(value));
   if (field === 'category') return categoryName(String(value));
   if (value === null || value === '') return t('schedule.plans.open');

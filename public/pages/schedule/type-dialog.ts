@@ -13,8 +13,10 @@ import { rowActionHtml } from '/utils/row-action.ts';
 import { setColorPickerValue, wireColorPicker } from '/utils/color-picker.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { colorField, deleteUnlessGone, formData, formField, formatHours, isFullDayShift, isNightShift, option, readOnly, renderSchedulePage, requestReload, scheduleErrorMessage, shiftMinutes, shiftUnitHtml, state, submitOnce } from './shared.ts';
-import { ALL_PRESETS, presetShortWord, shiftPresetLabel, shiftPresetOptions } from './setup.ts';
+import { ALL_PRESETS, plansLineHtml, presetShortWord, shiftPresetLabel, shiftPresetOptions } from './setup.ts';
 import { colorStyle, fitWords, wordHtml } from './parts.ts';
+import { navigate } from '/shell/navigation.ts';
+import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
 
 // DER SCHICHTART-DIALOG (Anlegen UND Bearbeiten, ein Dialog - Entscheidung R17,
 // E1). Oben die Vorschau, die beim Tippen und Waehlen mitgeht: wie die
@@ -347,7 +349,7 @@ function typeDialogHtml(type: ShiftType | null = null) {
   return '<form id="' + (isEdit ? 'schedule-edit-form' : 'schedule-create-form') + '" novalidate class="form-stack schedule-modal-form schedule-type-form"'
     + ' data-form="' + (isEdit ? 'shift-update' : 'shift-create') + '"' + (isEdit ? ' data-id="' + type!.id + '"' : '') + '>'
     + '<div class="schedule-type-preview" data-type-preview aria-live="off">' + typePreviewHtml(draft) + '</div>'
-    + (isEdit ? '' : formField(t('schedule.preset'), '<select class="form-input" name="shift_preset">' + shiftPresetOptions() + '</select>'))
+    + (isEdit ? '' : formField(t('schedule.preset'), '<select class="form-input" name="shift_preset">' + shiftPresetOptions() + '</select>') + plansLineHtml('type-to-plans'))
     + shiftFields(type ?? {})
     + '<p class="form-hint schedule-time-hint" data-time-hint aria-live="polite"' + (hint ? ' data-hint-kind="' + hint.kind + '"' : ' hidden') + '>' + esc(hint?.text ?? '') + '</p>'
     + (isEdit && state.customFields.length ? shiftTypeFieldsEditor(type!) : '')
@@ -375,6 +377,8 @@ export function openTypeDialog(type: ShiftType | null = null) {
         const button = event.target.closest('[data-action]');
         if (!button || button.dataset.action === 'close-modal') return;
         if (button.dataset.action === 'delete-type-in-dialog') { deleteTypeInDialog(type); return; }
+        // Asks first when something was typed, like every other way out of the dialog.
+        if (button.dataset.action === 'type-to-plans') { void closeModal().then(async (closed) => { if (closed !== false) await navigate(scheduleRouteForView('plans')); }); return; }
         typeDialogAction(button);
       });
       // Name, Kurzcode, Farbe (versteckter Wert), Zeiten: alles meldet input/change.
