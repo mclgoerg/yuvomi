@@ -1985,7 +1985,7 @@ main#component-root
             overflow-y: auto
             flex-shrink: 0
             column-gap: 4px
-            grid-template-columns: 48px repeat(1, minmax(88px, 1fr))
+            grid-template-columns: 48px repeat(1, minmax(72px, 1fr))
             grid-template-rows: auto auto 612px
             div.sv-axis
               box-sizing: border-box

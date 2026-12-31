@@ -477,7 +477,7 @@ test('a line of a rotation opens the day, only a plan lesson opens itself', asyn
     assert.equal(lines.length, 2);
     assert.deepEqual([...lines].map((line) => line.getAttribute('data-lesson')), [null, null]);
     await page.tap('.sv-lesson');
-    assert.equal((await page.dialog()).querySelector('.day-sheet').getAttribute('data-date'), '2026-10-14');
+    assert.equal((await page.dialog()).querySelector('.day-sheet')?.getAttribute('data-date'), '2026-10-14');
     assert.doesNotMatch((await page.dialog()).textContent, /schedule\.plans\.lessonGone/);
   });
 });

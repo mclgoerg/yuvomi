@@ -63,7 +63,7 @@ export function fetchWindow(from: string, to: string) {
  * passend zum sichtbaren Schwanz, in Monat, Agenda und Kompaktansicht auch
  * ohne sichtbaren Strich.
  */
-export function schedulePath(from: string, to: string): string {
+function schedulePath(from: string, to: string): string {
   return `/schedule/entries?from=${addDays(from, -1)}&to=${to}`;
 }
 
