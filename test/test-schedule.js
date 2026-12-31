@@ -1959,12 +1959,13 @@ test('the quickstart template list is filtered by the household schedule_hidden_
   assert.match(schedulePage, /function visibleQuickstartTemplates\(\)/);
   assert.match(schedulePage, /const hidden = new Set\(state\.hiddenTemplates \?\? \[\]\);/);
   assert.match(schedulePage, /QUICKSTART_TEMPLATES\.filter\(\(\[key\]\) => !hidden\.has\(key\)\)/);
-  assert.match(schedulePage, /visibleQuickstartTemplates\(\)\.map/, 'the empty state must consume the filtered list, not the raw one');
+  assert.match(schedulePage, /visibleQuickstartTemplates\(\)\.filter\(\(\[key\]\) => BUTTON_TEMPLATES\.has\(key\)\)/, 'the buttons start from the filtered list, and only work shifts are made here');
+  assert.match(schedulePage, /quickstartButtons\(\)\.map/, 'the empty state must consume the filtered list, not the raw one');
   // App-weite UX-Durchsicht 2026-09-12 (Batch 4): das Header-Picker-Markup
   // wechselte von `.segmented` (Umschalter-Optik fuer einmalige Aktionen, ein
   // Missbrauch des Idioms) auf eine schlichte Knopfreihe - die Bedingung
   // ("kein leerer Wrapper, sobald jede Vorlage ausgeblendet ist") gilt unveraendert.
-  assert.match(schedulePage, /state\.types\.length && visibleQuickstartTemplates\(\)\.length \? '<div class="schedule-quickstart-actions schedule-quickstart-actions--more"/, 'the picker below the list must not render an empty wrapper once every template is hidden');
+  assert.match(schedulePage, /state\.types\.length && quickstartButtons\(\)\.length \? '<div class="schedule-quickstart-actions schedule-quickstart-actions--more"/, 'the picker below the list must not render an empty wrapper once every template is hidden');
   assert.match(schedulePage, /hiddenTemplates: Array\.isArray\(householdPrefs\.data\?\.schedule_hidden_templates\)/, 'load() must read the household preference, not just default to showing everything');
 });
 
@@ -2413,8 +2414,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
     st.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', created_by: 7, fields: [] }];
     st.patterns = [{ id: 9, user_id: 7, name: 'Wechselschicht', anchor_date: '2026-10-05', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3, field_values: {} }] }];
     const typeRow = __test.shiftTypeRow(st.types[0]);
-    const patternRow = __test.rotationRow(st.patterns[0]);
-    for (const [name, row] of [['shift type', typeRow], ['plan', patternRow]]) {
+    for (const [name, row] of [['shift type', typeRow]]) {
       assert.match(row, /^<div class="list-row /, `${name}: a list row`);
       assert.doesNotMatch(row, /<details|<summary|<form|<input|<select/, `${name}: the row carries no accordion and no inline form`);
     }
@@ -2859,7 +2859,7 @@ test('Shift types quick-start: plain buttons replace the misused `.segmented` co
   assert.equal(de.schedule.quickStartShiftTypes, 'Typische Schichtarten anlegen:', 'the label names the action, not "Schnellstart"');
   assert.ok(shiftsPanel.indexOf('shiftTypeListHtml()') < shiftsPanel.indexOf('schedule-quickstart-actions--more'), 'the quick start follows the list, it no longer sits in the header');
   // The household template visibility filter must be respected unchanged.
-  assert.match(shiftsPanel, /visibleQuickstartTemplates\(\)\.map\(\(\[template, key\]\)/);
+  assert.match(shiftsPanel, /quickstartButtons\(\)\.map\(\(\[template, key\]\)/);
 });
 
 // R24 S7b (Entscheidung S7-F1): die Bauart der Kalender-Woche. Die Seite ist
@@ -2892,13 +2892,11 @@ test('Einrichten: every list sits in ONE row carrier, and a section is head + ca
     state.users = [{ id: 7, display_name: 'Ada' }];
     const html = __test.VIEWS.setup.render();
     const sections = html.split('<section ').slice(1);
-    assert.equal(sections.length, 3, 'Schichtarten, Rotationen, Felder');
-    for (const section of sections) {
-      assert.match(section, /^class="schedule-library schedule-library--[a-z-]+"><div class="schedule-library__head"><h2 class="u-section-title">/, 'the title stands on the stage, in the head of its own section');
-    }
-    // Pro Gruppe/Abschnitt genau EIN Traeger; keine zweite Zeilenhuelle um die Zeilen.
-    assert.equal((sections[1].match(/class="row-carrier"/g) || []).length, 1, 'the rotations list is one carrier');
-    assert.equal((sections[2].match(/class="row-carrier"/g) || []).length, 1, 'the fields list is one carrier');
+    assert.equal(sections.length, 2, 'Schichtarten, Felder; rotations stand under Plans');
+    assert.match(sections[0], /^class="schedule-library schedule-library--shifts" aria-label="schedule\.shiftTypes">/, 'the page head names the list, no second title');
+    assert.match(sections[1], /^class="schedule-library schedule-library--custom-fields"><div class="schedule-library__head"><h2 class="u-section-title">/);
+    assert.doesNotMatch(html, /data-action="setup-create-rotation"|schedule-pattern-row|Wechsel/);
+    assert.equal((sections[1].match(/class="row-carrier"/g) || []).length, 1, 'the fields list is one carrier');
     // Jede Gruppe der Tageskarte bringt Titel UND Traeger in einem Block mit.
     state.types.push({ id: 4, name: 'Urlaub', short_code: 'V', color: '#78808c', start_time: null, end_time: null, created_by: 7, fields: [] });
     const map = __test.shiftTypeListHtml();
@@ -2938,36 +2936,40 @@ test('Einrichten: the 0-24 h ruler wraps over midnight, fills for a 24-hour duty
   assert.deepEqual(__test.rulerSegments({ start_time: null, end_time: null }), [], 'all-day types have no clock bar');
 });
 
-test('Einrichten: usage counts per shift type and the meta line (time, duration, usage, owner)', async () => {
+test('Einrichten: one line of times per shift type (time, duration, owner), the name once', async () => {
   const { __test } = await import('../public/pages/schedule/index.ts');
-  const counts = __test.countUsage([
-    { date_key: '2026-11-02', shift_type: { id: 3 } }, { date_key: '2026-11-03', shift_type: { id: 3 } },
-    { date_key: '2026-11-03', shift_type: { id: 4 } }, { date_key: '2026-11-04', shift_type: null }, { date_key: '2026-11-05' },
-  ]);
-  assert.equal(counts.get(3), 2);
-  assert.equal(counts.get(4), 1);
-  assert.equal(counts.size, 2, 'free days count for nothing');
-  const early = { id: 3, name: 'Frueh', start_time: '06:00', end_time: '14:00', color: '#0891b2' };
+  const early = __test.shiftTypeMeta({ start_time: '06:00', end_time: '14:00' });
+  assert.equal(early.split(' · ').length, 2, 'time and duration');
+  assert.match(early, /06:00\S*\u2013\S*14:00/);
+  assert.match(__test.shiftTypeMeta({ start_time: '22:00', end_time: '06:00' }), /^\S*22:00\S*\u2013\S*06:00\S* · /, 'the ruler says it runs over midnight, not a mark');
+  assert.match(__test.shiftTypeMeta({ start_time: '08:00', end_time: '08:00' }), /^schedule\.setup\.fromTime\{"time":"08:00"\} · /, 'a 24-hour duty says from when');
+  assert.equal(__test.shiftTypeMeta({ start_time: null, end_time: null }), 'schedule.allDay', 'all-day: just the word, no duration');
+  const row = __test.shiftTypeRow({ id: 3, name: 'Fruehdienst', short_code: 'Frueh', start_time: '06:00', end_time: '14:00', color: '#0891b2' });
+  assert.match(row, /<span class="list-row__name">Fruehdienst<\/span>/, 'the code stands in the tile only');
+});
+
+test('Einrichten: the types of a former timetable stand closed at the end', async () => {
+  const { __test } = await import('../public/pages/schedule/index.ts');
   const state = __test.scheduleState();
-  const saved = state.types;
+  const saved = { types: state.types, patterns: state.patterns, overrides: state.overrides, extras: state.extras };
+  const type = (/** @type {number} */ id, /** @type {string} */ name) => ({ id, name, short_code: name, color: '#0891b2', start_time: '08:00', end_time: '08:45', fields: [] });
+  const rotation = (/** @type {number} */ id, /** @type {number} */ active, /** @type {number[]} */ ids) => ({ id, user_id: 7, name: 'R', cycle_length: 7, is_active: active, days: ids.map((shift_type_id, position) => ({ position, shift_type_id })) });
   try {
-    state.types = [early];
-    __test.setUsageForTest(counts);
-    assert.equal(__test.typeUsage(early), 2);
-    assert.match(__test.shiftTypeRow(early), /schedule\.setup\.usedThisMonth/, 'the row says how often it was used this month');
-    __test.setUsageForTest(new Map());
-    assert.doesNotMatch(__test.shiftTypeRow(early), /usedThisMonth/, 'not used: nothing to say');
-    __test.setUsageForTest(null);
-    assert.doesNotMatch(__test.shiftTypeRow(early), /usedThisMonth/, 'counts not loaded: nothing to say');
+    state.types = [type(1, 'Stunde'), type(2, 'Dienst'), type(3, 'Sport'), type(4, 'Neu')];
+    // 1 and 3 only in a switched-off rotation, 2 in both, 4 in none; 3 was entered lately.
+    state.patterns = [rotation(1, 0, [1, 2, 3]), rotation(2, 1, [2])];
+    state.overrides = [{ user_id: 7, date_key: '2000-01-01', shift_type_id: 1 }, { user_id: 7, date_key: '2999-01-01', shift_type_id: 3 }];
+    state.extras = [];
+    const html = __test.shiftTypeListHtml();
+    const [open, closed] = html.split('<details class="sv-fold"');
+    assert.ok(closed, 'there is a closed group');
+    assert.doesNotMatch(closed.slice(0, 40), /\bopen\b/);
+    assert.match(closed, /schedule\.setup\.retiredTypes<small>Stunde<\/small>/);
+    assert.deepEqual([...closed.matchAll(/data-shift-type="(\d+)"/g)].map((m) => m[1]), ['1']);
+    assert.deepEqual([...open.matchAll(/data-shift-type="(\d+)"/g)].map((m) => m[1]).sort(), ['2', '3', '4'], 'used by an active rotation, entered lately, or never used: they stay');
   } finally {
-    state.types = saved;
-    __test.setUsageForTest(null);
+    Object.assign(state, saved);
   }
-  // Meta: Uhrzeit · Dauer · Nutzung; ganztaegig ohne Dauer.
-  assert.equal(__test.shiftTypeMeta({ start_time: '06:00', end_time: '14:00' }, { used: 0 }).split(' · ').length, 2, 'time and duration');
-  assert.equal(__test.shiftTypeMeta({ start_time: '06:00', end_time: '14:00' }, { used: 4 }).split(' · ').length, 3, 'time, duration, usage');
-  assert.equal(__test.shiftTypeMeta({ start_time: '10:00', end_time: '10:00' }, { used: 0 }).split(' · ').length, 2, 'a 24-hour duty names its length once (in the time span)');
-  assert.equal(__test.shiftTypeMeta({ start_time: null, end_time: null }, {}), 'schedule.allDay', 'all-day: just the word, no duration');
 });
 
 test('Einrichten: the type list keeps its groups and order, with a ruler and a tile in every row', async () => {
@@ -2999,81 +3001,6 @@ test('Einrichten: the type list keeps its groups and order, with a ruler and a t
   }
 });
 
-test('Einrichten: a rotation row shows person, meta and a week strip with multi-entry days stacked', async () => {
-  const { __test } = await import('../public/pages/schedule/index.ts');
-  const state = __test.scheduleState();
-  const saved = { types: state.types, users: state.users, patterns: state.patterns };
-  try {
-    state.users = [{ id: 7, display_name: 'Ada' }];
-    state.types = [
-      { id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] },
-      { id: 4, name: 'Spaet', short_code: 'S', color: '#d946ef', start_time: '14:00', end_time: '22:00', fields: [] },
-    ];
-    const pattern = {
-      id: 9, user_id: 7, name: 'Wechsel', anchor_date: '2026-10-05', cycle_length: 3, is_active: 1, valid_from: '2026-10-01', valid_until: null,
-      days: [{ position: 0, shift_type_id: 3 }, { position: 0, shift_type_id: 4 }, { position: 1, shift_type_id: null }],
-    };
-    const strip = __test.rotationStripHtml(pattern);
-    const cells = strip.split('<span class="setup-cycle__day">').slice(1);
-    assert.equal(cells.length, 3, 'one column per cycle day');
-    assert.equal((cells[0].match(/schedule-shift--tile/g) || []).length, 2, 'two entries on day 1 are stacked');
-    assert.match(cells[0], /<small>1<\/small>/, 'a 3-day cycle numbers its days');
-    assert.match(cells[1], /schedule-shift--free/, 'an explicit day off is a free tile');
-    assert.match(cells[2], /schedule-shift--free/, 'a day without entries reads as free too');
-    assert.match(strip, /--len:3/);
-    assert.match(__test.rotationStripHtml({ ...pattern, cycle_length: 21 }), /--len:7/, 'whole weeks stand seven to a row');
-    assert.match(__test.rotationStripHtml({ ...pattern, cycle_length: 20 }), /--len:14/, 'other long cycles wrap after 14 columns');
-    assert.equal((__test.rotationStripHtml({ ...pattern, cycle_length: 14 }).match(/setup-cycle__day/g) || []).length, 14);
-    __test.setOwnerContext({ users: state.users, me: 7, mayManageOthers: true, patterns: [pattern] });
-    const row = __test.rotationRow(pattern);
-    assert.match(row, /^<div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="9">/);
-    assert.match(row, /data-action="setup-edit-pattern" data-id="9"/);
-    assert.match(row, /data-action="setup-delete-pattern" data-id="9"/);
-    const meta = __test.rotationMeta(pattern);
-    assert.match(meta, /^Ada · common\.everyNDays\{"count":3\} · schedule\.setup\.rotationFrom\{"date":"2026-10-01"\}$/, 'person, rhythm, validity - active plans say nothing more');
-    assert.match(__test.rotationMeta({ ...pattern, is_active: 0, valid_until: '2026-12-01' }), /rotationUntil\{[^}]*\} · schedule\.setup\.rotationInactive$/);
-    assert.match(__test.rotationsSection(), /data-action="setup-create-rotation"/, 'the section action is "+ Rotation"');
-  } finally {
-    Object.assign(state, saved);
-    __test.setOwnerContext({});
-  }
-});
-
-test('Einrichten: a weekly strip labels its days from the anchor weekday, whole and distinct', async () => {
-  const { __test } = await import('../public/pages/schedule/index.ts');
-  const { weekdayShort } = await import('../public/utils/date-format.ts');
-  const state = __test.scheduleState();
-  const saved = state.types;
-  try {
-    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
-    // 2026-10-07 is a Wednesday: the strip starts there, not on Monday.
-    const pattern = { id: 9, user_id: 7, name: 'Woche', anchor_date: '2026-10-07', cycle_length: 7, is_active: 1, days: [{ position: 0, shift_type_id: 3 }] };
-    const labels = [...__test.rotationStripHtml(pattern).matchAll(/<small>([^<]*)<\/small>/g)].map((m) => m[1]);
-    assert.equal(labels.length, 7);
-    assert.equal(labels[0], weekdayShort('2026-10-07'), 'the first day is the anchor weekday');
-    assert.deepEqual(labels, ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13'].map((day) => weekdayShort(day)));
-    assert.equal(new Set(labels).size, 7, 'seven different labels - none cut short into a collision');
-  } finally {
-    state.types = saved;
-  }
-});
-
-test('Einrichten: without rotations the section shows the compact empty form, not a second full empty state', async () => {
-  const { __test } = await import('../public/pages/schedule/index.ts');
-  const state = __test.scheduleState();
-  const saved = { types: state.types, patterns: state.patterns };
-  try {
-    state.types = [{ id: 3, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [] }];
-    state.patterns = [];
-    const html = __test.rotationsSection();
-    assert.match(html, /empty-state--compact/);
-    assert.doesNotMatch(html, /empty-state__title/, 'no title and icon of a full empty state');
-    assert.match(html, /data-action="setup-create-rotation"/);
-  } finally {
-    Object.assign(state, saved);
-  }
-});
-
 test('Schichtart-Dialog: the preview listens to typing and picking (input and change on the form)', () => {
   const dialog = scheduleSource('type-dialog');
   assert.match(dialog, /form\.addEventListener\('input', \(event\) => \{ followName\(form, event\.target\); updateTypePreview\(form\); \}\);/);
@@ -3096,10 +3023,10 @@ test('Einrichten: a custom field shows which shift types carry it', async () => 
     const html = __test.customFieldsSection();
     const rows = html.split('<div class="list-row schedule-custom-field-row setup-field-row">').slice(1);
     assert.equal(rows.length, 3);
-    assert.equal((rows[0].match(/schedule-shift--tile/g) || []).length, 2, 'Station sits on two types: two tiles');
-    assert.equal((rows[1].match(/schedule-shift--tile/g) || []).length, 1);
+    assert.match(rows[0], /schedule\.setup\.fieldUsedBy\{&quot;types&quot;:&quot;Frueh[^&]*Spaet&quot;\}/, 'one sentence names the types');
+    assert.match(rows[1], /schedule\.setup\.fieldUsedBy\{&quot;types&quot;:&quot;Spaet&quot;\}/);
+    assert.doesNotMatch(html, /schedule-shift--tile/, 'no tiles beside the names');
     assert.match(rows[2], /schedule\.setup\.fieldUnattached/, 'a field on no type says so');
-    assert.doesNotMatch(rows[2], /schedule-shift--tile/);
   } finally {
     Object.assign(state, saved);
   }
@@ -3543,10 +3470,9 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   });
   const empty = all_.find((r) => r.selector === '.sv-head--page .schedule-nav:empty');
   assert.match(empty?.body ?? '', /display:\s*none/, 'ein leerer Slot oeffnet keine Zeile');
-  // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Chips wandern in die Flaeche.
+  // Auswertung: Stepper und Ansicht stehen im selben Slot, mobil in zwei Zeilen; die Person steht im Kopf.
   assert.match(body(phone, '.schedule-stat-stepper'), /flex:\s*1 1 100%/, 'der Zeitraum nimmt die erste Zeile');
-  assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht die zweite');
-  assert.match(body(all_.filter((r) => r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a))), '.schedule-stat-people--content'), /display:\s*none/, 'ab 1440px Fensterbreite stehen die Chips im Kopf');
+  assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht ueber die volle Breite');
 });
 
 // Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
@@ -3555,7 +3481,7 @@ test('der Hinweis "zuerst eine Schichtart anlegen" nennt in jeder Sprache den Re
   const dir = new URL('../public/locales/', import.meta.url);
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
     const { schedule } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
-    assert.ok(schedule.noShiftTypesHint.includes(schedule.views.typesAndFields), `${file}: "${schedule.noShiftTypesHint}" nennt "${schedule.views.typesAndFields}"`);
+    assert.ok(schedule.noShiftTypesHint.includes(schedule.shiftTypes), `${file}: "${schedule.noShiftTypesHint}" nennt "${schedule.shiftTypes}"`);
   }
 });
 
@@ -3571,18 +3497,11 @@ test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Li
   assert.match(tick?.body ?? '', /white-space:\s*nowrap/, '"12 AM" bleibt eine Zeile');
 });
 
-// Neben der Seitenleiste bleiben bei 1024px knapp 780px Seitenbreite: Titel, Monat, drei Chips und der FAB sprengten den Kopf.
-// Die Chips stehen deshalb erst ab 1440px Fensterbreite im Kopf. Eine Container-Abfrage trifft den Kopf nie (er liegt
-// ausserhalb von `.schedule-content`): auf dem Desktop fehlten die Chips ganz (Endpruefung B1; das Browserbild steht in
-// test:schedule-extras-browser).
-test('Personenchips von Mein Plan und Statistik stehen ab 1440px Fensterbreite im Kopf - nie hinter einer Container-Abfrage', async () => {
-  const { eachRule } = await import('./css-rules.js');
-  const rules = [...eachRule(readScheduleCss())];
-  const inHead = (/** @type {any} */ selector) => rules.filter((r) => r.selector.trim() === selector && r.at.some((a) => /^@media.*min-width:\s*1440px/.test(a)));
-  assert.match(inHead('.schedule-stat-people--nav')[0]?.body ?? '', /display:\s*flex/, 'Statistik: Chips im Kopf');
-  assert.match(inHead('.schedule-stat-people--content')[0]?.body ?? '', /display:\s*none/, 'Statistik: die Chips in der Flaeche weichen');
-  const byContainer = rules.filter((r) => /^\.schedule-stat-people--(nav|content)$/.test(r.selector.trim()) && r.at.some((a) => /^@container/.test(a)));
-  assert.deepEqual(byContainer.map((r) => r.selector), [], 'der Kopf liegt ausserhalb des Containers (die Zeilen-Chips im Inhalt duerfen im Gitter platziert werden)');
+// The person is chosen in the head, as on the views: no chip rows above the numbers, at any width.
+test('Statistik: die Person steht im Kopf, ohne Chipzeilen', () => {
+  const css = readScheduleCss();
+  assert.doesNotMatch(css, /schedule-stat-people--(nav|content)|schedule-stat-chip/);
+  assert.match(scheduleSource('statistics'), /class="sv-head__page schedule-stat-head">/);
 });
 
 /* #1777: "Bis" folgte "Von" nicht, und die Absage des Servers stand englisch
@@ -4099,7 +4018,7 @@ test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter',
   const src = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(src, /Tab\.hidden = /, 'no tab is hidden - the tab row keeps its shape');
   // Der Reiter heisst seit dem Umbau "Einrichten": "Schichtarten" ist ein Abschnitt unter ihm und steht sichtbar auf der Buehne.
-  assert.match(src, /<h2 class="u-section-title">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'der Abschnittstitel steht sichtbar unter dem Reiter "Einrichten"');
+  assert.doesNotMatch(src, /<h2 class="u-section-title">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'the page is called "Shift types": no section title says it again');
   const tablist = readFileSync(new URL('../public/utils/tablist.ts', import.meta.url), 'utf8');
   assert.match(tablist, /const buttons = \(\) => \[\.\.\.container\.querySelectorAll\('\[data-tab-id\]'\)\]\.filter\(\(b\) => !b\.hidden\);/,
     'ein ausgeblendeter Reiter ist kein Ziel der Pfeiltasten');
@@ -4447,11 +4366,11 @@ test('action(): a handler that finished ends there, a confirmed delete runs the 
     return { toasts: [...toasts], geschrieben: [...geschrieben], zurueck };
   };
   try {
-    const nein = await lauf({ action: 'setup-delete-pattern', id: '5' }, false);
+    const nein = await lauf({ action: 'delete-shift', id: '5' }, false);
     assert.deepEqual(nein, { toasts: [], geschrieben: [], zurueck: 0 }, 'ein abgelehntes Loeschen schreibt nichts, quittiert nichts und holt keinen Fokus');
 
-    const ja = await lauf({ action: 'setup-delete-pattern', id: '5' }, true);
-    assert.deepEqual(ja.geschrieben, ['DELETE /schedule/patterns/5'], 'erst nach dem Ja wird geloescht');
+    const ja = await lauf({ action: 'delete-shift', id: '5' }, true);
+    assert.deepEqual(ja.geschrieben, ['DELETE /schedule/shift-types/5'], 'erst nach dem Ja wird geloescht');
     assert.deepEqual(ja.toasts, [['schedule.deleted', 'success']], 'der Abschluss quittiert das Loeschen');
     assert.equal(ja.zurueck, 1, 'nach der Rueckfrage zieht der Abschluss den Fokus nach (#1083)');
 
@@ -4462,7 +4381,7 @@ test('action(): a handler that finished ends there, a confirmed delete runs the 
     // Lehnt der Server das Loeschen ab, meldet reportScheduleError() den Fehler: ein
     // Fehler-Toast, keine Quittung (die Aktionen der Seite kennen keinen zweiten Weg).
     g.__apiStub = { ...g.__apiStub, delete: async () => { throw Object.assign(new Error('nope'), { status: 500 }); } };
-    const abgelehnt = await lauf({ action: 'setup-delete-pattern', id: '5' }, true);
+    const abgelehnt = await lauf({ action: 'delete-shift', id: '5' }, true);
     assert.deepEqual(abgelehnt.toasts.map(([, kind]) => kind), ['danger'], `eine Ablehnung meldet genau einen Fehler (${JSON.stringify(abgelehnt.toasts)})`);
   } finally {
     deinstalliere();

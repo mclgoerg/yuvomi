@@ -7851,7 +7851,7 @@
         "createShiftType": "Dodaj rodzaj zmiany",
         "emptyShiftTypesTitle": "Brak rodzajów zmian",
         "emptyShiftTypesDescription": "Dodaj kilka typowych rodzajów zmian na początek albo utwórz własne.",
-        "noShiftTypesHint": "Nie ma jeszcze żadnych rodzajów zmian - najpierw utwórz jeden w sekcji „Rodzaje zmian i pola”.",
+        "noShiftTypesHint": "Nie ma jeszcze żadnych rodzajów zmian - najpierw utwórz jeden w sekcji „Rodzaje zmian”.",
         "planningNeedsTypesTitle": "Najpierw rodzaj zmiany",
         "planningNeedsTypesDescription": "Grafiki, wyjątki i dodatkowe zmiany opierają się na rodzajach zmian - np. zmiana poranna, lekcja lub urlop. Najpierw dodaj jeden.",
         "shiftTypeRequiredError": "Wybierz rodzaj zmiany.",
@@ -8040,12 +8040,6 @@
             "loseDetails_many": "{{count}} dni straci notatki lub wartości pól. Zapisać mimo to?"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× w tym miesiącu",
-            "rotations": "Rotacje zmian",
-            "addRotation": "Rotacja zmian",
-            "rotationFrom": "od {{date}}",
-            "rotationUntil": "do {{date}}",
-            "rotationInactive": "nieaktywna",
             "fieldUnattached": "Jeszcze nie przypisano do żadnego rodzaju zmiany",
             "previewLabel": "Podgląd",
             "previewRoster": "Grafik",
@@ -8054,7 +8048,12 @@
             "hintOvernight": "Kończy się następnego ranka · liczy się jako {{duration}} w dniu rozpoczęcia",
             "hintFullDay": "Ta sama godzina rozpoczęcia i zakończenia = dyżur 24-godzinny, liczy się jako 24 godziny",
             "hintAllDay": "Bez godzin zmiana jest etykietą na cały dzień, na przykład urlop lub choroba",
-            "rotationsEmpty": "Utwórz powtarzający się cykl zmian dla domownika."
+            "groupWork": "Praca",
+            "groupAway": "Nieobecność",
+            "retiredTypes": "Tylko w wyłączonych planach",
+            "fromTime": "od {{time}}",
+            "fieldUsedBy": "przy: {{types}}",
+            "toPlans": "Plany lekcji dla szkoły i uczelni utworzysz w Planach"
         },
         "stats": {
             "modeMonth": "Miesiąc",
@@ -8068,7 +8067,7 @@
             "nights": "Zmiany nocne",
             "nightsNote": "Kończą się po północy",
             "full24": "Dyżury 24-godzinne",
-            "full24Note": "po 24 godz., nigdy nie liczone jako noc",
+            "full24Note": "nie liczą się jako nocne",
             "weekends": "Zmiany weekendowe",
             "weekendsNote": "Sobota lub niedziela",
             "dayByDay": "Dzień po dniu",
@@ -8091,7 +8090,8 @@
             "commonFree": "Dni, w których wszyscy mają wolne",
             "commonFreeCount": "Wolne dla wszystkich: {{n}}",
             "commonFreeHint": "W te dni nie zaczyna się żadna zmiana",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "ponad {{hours}} godz. w 7 dni"
         },
         "today": {
             "now": "Teraz",
@@ -8170,7 +8170,8 @@
             "dayFree": "Wolne. Namaluj zmianę na tym dniu lub dodaj wpis.",
             "previewTitle": "Tak wygląda {{month}}",
             "copyReplace_few": "Zastąpi wpisy w {{count}} dniach, które już coś zawierają.",
-            "copyReplace_many": "Zastąpi wpisy w {{count}} dniach, które już coś zawierają."
+            "copyReplace_many": "Zastąpi wpisy w {{count}} dniach, które już coś zawierają.",
+            "everyWeek": "Co tydzień"
         },
         "add": {
             "rhythm": "Powtarzający się rytm",
@@ -8182,8 +8183,6 @@
             "month": "Miesiąc",
             "viewsLabel": "Widok",
             "menu": "Więcej działań",
-            "setupTitle": "Rodzaje zmian i rotacje zmian",
-            "typesAndFields": "Rodzaje zmian i pola",
             "revertWeek": "Tydzień z powrotem do rotacji zmian",
             "weekNumber": "Tydzień {{week}}",
             "everyone": "Wszyscy",
@@ -8212,7 +8211,6 @@
             "timeline": "Oś czasu",
             "modeLabel": "Układ",
             "chosenDay": "Wybrany dzień",
-            "allTypes": "Wszystkie rodzaje zmian",
             "otherValue": "Inne",
             "noShift": "brak zmiany",
             "whatApplies": "Co obowiązuje tego dnia?",
@@ -8256,7 +8254,8 @@
             "fieldSaved": "Zapisano na {{date}}: {{values}}.",
             "fieldRemoved": "Usunięto na {{date}}: {{field}}.",
             "daySaved": "Zapisano {{date}}.",
-            "notSaved": "Nie zapisano: {{what}}."
+            "notSaved": "Nie zapisano: {{what}}.",
+            "moreTypes": "Więcej typów zmian"
         },
         "presetWords": {
             "early": "Rano",
@@ -8460,7 +8459,7 @@
             "conflictSplit": "Od {{date}} plan ułożono na nowo. Twoje zmiany obowiązują tylko do tego czasu.",
             "savedFrom": "Obowiązuje od {{date}}. Cofnięcie usunie zmiany w pojedynczych dniach od tej daty.",
             "on": "wł.",
-            "off": "wył.",
+            "off": "Wyłączone",
             "open": "otwarte",
             "weekStart": "Początek tygodnia A",
             "inUse": "W użyciu",
@@ -8565,7 +8564,8 @@
             "undoLost": "Cofnięcie nie dotarło i nie można go już powtórzyć. Zaloguj się ponownie i sprawdź grafik.",
             "covered": "Obecnie zasłonięty przez wpisy",
             "coveredChange": "Zmień",
-            "coveredTitle": "Zasłonięty przez wpisy"
+            "coveredTitle": "Zasłonięty przez wpisy",
+            "oldVersion": "{{name}} (stara wersja)"
         },
         "lesson": {
             "back": "Cały dzień",

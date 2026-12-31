@@ -7471,7 +7471,7 @@
         "createShiftType": "Thêm loại ca",
         "emptyShiftTypesTitle": "Chưa có loại ca nào",
         "emptyShiftTypesDescription": "Thêm vài loại ca phổ biến để bắt đầu, hoặc tự tạo loại ca của bạn.",
-        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong “Loại ca và trường” trước.",
+        "noShiftTypesHint": "Chưa có loại ca nào - hãy tạo một loại trong “Loại ca” trước.",
         "planningNeedsTypesTitle": "Trước tiên thêm một loại ca",
         "planningNeedsTypesDescription": "Lịch, ngoại lệ và ca thêm đều dựa trên loại ca - ví dụ ca sáng, tiết học hoặc nghỉ phép. Hãy thêm một loại trước.",
         "shiftTypeRequiredError": "Hãy chọn một loại ca.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Ghi chú hoặc giá trị trường"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× trong tháng này",
-            "rotations": "Chu kỳ ca",
-            "addRotation": "Chu kỳ ca",
-            "rotationFrom": "từ {{date}}",
-            "rotationUntil": "đến {{date}}",
-            "rotationInactive": "không hoạt động",
             "fieldUnattached": "Chưa có trong loại ca nào",
             "previewLabel": "Xem trước",
             "previewRoster": "Lịch ca",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Kết thúc vào sáng hôm sau · tính {{duration}} vào ngày bắt đầu",
             "hintFullDay": "Giờ bắt đầu và kết thúc giống nhau = trực 24 giờ, tính 24 giờ",
             "hintAllDay": "Không có giờ thì ca là nhãn cho cả ngày, chẳng hạn nghỉ phép hoặc nghỉ ốm",
-            "rotationsEmpty": "Tạo chu kỳ ca lặp lại cho một thành viên trong gia đình."
+            "groupWork": "Công việc",
+            "groupAway": "Vắng mặt",
+            "retiredTypes": "Chỉ trong kế hoạch đã tắt",
+            "fromTime": "từ {{time}}",
+            "fieldUsedBy": "áp dụng cho {{types}}",
+            "toPlans": "Thời khóa biểu trường học và đại học được tạo trong Kế hoạch"
         },
         "stats": {
             "modeMonth": "Tháng",
@@ -7678,7 +7677,7 @@
             "nights": "Ca đêm",
             "nightsNote": "Kết thúc sau nửa đêm",
             "full24": "Trực 24 giờ",
-            "full24Note": "mỗi ca 24 giờ, không bao giờ tính là ca đêm",
+            "full24Note": "không tính là ca đêm",
             "weekends": "Ca cuối tuần",
             "weekendsNote": "Thứ Bảy hoặc Chủ Nhật",
             "dayByDay": "Từng ngày",
@@ -7701,7 +7700,8 @@
             "commonFree": "Những ngày mọi người đều nghỉ",
             "commonFreeCount": "Mọi người đều nghỉ: {{n}}",
             "commonFreeHint": "Không có ca nào bắt đầu vào những ngày này",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "hơn {{hours}} giờ trong 7 ngày"
         },
         "today": {
             "now": "Bây giờ",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Thay thế các mục của {{count}} ngày đã có nội dung.",
             "copyConfirm": "Thay thế",
             "dayFree": "Nghỉ. Tô một ca vào ngày này hoặc thêm mục.",
-            "previewTitle": "{{month}} trông thế này"
+            "previewTitle": "{{month}} trông thế này",
+            "everyWeek": "Mỗi tuần"
         },
         "add": {
             "rhythm": "Một nhịp lặp lại",
@@ -7786,8 +7787,6 @@
             "month": "Tháng",
             "viewsLabel": "Chế độ xem",
             "menu": "Thao tác khác",
-            "setupTitle": "Loại ca và chu kỳ ca",
-            "typesAndFields": "Loại ca và trường",
             "revertWeek": "Đưa tuần về chu kỳ ca",
             "weekNumber": "Tuần {{week}}",
             "everyone": "Mọi người",
@@ -7814,7 +7813,6 @@
             "timeline": "Dòng thời gian",
             "modeLabel": "Bố cục",
             "chosenDay": "Ngày đã chọn",
-            "allTypes": "Tất cả loại ca",
             "otherValue": "Khác",
             "noShift": "không có ca",
             "whatApplies": "Ngày này áp dụng gì?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "Đã lưu {{values}} cho {{date}}.",
             "fieldRemoved": "Đã xóa {{field}} cho {{date}}.",
             "daySaved": "Đã lưu {{date}}.",
-            "notSaved": "Chưa lưu: {{what}}."
+            "notSaved": "Chưa lưu: {{what}}.",
+            "moreTypes": "Loại ca khác"
         },
         "presetWords": {
             "early": "Sáng",
@@ -8054,7 +8053,7 @@
             "conflictSplit": "Kế hoạch đã được lập lại từ {{date}}. Thay đổi của bạn chỉ áp dụng đến lúc đó.",
             "savedFrom": "Áp dụng từ {{date}}. Hoàn tác sẽ bỏ thay đổi ở từng ngày từ đó.",
             "on": "bật",
-            "off": "tắt",
+            "off": "Đã tắt",
             "open": "để ngỏ",
             "weekStart": "Bắt đầu tuần A",
             "inUse": "Đang dùng",
@@ -8127,7 +8126,8 @@
             "undoLost": "Một lần hoàn tác đã không đến nơi và không thể lặp lại nữa. Hãy đăng nhập lại và kiểm tra lịch.",
             "covered": "Hiện bị các mục che",
             "coveredChange": "Thay đổi",
-            "coveredTitle": "Bị các mục che"
+            "coveredTitle": "Bị các mục che",
+            "oldVersion": "{{name}} (bản cũ)"
         },
         "lesson": {
             "back": "Cả ngày",

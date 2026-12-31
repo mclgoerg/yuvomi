@@ -7471,7 +7471,7 @@
         "createShiftType": "Magdagdag ng uri ng shift",
         "emptyShiftTypesTitle": "Wala pang uri ng shift",
         "emptyShiftTypesDescription": "Magdagdag ng ilang karaniwang uri ng shift para makapagsimula, o gumawa ng sarili mo.",
-        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa “Mga uri ng shift at field”.",
+        "noShiftTypesHint": "Wala pang uri ng shift - gumawa muna ng isa sa “Mga uri ng shift”.",
         "planningNeedsTypesTitle": "Magdagdag muna ng uri ng shift",
         "planningNeedsTypesDescription": "Nakabatay sa mga uri ng shift ang mga iskedyul, eksepsiyon at dagdag na shift - gaya ng maagang shift, oras ng klase o bakasyon. Magdagdag muna ng isa.",
         "shiftTypeRequiredError": "Pumili ng uri ng shift.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Tala o halaga ng field"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× ngayong buwan",
-            "rotations": "Mga rotasyon ng shift",
-            "addRotation": "Rotasyon ng shift",
-            "rotationFrom": "mula {{date}}",
-            "rotationUntil": "hanggang {{date}}",
-            "rotationInactive": "hindi aktibo",
             "fieldUnattached": "Wala pa sa anumang uri ng shift",
             "previewLabel": "Paunang tanaw",
             "previewRoster": "Iskedyul",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Natatapos kinaumagahan · binibilang bilang {{duration}} sa araw ng simula",
             "hintFullDay": "Parehong oras ng simula at wakas = 24-oras na duty, binibilang na 24 oras",
             "hintAllDay": "Kapag walang oras, ang shift ay label para sa buong araw, tulad ng bakasyon o sick leave",
-            "rotationsEmpty": "Gumawa ng paulit-ulit na cycle ng shift para sa isang miyembro ng sambahayan."
+            "groupWork": "Trabaho",
+            "groupAway": "Wala",
+            "retiredTypes": "Nasa mga naka-off na plano lang",
+            "fromTime": "mula {{time}}",
+            "fieldUsedBy": "sa {{types}}",
+            "toPlans": "Ang mga timetable sa paaralan at unibersidad ay ginagawa sa Mga Plano"
         },
         "stats": {
             "modeMonth": "Buwan",
@@ -7678,7 +7677,7 @@
             "nights": "Mga panggabing shift",
             "nightsNote": "Nagtatapos pagkatapos ng hatinggabi",
             "full24": "24-oras na duty",
-            "full24Note": "tig-24 oras, hindi kailanman binibilang na gabi",
+            "full24Note": "hindi binibilang na gabi",
             "weekends": "Mga shift tuwing weekend",
             "weekendsNote": "Sabado o Linggo",
             "dayByDay": "Araw-araw",
@@ -7701,7 +7700,8 @@
             "commonFree": "Mga araw na walang pasok ang lahat",
             "commonFreeCount": "Walang pasok ang lahat: {{n}}",
             "commonFreeHint": "Walang shift na magsisimula sa mga araw na ito",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "higit sa {{hours}} oras sa 7 araw"
         },
         "today": {
             "now": "Ngayon",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Papalitan ang mga entry ng {{count}} araw na may laman na.",
             "copyConfirm": "Palitan",
             "dayFree": "Libre. Magpinta ng shift sa araw na ito o magdagdag ng entry.",
-            "previewTitle": "Ganito ang itsura ng {{month}}"
+            "previewTitle": "Ganito ang itsura ng {{month}}",
+            "everyWeek": "Bawat linggo"
         },
         "add": {
             "rhythm": "Isang paulit-ulit na ritmo",
@@ -7786,8 +7787,6 @@
             "month": "Buwan",
             "viewsLabel": "Tingin",
             "menu": "Iba pang aksyon",
-            "setupTitle": "Mga uri ng shift at rotasyon ng shift",
-            "typesAndFields": "Mga uri ng shift at field",
             "revertWeek": "Ibalik sa rotasyon ng shift ang linggo",
             "weekNumber": "Linggo {{week}}",
             "everyone": "Lahat",
@@ -7814,7 +7813,6 @@
             "timeline": "Timeline",
             "modeLabel": "Ayos",
             "chosenDay": "Napiling araw",
-            "allTypes": "Lahat ng uri ng shift",
             "otherValue": "Iba pa",
             "noShift": "walang shift",
             "whatApplies": "Ano ang nalalapat sa araw na ito?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "Na-save ang {{values}} para sa {{date}}.",
             "fieldRemoved": "Inalis ang {{field}} para sa {{date}}.",
             "daySaved": "Na-save ang {{date}}.",
-            "notSaved": "Hindi na-save: {{what}}."
+            "notSaved": "Hindi na-save: {{what}}.",
+            "moreTypes": "Iba pang uri ng shift"
         },
         "presetWords": {
             "early": "Umaga",
@@ -8054,7 +8053,7 @@
             "conflictSplit": "Inayos muli ang plan mula {{date}}. Hanggang doon lang ang mga pagbabago mo.",
             "savedFrom": "Umiiral mula {{date}}. Aalisin ng pag-undo ang mga pagbabago sa paisa-isang araw mula noon.",
             "on": "naka-on",
-            "off": "naka-off",
+            "off": "Naka-off",
             "open": "bukas",
             "weekStart": "Simula ng linggo A",
             "inUse": "Ginagamit",
@@ -8127,7 +8126,8 @@
             "undoLost": "May pag-undo na hindi nakarating at hindi na mauulit. Mag-sign in muli at tingnan ang iskedyul.",
             "covered": "Natatakpan ng mga entry sa ngayon",
             "coveredChange": "Baguhin",
-            "coveredTitle": "Natatakpan ng mga entry"
+            "coveredTitle": "Natatakpan ng mga entry",
+            "oldVersion": "{{name}} (lumang bersyon)"
         },
         "lesson": {
             "back": "Buong araw",

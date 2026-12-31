@@ -7471,7 +7471,7 @@
         "createShiftType": "Schichtart hinzufügen",
         "emptyShiftTypesTitle": "Noch keine Schichtarten",
         "emptyShiftTypesDescription": "Lege ein paar gängige Schichtarten an, um loszulegen, oder erstelle eigene.",
-        "noShiftTypesHint": "Noch keine Schichtarten - lege zuerst eine unter „Schichtarten & Felder“ an.",
+        "noShiftTypesHint": "Noch keine Schichtarten - lege zuerst eine unter „Schichtarten“ an.",
         "planningNeedsTypesTitle": "Zuerst eine Schichtart",
         "planningNeedsTypesDescription": "Schichtpläne, Ausnahmen und Zusatzschichten bauen auf Schichtarten auf - etwa Frühschicht, Schulstunde oder Urlaub. Lege zuerst eine an.",
         "shiftTypeRequiredError": "Wähle eine Schichtart aus.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Notiz oder Feldwerte"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× diesen Monat",
-            "rotations": "Schichtrhythmen",
-            "addRotation": "Schichtrhythmus",
-            "rotationFrom": "ab {{date}}",
-            "rotationUntil": "bis {{date}}",
-            "rotationInactive": "inaktiv",
             "fieldUnattached": "An noch keiner Schichtart",
             "previewLabel": "Vorschau",
             "previewRoster": "Dienstplan",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Endet am nächsten Morgen · zählt {{duration}} am Starttag",
             "hintFullDay": "Gleiche Start- und Endzeit = 24-Stunden-Dienst, zählt 24 Stunden",
             "hintAllDay": "Ohne Uhrzeiten ist die Schichtart ein Etikett für den ganzen Tag, etwa Urlaub oder krank",
-            "rotationsEmpty": "Erstelle einen wiederkehrenden Schichtzyklus für ein Haushaltsmitglied."
+            "groupWork": "Arbeit",
+            "groupAway": "Abwesend",
+            "retiredTypes": "Nur in ausgeschalteten Plänen",
+            "fromTime": "ab {{time}}",
+            "fieldUsedBy": "bei {{types}}",
+            "toPlans": "Stundenpläne für Schule und Uni legst du unter „Pläne“ an"
         },
         "stats": {
             "modeMonth": "Monat",
@@ -7678,7 +7677,7 @@
             "nights": "Nachtschichten",
             "nightsNote": "Enden nach Mitternacht",
             "full24": "24-Stunden-Dienste",
-            "full24Note": "je 24 Stunden, nie als Nacht gezählt",
+            "full24Note": "zählen nicht als Nacht",
             "weekends": "Wochenendschichten",
             "weekendsNote": "Samstag oder Sonntag",
             "dayByDay": "Tag für Tag",
@@ -7701,7 +7700,8 @@
             "commonFree": "Tage, an denen alle frei haben",
             "commonFreeCount": "Gemeinsam frei: {{n}}",
             "commonFreeHint": "Keine Schicht beginnt an diesem Tag",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "über {{hours}} Std. in 7 Tagen"
         },
         "today": {
             "now": "Jetzt",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Ersetzt die Einträge von {{count}} bereits belegtem Tag.",
             "copyConfirm": "Ersetzen",
             "dayFree": "Frei. Male eine Schicht in diesen Tag oder füge einen Eintrag hinzu.",
-            "previewTitle": "So sieht {{month}} aus"
+            "previewTitle": "So sieht {{month}} aus",
+            "everyWeek": "Jede Woche"
         },
         "add": {
             "rhythm": "Ein wiederkehrender Rhythmus",
@@ -7786,8 +7787,6 @@
             "month": "Monat",
             "viewsLabel": "Ansicht",
             "menu": "Weitere Aktionen",
-            "setupTitle": "Schichtarten & Schichtrhythmen",
-            "typesAndFields": "Schichtarten & Felder",
             "revertWeek": "Woche zurück zum Schichtrhythmus",
             "weekNumber": "KW {{week}}",
             "everyone": "Alle",
@@ -7814,7 +7813,6 @@
             "timeline": "Zeitstrahl",
             "modeLabel": "Darstellung",
             "chosenDay": "Gewählter Tag",
-            "allTypes": "Alle Schichtarten",
             "otherValue": "Andere",
             "noShift": "kein Dienst",
             "whatApplies": "Was gilt an dem Tag?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{values}} für {{date}} gespeichert.",
             "fieldRemoved": "{{field}} für {{date}} entfernt.",
             "daySaved": "{{date}} gespeichert.",
-            "notSaved": "Nicht gespeichert: {{what}}."
+            "notSaved": "Nicht gespeichert: {{what}}.",
+            "moreTypes": "Weitere Schichtarten"
         },
         "presetWords": {
             "early": "Früh",
@@ -8063,7 +8062,7 @@
             "conflictSplit": "Ab {{date}} wurde der Plan neu gefasst. Deine Änderungen gelten nur bis dahin.",
             "savedFrom": "Gilt ab {{date}}. Rückgängig verwirft Änderungen an einzelnen Tagen ab dann.",
             "on": "an",
-            "off": "aus",
+            "off": "Ausgeschaltet",
             "open": "offen",
             "weekStart": "Beginn von Woche A",
             "inUse": "In Verwendung",
@@ -8127,7 +8126,8 @@
             "undoLost": "Ein Rückgängig ist nicht angekommen und lässt sich nicht mehr wiederholen. Melde dich wieder an und prüfe den Plan.",
             "covered": "Zurzeit von Einträgen verdeckt",
             "coveredChange": "Ändern",
-            "coveredTitle": "Von Einträgen verdeckt"
+            "coveredTitle": "Von Einträgen verdeckt",
+            "oldVersion": "{{name}} (alte Fassung)"
         },
         "lesson": {
             "back": "Ganzer Tag",

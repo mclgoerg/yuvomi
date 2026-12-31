@@ -14,7 +14,7 @@ import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } fr
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
 import { withBusy } from '/utils/tactile.ts';
-import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members, currentUserId } from './shared.ts';
+import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, retiredTypeIds, weekdayShortByIndex, members, currentUserId } from './shared.ts';
 import { freshOverrides, offerDaysUndo, quickTypes } from './day-sheet.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import {
@@ -163,14 +163,16 @@ export function fillBarHtml() {
   const session = ed!;
   // "Free" and "clear" first, then what this person uses; the number keys keep the order of the shift types.
   const own = quickTypes(session.userId).map((type) => Number(type.id));
+  const retired = retiredTypeIds();
   const ordered = [...session.types].sort((a, b) => Number(own.includes(Number(b.id))) - Number(own.includes(Number(a.id))));
   const typeBrushes = ordered.map((type: ShiftType) => {
     const index = session.types.indexOf(type);
     const html = brushHtml(typeValue(type.id), { name: type.name, short: type.short_code, type, key: index < 9 ? String(index + 1) : '' });
-    return own.includes(Number(type.id)) ? html : html.replace('class="sv-brush', 'class="sv-brush sv-brush--more');
+    const extra = retired.has(Number(type.id)) ? ' sv-brush--retired' : '';
+    return own.includes(Number(type.id)) ? html : html.replace('class="sv-brush', 'class="sv-brush sv-brush--more' + extra);
   }).join('');
   const more = ordered.some((type) => !own.includes(Number(type.id)))
-    ? `<button type="button" class="sv-brush sv-brush--all" data-all-brushes aria-expanded="${session.allBrushes}">${wordHtml(t('schedule.views.allTypes'), '', 'sv-brush__name')}</button>` : '';
+    ? `<button type="button" class="sv-brush sv-brush--all${retired.size ? ' has-retired' : ''}" data-all-brushes aria-expanded="${session.allBrushes}">${wordHtml(t('schedule.views.moreTypes'), '', 'sv-brush__name')}</button>` : '';
   const brushes = brushHtml(FREE, { name: t('schedule.day.freeShort'), key: '0' })
     + brushHtml(CLEAR, { name: te('brushClear'), icon: 'eraser' })
     + typeBrushes + more;
@@ -607,7 +609,9 @@ export async function startFill({ userId = null, month = null, mode = 'paint' }:
   if (userId != null && !people.some((person) => Number(person.id) === Number(userId))) return false;
   const startMonth = month ?? monthOf(todayKey());
   // Order and keys 1-9 as under shift types: with times by start, then all-day.
-  const types = shiftTypeGroups().flatMap((group) => group.types);
+  // Those a former timetable left behind come last and take no number key from the others.
+  const retired = retiredTypeIds();
+  const types = shiftTypeGroups().flatMap((group) => group.types).sort((a, b) => Number(retired.has(Number(a.id))) - Number(retired.has(Number(b.id))));
   const session: MonthEditorSession = {
     st: createEditorState({ rotationOf: (id: number, dateKey: string) => rotationTypeIdsOn(id, dateKey, pageState.patterns) }),
     people,

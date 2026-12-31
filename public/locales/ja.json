@@ -7471,7 +7471,7 @@
         "createShiftType": "シフトの種類を追加",
         "emptyShiftTypesTitle": "シフトの種類はまだありません",
         "emptyShiftTypesDescription": "よくあるシフトの種類をいくつか追加して始めるか、自分で作成してください。",
-        "noShiftTypesHint": "シフトの種類がまだありません。まず「シフトの種類と項目」で作成してください。",
+        "noShiftTypesHint": "シフトの種類がまだありません。まず「シフトの種類」で作成してください。",
         "planningNeedsTypesTitle": "まずシフトの種類を追加",
         "planningNeedsTypesDescription": "シフトパターン、例外、追加シフトはシフトの種類をもとにします（早番、授業時間、休暇など）。まず1つ追加してください。",
         "shiftTypeRequiredError": "シフトの種類を選択してください。",
@@ -7650,12 +7650,6 @@
             "hasNote": "メモまたは項目の値"
         },
         "setup": {
-            "usedThisMonth": "今月 {{uses}} 回",
-            "rotations": "シフトローテーション",
-            "addRotation": "シフトローテーション",
-            "rotationFrom": "{{date}} から",
-            "rotationUntil": "{{date}} まで",
-            "rotationInactive": "無効",
             "fieldUnattached": "まだどのシフトの種類にも付いていません",
             "previewLabel": "プレビュー",
             "previewRoster": "シフト表",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "翌朝に終了 · 開始日に {{duration}} として数えます",
             "hintFullDay": "開始と終了が同じ時刻 = 24時間勤務、24時間として数えます",
             "hintAllDay": "時刻がない場合、シフトは休暇や病欠のような終日のラベルになります",
-            "rotationsEmpty": "家族のメンバー用に繰り返しのシフト周期を作成します。"
+            "groupWork": "勤務",
+            "groupAway": "不在",
+            "retiredTypes": "オフの予定表のみ",
+            "fromTime": "{{time}}から",
+            "fieldUsedBy": "対象：{{types}}",
+            "toPlans": "学校や大学の時間割は「予定表」で作成します"
         },
         "stats": {
             "modeMonth": "月",
@@ -7678,7 +7677,7 @@
             "nights": "夜勤",
             "nightsNote": "深夜0時を過ぎて終わる",
             "full24": "24時間勤務",
-            "full24Note": "1回24時間、夜勤には数えません",
+            "full24Note": "夜勤には数えません",
             "weekends": "週末のシフト",
             "weekendsNote": "土曜または日曜",
             "dayByDay": "日ごと",
@@ -7701,7 +7700,8 @@
             "commonFree": "全員が休みの日",
             "commonFreeCount": "全員休み: {{n}}",
             "commonFreeHint": "これらの日にはシフトが始まりません",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "7日間で{{hours}}時間超"
         },
         "today": {
             "now": "今",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "すでに入力のある{{count}}日分の項目を置き換えます。",
             "copyConfirm": "置き換える",
             "dayFree": "休み。この日にシフトを塗るか、項目を追加してください。",
-            "previewTitle": "{{month}}の見え方"
+            "previewTitle": "{{month}}の見え方",
+            "everyWeek": "毎週"
         },
         "add": {
             "rhythm": "繰り返しのリズム",
@@ -7786,8 +7787,6 @@
             "month": "月",
             "viewsLabel": "表示",
             "menu": "その他の操作",
-            "setupTitle": "シフトの種類とシフトローテーション",
-            "typesAndFields": "シフトの種類と項目",
             "revertWeek": "週をシフトローテーションに戻す",
             "weekNumber": "第{{week}}週",
             "everyone": "全員",
@@ -7814,7 +7813,6 @@
             "timeline": "タイムライン",
             "modeLabel": "レイアウト",
             "chosenDay": "選択中の日",
-            "allTypes": "すべての種類",
             "otherValue": "その他",
             "noShift": "勤務なし",
             "whatApplies": "この日はどうなりますか？",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{date}}に{{values}}を保存しました。",
             "fieldRemoved": "{{date}}の{{field}}を削除しました。",
             "daySaved": "{{date}}を保存しました。",
-            "notSaved": "保存できませんでした: {{what}}"
+            "notSaved": "保存できませんでした: {{what}}",
+            "moreTypes": "その他のシフト種類"
         },
         "presetWords": {
             "early": "早番",
@@ -8127,7 +8126,8 @@
             "undoLost": "「元に戻す」が届かず、もう再実行できません。もう一度ログインして予定を確認してください。",
             "covered": "現在は個別の予定に隠れています",
             "coveredChange": "変更",
-            "coveredTitle": "個別の予定に隠れています"
+            "coveredTitle": "個別の予定に隠れています",
+            "oldVersion": "{{name}}（旧版）"
         },
         "lesson": {
             "back": "1日全体",

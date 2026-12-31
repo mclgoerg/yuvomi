@@ -277,8 +277,13 @@ test('die Ueberstunden-Karte folgt den eigenen Wochenstunden und verschwindet mi
   }
 });
 
-/** @param {any} page */
-const personChips = (page) => [...at(page.container, '.schedule-nav').querySelectorAll('[data-action="stats-person"]')].map((/** @type {any} */ c) => c.dataset.person);
+/** Whom the head's button offers, read from the sheet it opens. @param {any} page */
+const personChoices = async (page) => {
+  if (!page.container.querySelector('.sv-head [data-action="stats-who"]')) return { sheet: null, values: [] };
+  await page.tap('.sv-head [data-action="stats-who"]');
+  const sheet = /** @type {any} */ (await page.dialog());
+  return { sheet, values: [...sheet.querySelectorAll('[data-filter="stats-who"]')].map((/** @type {any} */ c) => c.dataset.value) };
+};
 
 // S-13: die Personwahl der Auswertung bietet einem Mitglied niemand anderen an,
 // einem Admin alle; ein Wechsel der Person rechnet sofort neu (R19, kein
@@ -288,11 +293,15 @@ test('die Personwahl der Auswertung: Mitglied nur sich, Admin alle, ein Wechsel 
   const users = { '/auth/users': { data: people }, '/schedule/household-members': { data: people } };
   for (const [role, options] of /** @type {Array<[string, string[]]>} */ ([['member', []], ['admin', ['all', '1', '2']]])) {
     await withSchedule({ types: [shiftTypeRow()], path: '/schedule/statistics', user: { id: 1, role }, answers: users }, async (page) => {
-      assert.deepEqual(personChips(page), options, role);
+      const { sheet, values } = await personChoices(page);
+      assert.deepEqual(values, options, role);
       assert.deepEqual(statAsks(page), ['/schedule/entries?from=2026-10-01&to=2026-10-31&user_id=1'], `${role}: zuerst die eigene Person`);
       if (role !== 'admin') return;
       assert.equal(page.container.querySelectorAll('.schedule-statistics button[type="submit"]').length, 0, 'kein Anwenden-Knopf');
-      await page.tap('.schedule-nav [data-action="stats-person"][data-person="2"]');
+      assert.ok(Boolean(sheet));
+      // The sheet's own click handler needs the real modal (browser suite); here the action behind it.
+      const { view } = await import('../public/pages/schedule/statistics.ts');
+      await view.actions['stats-person'](/** @type {any} */ ({ dataset: { person: '2' } }));
       await settle(30);
       assert.equal(statAsks(page).at(-1), '/schedule/entries?from=2026-10-01&to=2026-10-31&user_id=2');
     });
@@ -406,7 +415,8 @@ test('jeder leere Abschnitt der Einrichtung spricht mit dem geteilten Leerzustan
     assert.equal(page.container.querySelectorAll('.schedule-body .empty-state').length, 1, 'ohne Schichtart EIN Leerzustand');
   });
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup' }, async (page) => {
-    for (const section of ['rotations', 'custom-fields']) {
+    assert.equal(Boolean(page.container.querySelector('.schedule-library--rotations')), false, 'rotations stand under Plans');
+    for (const section of ['custom-fields']) {
       emptyOf(page, `.schedule-library--${section}`);
       // R18: EIN voller Leerzustand je Seite; die Abschnitte darunter sprechen kompakt.
       assert.ok(Boolean(page.container.querySelector(`.schedule-library--${section} .empty-state--compact`)), `${section}: kompakt`);
@@ -453,7 +463,8 @@ test('das Etikett einer Schicht doppelt den Namen nicht, auf jeder Ansicht', asy
   }
   await withSchedule({ types, path: '/schedule/setup' }, async (page) => {
     const names = [...page.container.querySelectorAll('.schedule-body .list-row__name')].map((n) => n.textContent.trim());
-    assert.deepEqual([...names].sort(), [...expected].sort(), 'die Zeilen der Schichtarten');
+    // The shift types page names each once: the code stands in the tile.
+    assert.deepEqual([...names].sort(), ['24-Stunden-Schicht', '1. Stunde', 'Frühschicht', 'n'].sort(), 'die Zeilen der Schichtarten');
   });
 });
 
@@ -470,7 +481,7 @@ test('Vorlagen kommen in Palettenfarben und mit dem Kurzcode der Sprache, im Sch
   try {
     /** @type {Record<string, any>} */
     const quick = {};
-    for (const template of ['work', 'school', 'university']) {
+    for (const template of ['work']) {
       await withSchedule({ path: '/schedule/setup' }, async (page) => {
         await page.tap(`[data-action="quick-start-shifts"][data-template="${template}"]`);
         for (const [, , body] of page.bodies) quick[/** @type {any} */ (body).name] = body;
@@ -478,13 +489,13 @@ test('Vorlagen kommen in Palettenfarben und mit dem Kurzcode der Sprache, im Sch
     }
     const colors = Object.values(quick).map((b) => String(b.color).toUpperCase());
     const { PRESET_TEMPLATES } = await import('../public/pages/schedule/setup.ts');
-    const keys = new Set(Object.values(PRESET_TEMPLATES).flat().map((preset) => preset.key));
+    const keys = new Set(PRESET_TEMPLATES.work.map((preset) => preset.key));
     assert.equal(colors.length, keys.size, 'jede Vorlage genau einmal');
     for (const hex of colors) {
       assert.ok(palette.has(hex), `${hex} steht in USER_COLORS`);
       assert.ok(!['#6C3AED', '#7C3AED'].includes(hex), `${hex} ist nicht die Stimme`);
     }
-    assert.deepEqual([quick['schedule.presets.early'].short_code, quick['schedule.presets.sick'].short_code, quick['schedule.presets.period1'].short_code], ['F', 'K', '1'], 'der Kurzcode der Sprache, Ziffern bleiben');
+    assert.deepEqual([quick['schedule.presets.early'].short_code, quick['schedule.presets.sick'].short_code], ['F', 'K'], 'der Kurzcode der Sprache');
     await withSchedule({ types: [shiftTypeRow({ id: 9, name: 'Eigen', short_code: 'X' })], path: '/schedule/setup' }, async (page) => {
       await page.tap('#schedule-fab');
       const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));

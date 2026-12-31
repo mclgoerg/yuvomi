@@ -7471,7 +7471,7 @@
         "createShiftType": "Add shift type",
         "emptyShiftTypesTitle": "No shift types yet",
         "emptyShiftTypesDescription": "Add a few common shift types to get started, or create your own.",
-        "noShiftTypesHint": "No shift types yet - create one under “Shift types & fields” first.",
+        "noShiftTypesHint": "No shift types yet - create one under “Shift types” first.",
         "planningNeedsTypesTitle": "Add a shift type first",
         "planningNeedsTypesDescription": "Schedules, exceptions and extra shifts build on shift types - such as an early shift, a school period or vacation. Add one first.",
         "shiftTypeRequiredError": "Choose a shift type.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Note or field values"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× this month",
-            "rotations": "Rotations",
-            "addRotation": "Rotation",
-            "rotationFrom": "from {{date}}",
-            "rotationUntil": "until {{date}}",
-            "rotationInactive": "inactive",
             "fieldUnattached": "Not on any shift type yet",
             "previewLabel": "Preview",
             "previewRoster": "Roster",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Ends the next morning · counts as {{duration}} on the day it starts",
             "hintFullDay": "Same start and end time = 24-hour duty, counts as 24 hours",
             "hintAllDay": "Without times, the shift is a label for the whole day, such as vacation or sick leave",
-            "rotationsEmpty": "Create a repeating shift cycle for a household member."
+            "groupWork": "Work",
+            "groupAway": "Away",
+            "retiredTypes": "Only in switched-off plans",
+            "fromTime": "from {{time}}",
+            "fieldUsedBy": "on {{types}}",
+            "toPlans": "Timetables for school and university are made under Plans"
         },
         "stats": {
             "modeMonth": "Month",
@@ -7678,7 +7677,7 @@
             "nights": "Night shifts",
             "nightsNote": "Ending after midnight",
             "full24": "24-hour duties",
-            "full24Note": "24 h each, never counted as nights",
+            "full24Note": "not counted as nights",
             "weekends": "Weekend shifts",
             "weekendsNote": "Saturday or Sunday",
             "dayByDay": "Day by day",
@@ -7701,7 +7700,8 @@
             "commonFree": "Days everyone is off",
             "commonFreeCount": "Off for everyone: {{n}}",
             "commonFreeHint": "No shift starts on these days",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "over {{hours}} h in 7 days"
         },
         "today": {
             "now": "Now",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Replaces the entries of {{count}} day that is already filled.",
             "copyConfirm": "Replace",
             "dayFree": "Off. Paint a shift onto this day or add an entry.",
-            "previewTitle": "How {{month}} looks"
+            "previewTitle": "How {{month}} looks",
+            "everyWeek": "Every week"
         },
         "add": {
             "rhythm": "A repeating rhythm",
@@ -7786,8 +7787,6 @@
             "month": "Month",
             "viewsLabel": "View",
             "menu": "More actions",
-            "setupTitle": "Shift types & rotations",
-            "typesAndFields": "Shift types & fields",
             "revertWeek": "Week back to rotation",
             "weekNumber": "Week {{week}}",
             "everyone": "Everyone",
@@ -7814,7 +7813,6 @@
             "timeline": "Timeline",
             "modeLabel": "Layout",
             "chosenDay": "Selected day",
-            "allTypes": "All shift types",
             "otherValue": "Other",
             "noShift": "no shift",
             "whatApplies": "What applies on this day?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{values}} saved for {{date}}.",
             "fieldRemoved": "{{field}} removed for {{date}}.",
             "daySaved": "{{date}} saved.",
-            "notSaved": "Not saved: {{what}}."
+            "notSaved": "Not saved: {{what}}.",
+            "moreTypes": "More shift types"
         },
         "presetWords": {
             "early": "Early",
@@ -8063,7 +8062,7 @@
             "conflictSplit": "The plan was redone from {{date}}. Your changes only apply until then.",
             "savedFrom": "Applies from {{date}}. Undo drops changes to single days from then on.",
             "on": "on",
-            "off": "off",
+            "off": "Switched off",
             "open": "open",
             "weekStart": "Start of week A",
             "inUse": "In use",
@@ -8127,7 +8126,8 @@
             "undoLost": "An undo did not arrive and can no longer be repeated. Sign in again and check the schedule.",
             "covered": "Currently covered by entries",
             "coveredChange": "Change",
-            "coveredTitle": "Covered by entries"
+            "coveredTitle": "Covered by entries",
+            "oldVersion": "{{name}} (old version)"
         },
         "lesson": {
             "back": "Whole day",

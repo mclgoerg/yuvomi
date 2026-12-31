@@ -341,13 +341,13 @@ test('Alle: im Verlauf bleibt die 6/12-Wahl, und die freien Tage nennen ihr voll
   assert.match(html, /commonFreeHint/);
 });
 
-test('Personen-Chips: gleiche Vornamen zeigen den vollen Namen', () => {
+test('Kopf: die Person mit Vorname, gleiche Vornamen mit vollem Namen', () => {
   const twins = [{ id: 1, display_name: 'Ada Berg' }, { id: 2, display_name: 'Ada Roth' }, { id: 3, display_name: 'Cem Yildiz' }];
   setup({ people: twins });
-  const nav = __test.statisticsNavHtml();
-  assert.match(nav, /schedule-stat-chip__name">Ada Berg</);
-  assert.match(nav, /schedule-stat-chip__name">Ada Roth</);
-  assert.match(nav, /schedule-stat-chip__name">Cem</, 'ohne Dopplung der Vorname');
+  assert.match(__test.headHtml(), /data-action="stats-who"[\s\S]*schedule-stat-who__name">Ada Berg</);
+  __test.setStatisticsForTest({ userId: 3 });
+  assert.match(__test.headHtml(), /schedule-stat-who__name">Cem</, 'ohne Dopplung der Vorname');
+  assert.doesNotMatch(__test.statisticsNavHtml(), /stats-person|filter-chip/, 'keine Chipzeile mehr');
 });
 
 test('Alle: das Wochensoll anderer wird nicht erfunden, die Karte zeigt nur Gezaehltes', () => {
@@ -357,15 +357,13 @@ test('Alle: das Wochensoll anderer wird nicht erfunden, die Karte zeigt nur Geza
   assert.doesNotMatch(__test.renderStatistics(), /ofTarget|targetUnset|progress/);
 });
 
-test('Personen-Chips: "Alle" zuerst, dann ich, die Auswahl ist markiert; ein Nicht-Admin sieht keine Chips', () => {
+test('Personenwahl: "Alle" zuerst, dann ich, die Auswahl ist markiert; ein Nicht-Admin hat keine', () => {
   setup({ me: 2 });
   __test.setStatisticsForTest({ userId: 'all' });
-  const nav = __test.statisticsNavHtml();
-  const chips = [...nav.matchAll(/data-action="stats-person" data-person="([^"]+)" aria-pressed="(true|false)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(chips, [['all', 'true'], ['2', 'false'], ['1', 'false'], ['3', 'false']]);
+  assert.deepEqual(__test.whoItems().map((/** @type {any} */ item) => [item.value, item.active]), [['all', true], ['2', false], ['1', false], ['3', false]]);
 
   setup({ me: 2, admin: false });
-  assert.doesNotMatch(__test.statisticsNavHtml(), /stats-person/, 'nur man selbst: keine Auswahl');
+  assert.doesNotMatch(__test.headHtml(), /stats-who/, 'nur man selbst: keine Auswahl');
   __test.setStatisticsForTest({ userId: 'all' });
   __test.setStatisticsEntries([entry('2026-11-02', EARLY, 2)]);
   assert.doesNotMatch(__test.renderStatistics(), /schedule-stat-person"/, 'ein gespeichertes "Alle" faellt auf die eigene Person zurueck');
@@ -539,4 +537,13 @@ test('Drucken: nur mit Eintraegen angeboten, in jeder Ansicht, und die Aktion dr
 test('alle Aktionen sind Leseaktionen und heissen anders als die der anderen Reiter', () => {
   assert.deepEqual([...view.readSafeActions].sort(), Object.keys(view.actions).sort());
   assert.ok(Object.keys(view.actions).every((name) => /^(stats-|print-statistics|retry-statistics)/.test(name)));
+});
+
+test('die Ueberstunden sagen kurz, was gerechnet wird; die genaue Regel steht einen Tipp dahinter', () => {
+  setup({ weeklyHours: /** @type {any} */ (10) });
+  __test.setStatisticsForTest({ range: 'month', month: '2026-11' });
+  __test.setStatisticsEntries(NOVEMBER);
+  assert.match(__test.renderStatistics(), /<details class="schedule-stat-rule"><summary>schedule\.stats\.overtimeShort[^<]*<\/summary><p>schedule\.overtimeNote/);
+  const nav = __test.statisticsNavHtml();
+  assert.ok(nav.indexOf('schedule-stat-mode') < nav.indexOf('schedule-stat-stepper'), 'die Ansicht vor dem Zeitraum');
 });

@@ -1,21 +1,18 @@
 import type { ScheduleView } from './types.ts';
 import { showToast } from '/utils/toast-show.ts';
-import type { ViewActivation } from './types.ts';
-import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from './types.ts';
-import { t } from '/i18n.js';
+import type { ShiftType, ShiftTypeField } from './types.ts';
+import { t, getLocale, formatTime } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { api } from '/api.js';
-import { shiftTypeLabel } from '/utils/shift-label.ts';
-import { dateText, hourAxisText, weekdayShort } from '/utils/date-format.ts';
-import { addLocalDays, monthPeriodKeys } from '/shared/date.ts';
+import { hourAxisText, isolateRange } from '/utils/date-format.ts';
+import { todayKey } from '/shared/date.ts';
 import { safeHexColor } from '/utils/color.ts';
 import { confirmModal } from '/components/modal/index.ts';
 import { emptyStateHTML } from '/utils/empty-state.ts';
-import { rowActionHtml } from '/utils/row-action.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
-import { canEditType, activeView, canWrite, clockLabel, deleteUnlessGone, editDeleteMenu, formatHours, isFullDayShift, monthKey, openDialog, option, personDiscHtml, readOnly, renderSchedulePage, requestReload, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName, clockMinutes, MINUTES_PER_DAY } from './shared.ts';
-import { patternDaysByPosition } from './rotation.ts';
-import { memberRankOf, memberRanks } from '/utils/member-order.ts';
+import { navigate } from '/shell/navigation.ts';
+import { scheduleRouteForView } from '/utils/schedule-tabs.ts';
+import { canEditType, clockMinutes, deleteUnlessGone, editDeleteMenu, foldHtml, formatHours, isFullDayShift, MINUTES_PER_DAY, openDialog, option, readOnly, renderSchedulePage, requestReload, retiredTypeIds, shiftMinutes, shiftTypeGroups, shiftUnitHtml, state, userName } from './shared.ts';
 
 // ZWEISPALTIG: Teil der vollbreiten Schedule-Seite (pages/schedule/index.ts) - ihre
 // Zeilenlisten tragen deren Kopf und Bedienzeilen, kein eigenes Lesemass.
@@ -146,6 +143,12 @@ function presetAlreadyThere(preset: any, types = state.types) {
 // unveraendert (die Vorlagen existieren weiter, nur ihr Einstiegsknopf kann
 // fehlen); bereits angelegte Schichtarten sind davon ohnehin unberuehrt.
 const QUICKSTART_TEMPLATES = [['work', 'schedule.templateWork'], ['school', 'schedule.templateSchool'], ['university', 'schedule.templateUniversity']];
+// Only work shifts are made here: school and university are plans. The other sets still fill the preset picker.
+const BUTTON_TEMPLATES = new Set(['work']);
+
+const quickstartButtons = () => visibleQuickstartTemplates().filter(([key]) => BUTTON_TEMPLATES.has(key));
+
+const plansLine = () => '<button type="button" class="setup-plans-line" data-action="setup-plans"><span>' + esc(t('schedule.setup.toPlans')) + '</span><i data-lucide="chevron-right" class="sv-flip" aria-hidden="true"></i></button>';
 
 function visibleQuickstartTemplates() {
   const hidden = new Set(state.hiddenTemplates ?? []);
@@ -241,144 +244,45 @@ function axisHtml() {
     + '</span><span></span></div>';
 }
 
-// "N× diesen Monat": die Nutzung des laufenden Monats im ganzen Haushalt
-// (loadUsage()); ohne geladene Zahlen oder bei 0 steht nichts da.
-let usage: Map<number, number> | null = null;
-let usageRequestId = 0;
-
-const typeUsage = (type: ShiftType | null | undefined) => usage?.get(Number(type?.id)) ?? 0;
-
-/** Pure: Eintraege (`GET /schedule/entries`) je Schichtart zaehlen. */
-function countUsage(entries: ScheduleEntry[]) {
-  const counts = new Map();
-  for (const entry of entries ?? []) {
-    const id = entry?.shift_type?.id;
-    if (id == null) continue;
-    counts.set(Number(id), (counts.get(Number(id)) ?? 0) + 1);
-  }
-  return counts;
-}
-
-async function loadUsage() {
-  const requestId = ++usageRequestId;
-  if (!state.types.length) { usage = null; return; }
-  const { from, to } = monthPeriodKeys(monthKey());
-  try {
-    const result = await api.get(`/schedule/entries?from=${from}&to=${to}`);
-    if (requestId === usageRequestId) usage = countUsage(result.data?.entries);
-  } catch {
-    // Die Zahlen sind eine Zugabe: ohne sie bleibt die Liste, wie sie ist.
-    if (requestId === usageRequestId) usage = null;
-  }
-}
-
 function shiftTypeListHtml(types = state.types) {
-  const groups = shiftTypeGroups(types);
-  // Titel stehen auf der Buehne (die Gruppen "Mit Uhrzeit" / "Ganztaegig"); eine
-  // Gruppe allein braucht keinen.
+  // Those an earlier timetable left behind stand closed at the end; nothing is deleted.
+  const retired = retiredTypeIds({ today: todayKey() });
+  const old = types.filter((type) => retired.has(Number(type.id)));
+  const groups = shiftTypeGroups(types.filter((type) => !retired.has(Number(type.id))));
+  const titles: Record<string, string> = { timed: t('schedule.setup.groupWork'), allDay: t('schedule.setup.groupAway') };
+  // Eine Gruppe allein braucht keinen Titel.
   const lone = groups.length === 1;
+  const carrier = (list: ShiftType[]) => '<div class="row-carrier">' + list.map(shiftTypeRow).join('') + '</div>';
   return '<div class="setup-map">' + axisHtml() + groups.map((group) => '<div class="schedule-type-group" data-type-group="' + group.key + '">'
-    + (lone ? '' : '<h3 class="schedule-type-group__title">' + esc(group.label) + '</h3>')
-    + '<div class="row-carrier">' + group.types.map(shiftTypeRow).join('') + '</div></div>').join('') + '</div>';
+    + (lone ? '' : '<h3 class="schedule-type-group__title">' + esc(titles[group.key]) + '</h3>')
+    + carrier(group.types) + '</div>').join('')
+    + (old.length ? foldHtml('retired-types', t('schedule.setup.retiredTypes'), old.map((type) => type.name).join(', '), carrier(shiftTypeGroups(old).flatMap((group) => group.types))) : '')
+    + '</div>';
 }
 
-/** Pure: die Metazeile einer Schichtart - Uhrzeit, Dauer, Nutzung, Besitzer. */
-function shiftTypeMeta(type: ShiftType | null | undefined, { used = 0, owner = '' } = {}) {
+/** Pure: die eine Zeile Uhrzeit einer Schichtart. */
+function typeTimes(type: ShiftType | null | undefined) {
+  if (!type?.start_time || !type?.end_time) return t('schedule.allDay');
+  if (isFullDayShift(type)) return t('schedule.setup.fromTime', { time: formatTime(type.start_time) });
+  return isolateRange(`${formatTime(type.start_time)}\u2013${formatTime(type.end_time)}`);
+}
+
+/** Pure: die Metazeile einer Schichtart - Uhrzeit, Dauer, Besitzer. */
+function shiftTypeMeta(type: ShiftType | null | undefined, { owner = '' } = {}) {
   const minutes = shiftMinutes(type);
-  return [
-    clockLabel(type),
-    // Ein 24-h-Dienst nennt seine Dauer schon in der Zeitspanne ("... +1 · 24 h").
-    minutes && !isFullDayShift(type) ? formatHours(minutes) : '',
-    used ? t('schedule.setup.usedThisMonth', { uses: used }) : '',
-    owner,
-  ].filter(Boolean).join(' · ');
+  return [typeTimes(type), minutes ? formatHours(minutes) : '', owner].filter(Boolean).join(' · ');
 }
 
 function shiftTypeRow(type: ShiftType) {
   const editable = canEditType(type);
-  const name = shiftTypeLabel(type);
+  const name = type.name ?? '';
   const owner = editable || readOnly() ? '' : (type?.created_by == null
     ? t('schedule.typeOrphaned')
     : t('schedule.typeOwnedBy', { user: userName(type.created_by) }));
-  const meta = shiftTypeMeta(type, { used: typeUsage(type), owner });
   const actions = editable
     ? editDeleteMenu({ key: `type-${type.id}`, name, edit: { action: 'edit-shift-type', id: type.id }, remove: { action: 'delete-shift', id: type.id } })
     : '';
-  return `<div class="list-row schedule-type-row setup-map-row" data-shift-type="${type.id}"><span class="setup-map-row__lead">${shiftUnitHtml(type, { variant: 'tile' })}</span><div class="list-row__main"><span class="list-row__name">${esc(name)}</span><span class="list-row__meta">${esc(meta)}</span></div><span class="setup-map-row__ruler">${rulerHtml(type)}</span>${actions}</div>`;
-}
-
-// ---------------------------------------------------------------------------
-// Rotationen: eine Zeile je Plan mit dem Wochenstreifen seiner Zyklustage
-// ---------------------------------------------------------------------------
-
-/**
- * Der Zyklus als Streifen: je Tag eine Spalte mit seinen Kacheln, mehrere
- * Eintraege eines Tages UEBEREINANDER. Ein Zyklus in ganzen Wochen traegt die
- * Wochentage als Kopf (ab dem Wochentag des Ankers), jeder andere die Nummer.
- */
-function rotationStripHtml(pattern: SchedulePattern) {
-  const byPosition = patternDaysByPosition(pattern);
-  const weekly = Number(pattern.cycle_length) % 7 === 0;
-  const tile = (entry: ScheduleEntry) => {
-    const type = entry.shiftTypeId == null ? null : state.types.find((item) => Number(item.id) === Number(entry.shiftTypeId));
-    return shiftUnitHtml(type, { variant: 'tile', free: !type, plan: true });
-  };
-  const cells = Array.from({ length: Number(pattern.cycle_length) }, (_, position) => {
-    const entries = byPosition.get(position) ?? [];
-    // Der Wochentag dieses Zyklustags (Anker + Position), in voller Kurzform der Sprache - nie gekuerzt.
-    const label = weekly ? weekdayShort(addLocalDays(pattern.anchor_date, position)) : String(position + 1);
-    return '<span class="setup-cycle__day"><small>' + esc(label) + '</small>'
-      + (entries.length ? entries.map(tile).join('') : shiftUnitHtml(null, { variant: 'tile', free: true })) + '</span>';
-  }).join('');
-  // Ganze Wochen stehen zu sieben je Reihe (mehr als eine Woche bricht in die naechste), jeder andere Zyklus bis zu 14 Spalten breit.
-  const columns = weekly ? 7 : Math.min(Number(pattern.cycle_length), 14);
-  return '<span class="setup-cycle" style="--len:' + columns + '">' + cells + '</span>';
-}
-
-/** Pure: Person, Rhythmus, Gueltigkeit, "inaktiv" - die Metazeile einer Rotation. */
-function rotationMeta(pattern: SchedulePattern, who = userName(pattern.user_id)) {
-  return [
-    who,
-    t('common.everyNDays', { count: pattern.cycle_length }),
-    pattern.valid_from ? t('schedule.setup.rotationFrom', { date: dateText(pattern.valid_from) }) : '',
-    pattern.valid_until ? t('schedule.setup.rotationUntil', { date: dateText(pattern.valid_until) }) : '',
-    pattern.is_active ? '' : t('schedule.setup.rotationInactive'),
-  ].filter(Boolean).join(' · ');
-}
-
-function rotationRow(pattern: SchedulePattern) {
-  const writable = canWrite(pattern.user_id);
-  const person = state.users.find((user) => Number(user.id) === Number(pattern.user_id));
-  const actions = writable
-    ? editDeleteMenu({ key: `rotation-${pattern.id}`, name: pattern.name, edit: { action: 'setup-edit-pattern', id: pattern.id }, remove: { action: 'setup-delete-pattern', id: pattern.id } })
-    : '<span class="row-actions schedule-row-actions">' + rowActionHtml({ icon: 'eye', action: 'setup-edit-pattern', label: t('common.showDetails') + ': ' + pattern.name, attrs: { 'data-id': pattern.id } }) + '</span>';
-  return `<div class="list-row schedule-pattern-row setup-rotation-row" data-pattern-row="${pattern.id}"><span class="setup-rotation-row__lead">${personDiscHtml(person!)}</span><div class="list-row__main"><span class="list-row__name">${esc(pattern.name)}</span><span class="list-row__meta">${esc(rotationMeta(pattern))}</span></div>${rotationStripHtml(pattern)}${actions}</div>`;
-}
-
-/** Pure: die Reihenfolge der Rotationen - Personen in Haushaltsreihenfolge (#1644), je Person nach Name. */
-function rotationsSorted(patterns = state.patterns, people = state.users) {
-  const ranks = memberRanks(people);
-  return [...patterns].sort((a, b) => memberRankOf(ranks, a.user_id) - memberRankOf(ranks, b.user_id)
-    || Number(a.user_id) - Number(b.user_id) || String(a.name).localeCompare(String(b.name)));
-}
-
-// Wie "Eigene Felder": EIN voller Leerzustand je Seite, dieser Nebenabschnitt traegt die kompakte Form.
-function emptyRotationsState() {
-  return emptyStateHTML({
-    compact: true,
-    description: t('schedule.setup.rotationsEmpty'),
-    actions: readOnly() ? [] : [{ label: t('schedule.setup.addRotation'), icon: 'plus', tone: 'secondary', attrs: { 'data-action': 'setup-create-rotation' } }],
-  });
-}
-
-function rotationsSection() {
-  if (!state.types.length) return '';
-  const action = state.patterns.length && !readOnly()
-    ? '<button type="button" class="btn btn--secondary btn--sm" data-action="setup-create-rotation"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.setup.addRotation')) + '</button>'
-    : '';
-  return '<section class="schedule-library schedule-library--rotations"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.setup.rotations')) + '</h2>' + action + '</div>'
-    + (state.patterns.length ? '<div class="row-carrier">' + rotationsSorted().map(rotationRow).join('') + '</div>' : emptyRotationsState())
-    + '</section>';
+  return `<div class="list-row schedule-type-row setup-map-row" data-shift-type="${type.id}"><span class="setup-map-row__lead">${shiftUnitHtml(type, { variant: 'tile' })}</span><div class="list-row__main"><span class="list-row__name">${esc(name)}</span><span class="list-row__meta">${esc(shiftTypeMeta(type, { owner }))}</span></div><span class="setup-map-row__ruler">${rulerHtml(type)}</span>${actions}</div>`;
 }
 
 /** Die Schichtarten, an denen ein Feld haengt. */
@@ -397,11 +301,11 @@ function customFieldRow(field: ShiftTypeField) {
   const actions = editable
     ? editDeleteMenu({ key: `field-${field.id}`, name: field.name, edit: { action: 'edit-custom-field', id: field.id }, remove: { action: 'delete-custom-field', id: field.id } })
     : '';
-  // Wo das Feld haengt, sagen die Kacheln und die Namen darunter; ohne Zuordnung steht es da.
+  // Where the field hangs is one sentence with the names; no tiles beside it.
   const carrying = typesCarryingField(field);
-  const meta = carrying.length ? carrying.map((type) => shiftTypeLabel(type)).join(' · ') : t('schedule.setup.fieldUnattached');
-  const tiles = carrying.length ? '<span class="setup-field-row__types">' + carrying.map((type) => shiftUnitHtml(type, { variant: 'tile' })).join('') + '</span>' : '';
-  return '<div class="list-row schedule-custom-field-row setup-field-row"><div class="list-row__main"><span class="list-row__name">' + esc(field.name) + '</span><span class="list-row__meta">' + esc(meta) + '</span></div>' + tiles + actions + '</div>';
+  const names = () => new Intl.ListFormat(getLocale(), { style: 'long', type: 'conjunction' }).format(carrying.map((type) => String(type.name ?? '')));
+  const meta = carrying.length ? t('schedule.setup.fieldUsedBy', { types: names() }) : t('schedule.setup.fieldUnattached');
+  return '<div class="list-row schedule-custom-field-row setup-field-row"><div class="list-row__main"><span class="list-row__name">' + esc(field.name) + '</span><span class="list-row__meta">' + esc(meta) + '</span></div>' + actions + '</div>';
 }
 
 // EIN VOLLER LEERZUSTAND JE SEITE (R18, 2026-10-07). "Eigene Felder" ist ein
@@ -443,7 +347,7 @@ function emptyShiftTypesState() {
     // steht auf diesem Reiter immer da. Hier stand er ein zweites Mal als
     // vierte gleichrangige Pille neben den drei Vorlagen; die Vorlagen bleiben
     // als kleine Sekundaerknoepfe - ein Angebot neben dem Weg, kein zweiter.
-    actions: readOnly() ? [] : visibleQuickstartTemplates().map(([key, labelKey]) => ({
+    actions: readOnly() ? [] : quickstartButtons().map(([key, labelKey]) => ({
       label: t(labelKey), icon: 'sparkles', tone: 'secondary', className: 'btn--sm',
       attrs: { 'data-action': 'quick-start-shifts', 'data-template': key },
     })),
@@ -465,13 +369,12 @@ function shiftTypesPanel() {
   // kleine Sekundaerknoepfe wie die Vorlagen der Entsorgung. Er steht unter der
   // Liste, leise: erreichbar fuer die zweite Vorlage, ohne den Blick zu ziehen;
   // im Leerzustand sind die Vorlagen die Hauptaktion.
-  const quickstart = !locked && state.types.length && visibleQuickstartTemplates().length ? '<div class="schedule-quickstart-actions schedule-quickstart-actions--more" role="group" aria-labelledby="schedule-quickstart-label">'
+  const quickstart = !locked && state.types.length && quickstartButtons().length ? '<div class="schedule-quickstart-actions schedule-quickstart-actions--more" role="group" aria-labelledby="schedule-quickstart-label">'
     + '<span class="schedule-quickstart-actions__label u-meta" id="schedule-quickstart-label">' + esc(t('schedule.quickStartShiftTypes')) + '</span>'
-    + visibleQuickstartTemplates().map(([template, key]) => '<button type="button" class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="' + template + '"><i data-lucide="sparkles" aria-hidden="true"></i>' + esc(t(key)) + '</button>').join('')
+    + quickstartButtons().map(([template, key]) => '<button type="button" class="btn btn--secondary btn--sm" data-action="quick-start-shifts" data-template="' + template + '"><i data-lucide="sparkles" aria-hidden="true"></i>' + esc(t(key)) + '</button>').join('')
     + '</div>' : '';
-  return '<section class="schedule-library schedule-library--shifts"><div class="schedule-library__head"><h2 class="u-section-title">' + esc(t('schedule.shiftTypes')) + '</h2></div>'
-    + list + quickstart + '</section>'
-    + rotationsSection()
+  return '<section class="schedule-library schedule-library--shifts" aria-label="' + esc(t('schedule.shiftTypes')) + '">'
+    + list + quickstart + plansLine() + '</section>'
     + customFieldsSection();
 }
 
@@ -538,27 +441,7 @@ const actions = {
     await deleteUnlessGone(`/schedule/shift-types/${button.dataset.id}`, 'schedule_shift_type_not_found');
     return { reload: true, asked: true };
   },
-  // Rotationen: "Bearbeiten" oeffnet den Plan-Dialog der Huelle, "+ Rotation" den
-  // Rotations-Editor, "Loeschen" fragt zurueck.
-  'setup-create-rotation': async () => {
-    openDialog('create', 'mine', { mode: 'pattern' });
-    return;
-  },
-  'setup-edit-pattern': async (button: HTMLElement) => {
-    const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
-    if (pattern) openDialog('pattern-edit', pattern);
-    return;
-  },
-  'setup-delete-pattern': async (button: HTMLElement) => {
-    const pattern = state.patterns.find((item) => Number(item.id) === Number(button.dataset.id));
-    const confirmed = await confirmModal(
-      t('schedule.deletePatternTitle', { name: pattern?.name ?? '' }),
-      { danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deletePatternDetail', { count: pattern?.cycle_length ?? 0 }) },
-    );
-    if (!confirmed) return;
-    await deleteUnlessGone(`/schedule/patterns/${button.dataset.id}`, 'schedule_pattern_not_found');
-    return { reload: true, asked: true };
-  },
+  'setup-plans': async () => { await navigate(scheduleRouteForView('plans')); },
   'open-create-custom-field': async () => {
     openDialog('custom-field');
     return;
@@ -586,25 +469,14 @@ const actions = {
   },
 };
 
-const readSafeActions = ['setup-edit-pattern'];
-
-/** Beim Oeffnen des Reiters: zeichnen, dann die Nutzung des Monats nachladen. */
-async function activate({ paint }: ViewActivation) {
-  paint();
-  await loadUsage();
-  // Wer den Reiter inzwischen verlassen hat, braucht kein Neuzeichnen.
-  if (activeView === 'setup') renderSchedulePage();
-}
+const readSafeActions = ['setup-plans'];
 
 /** Der Reiter-Deskriptor: die Huelle (pages/schedule/index.ts) schlaegt ihn nur nach. */
 export const view: ScheduleView = {
   id: 'setup',
   render: shiftTypesPanel,
-  activate,
-  // Nach einem Schreibvorgang (Schichtart angelegt/geloescht) stimmen die Zahlen neu.
-  reload: loadUsage,
   fabIntent: () => 'setup',
   actions,
   readSafeActions,
-  testApi: { shiftTypeGroups, shiftTypeListHtml, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, countUsage, typeUsage, rotationStripHtml, rotationMeta, rotationRow, rotationsSorted, rotationsSection, emptyRotationsState, typesCarryingField, setUsageForTest: (counts: Map<number, number>) => { usage = counts; } },
+  testApi: { shiftTypeGroups, shiftTypeListHtml, shiftTypesPanel, PRESET_TEMPLATES, presetShortCode, presetAlreadyThere, NUMERIC_PRESET_CODES, shiftTypeRow, shiftTypeMeta, emptyShiftTypesState, emptyCustomFieldsState, customFieldsSection, rulerSegments, typesCarryingField },
 };

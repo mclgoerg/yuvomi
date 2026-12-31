@@ -481,6 +481,9 @@ test('converting a timetable rotation keeps every lesson where and as it was', a
   assert.deepEqual([preview.mapping.subject_field_id, preview.skipped, preview.plan.weeks, preview.plan.periods.length, preview.plan.items.length], [subjectField, 1, 2, 2, 4]);
   assert.equal(preview.plan.id, undefined);
   assert.equal(count('schedule_x_plans'), 0);
+  // The answer to "pause in the school holidays?" goes into the plan; left out it stays off.
+  assert.equal(preview.plan.pause_school_holidays, false);
+  assert.equal((await ok('POST', `/patterns/${patternId}/convert`, { dry_run: true, pause_school_holidays: true })).plan.pause_school_holidays, true);
 
   const done = await ok('POST', `/patterns/${patternId}/convert`, { room_field_id: roomField });
   assert.equal(db.prepare('SELECT is_active FROM schedule_patterns WHERE id = ?').get(patternId).is_active, 0);

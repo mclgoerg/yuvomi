@@ -95,40 +95,41 @@
   flex: 0 0 auto;
 }
 
-.schedule-stat-people {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1h);
-  min-width: 0;
+/* Whom the numbers are about stands at the end of the head. */
+.schedule-stat-head { inline-size: 100%; }
+.schedule-stat-who { margin-inline-start: auto; }
+
+.schedule-stat-who svg {
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
 }
 
-.schedule-stat-chip {
-  gap: var(--space-1h);
+/* The exact rule stays one tap behind the short note. */
+.schedule-stat-rule summary {
+  min-block-size: var(--target-sm);
+  list-style: none;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
-.schedule-stat-chip__name {
-  min-width: 0;
-}
+.schedule-stat-rule summary::-webkit-details-marker { display: none; }
+.schedule-stat-rule p { margin: 0; }
 
-/* Ab 1440px Fensterbreite (der Kopf liegt ausserhalb des Inhalts-Containers; neben der Seitenleiste
- * sind es bei 1024px knapp 780px Seite) stehen die Chips im Kopf, darunter in der Flaeche. */
-.schedule-stat-people--nav {
-  display: none;
-}
-
-@media (min-width: 1440px) {
-  .schedule-stat-people--nav {
-    display: flex;
-  }
-
-  .schedule-stat-people--content {
-    display: none;
+/* On screen the head and the stepper say for whom and when; paper has neither. */
+@media screen {
+  .schedule-stat-period {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
 @media (max-width: 767px) {
-  .schedule-nav:has(.schedule-stat-stepper) {
+  .schedule-nav:has(.schedule-stat-mode) {
     flex-wrap: wrap;
   }
 
@@ -525,7 +526,6 @@
     display: block;
   }
 
-  .schedule-stat-people,
   .schedule-stat-span,
   .schedule-stat-span-row,
   .schedule-stat-mode,

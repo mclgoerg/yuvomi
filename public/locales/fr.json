@@ -7471,7 +7471,7 @@
         "createShiftType": "Ajouter un type de poste",
         "emptyShiftTypesTitle": "Aucun type de poste pour l'instant",
         "emptyShiftTypesDescription": "Ajoutez quelques types de poste courants pour commencer, ou créez les vôtres.",
-        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans « Types de poste et champs ».",
+        "noShiftTypesHint": "Aucun type de poste pour l'instant - créez-en un d'abord dans « Types de poste ».",
         "planningNeedsTypesTitle": "D’abord un type de poste",
         "planningNeedsTypesDescription": "Les roulements, exceptions et postes supplémentaires reposent sur les types de poste - par exemple poste du matin, heure de cours ou congé. Ajoutez-en un d’abord.",
         "shiftTypeRequiredError": "Choisissez un type de poste.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Note ou valeurs de champs"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× ce mois-ci",
-            "rotations": "Roulements",
-            "addRotation": "Roulement",
-            "rotationFrom": "à partir du {{date}}",
-            "rotationUntil": "jusqu’au {{date}}",
-            "rotationInactive": "inactive",
             "fieldUnattached": "Pas encore sur un type de service",
             "previewLabel": "Aperçu",
             "previewRoster": "Planning",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Se termine le lendemain matin · compte pour {{duration}} le jour du début",
             "hintFullDay": "Même heure de début et de fin = garde de 24 heures, compte pour 24 heures",
             "hintAllDay": "Sans horaires, le service est une étiquette pour toute la journée, comme les congés ou la maladie",
-            "rotationsEmpty": "Créez un cycle de postes récurrent pour un membre du foyer."
+            "groupWork": "Travail",
+            "groupAway": "Absence",
+            "retiredTypes": "Seulement dans des plannings désactivés",
+            "fromTime": "à partir de {{time}}",
+            "fieldUsedBy": "pour {{types}}",
+            "toPlans": "Les emplois du temps d'école et d'université se créent sous « Plannings »"
         },
         "stats": {
             "modeMonth": "Mois",
@@ -7678,7 +7677,7 @@
             "nights": "Postes de nuit",
             "nightsNote": "Se terminent après minuit",
             "full24": "Gardes de 24 heures",
-            "full24Note": "24 h chacune, jamais comptées comme nuit",
+            "full24Note": "ne comptent pas comme nuits",
             "weekends": "Postes de week-end",
             "weekendsNote": "Samedi ou dimanche",
             "dayByDay": "Jour par jour",
@@ -7701,7 +7700,8 @@
             "commonFree": "Jours où tout le monde est libre",
             "commonFreeCount": "Libres pour tous : {{n}}",
             "commonFreeHint": "Aucun poste ne commence ces jours-là",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "plus de {{hours}} h en 7 jours"
         },
         "today": {
             "now": "Maintenant",
@@ -7776,7 +7776,8 @@
             "copyConfirm": "Remplacer",
             "dayFree": "Repos. Peignez un service sur ce jour ou ajoutez une entrée.",
             "previewTitle": "Aperçu de {{month}}",
-            "copyReplace_many": "Remplace les entrées de {{count}} jours déjà remplis."
+            "copyReplace_many": "Remplace les entrées de {{count}} jours déjà remplis.",
+            "everyWeek": "Chaque semaine"
         },
         "add": {
             "rhythm": "Un rythme récurrent",
@@ -7788,8 +7789,6 @@
             "month": "Mois",
             "viewsLabel": "Affichage",
             "menu": "Autres actions",
-            "setupTitle": "Types de poste et roulements",
-            "typesAndFields": "Types de poste et champs",
             "revertWeek": "Semaine : revenir au roulement",
             "weekNumber": "Semaine {{week}}",
             "everyone": "Tous",
@@ -7816,7 +7815,6 @@
             "timeline": "Chronologie",
             "modeLabel": "Présentation",
             "chosenDay": "Jour choisi",
-            "allTypes": "Tous les types",
             "otherValue": "Autre",
             "noShift": "aucun poste",
             "whatApplies": "Qu’est-ce qui s’applique ce jour-là ?",
@@ -7856,7 +7854,8 @@
             "fieldSaved": "{{values}} enregistré pour {{date}}.",
             "fieldRemoved": "{{field}} supprimé pour {{date}}.",
             "daySaved": "{{date}} enregistré.",
-            "notSaved": "Non enregistré : {{what}}."
+            "notSaved": "Non enregistré : {{what}}.",
+            "moreTypes": "Autres types de service"
         },
         "presetWords": {
             "early": "Matin",
@@ -8056,7 +8055,7 @@
             "conflictSplit": "Le planning a été refait à partir du {{date}}. Vos modifications ne valent que jusque-là.",
             "savedFrom": "S’applique dès le {{date}}. Annuler supprime les modifications de jours isolés à partir de là.",
             "on": "activé",
-            "off": "désactivé",
+            "off": "Désactivés",
             "open": "ouvert",
             "weekStart": "Début de la semaine A",
             "inUse": "Utilisé",
@@ -8129,7 +8128,8 @@
             "undoLost": "Une annulation n'est pas parvenue et ne peut plus être répétée. Reconnectez-vous et vérifiez le planning.",
             "covered": "Masqué par des entrées en ce moment",
             "coveredChange": "Modifier",
-            "coveredTitle": "Masqué par des entrées"
+            "coveredTitle": "Masqué par des entrées",
+            "oldVersion": "{{name}} (ancienne version)"
         },
         "lesson": {
             "back": "Toute la journée",

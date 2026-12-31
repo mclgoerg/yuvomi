@@ -22,7 +22,7 @@ import { advancedSection } from '/components/modal/advanced-section.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { reportFieldErrors, constraintErrors } from '/components/form-feedback.ts';
 import {
-  canWrite, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
+  canWrite, deleteUnlessGone, readOnly, formField, formatHours, formData, option, personDiscHtml, renderSchedulePage, requestReload, scheduleErrorMessage,
   selectedOwner, overlayLabel, shiftTimeLine, shiftUnitHtml, state, submitOnce, userName, weekdayShortByIndex,
 } from './shared.ts';
 import {
@@ -119,13 +119,19 @@ function templatesHtml(templates: Template[]) {
   return '<section class="rotation-templates" aria-labelledby="rotation-templates-title"><h3 class="form-label" id="rotation-templates-title">' + esc(t('schedule.rotation.templates')) + '</h3><div class="rotation-templates__list">' + cards + '</div></section>';
 }
 
+/** "Every week", "Every 3 weeks". */
+const weeksText = (length: number) => {
+  const count = Math.max(1, Math.round(length / 7));
+  return count === 1 ? t('schedule.rotation.everyWeek') : t('common.everyNWeeks', { count });
+};
+
 export function lengthFieldHtml(length: number) {
   const weeks = isWeeks(length);
   return '<div class="form-field rotation-length" data-rotation-length-field>'
     + '<span class="form-label" id="rotation-length-label">' + esc(t('schedule.rotation.repeats')) + '</span>'
     + '<div class="rotation-length__control" data-length-weeks' + (weeks ? '' : ' hidden') + '>'
     + '<button type="button" class="btn btn--secondary btn--icon" data-length-step="-1"' + (length <= 7 ? ' disabled' : '') + ' aria-label="' + esc(t('schedule.rotation.fewerWeeks')) + '"><i data-lucide="minus" aria-hidden="true"></i></button>'
-    + '<b class="rotation-length__value" data-length-text aria-live="polite">' + esc(t('common.everyNWeeks', { count: Math.max(1, Math.round(length / 7)) })) + '</b>'
+    + '<b class="rotation-length__value" data-length-text aria-live="polite">' + esc(weeksText(length)) + '</b>'
     + '<button type="button" class="btn btn--secondary btn--icon" data-length-step="1"' + (length >= MAX_WEEKS * 7 ? ' disabled' : '') + ' aria-label="' + esc(t('schedule.rotation.moreWeeks')) + '"><i data-lucide="plus" aria-hidden="true"></i></button></div>'
     + '<div class="rotation-length__days" data-length-days' + (weeks ? ' hidden' : '') + '>'
     + '<input class="form-input" required name="cycle_length" type="number" min="1" max="' + MAX_CYCLE + '" inputmode="numeric" aria-label="' + esc(t('schedule.rotation.cycleDays')) + '" value="' + esc(String(length)) + '"></div>'
@@ -428,7 +434,7 @@ function syncLengthControls(form: HTMLFormElement, length: number) {
   wrap.querySelector<HTMLElement>('[data-length-weeks]')!.hidden = !weeks;
   wrap.querySelector<HTMLElement>('[data-length-days]')!.hidden = weeks;
   const text = wrap.querySelector<HTMLElement>('[data-length-text]');
-  if (text) text.textContent = t('common.everyNWeeks', { count: Math.max(1, Math.round(length / 7)) });
+  if (text) text.textContent = weeksText(length);
   const fewer = wrap.querySelector<HTMLButtonElement>('[data-length-step="-1"]');
   if (fewer) fewer.disabled = length <= 7;
   const more = wrap.querySelector<HTMLButtonElement>('[data-length-step="1"]');
@@ -505,8 +511,10 @@ export function openRotationEditor({ pattern = null, userId = null, template = n
   const active = pattern ? pattern.is_active !== false && pattern.is_active !== 0 : true;
   const hasWindow = Boolean(pattern?.valid_from || pattern?.valid_until);
   const anchor = pattern?.anchor_date ?? defaultAnchor();
-  const footer = '<div class="modal-panel__footer modal-panel__footer--plain"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t(writable ? 'common.cancel' : 'common.close')) + '</button>'
-    + (writable ? '<button type="submit" class="btn btn--primary">' + esc(t(pattern ? 'schedule.save' : 'common.add')) + '</button>' : '') + '</div>';
+  const footer = '<div class="modal-panel__footer modal-panel__footer--plain">'
+    + (writable && pattern ? '<button type="button" class="btn btn--danger-outline" data-delete-rotation><i data-lucide="trash-2" aria-hidden="true"></i>' + esc(t('schedule.delete')) + '</button>' : '<div></div>')
+    + '<div class="modal-panel__footer-group"><button type="button" class="btn btn--secondary" data-action="close-modal">' + esc(t(writable ? 'common.cancel' : 'common.close')) + '</button>'
+    + (writable ? '<button type="submit" class="btn btn--primary">' + esc(t(pattern ? 'schedule.save' : 'common.add')) + '</button>' : '') + '</div></div>';
   const disabledAttr = writable ? '' : ' disabled';
   const content = '<form id="schedule-edit-form" novalidate class="form-stack schedule-modal-form rotation-form" data-form="rotation-editor"' + (pattern ? ' data-id="' + pattern.id + '"' : '') + '>'
     + '<fieldset class="rotation-form__fields"' + disabledAttr + '>'
@@ -560,9 +568,30 @@ export function openRotationEditor({ pattern = null, userId = null, template = n
         const wanted = templates.find((item) => item.id === template);
         if (wanted) applyTemplate(form, ctx, wanted);
       }
+      (form.querySelector('[data-delete-rotation]') as HTMLElement | null)?.addEventListener('click', () => { void deleteRotation(pattern!); });
       form.addEventListener('submit', saveRotation);
     },
   });
+}
+
+/** Asks over the dialog, so "cancel" leaves it as it is; then closes, deletes and draws again. */
+async function deleteRotation(pattern: SchedulePattern) {
+  const context = captureModalContext();
+  const sure = await confirmOverModal(t('schedule.deletePatternTitle', { name: pattern.name }), {
+    danger: true, confirmLabel: t('schedule.delete'), detail: t('schedule.deletePatternDetail', { count: pattern.cycle_length }), closeOnConfirm: false,
+  });
+  if (!sure) return;
+  try {
+    await deleteUnlessGone(`/schedule/patterns/${pattern.id}`, 'schedule_pattern_not_found');
+  } catch (error) {
+    showToast(scheduleErrorMessage(error), 'danger');
+    return;
+  }
+  await closeModal({ force: true, context });
+  await reloadAfterSave(() => requestReload());
+  renderSchedulePage();
+  refocusAfterRender();
+  showToast(t('schedule.deleted'), 'success');
 }
 
 // <yuvomi-datepicker> hat keine `name`-Eigenschaft, nur das Attribut - und der change-Event kommt vom Host.

@@ -106,6 +106,9 @@ export function patchAround(root: HTMLElement, next: HTMLElement, keep: HTMLElem
 }
 
 function paint(host: HTMLElement, panel: Panel) {
+  // A sheet's heading follows its panel (a single lesson is named by its subject).
+  const heading = host.closest?.('.modal-panel')?.querySelector('.modal-panel__title');
+  if (heading && heading.textContent !== panel.title) heading.textContent = panel.title;
   const typing = typingIn(host);
   if (typing) {
     const next = document.createElement('div');

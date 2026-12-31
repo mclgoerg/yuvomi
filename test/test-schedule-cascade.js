@@ -199,7 +199,7 @@ test('R19: die Karten der Auswertung stehen oben, und in der Karte liegt keine z
 
 test('im Druck der Auswertung fehlen Reiter, Werkzeuge und Knoepfe, die Zahlen bleiben', async () => {
   const paper = /** @type {Env} */ ({ ...DESKTOP, print: true });
-  for (const sel of ['.schedule-stat-mode', '.schedule-stat-people--content', '.schedule-stat-stepper > button', '.schedule-stat-card__head > .btn']) {
+  for (const sel of ['.schedule-stat-mode', '.schedule-stat-stepper > button', '.schedule-stat-card__head > .btn']) {
     const el = one(STATISTICS.root, sel);
     assert.equal(read(el, 'display', paper), 'none', `${sel} hat auf Papier keinen Zweck`);
     assert.notEqual(read(el, 'display', DESKTOP), 'none', `${sel} am Bildschirm`);

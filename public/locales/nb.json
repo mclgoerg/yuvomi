@@ -7471,7 +7471,7 @@
         "createShiftType": "Legg til vakttype",
         "emptyShiftTypesTitle": "Ingen vakttyper ennå",
         "emptyShiftTypesDescription": "Legg til noen vanlige vakttyper for å komme i gang, eller opprett dine egne.",
-        "noShiftTypesHint": "Ingen vakttyper ennå - opprett en under «Vakttyper og felter» først.",
+        "noShiftTypesHint": "Ingen vakttyper ennå - opprett en under «Vakttyper» først.",
         "planningNeedsTypesTitle": "Legg til en vakttype først",
         "planningNeedsTypesDescription": "Planer, unntak og ekstra vakter er basert på vakttyper - som for eksempel tidlig vakt, skoleperiode eller ferie. Opprett en vakttype først.",
         "shiftTypeRequiredError": "Velg en vakttype.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Notat eller feltverdier"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× denne måneden",
-            "rotations": "Turnuser",
-            "addRotation": "Turnus",
-            "rotationFrom": "fra {{date}}",
-            "rotationUntil": "til {{date}}",
-            "rotationInactive": "inaktiv",
             "fieldUnattached": "Ikke på noen vakttype ennå",
             "previewLabel": "Forhåndsvisning",
             "previewRoster": "Vaktliste",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Slutter neste morgen · teller {{duration}} på startdagen",
             "hintFullDay": "Samme start- og sluttid = 24-timers vakt, teller 24 timer",
             "hintAllDay": "Uten klokkeslett er vakten en merkelapp for hele dagen, for eksempel ferie eller sykdom",
-            "rotationsEmpty": "Opprett en gjentakende vaktsyklus for et familiemedlem."
+            "groupWork": "Arbeid",
+            "groupAway": "Borte",
+            "retiredTypes": "Bare i planer som er slått av",
+            "fromTime": "fra {{time}}",
+            "fieldUsedBy": "ved {{types}}",
+            "toPlans": "Timeplaner for skole og universitet lages under Planer"
         },
         "stats": {
             "modeMonth": "Måned",
@@ -7678,7 +7677,7 @@
             "nights": "Nattskift",
             "nightsNote": "Slutter etter midnatt",
             "full24": "24-timersvakter",
-            "full24Note": "24 t hver, telles aldri som natt",
+            "full24Note": "teller ikke som natt",
             "weekends": "Helgeskift",
             "weekendsNote": "Lørdag eller søndag",
             "dayByDay": "Dag for dag",
@@ -7701,7 +7700,8 @@
             "commonFree": "Dager da alle har fri",
             "commonFreeCount": "Fri for alle: {{n}}",
             "commonFreeHint": "Ingen skift begynner disse dagene",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "over {{hours}} t på 7 dager"
         },
         "today": {
             "now": "Nå",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Erstatter oppføringene på {{count}} dag som allerede er fylt ut.",
             "copyConfirm": "Erstatt",
             "dayFree": "Fri. Mal en vakt på denne dagen eller legg til en oppføring.",
-            "previewTitle": "Slik ser {{month}} ut"
+            "previewTitle": "Slik ser {{month}} ut",
+            "everyWeek": "Hver uke"
         },
         "add": {
             "rhythm": "En gjentakende rytme",
@@ -7786,8 +7787,6 @@
             "month": "Måned",
             "viewsLabel": "Visning",
             "menu": "Flere handlinger",
-            "setupTitle": "Vakttyper og turnuser",
-            "typesAndFields": "Vakttyper og felter",
             "revertWeek": "Uken tilbake til turnusen",
             "weekNumber": "Uke {{week}}",
             "everyone": "Alle",
@@ -7814,7 +7813,6 @@
             "timeline": "Tidslinje",
             "modeLabel": "Oppsett",
             "chosenDay": "Valgt dag",
-            "allTypes": "Alle vakttyper",
             "otherValue": "Annet",
             "noShift": "ingen vakt",
             "whatApplies": "Hva gjelder denne dagen?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{values}} lagret for {{date}}.",
             "fieldRemoved": "{{field}} fjernet for {{date}}.",
             "daySaved": "{{date}} lagret.",
-            "notSaved": "Ikke lagret: {{what}}."
+            "notSaved": "Ikke lagret: {{what}}.",
+            "moreTypes": "Flere skifttyper"
         },
         "presetWords": {
             "early": "Tidlig",
@@ -8054,7 +8053,7 @@
             "conflictSplit": "Planen er lagt om fra {{date}}. Endringene dine gjelder bare frem til da.",
             "savedFrom": "Gjelder fra {{date}}. Angre forkaster endringer på enkeltdager fra da av.",
             "on": "på",
-            "off": "av",
+            "off": "Slått av",
             "open": "åpen",
             "weekStart": "Start på uke A",
             "inUse": "I bruk",
@@ -8127,7 +8126,8 @@
             "undoLost": "En angring kom ikke frem og kan ikke lenger gjentas. Logg inn igjen og sjekk planen.",
             "covered": "Skjult av oppføringer nå",
             "coveredChange": "Endre",
-            "coveredTitle": "Skjult av oppføringer"
+            "coveredTitle": "Skjult av oppføringer",
+            "oldVersion": "{{name}} (gammel versjon)"
         },
         "lesson": {
             "back": "Hele dagen",

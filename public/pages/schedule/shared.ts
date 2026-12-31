@@ -7,7 +7,7 @@ import { t, getNumberFormat } from '/i18n.js';
 import { clockText, dayNumberText, shiftTimeText, shiftTimeShortText } from '/utils/date-format.ts';
 import { esc, REQUIRED_MARK } from '/utils/html.ts';
 import { shiftTypeLabel, shortCodeAddsToName } from '/utils/shift-label.ts';
-import { todayKey, parseLocalDateKey } from '/shared/date.ts';
+import { todayKey, parseLocalDateKey, addLocalDays } from '/shared/date.ts';
 import { emptyStateHTML } from '/utils/empty-state.ts';
 import { rowMenuHtml } from '/utils/row-action.ts';
 import { isNavModuleReadOnly } from '/permissions.ts';
@@ -171,6 +171,35 @@ export function shiftTypeGroups(types = state.types) {
     { key: 'timed', label: t('schedule.typesWithTime'), types: timed },
     { key: 'allDay', label: t('schedule.allDay'), types: allDay },
   ].filter((group) => group.types.length);
+}
+
+/**
+ * The lesson types an earlier timetable left behind: only switched-off rotations use them, and no day since 30 days
+ * ago carries one. The pickers keep them behind "more".
+ */
+export function retiredTypeIds({ patterns = state.patterns, overrides = state.overrides, extras = state.extras, today = todayKey() } = {}): Set<number> {
+  const off = new Set<number>();
+  const used = new Set<number>();
+  for (const pattern of patterns) {
+    for (const day of pattern.days ?? []) if (day.shift_type_id != null) (pattern.is_active ? used : off).add(Number(day.shift_type_id));
+  }
+  const since = addLocalDays(today, -30);
+  for (const row of [...overrides, ...extras]) if (row.shift_type_id != null && row.date_key >= since) used.add(Number(row.shift_type_id));
+  return new Set([...off].filter((id) => !used.has(id)));
+}
+
+const openFolds = new Set<string>();
+/** A tap on the head of a closed group: the page is drawn again as it was left. */
+export function toggleFold(id: string) {
+  if (!openFolds.delete(id)) openFolds.add(id);
+}
+export const resetFolds = () => openFolds.clear();
+
+/** A group that is closed until asked for; `sub` says what is inside. */
+export function foldHtml(id: string, title: string, sub: string, body: string) {
+  return `<details class="sv-fold"${openFolds.has(id) ? ' open' : ''}><summary class="sv-fold__head" data-action="sv-fold" data-fold="${esc(id)}">`
+    + `<span class="sv-fold__title">${esc(title)}<small>${esc(sub)}</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>`
+    + `<div class="sv-fold__body">${body}</div></details>`;
 }
 
 export function typeOptions(selected: any, includeFree = true) {

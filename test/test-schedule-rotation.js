@@ -563,3 +563,8 @@ test('Eintragen-Dialog: die Wahlen sind Knoepfe mit vollem Text', () => {
     assert.match(body, /<i data-lucide="[a-z-]+" aria-hidden="true">/, `${id}: das Symbol ist Zierde`);
   }
 });
+
+test('one week reads "every week", not a number and a unit', () => {
+  assert.match(editor.lengthFieldHtml(7), /data-length-text aria-live="polite">schedule\.rotation\.everyWeek</);
+  assert.match(editor.lengthFieldHtml(21), /data-length-text aria-live="polite">common\.everyNWeeks\{&quot;count&quot;:3\}</);
+});

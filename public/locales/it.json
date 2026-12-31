@@ -7471,7 +7471,7 @@
         "createShiftType": "Aggiungi tipo di turno",
         "emptyShiftTypesTitle": "Ancora nessun tipo di turno",
         "emptyShiftTypesDescription": "Aggiungi alcuni tipi di turno comuni per iniziare, oppure crea i tuoi.",
-        "noShiftTypesHint": "Ancora nessun tipo di turno - creane prima uno in «Tipi di turno e campi».",
+        "noShiftTypesHint": "Ancora nessun tipo di turno - creane prima uno in «Tipi di turno».",
         "planningNeedsTypesTitle": "Prima un tipo di turno",
         "planningNeedsTypesDescription": "Rotazioni, eccezioni e turni extra si basano sui tipi di turno, come turno del mattino, ora di lezione o ferie. Aggiungine prima uno.",
         "shiftTypeRequiredError": "Scegli un tipo di turno.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Nota o valori dei campi"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× questo mese",
-            "rotations": "Rotazioni dei turni",
-            "addRotation": "Rotazione dei turni",
-            "rotationFrom": "dal {{date}}",
-            "rotationUntil": "fino al {{date}}",
-            "rotationInactive": "inattiva",
             "fieldUnattached": "Non è ancora su nessun tipo di turno",
             "previewLabel": "Anteprima",
             "previewRoster": "Turni",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Finisce la mattina dopo · conta {{duration}} nel giorno di inizio",
             "hintFullDay": "Stessa ora di inizio e fine = servizio di 24 ore, conta 24 ore",
             "hintAllDay": "Senza orari il turno è un’etichetta per l’intera giornata, ad esempio ferie o malattia",
-            "rotationsEmpty": "Crea un ciclo di turni ricorrente per un membro della famiglia."
+            "groupWork": "Lavoro",
+            "groupAway": "Assenza",
+            "retiredTypes": "Solo in piani disattivati",
+            "fromTime": "dalle {{time}}",
+            "fieldUsedBy": "in {{types}}",
+            "toPlans": "Gli orari di scuola e università si creano in Piani"
         },
         "stats": {
             "modeMonth": "Mese",
@@ -7678,7 +7677,7 @@
             "nights": "Turni di notte",
             "nightsNote": "Finiscono dopo mezzanotte",
             "full24": "Reperibilità di 24 ore",
-            "full24Note": "24 h ciascuna, mai conteggiate come notte",
+            "full24Note": "non contano come notti",
             "weekends": "Turni nel fine settimana",
             "weekendsNote": "Sabato o domenica",
             "dayByDay": "Giorno per giorno",
@@ -7701,7 +7700,8 @@
             "commonFree": "Giorni in cui sono tutti liberi",
             "commonFreeCount": "Liberi per tutti: {{n}}",
             "commonFreeHint": "Nessun turno inizia in questi giorni",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "oltre {{hours}} h in 7 giorni"
         },
         "today": {
             "now": "Adesso",
@@ -7776,7 +7776,8 @@
             "copyConfirm": "Sostituisci",
             "dayFree": "Libero. Dipingi un turno su questo giorno o aggiungi una voce.",
             "previewTitle": "Come appare {{month}}",
-            "copyReplace_many": "Sostituisce le voci di {{count}} giorni già compilati."
+            "copyReplace_many": "Sostituisce le voci di {{count}} giorni già compilati.",
+            "everyWeek": "Ogni settimana"
         },
         "add": {
             "rhythm": "Un ritmo ricorrente",
@@ -7788,8 +7789,6 @@
             "month": "Mese",
             "viewsLabel": "Vista",
             "menu": "Altre azioni",
-            "setupTitle": "Tipi di turno e rotazioni dei turni",
-            "typesAndFields": "Tipi di turno e campi",
             "revertWeek": "Settimana: torna alla rotazione dei turni",
             "weekNumber": "Settimana {{week}}",
             "everyone": "Tutti",
@@ -7816,7 +7815,6 @@
             "timeline": "Cronologia",
             "modeLabel": "Disposizione",
             "chosenDay": "Giorno scelto",
-            "allTypes": "Tutti i tipi",
             "otherValue": "Altro",
             "noShift": "nessun turno",
             "whatApplies": "Cosa vale in questo giorno?",
@@ -7856,7 +7854,8 @@
             "fieldSaved": "{{values}} salvato per {{date}}.",
             "fieldRemoved": "{{field}} rimosso per {{date}}.",
             "daySaved": "{{date}} salvato.",
-            "notSaved": "Non salvato: {{what}}."
+            "notSaved": "Non salvato: {{what}}.",
+            "moreTypes": "Altri tipi di turno"
         },
         "presetWords": {
             "early": "Mattina",
@@ -8056,7 +8055,7 @@
             "conflictSplit": "Il piano è stato rifatto dal {{date}}. Le tue modifiche valgono solo fino ad allora.",
             "savedFrom": "Vale dal {{date}}. Annulla scarta le modifiche ai singoli giorni da quella data.",
             "on": "attivo",
-            "off": "spento",
+            "off": "Disattivati",
             "open": "aperto",
             "weekStart": "Inizio della settimana A",
             "inUse": "In uso",
@@ -8129,7 +8128,8 @@
             "undoLost": "Un annullamento non è arrivato e non può più essere ripetuto. Accedi di nuovo e controlla il piano.",
             "covered": "Al momento coperto da voci",
             "coveredChange": "Modifica",
-            "coveredTitle": "Coperto da voci"
+            "coveredTitle": "Coperto da voci",
+            "oldVersion": "{{name}} (vecchia versione)"
         },
         "lesson": {
             "back": "Tutto il giorno",

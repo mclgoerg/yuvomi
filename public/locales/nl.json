@@ -7471,7 +7471,7 @@
         "createShiftType": "Diensttype toevoegen",
         "emptyShiftTypesTitle": "Nog geen diensttypes",
         "emptyShiftTypesDescription": "Voeg een paar gangbare diensttypes toe om te beginnen, of maak je eigen.",
-        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan onder “Diensttypen en velden”.",
+        "noShiftTypesHint": "Nog geen diensttypes - maak er eerst een aan onder “Diensttypes”.",
         "planningNeedsTypesTitle": "Eerst een diensttype",
         "planningNeedsTypesDescription": "Roosters, uitzonderingen en extra diensten bouwen op diensttypes - bijvoorbeeld vroege dienst, lesuur of vakantie. Voeg er eerst een toe.",
         "shiftTypeRequiredError": "Kies een diensttype.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Notitie of veldwaarden"
         },
         "setup": {
-            "usedThisMonth": "{{uses}}× deze maand",
-            "rotations": "Dienstrotaties",
-            "addRotation": "Dienstrotatie",
-            "rotationFrom": "vanaf {{date}}",
-            "rotationUntil": "tot {{date}}",
-            "rotationInactive": "inactief",
             "fieldUnattached": "Nog bij geen enkel dienstsoort",
             "previewLabel": "Voorbeeld",
             "previewRoster": "Rooster",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Eindigt de volgende ochtend · telt als {{duration}} op de startdag",
             "hintFullDay": "Dezelfde begin- en eindtijd = 24-uursdienst, telt als 24 uur",
             "hintAllDay": "Zonder tijden is de dienst een label voor de hele dag, zoals vakantie of ziekte",
-            "rotationsEmpty": "Maak een terugkerende dienstcyclus voor een gezinslid."
+            "groupWork": "Werk",
+            "groupAway": "Afwezig",
+            "retiredTypes": "Alleen in uitgeschakelde plannen",
+            "fromTime": "vanaf {{time}}",
+            "fieldUsedBy": "bij {{types}}",
+            "toPlans": "Lesroosters voor school en universiteit maak je onder Plannen"
         },
         "stats": {
             "modeMonth": "Maand",
@@ -7678,7 +7677,7 @@
             "nights": "Nachtdiensten",
             "nightsNote": "Eindigen na middernacht",
             "full24": "24-uursdiensten",
-            "full24Note": "elk 24 u, nooit als nacht geteld",
+            "full24Note": "tellen niet als nacht",
             "weekends": "Weekenddiensten",
             "weekendsNote": "Zaterdag of zondag",
             "dayByDay": "Dag voor dag",
@@ -7701,7 +7700,8 @@
             "commonFree": "Dagen waarop iedereen vrij is",
             "commonFreeCount": "Voor iedereen vrij: {{n}}",
             "commonFreeHint": "Op deze dagen begint geen dienst",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "meer dan {{hours}} u in 7 dagen"
         },
         "today": {
             "now": "Nu",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Vervangt de items van {{count}} dag die al gevuld is.",
             "copyConfirm": "Vervangen",
             "dayFree": "Vrij. Schilder een dienst op deze dag of voeg een item toe.",
-            "previewTitle": "Zo ziet {{month}} eruit"
+            "previewTitle": "Zo ziet {{month}} eruit",
+            "everyWeek": "Elke week"
         },
         "add": {
             "rhythm": "Een terugkerend ritme",
@@ -7786,8 +7787,6 @@
             "month": "Maand",
             "viewsLabel": "Weergave",
             "menu": "Meer acties",
-            "setupTitle": "Diensttypen en dienstrotaties",
-            "typesAndFields": "Diensttypen en velden",
             "revertWeek": "Week terug naar de dienstrotatie",
             "weekNumber": "Weeknr. {{week}}",
             "everyone": "Iedereen",
@@ -7814,7 +7813,6 @@
             "timeline": "Tijdlijn",
             "modeLabel": "Indeling",
             "chosenDay": "Gekozen dag",
-            "allTypes": "Alle diensttypen",
             "otherValue": "Anders",
             "noShift": "geen dienst",
             "whatApplies": "Wat geldt op deze dag?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{values}} opgeslagen voor {{date}}.",
             "fieldRemoved": "{{field}} verwijderd voor {{date}}.",
             "daySaved": "{{date}} opgeslagen.",
-            "notSaved": "Niet opgeslagen: {{what}}."
+            "notSaved": "Niet opgeslagen: {{what}}.",
+            "moreTypes": "Meer diensttypen"
         },
         "presetWords": {
             "early": "Vroeg",
@@ -8054,7 +8053,7 @@
             "conflictSplit": "Het plan is vanaf {{date}} opnieuw opgezet. Je wijzigingen gelden alleen tot dan.",
             "savedFrom": "Geldt vanaf {{date}}. Ongedaan maken verwerpt wijzigingen op losse dagen vanaf dan.",
             "on": "aan",
-            "off": "uit",
+            "off": "Uitgeschakeld",
             "open": "onbepaald",
             "weekStart": "Begin van week A",
             "inUse": "In gebruik",
@@ -8127,7 +8126,8 @@
             "undoLost": "Een ongedaan maken is niet aangekomen en kan niet meer herhaald worden. Log opnieuw in en controleer het rooster.",
             "covered": "Nu verborgen door items",
             "coveredChange": "Wijzigen",
-            "coveredTitle": "Verborgen door items"
+            "coveredTitle": "Verborgen door items",
+            "oldVersion": "{{name}} (oude versie)"
         },
         "lesson": {
             "back": "Hele dag",

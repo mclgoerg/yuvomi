@@ -132,10 +132,11 @@ const quickstarts = (page) => [...page.container.querySelectorAll('[data-action=
 test('der Schnellstart bietet nur die Vorlagen, die der Haushalt nicht ausgeblendet hat', async () => {
   const hide = (/** @type {string[]} */ list) => ({ '/preferences': { data: { schedule_hidden_templates: list } } });
   await withSchedule({ types: [], path: '/schedule/setup', answers: hide(['school']) }, async (page) => {
-    assert.deepEqual(quickstarts(page), ['work', 'university']);
+    assert.deepEqual(quickstarts(page), ['work']);
   });
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup', answers: hide([]) }, async (page) => {
-    assert.deepEqual(quickstarts(page), ['work', 'school', 'university']);
+    assert.deepEqual(quickstarts(page), ['work'], 'school and university are plans, not sets of shift types');
+    assert.ok(Boolean(page.container.querySelector('[data-action="setup-plans"]')), 'a line leads to the plans');
   });
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/setup', answers: hide(['work', 'school', 'university']) }, async (page) => {
     assert.deepEqual(quickstarts(page), []);
@@ -182,7 +183,7 @@ test('eine Vorlage legt an, was fehlt, ueberspringt Vorhandenes, und Urlaub und 
     assert.equal(new Set(posted.map((b) => b.short_code)).size, posted.length, 'jede neue Schichtart hat ihr eigenes Kuerzel');
   });
   // Urlaub und Krank haengen an jeder Vorlage, ueberall ohne Uhrzeit.
-  for (const template of ['work', 'school', 'university']) {
+  for (const template of ['work']) {
     await withSchedule({ path: '/schedule/setup' }, async (page) => {
       await page.tap(`[data-action="quick-start-shifts"][data-template="${template}"]`);
       const posted = page.bodies.filter(([m, p]) => m === 'POST' && p === '/schedule/shift-types').map(([, , body]) => /** @type {any} */ (body));

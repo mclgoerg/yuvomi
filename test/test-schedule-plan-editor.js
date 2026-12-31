@@ -1026,3 +1026,90 @@ test('a replayed plan that is deleted before the change lands is created once, n
     assert.notEqual(keys[2], keys[1], 'the key of the deleted plan is gone');
   });
 });
+
+// ------------------------------------------------------------------ the plans page and what moved to it
+
+const rotation = (/** @type {Record<string, unknown>} */ over) => ({ id: 7, user_id: 1, name: 'Office', cycle_length: 7, anchor_date: '2026-10-05', valid_from: null, valid_until: null, is_active: 0, days: [], ...over });
+const listed = (/** @type {any[]} */ plans, /** @type {any[]} */ patterns, /** @type {Record<string, unknown>} */ extra = {}) => ({
+  '/schedule/plans': { data: plans }, '/schedule/subjects': { data: [] }, '/schedule/patterns': { data: patterns },
+  ...Object.fromEntries(patterns.map((row) => [`/schedule/patterns/${row.id}/days`, { data: row.days }])), ...extra,
+});
+
+test('switched-off ones wait in a closed group, two of one name are told apart, and one "+" makes a new plan', async () => {
+  const patterns = [rotation({}), rotation({ id: 8, name: 'Nights', valid_until: '2026-12-31' })];
+  await withSchedule({ path: '/schedule/plans', width: 390, answers: listed([plan({ source_pattern_id: 7 })], patterns) }, async (page) => {
+    await settle(30);
+    const names = (/** @type {any} */ root) => [...root.querySelectorAll('.sp-card__name')].map((/** @type {any} */ el) => el.textContent);
+    const fold = page.container.querySelector('.sp-page .sv-fold');
+    assert.ok(fold && !fold.hasAttribute('open'), 'closed');
+    assert.deepEqual(names(fold), ['Nights', 'schedule.plans.oldVersion{"name":"Office"}']);
+    assert.match(fold.querySelector('summary').textContent, /schedule\.plans\.off.*Nights, schedule\.plans\.oldVersion/);
+    assert.match(fold.textContent, /schedule\.plans\.untilDate/, 'a rotation says how long it holds, as it did under shift types');
+    assert.equal(names(page.container.querySelector('.sp-page')).length, 3);
+    assert.ok(!page.container.querySelector('.sp-page [data-action="plan-new"]'), 'the "+" is the one way');
+    await page.tap('.sv-fold__head');
+    (await import('../public/pages/schedule/shared.ts')).renderSchedulePage();
+    await settle(20);
+    assert.ok(page.container.querySelector('.sp-page .sv-fold') !== fold, 'drawn anew');
+    assert.ok(page.container.querySelector('.sp-page .sv-fold').hasAttribute('open'), 'and as it was left');
+  });
+  await withSchedule({ path: '/schedule/plans', width: 390, answers: listed([], []) }, async (page) => {
+    await settle(30);
+    assert.ok(page.container.querySelector('.sp-page [data-action="plan-new"]'), 'without any plan the button stays');
+  });
+});
+
+test('a rotation is deleted from its own dialog, after a question', async () => {
+  for (const confirm of [false, true]) {
+    await withSchedule({ types: [shiftTypeRow()], path: '/schedule/plans', width: 390, confirm, answers: listed([], [rotation({ is_active: 1 })]) }, async (page) => {
+      await settle(30);
+      await page.tap('[data-action="plan-rotation"]');
+      await page.dialog();
+      await page.tap('[data-delete-rotation]');
+      await settle(30);
+      assert.equal(page.asks.at(-1).kind, 'over', 'asked over the dialog, which stays on "no"');
+      assert.deepEqual(writes(page), confirm ? ['DELETE /schedule/patterns/7'] : []);
+    });
+  }
+});
+
+test('a club plan offers no school subjects; a work plan keeps the row', async () => {
+  await editing({ stored: plan({ category: 'club' }) }, async (page) => {
+    assert.ok(!page.container.querySelector('[data-action="plan-subject-list"]'));
+    assert.ok(page.container.querySelector('[data-action="plan-validity"]'));
+  });
+  await editing({}, async (page) => {
+    assert.ok(page.container.querySelector('[data-action="plan-subject-list"]'));
+  });
+});
+
+test('taking a timetable over asks about school holidays when the household knows them, on for a school', async () => {
+  const day = (/** @type {number} */ id, /** @type {number} */ type) => ({ id, position: 0, shift_type_id: type, field_values: {} });
+  const patterns = [rotation({ name: 'Timetable', is_active: 1, days: [day(1, 1), day(2, 2)] })];
+  const sent = /** @type {any[]} */ ([]);
+  const write = (/** @type {string} */ _method, /** @type {string} */ path, /** @type {any} */ body) => {
+    if (!path.endsWith('/convert')) return { data: {} };
+    if (body.dry_run) return { data: { plan: { items: [] }, fields: [], mapping: {}, subjects: [], skipped: 0, revealed_pattern_ids: [] } };
+    sent.push(body.pause_school_holidays);
+    return { data: { plan: plan({ id: 11 }), created_subject_ids: [] } };
+  };
+  const prefs = { '/preferences': { data: { holiday_country: 'DE', holiday_show_school: true } } };
+  for (const [extra, untick, want] of /** @type {Array<[Record<string, unknown>, boolean, boolean]>} */ ([[prefs, false, true], [prefs, true, false], [{}, false, false]])) {
+    await withSchedule({ path: '/schedule/plans', width: 390, write, answers: listed([], patterns, extra) }, async (page) => {
+      await settle(30);
+      await page.tap('[data-action="plan-convert"]');
+      await page.dialog();
+      const toggle = page.doc.querySelector('.sv-panel [name="pause_school_holidays"]');
+      assert.equal(Boolean(toggle), extra === prefs, 'only with a source of holidays');
+      if (toggle) assert.ok(toggle.checked, 'on for a school');
+      if (untick) {
+        toggle.checked = false;
+        toggle.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
+        await settle(10);
+      }
+      await page.tap('[data-panel="convert"]');
+      await settle(40);
+      assert.equal(sent.at(-1), want);
+    });
+  }
+});

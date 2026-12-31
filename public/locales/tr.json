@@ -7471,7 +7471,7 @@
         "createShiftType": "Vardiya türü ekle",
         "emptyShiftTypesTitle": "Henüz vardiya türü yok",
         "emptyShiftTypesDescription": "Başlamak için birkaç yaygın vardiya türü ekleyin ya da kendinizinkini oluşturun.",
-        "noShiftTypesHint": "Henüz vardiya türü yok - önce “Vardiya türleri ve alanlar” altında bir tane oluşturun.",
+        "noShiftTypesHint": "Henüz vardiya türü yok - önce “Vardiya türleri” altında bir tane oluşturun.",
         "planningNeedsTypesTitle": "Önce bir vardiya türü",
         "planningNeedsTypesDescription": "Planlar, istisnalar ve ek vardiyalar vardiya türlerine dayanır - örneğin sabah vardiyası, ders saati veya izin. Önce bir tane ekleyin.",
         "shiftTypeRequiredError": "Bir vardiya türü seçin.",
@@ -7650,12 +7650,6 @@
             "hasNote": "Not veya alan değerleri"
         },
         "setup": {
-            "usedThisMonth": "Bu ay {{uses}}×",
-            "rotations": "Vardiya rotasyonları",
-            "addRotation": "Vardiya rotasyonu",
-            "rotationFrom": "{{date}} tarihinden",
-            "rotationUntil": "{{date}} tarihine kadar",
-            "rotationInactive": "pasif",
             "fieldUnattached": "Henüz hiçbir vardiya türünde yok",
             "previewLabel": "Önizleme",
             "previewRoster": "Vardiya listesi",
@@ -7664,7 +7658,12 @@
             "hintOvernight": "Ertesi sabah biter · başlangıç gününde {{duration}} sayılır",
             "hintFullDay": "Aynı başlangıç ve bitiş saati = 24 saatlik nöbet, 24 saat sayılır",
             "hintAllDay": "Saat yoksa vardiya, izin veya hastalık gibi tüm güne ait bir etikettir",
-            "rotationsEmpty": "Bir hane üyesi için tekrarlayan bir vardiya döngüsü oluşturun."
+            "groupWork": "İş",
+            "groupAway": "Yok",
+            "retiredTypes": "Yalnızca kapalı planlarda",
+            "fromTime": "{{time}} itibarıyla",
+            "fieldUsedBy": "şunlarda: {{types}}",
+            "toPlans": "Okul ve üniversite ders programları Planlar altında oluşturulur"
         },
         "stats": {
             "modeMonth": "Ay",
@@ -7678,7 +7677,7 @@
             "nights": "Gece vardiyaları",
             "nightsNote": "Gece yarısından sonra biter",
             "full24": "24 saatlik nöbetler",
-            "full24Note": "her biri 24 saat, asla gece sayılmaz",
+            "full24Note": "gece sayılmaz",
             "weekends": "Hafta sonu vardiyaları",
             "weekendsNote": "Cumartesi veya pazar",
             "dayByDay": "Gün be gün",
@@ -7701,7 +7700,8 @@
             "commonFree": "Herkesin izinli olduğu günler",
             "commonFreeCount": "Herkes için izin: {{n}}",
             "commonFreeHint": "Bu günlerde hiçbir vardiya başlamıyor",
-            "byTypeValue": "{{hours}} · {{shifts}}×"
+            "byTypeValue": "{{hours}} · {{shifts}}×",
+            "overtimeShort": "7 günde {{hours}} saatin üzerinde"
         },
         "today": {
             "now": "Şimdi",
@@ -7774,7 +7774,8 @@
             "copyReplace_one": "Zaten dolu olan {{count}} günün kayıtlarını değiştirir.",
             "copyConfirm": "Değiştir",
             "dayFree": "İzinli. Bu güne bir vardiya boya veya kayıt ekle.",
-            "previewTitle": "{{month}} böyle görünür"
+            "previewTitle": "{{month}} böyle görünür",
+            "everyWeek": "Her hafta"
         },
         "add": {
             "rhythm": "Tekrarlanan bir düzen",
@@ -7786,8 +7787,6 @@
             "month": "Ay",
             "viewsLabel": "Görünüm",
             "menu": "Diğer işlemler",
-            "setupTitle": "Vardiya türleri ve vardiya rotasyonları",
-            "typesAndFields": "Vardiya türleri ve alanlar",
             "revertWeek": "Haftayı vardiya rotasyonuna döndür",
             "weekNumber": "{{week}}. hafta",
             "everyone": "Herkes",
@@ -7814,7 +7813,6 @@
             "timeline": "Zaman çizelgesi",
             "modeLabel": "Düzen",
             "chosenDay": "Seçili gün",
-            "allTypes": "Tüm vardiya türleri",
             "otherValue": "Diğer",
             "noShift": "vardiya yok",
             "whatApplies": "Bu gün ne geçerli?",
@@ -7854,7 +7852,8 @@
             "fieldSaved": "{{date}} için {{values}} kaydedildi.",
             "fieldRemoved": "{{date}} için {{field}} kaldırıldı.",
             "daySaved": "{{date}} kaydedildi.",
-            "notSaved": "Kaydedilmedi: {{what}}."
+            "notSaved": "Kaydedilmedi: {{what}}.",
+            "moreTypes": "Diğer vardiya türleri"
         },
         "presetWords": {
             "early": "Sabah",
@@ -8054,7 +8053,7 @@
             "conflictSplit": "Plan {{date}} itibarıyla yeniden düzenlendi. Değişiklikleriniz yalnızca o zamana kadar geçerli.",
             "savedFrom": "{{date}} itibarıyla geçerli. Geri almak, o tarihten sonraki tek gün değişikliklerini atar.",
             "on": "açık",
-            "off": "kapalı",
+            "off": "Kapalı",
             "open": "açık uçlu",
             "weekStart": "A haftasının başlangıcı",
             "inUse": "Kullanımda",
@@ -8127,7 +8126,8 @@
             "undoLost": "Bir geri alma işlemi ulaşmadı ve artık tekrarlanamaz. Yeniden giriş yapıp programı kontrol edin.",
             "covered": "Şu anda kayıtlar tarafından gizleniyor",
             "coveredChange": "Değiştir",
-            "coveredTitle": "Kayıtlar tarafından gizleniyor"
+            "coveredTitle": "Kayıtlar tarafından gizleniyor",
+            "oldVersion": "{{name}} (eski sürüm)"
         },
         "lesson": {
             "back": "Tüm gün",
