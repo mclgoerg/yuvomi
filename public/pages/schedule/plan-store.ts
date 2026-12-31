@@ -2,6 +2,7 @@
 // write is one at a time, carries the revision it read and can be undone.
 import { api } from '/api.js';
 import { planBody, type Plan, type Subject } from './plan-model.ts';
+import { mergePlan } from './plan-merge.ts';
 
 export interface PlanData {
   plans: Plan[];
@@ -81,9 +82,9 @@ export async function updatePlan(before: Plan, plan: Plan, from: string | null):
   return { plan: made, ended, dropped: Number(response.dropped_day_changes ?? 0), undo };
 }
 
-/** Writes this draft over what someone else saved meanwhile. */
-export const overwritePlan = (current: Plan, plan: Plan, from: string | null) =>
-  updatePlan(current, { ...plan, id: current.id, items: bodyAgainst(plan, current).items as Plan['items'] }, from);
+/** Writes my changes since `before` on top of what someone else saved meanwhile. */
+export const mergeAndSave = (before: Plan, current: Plan, draft: Plan, from: string | null) =>
+  updatePlan(current, mergePlan(before, current, draft), from);
 
 export async function removePlan(plan: Plan) {
   await api.delete(`/schedule/plans/${plan.id}?revision=${plan.revision}`);
@@ -98,6 +99,9 @@ export function conflictOf(error: unknown): Plan | null {
   const data = (error as { data?: { reason?: string; data?: { plan?: Plan } } } | null)?.data;
   return data?.reason === 'schedule_plan_changed' ? data.data?.plan ?? null : null;
 }
+
+/** All parts of the plan's series, out of the same 409 answer. */
+export const conflictSeries = (error: unknown): Plan[] => (error as { data?: { data?: { series?: Plan[] } } } | null)?.data?.data?.series ?? [];
 
 export const reasonOf = (error: unknown) => (error as { data?: { reason?: string } } | null)?.data?.reason ?? '';
 

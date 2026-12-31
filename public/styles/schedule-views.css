@@ -1368,6 +1368,13 @@
 
 .sp-label { margin: 0; font-size: var(--text-sm); }
 
+.sp-changes {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .sp-templates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1517,11 +1524,14 @@
 
 .sp-block {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-2);
 }
 
-.sp-block > .sp-field:only-of-type { grid-column: span 2; }
+.sp-block > .sp-field { grid-column: 1; }
+.sp-block > button { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.sp-block > .sp-field:only-of-type + button { grid-row: 1; align-self: end; }
+
 
 }

@@ -78,8 +78,8 @@ export function daySummary(day: PersonDay) {
     first,
     type: first?.shift_type ?? null,
     word: !first ? '' : entryWord(first),
-    // A lesson day without a plan name: its count, where "6 entries" does not fit.
-    short: !first ? '' : lines ? (unit.fromPlan ? '' : String(lines.length)) : entryShort(first),
+    // A timetable rotation whose name does not fit still reads as a word, never as a count.
+    short: !first ? '' : lines ? (unit.fromPlan ? '' : t('schedule.plans.category.other')) : entryShort(first),
     time: !first ? '' : unit ? (unit.lines || unit.cancelled ? unitTime(unit) : hasClockTimes(first.shift_type) ? timeText(first) : '') : hasClockTimes(first.shift_type) ? timeText(first) : '',
     lines,
     plan: first?.source === 'pattern' || first?.source === 'plan',

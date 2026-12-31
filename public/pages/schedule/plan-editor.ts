@@ -27,10 +27,11 @@ import {
   type Appointment, type AppointmentDraft, type Block, type Period, type Plan,
 } from './plan-model.ts';
 import {
-  conflictOf, createPlan, loadPlanData, overwritePlan, planData, reasonOf, removePlan, subjectById, subjectsOf, updatePlan,
+  conflictOf, conflictSeries, createPlan, loadPlanData, mergeAndSave, planData, reasonOf, removePlan, subjectById, subjectsOf, updatePlan,
   copySubjects, type Saved,
 } from './plan-store.ts';
 import { subjectFormPanel, subjectListPanel } from './subjects.ts';
+import { planChanges, type PlanChange } from './plan-merge.ts';
 import { fitWords } from './parts.ts';
 import { repeatText } from './plan-people.ts';
 
@@ -553,7 +554,10 @@ async function reload() {
   renderSchedulePage();
 }
 
-/** After a write: back to the list, which shows it, with the way to undo it. */
+/**
+ * After a write: back to the list, which shows it, with the way to undo it. Undoing does not bring back changes of
+ * single days, so where some go the offer says it: after a split (from `from` on) and after a deletion.
+ */
 async function finish(saved: Saved, message: string) {
   await leave();
   const offer = offerUndo({
@@ -565,23 +569,82 @@ async function finish(saved: Saved, message: string) {
   return offer;
 }
 
-/** Someone else saved this plan meanwhile: theirs or mine, never silently. */
-function openConflict(current: Plan, from: string | null) {
+const MAX_LISTED = 8;
+
+function valueText(field: string, value: unknown) {
+  if (typeof value === 'boolean') return t(value ? 'schedule.plans.on' : 'schedule.plans.off');
+  if (field === 'weeks') return repeatText(Number(value));
+  if (field === 'category') return categoryName(String(value));
+  if (value === null || value === '') return t('schedule.plans.open');
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? dateText(String(value)) : String(value);
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'schedule.name', category: 'schedule.plans.kindOfPlan', kind: 'schedule.plans.entryKind', weeks: 'schedule.plans.repeats',
+  anchor_date: 'schedule.plans.weekStart', valid_from: 'schedule.rangeFrom', valid_until: 'schedule.rangeTo',
+  only_without_others: 'schedule.plans.onlyWithout', pause_school_holidays: 'schedule.plans.pauseSchool',
+  pause_public_holidays: 'schedule.plans.pausePublic', counts_as_work: 'schedule.plans.countsAsWork',
+  periods: 'schedule.plans.lessonTimes', blocks: 'schedule.plans.validity', active: 'schedule.plans.inUse',
+};
+
+/** One change in words: "Name: A -> B", "Mo, lesson 1: Maths, R 101", "removed: ...". */
+function changeText(change: PlanChange) {
+  if ('field' in change) {
+    const label = t(FIELD_LABELS[change.field]);
+    return change.field === 'periods' || change.field === 'blocks' || change.field === 'kind'
+      ? t('schedule.plans.changed', { what: label })
+      : `${label}: ${valueText(change.field, change.before)} \u2192 ${valueText(change.field, change.after)}`;
+  }
+  const { item } = change;
+  const subject = subjectById(item.subject_id);
+  const when = item.date ? dateText(item.date) : [
+    dayShort(item.weekday!), item.period ? t('schedule.plans.lessonNumber', { number: item.period }) : item.start_time,
+    session!.plan.weeks > 1 && item.week_index !== null ? t('schedule.plans.weekN', { letter: weekLetter(item.week_index) }) : '',
+  ].filter(Boolean).join(', ');
+  const what = [item.title ?? subject?.name, item.room, item.period ? '' : `${item.start_time}\u2013${item.end_time}`].filter(Boolean).join(', ');
+  const text = `${when}: ${what}`;
+  return change.removed ? t('schedule.plans.removed', { what: text }) : change.was ? text : t('schedule.plans.added', { what: text });
+}
+
+function changeListHtml(title: string, changes: PlanChange[]) {
+  const rows = changes.slice(0, MAX_LISTED).map((change) => `<li>${esc(changeText(change))}</li>`).join('');
+  const more = changes.length > MAX_LISTED ? `<li>${esc(t('schedule.plans.moreChanges', { count: changes.length - MAX_LISTED }))}</li>` : '';
+  return changes.length ? `<h4 class="sp-label">${esc(title)}</h4><ul class="sp-changes">${rows}${more}</ul>` : '';
+}
+
+/**
+ * Someone else saved this plan meanwhile. Says what they and I changed; the draft stays until one of the two
+ * buttons that say what happens to it is tapped.
+ */
+function openConflict(current: Plan, series: Plan[], from: string | null) {
+  const { before, plan } = session!;
+  const theirs = planChanges(before, current);
+  // They gave the plan a new part from a date on: my changes can only reach the old one.
+  const next = current.valid_until !== before.valid_until
+    ? series.find((part) => part.id !== current.id && part.valid_from && part.valid_from > (current.valid_from ?? '')) : null;
   showPanel({
     title: t('schedule.plans.conflictTitle'),
     body: () => `<div class="sp-sheet"><p>${esc(t('schedule.plans.conflictText'))}</p>`
+      + (next ? `<p class="sp-warning">${esc(t('schedule.plans.conflictSplit', { date: dateText(next.valid_from!) }))}</p>` : '')
+      + changeListHtml(t('schedule.plans.theirChanges'), theirs)
+      + changeListHtml(t('schedule.plans.myChanges'), planChanges(before, plan))
+      + `<p class="sp-hint">${esc(t('schedule.plans.mergeHint'))}</p>`
       + `<button type="button" class="btn btn--primary" data-panel="mine">${esc(t('schedule.plans.keepMine'))}</button>`
-      + `<button type="button" class="btn btn--secondary" data-panel="theirs">${esc(t('schedule.plans.loadTheirs'))}</button></div>`,
+      + `<button type="button" class="btn btn--secondary" data-panel="back">${esc(t('schedule.plans.keepEditing'))}</button>`
+      + `<button type="button" class="btn btn--danger-outline" data-panel="theirs">${esc(t('schedule.plans.loadTheirs'))}</button></div>`,
     onClick: async (button, control) => {
       const action = button.dataset.panel;
-      if (!session || (action !== 'mine' && action !== 'theirs')) return;
+      if (!session || (action !== 'mine' && action !== 'theirs' && action !== 'back')) return;
       control.close();
+      if (action === 'back') return;
       if (action === 'theirs') {
-        startSession(current);
+        // After their split the lessons from then on live in another part, with other ids: show the one of today.
+        const today = todayKey();
+        startSession(series.find((part) => (!part.valid_from || part.valid_from <= today) && (!part.valid_until || part.valid_until >= today)) ?? current);
         await reload().catch(() => {});
         return;
       }
-      await write(() => overwritePlan(current, session!.plan, from));
+      await write(() => mergeAndSave(before, current, session!.plan, from), from);
     },
   });
 }
@@ -595,12 +658,14 @@ async function write(send: () => Promise<Saved>, from: string | null = null) {
   try {
     const saved = await send();
     if (session !== own) return;
-    await finish(saved, t(own.isNew ? 'schedule.plans.created' : 'schedule.plans.saved', { name: saved.plan.name }));
+    const message = saved.ended ? t('schedule.plans.savedFrom', { date: dateText(saved.plan.valid_from!) })
+      : t(own.isNew ? 'schedule.plans.created' : 'schedule.plans.saved', { name: saved.plan.name });
+    await finish(saved, message);
   } catch (error) {
     own.saving = false;
     renderSchedulePage();
     const current = conflictOf(error);
-    if (current) { openConflict(current, from); return; }
+    if (current) { openConflict(current, conflictSeries(error), from); return; }
     if (reasonOf(error) === 'schedule_plan_not_found') {
       // Deleted elsewhere: the draft stays and saves as a new plan.
       own.isNew = true;
@@ -660,6 +725,8 @@ async function remove() {
     own.saving = false;
     const current = conflictOf(error);
     if (current) {
+      // Nothing typed to lose: show theirs. Else the draft stays and the sheet says what differs.
+      if (isDirty()) { openConflict(current, conflictSeries(error), null); return; }
       showToast(t('schedule.plans.conflictReloaded'), 'danger');
       startSession(current);
       await reload().catch(() => {});

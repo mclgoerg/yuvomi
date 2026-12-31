@@ -5,7 +5,7 @@ import { t } from '/i18n.js';
 import { esc } from '/utils/html.ts';
 import { showToast } from '/utils/toast-show.ts';
 import { safeHexColor, USER_COLOR_DEFAULT } from '/utils/color.ts';
-import { colorPickerHtml, wireColorPicker } from '/utils/color-picker.ts';
+import { colorPickerHtml, familyColorOptions, wireColorPicker } from '/utils/color-picker.ts';
 import { renderSkeletonList } from '/utils/skeleton.ts';
 import { loadErrorHTML } from '/utils/empty-state.ts';
 import { canWrite, readOnly, renderSchedulePage, scheduleErrorMessage, userName } from './shared.ts';
@@ -63,8 +63,12 @@ function subjectFormHtml(subject: Subject | null, error = '', removable = false)
  * plan editor, where a deletion would outdate the open draft.
  */
 export function subjectFormPanel(userId: number, subject: Subject | null, { done, removable = false }: { done: (saved: Subject | null) => void; removable?: boolean }): Panel {
+  // A new subject starts with the next colour of the row, so two subjects tell apart without a choice (the first
+  // swatch is grey and skipped).
+  const colors = familyColorOptions().slice(1);
+  const next = colors[subjectsOf(userId).length % colors.length]?.value ?? null;
   // What was typed survives a redraw with an error.
-  const draft: Subject = subject ? { ...subject } : { id: 0, user_id: userId, name: '', short_name: null, room: null, teacher: null, color: null };
+  const draft: Subject = subject ? { ...subject } : { id: 0, user_id: userId, name: '', short_name: null, room: null, teacher: null, color: next };
   let error = '';
   let busy = false;
   const read = (host: HTMLElement) => {

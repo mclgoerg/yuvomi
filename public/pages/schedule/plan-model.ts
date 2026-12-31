@@ -239,12 +239,6 @@ export interface Appointment {
 
 const appointmentKey = (item: PlanItem) => JSON.stringify([item.date ? 1 : 0, item.week_index, item.start_time, item.end_time, item.title, item.subject_id, item.label, item.room, item.teacher, item.color]);
 
-/** The times of an item: its own, or those of its period. */
-export function itemTimes(plan: Plan, item: PlanItem): [string, string] {
-  const period = item.period === null ? null : plan.periods.find((entry) => entry.number === item.period);
-  return period ? [period.start_time, period.end_time] : [item.start_time ?? '', item.end_time ?? ''];
-}
-
 /** The appointments of a plan by weekday, then start; one-off dates last. */
 export function appointments(plan: Plan): Appointment[] {
   const byKey = new Map<string, Appointment>();
