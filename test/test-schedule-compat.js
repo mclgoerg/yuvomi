@@ -17,6 +17,7 @@ process.env.DB_PATH = ':memory:';
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// @ts-expect-error express 5 ships no type declarations (TS7016)
 import express from 'express';
 
 // The feed and the reminder window start "today".
@@ -32,8 +33,8 @@ const { scheduleOverviewSlice } = await import('../server/services/schedule-slic
 const { defaultEmptyBody } = await import('../server/middleware/empty-body.js');
 const db = dbmod.get();
 
-const run = (sql, ...args) => Number(db.prepare(sql).run(...args).lastInsertRowid);
-const setting = (key, value) => run('INSERT INTO sync_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+const run = (/** @type {any} */ sql, /** @type {any[]} */ ...args) => Number(db.prepare(sql).run(...args).lastInsertRowid);
+const setting = (/** @type {any} */ key, /** @type {any} */ value) => run('INSERT INTO sync_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
 setting('household_timezone', 'Europe/Berlin');
 setting('disabled_modules', '[]');
 // Holidays are configured and cached: without plans nothing may pause.
@@ -43,21 +44,21 @@ setting('holiday_show_school', '1');
 run("INSERT INTO holiday_cache (type, country, start_date, end_date, name, year) VALUES ('public', 'DE', '2027-01-06', '2027-01-06', 'Epiphany', 2027)");
 run("INSERT INTO holiday_cache (type, country, subdivision, start_date, end_date, name, year) VALUES ('school', 'DE', '', '2026-12-23', '2027-01-08', 'Winter', 2027)");
 
-const user = (name, role) => run("INSERT INTO users (username, display_name, password_hash, role) VALUES (?, ?, 'x', ?)", name, name, role);
+const user = (/** @type {any} */ name, /** @type {any} */ role) => run("INSERT INTO users (username, display_name, password_hash, role) VALUES (?, ?, 'x', ?)", name, name, role);
 const alex = user('alex', 'admin');
 const sam = user('sam', 'member');
 
-const type = (name, code, start, end) => run('INSERT INTO schedule_shift_types (name, short_code, start_time, end_time, color) VALUES (?, ?, ?, ?, ?)', name, code, start, end, '#123456');
+const type = (/** @type {any} */ name, /** @type {any} */ code, /** @type {any} */ start, /** @type {any} */ end) => run('INSERT INTO schedule_shift_types (name, short_code, start_time, end_time, color) VALUES (?, ?, ?, ?, ?)', name, code, start, end, '#123456');
 const early = type('Early', 'E', '06:00', '14:00');
 const night = type('Night', 'N', '22:00', '06:00');
 const holiday = type('Holiday', 'H', null, null);
 const lesson = type('1st lesson', '1', '08:00', '08:45');
 const subject = run("INSERT INTO schedule_custom_fields (name) VALUES ('Subject')");
 run('INSERT INTO schedule_shift_type_fields (shift_type_id, custom_field_id, position, show_in_overlay) VALUES (?, ?, 0, 1)', lesson, subject);
-const value = (kind, id, text) => run('INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES (?, ?, ?, ?)', kind, id, subject, text);
+const value = (/** @type {any} */ kind, /** @type {any} */ id, /** @type {any} */ text) => run('INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES (?, ?, ?, ?)', kind, id, subject, text);
 
-const pattern = (userId, name, anchor, length) => run('INSERT INTO schedule_patterns (user_id, name, anchor_date, cycle_length) VALUES (?, ?, ?, ?)', userId, name, anchor, length);
-const day = (patternId, position, typeId) => run('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, ?, ?)', patternId, position, typeId);
+const pattern = (/** @type {any} */ userId, /** @type {any} */ name, /** @type {any} */ anchor, /** @type {any} */ length) => run('INSERT INTO schedule_patterns (user_id, name, anchor_date, cycle_length) VALUES (?, ?, ?, ?)', userId, name, anchor, length);
+const day = (/** @type {any} */ patternId, /** @type {any} */ position, /** @type {any} */ typeId) => run('INSERT INTO schedule_pattern_days (pattern_id, position, shift_type_id) VALUES (?, ?, ?)', patternId, position, typeId);
 const shifts = pattern(alex, 'Shifts', '2026-12-28', 4);
 day(shifts, 0, early); day(shifts, 1, night); day(shifts, 2, null);
 const timetable = pattern(sam, 'Timetable', '2026-12-28', 7);
@@ -75,20 +76,21 @@ run('UPDATE users SET schedule_reminder_offset_minutes = 45 WHERE id IN (?, ?)',
 const app = express();
 app.use(express.json());
 app.use(defaultEmptyBody);
-app.use((req, _res, next) => { req.authUserId = alex; req.authRole = 'admin'; req.sessionModuleAccess = null; req.authScopes = null; next(); });
+app.use((/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => { req.authUserId = alex; req.authRole = 'admin'; req.sessionModuleAccess = null; req.authScopes = null; next(); });
 app.use('/api/v1/schedule/extras', extrasRouter);
 app.use('/api/v1/schedule', scheduleRouter);
 
-const stripStamps = (json) => JSON.parse(JSON.stringify(json, (key, v) => (key === 'created_at' || key === 'updated_at' ? undefined : v)));
+const stripStamps = (/** @type {any} */ json) => JSON.parse(JSON.stringify(json, (key, v) => (key === 'created_at' || key === 'updated_at' ? undefined : v)));
 
 async function answers() {
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.on('listening', resolve));
-  const get = async (path) => {
+  const get = async (/** @type {any} */ path) => {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/schedule${path}`);
     assert.equal(res.status, 200, path);
     return res.json();
   };
+  /** @type {Record<string, any>} */
   const out = {};
   const range = 'from=2026-12-20&to=2027-01-31';
   for (const path of [`/entries?${range}`, `/entries?${range}&user_id=${alex}`, `/entries?${range}&user_id=${sam}`,
@@ -107,7 +109,7 @@ async function answers() {
   for (const id of [alex, sam]) {
     out[`feed ${id}`] = buildScheduleFeed(db, id, NOW).split('\r\n');
     for (const today of ['2027-01-04', '2027-01-05', '2027-01-07']) {
-      out[`dashboard ${id} ${today}`] = scheduleOverviewSlice(db, null, { today }, { userId: id });
+      out[`dashboard ${id} ${today}`] = scheduleOverviewSlice(db, /** @type {any} */ (null), { today, zone: 'UTC', now: NOW }, { userId: id });
     }
   }
   return stripStamps(out);
@@ -126,5 +128,5 @@ test('without the new data every schedule reader answers as before', async () =>
   for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], key);
   // The fixture must say something, or the comparison proves nothing.
   assert.ok(expected.reminders.length > 3);
-  assert.ok(expected[`feed ${sam}`].some((line) => line.startsWith('UID:')));
+  assert.ok(expected[`feed ${sam}`].some((/** @type {any} */ line) => line.startsWith('UID:')));
 });

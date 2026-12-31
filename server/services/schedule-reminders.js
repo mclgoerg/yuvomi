@@ -213,7 +213,8 @@ function syncScheduleRemindersForUser(database, userId, now = new Date()) {
   // stillschweigend verwerfen. Ein Override bleibt weiterhin hoechstens einer
   // je Tag (pattern_day_id ist dort immer null), der leere String dahinter
   // ist nur eine Map-Schluessel-Bequemlichkeit, keine SQL-NULL-Semantik.
-  const qualifying = entries.filter((e) => e.source !== 'extra' && e.shift_type?.start_time && e.shift_type?.end_time);
+  // Lessons of a plan get no start reminder (they have no anchor row).
+  const qualifying = entries.filter((e) => e.source !== 'extra' && e.source !== 'plan' && e.shift_type?.start_time && e.shift_type?.end_time);
   const slotKey = (dateKey, patternDayId) => `${dateKey}:${patternDayId ?? ''}`;
   const qualifyingBySlot = new Map(qualifying.map((e) => [slotKey(e.date_key, e.pattern_day_id), e]));
 
