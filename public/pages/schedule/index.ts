@@ -699,6 +699,8 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   resetUi();
   lastView = ui.view;
   renderedView = null;
+  // Leaving the page closes the right-hand column as closing it by hand does: typed text is saved, not lost.
+  signal?.addEventListener('abort', dropRailPanel, { once: true });
   const requested = () => scheduleViewFromPath(window.location?.pathname ?? '', window.location?.search ?? '') ?? savedView();
   // A load error is a state of the page: it stands under the header with "retry", not on the router's error screen.
   loadFailed = false;
