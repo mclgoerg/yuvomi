@@ -376,3 +376,93 @@ test('a short window shows the brushes this person uses first, the rest behind o
     assert.ok(page.container.querySelector('.sv-fill__brushes.is-all'));
   });
 });
+
+// --- Polish part A: the free ones in one line, the head, the month texts, the wide week ----------------------------
+
+const five = { data: ['Admin', 'Sam', 'Mia', 'Ben', 'Lea'].map((display_name, i) => ({ id: i + 1, display_name })) };
+const rows = (/** @type {any} */ data) => ({ '/schedule/household-members': five, '/schedule/entries': { data: { entries: data, warnings: [] } } });
+const drawn = async (/** @type {any} */ html) => (await import('./css-cascade.js')).parseHtml(html);
+const select = async (/** @type {any} */ html, /** @type {string} */ selector) => (await import('./css-cascade.js')).select(await drawn(html), selector);
+
+test('people with nothing stand in one line: no row in the day, no column on the timeline, none in the week', async () => {
+  await withSchedule({ width: 390, types: [early], path: '/schedule/day', answers: rows([entry('2026-10-14', 1, early)]) }, async () => {
+    const { renderDay, dayCardHtml } = await import('../public/pages/schedule/view-day.ts');
+    const { renderWeek } = await import('../public/pages/schedule/view-week.ts');
+    viewState.ui.date = '2026-10-14';
+    viewState.ui.filter = null;
+    viewState.ui.dayMode = 'list';
+    const list = renderDay(false);
+    assert.equal((await select(list, '.sv-freeline__one[data-date="2026-10-14"]')).length, 4);
+    assert.equal((await select(list, '.sv-list .sv-row')).filter((el) => el.getAttribute('data-date') === '2026-10-14').length, 1);
+    viewState.ui.dayMode = 'timeline';
+    assert.equal((await select(renderDay(false), '.sv-col')).length, 1);
+    viewState.ui.date = '2026-10-18';
+    const empty = renderDay(false);
+    assert.equal((await select(empty, '.sv-timeline')).length, 0, 'everyone free: no empty timeline');
+    assert.equal((await select(empty, '.sv-freeline__one')).length, 5);
+    viewState.ui.date = '2026-10-14';
+    for (const wide of [false, true]) {
+      const week = renderWeek(wide);
+      assert.equal((await select(week, '.sv-freeline__one')).length, 4, `wide ${wide}`);
+      assert.equal((await select(week, '.sv-week .sv-cell[data-user="2"]')).length, 0, `wide ${wide}`);
+      assert.match(week, wide ? /schedule\.views\.weekFree/ : /schedule\.views\.freeLabel/);
+    }
+    viewState.ui.filter = [2];
+    assert.equal((await select(renderWeek(false), '.sv-week .sv-cell[data-user="2"]')).length, 7, 'the one chosen person keeps the column');
+    assert.equal((await select(dayCardHtml('2026-10-14', [2]), '.sv-row')).length, 1);
+  });
+});
+
+test('everyone shown reads as one word in the head, a selection keeps the faces', async () => {
+  await withSchedule({ width: 390, types: [early], path: '/schedule/day', answers: rows([]) }, async (page) => {
+    assert.equal(page.container.querySelector('.sv-people__all')?.textContent, 'schedule.views.everyone');
+  });
+});
+
+test('the month says from when a night leaves the day free and explains the holiday mark below the grid', async () => {
+  await withSchedule({ width: 390, types: [early], path: '/schedule/month', answers: rows([entry('2026-10-13', 1, times('22:00', '08:00'))]) }, async () => {
+    const { renderMonth } = await import('../public/pages/schedule/view-month.ts');
+    viewState.ui.date = '2026-10-14';
+    viewState.ui.filter = [1];
+    viewState.ui.holidays = [{ name: 'Herbstferien', start_date: '2026-10-19', end_date: '2026-10-30', color: '#22c55e' }];
+    const html = renderMonth(false);
+    assert.match(html, /sv-month__cont">schedule\.views\.freeAfter\{&quot;time&quot;:&quot;8&quot;\}/);
+    assert.equal((await select(html, '.sv-legend__key--holiday')).length, 1);
+    assert.match(html, /Herbstferien [^<]*19[^<]*30/);
+    assert.equal((await select(renderMonth(true), '.sv-legend__key--holiday')).length, 0, 'a wide cell names the holiday itself');
+  });
+});
+
+test('the wide week draws a holiday as one bar over its days and names a further entry in full', async () => {
+  const club = shiftTypeRow({ id: 9, name: 'Handball', short_code: 'V.', start_time: '16:00', end_time: '17:30' });
+  const data = [entry('2026-10-14', 1, early), entry('2026-10-14', 1, club, { source: 'plan', plan_id: 3, plan_item_id: 4, plan: { name: 'Verein', category: 'club', kind: 'own' } }), entry('2026-10-12', 1, times('22:00', '06:00'))];
+  await withSchedule({ width: 1280, types: [early], path: '/schedule/week', answers: rows(data) }, async () => {
+    const { renderWeek } = await import('../public/pages/schedule/view-week.ts');
+    viewState.ui.date = '2026-10-14';
+    viewState.ui.filter = null;
+    viewState.ui.holidays = [
+      { name: 'Herbstferien', start_date: '2026-10-12', end_date: '2026-10-18', color: '#22c55e' },
+      { name: 'Feiertag', start_date: '2026-10-14', end_date: '2026-10-14', color: '#ef4444' },
+    ];
+    const html = renderWeek(true);
+    const bars = await select(html, '.sv-week__bars');
+    assert.equal(bars.length, 2, 'the public holiday inside has its own row');
+    assert.equal((await select(html, '.sv-week__bars td[colspan="7"]')).length, 1);
+    assert.equal((await select(html, '.sv-week thead th .sv-holiday')).length, 0);
+    assert.equal((await select(html, '.sv-cell__more-name'))[0]?.textContent.replace(/\u00ad/g, ''), 'Handball');
+    assert.match(html, /sv-cell__cont">schedule\.views\.fromTime/);
+  });
+});
+
+test('a room stands at the right edge of its lesson and the holiday key is as wide as a mark', async () => {
+  const { sheet, elementOf } = await import('./css-cascade.js');
+  const css = sheet('schedule-views/views.css');
+  assert.equal(css.value(elementOf('<span class="sv-lesson__meta">R3</span>', '.sv-lesson__meta'), 'margin-inline-start'), 'auto');
+  assert.ok(css.value(elementOf('<span class="sv-legend__key sv-legend__key--holiday"></span>', '.sv-legend__key--holiday'), 'inline-size'));
+});
+
+test('a link can name the day it opens', async () => {
+  await withSchedule({ types: [early], path: '/schedule/day?date=2026-11-02&visit=1' }, async () => {
+    assert.equal(viewState.ui.date, '2026-11-02');
+  });
+});

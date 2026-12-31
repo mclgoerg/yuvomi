@@ -142,8 +142,9 @@ export async function renderSchedule({
   });
   /** @type {any} */ (s.window).lucide = lucide;
   for (const loc of [s.window.location, globalThis.location]) {
-    loc.pathname = path;
-    loc.search = '';
+    const [pathname, query] = path.split('?');
+    loc.pathname = pathname;
+    loc.search = query ? `?${query}` : '';
     loc.href = `http://localhost${path}`;
   }
   s.doc.body.insertAdjacentHTML('beforeend', '<main class="app-content" id="main-content"><div class="page-transition"></div></main>');
