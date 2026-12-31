@@ -547,3 +547,10 @@ test('die Ueberstunden sagen kurz, was gerechnet wird; die genaue Regel steht ei
   const nav = __test.statisticsNavHtml();
   assert.ok(nav.indexOf('schedule-stat-mode') < nav.indexOf('schedule-stat-stepper'), 'die Ansicht vor dem Zeitraum');
 });
+
+test('the mode and the period stand in one flex row, so the mode takes the width of a phone', async () => {
+  const { readFileSync } = await import('./read-source.js');
+  const css = readFileSync(new URL('../public/styles/schedule-statistics.css', import.meta.url), 'utf8');
+  // Without `display` the head's nav is a block, and neither the wrap nor the mode's full width applies.
+  assert.match(css, /\n\.schedule-nav:has\(\.schedule-stat-mode\) \{\s*display: flex;\s*flex-wrap: wrap;/);
+});

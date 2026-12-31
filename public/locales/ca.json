@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Lliures per a tothom: {{n}}",
             "commonFreeHint": "Aquests dies no comença cap torn",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "més de {{hours}} h en 7 dies"
+            "overtimeShort": "més de {{hours}} h en 7 dies"
         },
         "today": {
             "now": "Ara",

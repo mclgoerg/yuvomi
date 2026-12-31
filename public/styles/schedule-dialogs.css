@@ -897,4 +897,12 @@
 .rotation-chips .avatar-stack__item {
   flex: none;
 }
+/* 320px: every tile name one size smaller, so the longest common one stays a word, and the
+ * rotation's footer (delete, cancel, save) keeps its words whole. */
+@media (max-width: 359px) {
+  .day-sheet__type-name { font-size: var(--text-sm); }
+  .modal-panel:has(.rotation-form) > .modal-panel__footer,
+  .modal-panel:has(.rotation-form) > .modal-panel__footer .modal-panel__footer-group { gap: var(--space-2); }
+  .modal-panel:has(.rotation-form) > .modal-panel__footer .btn:not(.modal-panel__delete) { padding-inline: var(--space-2); }
+}
 } /* @layer pages */

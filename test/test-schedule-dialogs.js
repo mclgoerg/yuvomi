@@ -495,3 +495,11 @@ test('type und name im Fake-DOM: gespiegelt, mit dem Standard des Browsers', asy
   form.children[1].checked = true;
   assert.ok(await dirtySnapshot(form) !== before, 'der Verwerfen-Vergleich sieht den Haken');
 });
+
+test('at 320px tile names are one size smaller and the rhythm footer keeps its words whole', async () => {
+  const { readFileSync } = await import('./read-source.js');
+  const css = readFileSync(new URL('../public/styles/schedule-dialogs.css', import.meta.url), 'utf8');
+  const narrow = css.match(/@media \(max-width: 359px\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(narrow, /\.day-sheet__type-name \{ font-size: var\(--text-sm\); \}/);
+  assert.match(narrow, /:has\(\.rotation-form\) > \.modal-panel__footer \.btn:not\(\.modal-panel__delete\)/);
+});

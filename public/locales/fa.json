@@ -7701,7 +7701,7 @@
             "commonFreeCount": "آزاد برای همه: {{n}}",
             "commonFreeHint": "در این روزها هیچ شیفتی شروع نمی‌شود",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "بیش از {{hours}} ساعت در ۷ روز"
+            "overtimeShort": "بیش از {{hours}} ساعت در ۷ روز"
         },
         "today": {
             "now": "اکنون",

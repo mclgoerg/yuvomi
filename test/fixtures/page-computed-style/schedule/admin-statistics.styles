@@ -58,7 +58,7 @@ main#component-root
         column-gap: 8px
         grid-template-columns: auto auto minmax(0px, 1fr) auto
         user-select: none
-        div.sv-head__page
+        div.schedule-stat-head.sv-head__page
           display: flex
           box-sizing: border-box
           min-height: auto
@@ -117,153 +117,105 @@ main#component-root
             font-size: 18px
             font-weight: 600
             line-height: 21.78px
-        div.schedule-nav
-          box-sizing: border-box
-          min-height: auto
-          flex-grow: 1
-          flex-basis: 100%
-          user-select: none
-          div.schedule-stat-stepper
+          button.schedule-stat-who.sv-people.sv-people--stack
             display: flex
-            box-sizing: border-box
+            min-width: 32px
+            min-height: 40px
+            margin-left: auto
+            padding-top: 0px
+            padding-right: 0px
+            padding-bottom: 0px
+            padding-left: 0px
+            border-top-width: 0px
+            border-right-width: 0px
+            border-bottom-width: 0px
+            border-left-width: 0px
+            border-top-style: none
+            border-right-style: none
+            border-bottom-style: none
+            border-left-style: none
+            border-top-left-radius: 9999px
+            border-top-right-radius: 9999px
+            border-bottom-right-radius: 9999px
+            border-bottom-left-radius: 9999px
+            background-color: rgba(0, 0, 0, 0)
+            justify-content: center
             align-items: center
-            row-gap: 4px
-            column-gap: 4px
+            row-gap: 2px
+            column-gap: 2px
             user-select: none
-            button.btn.btn--icon.period-stepper__prev
+            color: rgb(99, 97, 91)
+            text-align: center
+            cursor: pointer
+            span.avatar-stack
               display: flex
-              min-width: 40px
-              min-height: 40px
-              padding-top: 8px
-              padding-right: 8px
-              padding-bottom: 8px
-              padding-left: 8px
-              border-top-width: 0px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: none
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgba(0, 0, 0, 0)
-              justify-content: center
+              box-sizing: border-box
+              min-width: auto
+              min-height: auto
               align-items: center
-              row-gap: 8px
-              column-gap: 8px
+              row-gap: 2px
+              column-gap: 2px
               user-select: none
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              i
-                display: block
+              span.avatar-stack__item
+                display: flex
                 box-sizing: border-box
                 min-width: auto
                 min-height: auto
-                pointer-events: none
+                border-top-width: 2px
+                border-right-width: 2px
+                border-bottom-width: 2px
+                border-left-width: 2px
+                border-top-style: solid
+                border-right-style: solid
+                border-bottom-style: solid
+                border-left-style: solid
+                border-top-left-radius: 9999px
+                border-top-right-radius: 9999px
+                border-bottom-right-radius: 9999px
+                border-bottom-left-radius: 9999px
+                background-color: rgb(219, 39, 119)
+                overflow-x: hidden
+                overflow-y: hidden
+                flex-shrink: 0
+                justify-content: center
+                align-items: center
                 user-select: none
-                font-style: italic
-            span.period-stepper__value.schedule-stat-stepper__label
+                color: rgb(255, 255, 255)
+                font-size: 11px
+                font-weight: 700
+                line-height: 16.17px
+            span.schedule-stat-who__name
               display: block
               box-sizing: border-box
-              min-width: 104px
+              min-width: auto
               min-height: auto
               user-select: none
-              font-size: 14px
-              font-weight: 600
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-            button.btn.btn--icon.period-stepper__next
-              display: flex
-              min-width: 40px
-              min-height: 40px
-              padding-top: 8px
-              padding-right: 8px
-              padding-bottom: 8px
-              padding-left: 8px
-              border-top-width: 0px
-              border-right-width: 0px
-              border-bottom-width: 0px
-              border-left-width: 0px
-              border-top-style: none
-              border-right-style: none
-              border-bottom-style: none
-              border-left-style: none
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgba(0, 0, 0, 0)
-              justify-content: center
-              align-items: center
-              row-gap: 8px
-              column-gap: 8px
-              user-select: none
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              i
-                display: block
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                pointer-events: none
-                user-select: none
-                font-style: italic
-            button.btn.btn--secondary.is-current.period-stepper__reset
-              display: flex
+            i
+              display: block
+              box-sizing: border-box
               min-width: auto
-              min-height: 40px
-              padding-top: 8px
-              padding-right: 16px
-              padding-bottom: 8px
-              padding-left: 16px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgba(0, 0, 0, 0)
-              justify-content: center
-              align-items: center
-              row-gap: 8px
-              column-gap: 8px
+              min-height: auto
+              pointer-events: none
               user-select: none
-              color: rgb(108, 58, 237)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              visibility: hidden
-              cursor: pointer
+              font-style: italic
+        div.schedule-nav
+          display: flex
+          box-sizing: border-box
+          min-height: auto
+          flex-wrap: wrap
+          flex-grow: 1
+          flex-basis: 100%
+          align-items: center
+          row-gap: 8px
+          column-gap: 16px
+          user-select: none
           div.has-seg-indicator.schedule-stat-mode.segmented
-            display: inline-flex
+            display: flex
             position: relative
             box-sizing: border-box
             isolation: isolate
+            min-width: auto
+            min-height: auto
             padding-top: 1px
             padding-right: 1px
             padding-bottom: 1px
@@ -401,21 +353,113 @@ main#component-root
               text-align: center
               white-space: nowrap
               cursor: pointer
-          div.schedule-stat-people.schedule-stat-people--nav
-            display: none
+          div.schedule-stat-stepper
+            display: flex
             box-sizing: border-box
-            flex-wrap: wrap
+            min-height: auto
             align-items: center
-            row-gap: 6px
-            column-gap: 6px
+            row-gap: 4px
+            column-gap: 4px
             user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
+            button.btn.btn--icon.period-stepper__prev
+              display: flex
+              min-width: 40px
+              min-height: 40px
+              padding-top: 8px
+              padding-right: 8px
+              padding-bottom: 8px
+              padding-left: 8px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 9999px
+              border-top-right-radius: 9999px
+              border-bottom-right-radius: 9999px
+              border-bottom-left-radius: 9999px
+              background-color: rgba(0, 0, 0, 0)
+              justify-content: center
+              align-items: center
+              row-gap: 8px
+              column-gap: 8px
+              user-select: none
+              font-size: 14px
+              font-weight: 500
+              line-height: 20.58px
+              text-align: center
+              white-space: nowrap
+              cursor: pointer
+              i
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                pointer-events: none
+                user-select: none
+                font-style: italic
+            span.period-stepper__value.schedule-stat-stepper__label
+              display: block
+              box-sizing: border-box
+              min-width: 104px
+              min-height: auto
+              user-select: none
+              font-size: 14px
+              font-weight: 600
+              line-height: 20.58px
+              text-align: center
+              white-space: nowrap
+            button.btn.btn--icon.period-stepper__next
+              display: flex
+              min-width: 40px
+              min-height: 40px
+              padding-top: 8px
+              padding-right: 8px
+              padding-bottom: 8px
+              padding-left: 8px
+              border-top-width: 0px
+              border-right-width: 0px
+              border-bottom-width: 0px
+              border-left-width: 0px
+              border-top-style: none
+              border-right-style: none
+              border-bottom-style: none
+              border-left-style: none
+              border-top-left-radius: 9999px
+              border-top-right-radius: 9999px
+              border-bottom-right-radius: 9999px
+              border-bottom-left-radius: 9999px
+              background-color: rgba(0, 0, 0, 0)
+              justify-content: center
+              align-items: center
+              row-gap: 8px
+              column-gap: 8px
+              user-select: none
+              font-size: 14px
+              font-weight: 500
+              line-height: 20.58px
+              text-align: center
+              white-space: nowrap
+              cursor: pointer
+              i
+                display: block
+                box-sizing: border-box
+                min-width: auto
+                min-height: auto
+                pointer-events: none
+                user-select: none
+                font-style: italic
+            button.btn.btn--secondary.is-current.period-stepper__reset
+              display: flex
+              min-width: auto
+              min-height: 40px
+              padding-top: 8px
+              padding-right: 16px
+              padding-bottom: 8px
+              padding-left: 16px
               border-top-width: 1px
               border-right-width: 1px
               border-bottom-width: 1px
@@ -432,462 +476,20 @@ main#component-root
               border-top-right-radius: 9999px
               border-bottom-right-radius: 9999px
               border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
+              background-color: rgba(0, 0, 0, 0)
+              justify-content: center
               align-items: center
-              row-gap: 6px
-              column-gap: 6px
+              row-gap: 8px
+              column-gap: 8px
               user-select: none
-              color: rgb(99, 97, 91)
+              color: rgb(108, 58, 237)
               font-size: 14px
               font-weight: 500
               line-height: 20.58px
               text-align: center
               white-space: nowrap
+              visibility: hidden
               cursor: pointer
-            button.filter-chip.filter-chip--active.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-right-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-bottom-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-left-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: color(srgb 0 0.4 0.560784 / 0.12)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: color(srgb 0.0341177 0.311765 0.419608)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(219, 39, 119)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(124, 58, 237)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(217, 119, 6)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(5, 150, 105)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(8, 145, 178)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
-            button.filter-chip.schedule-stat-chip
-              display: inline-flex
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              user-select: none
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                user-select: none
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(220, 38, 38)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  user-select: none
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                user-select: none
       div.page-toolbar__actions
         display: flex
         box-sizing: border-box
@@ -925,513 +527,16 @@ main#component-root
           min-height: auto
           row-gap: 12px
           column-gap: 12px
-          div.schedule-stat-people.schedule-stat-people--content
-            display: flex
-            box-sizing: border-box
-            min-height: auto
-            flex-wrap: wrap
-            align-items: center
-            row-gap: 6px
-            column-gap: 6px
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-            button.filter-chip.filter-chip--active.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-right-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-bottom-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-left-color: color(srgb 0 0.4 0.560784 / 0.5)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: color(srgb 0 0.4 0.560784 / 0.12)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: color(srgb 0.0341177 0.311765 0.419608)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(219, 39, 119)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(124, 58, 237)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(217, 119, 6)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(5, 150, 105)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-color: rgb(255, 255, 255)
-                  border-right-color: rgb(255, 255, 255)
-                  border-bottom-color: rgb(255, 255, 255)
-                  border-left-color: rgb(255, 255, 255)
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(8, 145, 178)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(0, 0, 0)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
-            button.filter-chip.schedule-stat-chip
-              display: flex
-              min-width: auto
-              min-height: 48px
-              padding-top: 4px
-              padding-right: 12px
-              padding-bottom: 4px
-              padding-left: 12px
-              border-top-width: 1px
-              border-right-width: 1px
-              border-bottom-width: 1px
-              border-left-width: 1px
-              border-top-style: solid
-              border-right-style: solid
-              border-bottom-style: solid
-              border-left-style: solid
-              border-top-color: rgb(228, 224, 215)
-              border-right-color: rgb(228, 224, 215)
-              border-bottom-color: rgb(228, 224, 215)
-              border-left-color: rgb(228, 224, 215)
-              border-top-left-radius: 9999px
-              border-top-right-radius: 9999px
-              border-bottom-right-radius: 9999px
-              border-bottom-left-radius: 9999px
-              background-color: rgb(255, 255, 255)
-              align-items: center
-              row-gap: 6px
-              column-gap: 6px
-              color: rgb(99, 97, 91)
-              font-size: 14px
-              font-weight: 500
-              line-height: 20.58px
-              text-align: center
-              white-space: nowrap
-              cursor: pointer
-              span.avatar-stack
-                display: flex
-                box-sizing: border-box
-                min-width: auto
-                min-height: auto
-                align-items: center
-                row-gap: 2px
-                column-gap: 2px
-                span.avatar-stack__item
-                  display: flex
-                  box-sizing: border-box
-                  min-width: auto
-                  min-height: auto
-                  border-top-width: 2px
-                  border-right-width: 2px
-                  border-bottom-width: 2px
-                  border-left-width: 2px
-                  border-top-style: solid
-                  border-right-style: solid
-                  border-bottom-style: solid
-                  border-left-style: solid
-                  border-top-left-radius: 9999px
-                  border-top-right-radius: 9999px
-                  border-bottom-right-radius: 9999px
-                  border-bottom-left-radius: 9999px
-                  background-color: rgb(220, 38, 38)
-                  overflow-x: hidden
-                  overflow-y: hidden
-                  flex-shrink: 0
-                  justify-content: center
-                  align-items: center
-                  color: rgb(255, 255, 255)
-                  font-size: 11px
-                  font-weight: 700
-                  line-height: 16.17px
-              span.schedule-stat-chip__name
-                display: block
-                box-sizing: border-box
-                min-height: auto
           p.schedule-stat-period.u-meta
+            position: absolute
             box-sizing: border-box
-            min-width: auto
-            min-height: auto
             margin-top: 0px
             margin-bottom: 0px
+            overflow-x: hidden
+            overflow-y: hidden
             font-size: 15px
             line-height: 22.05px
+            white-space: nowrap
           div.metric-rows.schedule-stat-metrics
             display: grid
             box-sizing: border-box
@@ -1651,6 +756,19 @@ main#component-root
                 line-height: 19.11px
                 overflow-wrap: break-word
                 hyphens: auto
+                details.schedule-stat-rule
+                  box-sizing: border-box
+                  summary
+                    display: list-item
+                    box-sizing: border-box
+                    min-height: 32px
+                    text-decoration-line: underline
+                    cursor: pointer
+                    list-style-type: none
+                  p
+                    box-sizing: border-box
+                    margin-top: 0px
+                    margin-bottom: 0px
             article.metric-card
               display: grid
               position: relative

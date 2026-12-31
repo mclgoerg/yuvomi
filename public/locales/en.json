@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Off for everyone: {{n}}",
             "commonFreeHint": "No shift starts on these days",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "over {{hours}} h in 7 days"
+            "overtimeShort": "over {{hours}} h in 7 days"
         },
         "today": {
             "now": "Now",

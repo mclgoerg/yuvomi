@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Lediga för alla: {{n}}",
             "commonFreeHint": "Inget pass börjar de här dagarna",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "över {{hours}} h på 7 dagar"
+            "overtimeShort": "över {{hours}} h på 7 dagar"
         },
         "today": {
             "now": "Nu",

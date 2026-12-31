@@ -8091,7 +8091,7 @@
             "commonFreeCount": "Выходной у всех: {{n}}",
             "commonFreeHint": "В эти дни ни одна смена не начинается",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "свыше {{hours}} ч за 7 дней"
+            "overtimeShort": "свыше {{hours}} ч за 7 дней"
         },
         "today": {
             "now": "Сейчас",

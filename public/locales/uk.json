@@ -8091,7 +8091,7 @@
             "commonFreeCount": "Вихідний у всіх: {{n}}",
             "commonFreeHint": "У ці дні жодна зміна не починається",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "понад {{hours}} год за 7 днів"
+            "overtimeShort": "понад {{hours}} год за 7 днів"
         },
         "today": {
             "now": "Зараз",

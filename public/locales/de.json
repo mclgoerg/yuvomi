@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Gemeinsam frei: {{n}}",
             "commonFreeHint": "Keine Schicht beginnt an diesem Tag",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "über {{hours}} Std. in 7 Tagen"
+            "overtimeShort": "über {{hours}} Std. in 7 Tagen"
         },
         "today": {
             "now": "Jetzt",

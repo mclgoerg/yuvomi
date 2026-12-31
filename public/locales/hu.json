@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Mindenkinek szabad: {{n}}",
             "commonFreeHint": "Ezeken a napokon nem kezdődik műszak",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "több mint {{hours}} óra 7 nap alatt"
+            "overtimeShort": "több mint {{hours}} óra 7 nap alatt"
         },
         "today": {
             "now": "Most",

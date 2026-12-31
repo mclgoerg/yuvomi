@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Libur untuk semua: {{n}}",
             "commonFreeHint": "Tidak ada shift yang dimulai pada hari-hari ini",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "lebih dari {{hours}} jam dalam 7 hari"
+            "overtimeShort": "lebih dari {{hours}} jam dalam 7 hari"
         },
         "today": {
             "now": "Sekarang",

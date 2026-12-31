@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Walang pasok ang lahat: {{n}}",
             "commonFreeHint": "Walang shift na magsisimula sa mga araw na ito",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "higit sa {{hours}} oras sa 7 araw"
+            "overtimeShort": "higit sa {{hours}} oras sa 7 araw"
         },
         "today": {
             "now": "Ngayon",

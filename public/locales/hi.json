@@ -7701,7 +7701,7 @@
             "commonFreeCount": "सभी के लिए छुट्टी: {{n}}",
             "commonFreeHint": "इन दिनों कोई शिफ्ट शुरू नहीं होती",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "7 दिनों में {{hours}} घंटे से ज़्यादा"
+            "overtimeShort": "7 दिनों में {{hours}} घंटे से ज़्यादा"
         },
         "today": {
             "now": "अभी",

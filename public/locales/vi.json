@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Mọi người đều nghỉ: {{n}}",
             "commonFreeHint": "Không có ca nào bắt đầu vào những ngày này",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "hơn {{hours}} giờ trong 7 ngày"
+            "overtimeShort": "hơn {{hours}} giờ trong 7 ngày"
         },
         "today": {
             "now": "Bây giờ",

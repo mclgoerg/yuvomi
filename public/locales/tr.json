@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Herkes için izin: {{n}}",
             "commonFreeHint": "Bu günlerde hiçbir vardiya başlamıyor",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "7 günde {{hours}} saatin üzerinde"
+            "overtimeShort": "7 günde {{hours}} saatin üzerinde"
         },
         "today": {
             "now": "Şimdi",

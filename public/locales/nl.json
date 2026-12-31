@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Voor iedereen vrij: {{n}}",
             "commonFreeHint": "Op deze dagen begint geen dienst",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "meer dan {{hours}} u in 7 dagen"
+            "overtimeShort": "meer dan {{hours}} u in 7 dagen"
         },
         "today": {
             "now": "Nu",

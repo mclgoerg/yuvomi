@@ -464,7 +464,7 @@ test('das Etikett einer Schicht doppelt den Namen nicht, auf jeder Ansicht', asy
   await withSchedule({ types, path: '/schedule/setup' }, async (page) => {
     const names = [...page.container.querySelectorAll('.schedule-body .list-row__name')].map((n) => n.textContent.trim());
     // The shift types page names each once: the code stands in the tile.
-    assert.deepEqual([...names].sort(), ['24-Stunden-Schicht', '1. Stunde', 'Frühschicht', 'n'].sort(), 'die Zeilen der Schichtarten');
+    assert.deepEqual([...names].sort(), expected.map((name) => name.replace('F · ', '')).sort(), 'die Zeilen der Schichtarten');
   });
 });
 

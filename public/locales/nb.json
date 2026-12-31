@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Fri for alle: {{n}}",
             "commonFreeHint": "Ingen skift begynner disse dagene",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "over {{hours}} t på 7 dager"
+            "overtimeShort": "over {{hours}} t på 7 dager"
         },
         "today": {
             "now": "Nå",

@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Liberi per tutti: {{n}}",
             "commonFreeHint": "Nessun turno inizia in questi giorni",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "oltre {{hours}} h in 7 giorni"
+            "overtimeShort": "oltre {{hours}} h in 7 giorni"
         },
         "today": {
             "now": "Adesso",

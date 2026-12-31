@@ -7914,7 +7914,7 @@
             "commonFreeCount": "Volno pro všechny: {{n}}",
             "commonFreeHint": "V tyto dny nezačíná žádná směna",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "přes {{hours}} h během 7 dnů"
+            "overtimeShort": "přes {{hours}} h během 7 dnů"
         },
         "today": {
             "now": "Teď",

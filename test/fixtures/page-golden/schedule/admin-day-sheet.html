@@ -98,7 +98,7 @@
               <i aria-hidden="true" class="icon-md" data-lucide="shapes">
               </i>
               <span>
-                Schichtarten &amp; Felder
+                Schichtarten
               </span>
             </button>
             <button class="popover-menu__item" data-action="sv-statistics" role="menuitem" type="button">
@@ -646,33 +646,35 @@
           </div>
           <div class="sv-panel sv-rail__panel">
             <div class="day-sheet" data-date="2026-03-11" data-user-id="1">
-              <div class="day-sheet__who">
-                <span class="avatar-stack">
-                  <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
-                    A
+              <div class="day-sheet__head">
+                <div class="day-sheet__who">
+                  <span class="avatar-stack">
+                    <span class="avatar-stack__item" style="width: 32px; height: 32px; font-size: 13px; background-color: rgb(219, 39, 119); color: var(--color-text-on-accent);" title="Admin">
+                      A
+                    </span>
                   </span>
-                </span>
-                <div class="day-sheet__who-text">
-                  <span class="day-sheet__person">
-                    Admin
-                  </span>
-                  <span class="day-sheet__origin">
-                    Für diesen Tag geändert
-                  </span>
+                  <div class="day-sheet__who-text">
+                    <span class="day-sheet__person">
+                      Admin
+                    </span>
+                    <span class="day-sheet__origin">
+                      Für diesen Tag geändert
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div class="day-sheet__date">
-                <button aria-label="Vorheriger Tag" class="btn btn--ghost btn--icon" data-panel="day-prev" type="button">
-                  <i aria-hidden="true" class="sv-flip" data-lucide="chevron-left">
-                  </i>
-                </button>
-                <span aria-live="polite">
-                  Mi, 11.03.
-                </span>
-                <button aria-label="Nächster Tag" class="btn btn--ghost btn--icon" data-panel="day-next" type="button">
-                  <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
-                  </i>
-                </button>
+                <div class="day-sheet__date">
+                  <button aria-label="Vorheriger Tag" class="btn btn--ghost btn--icon" data-panel="day-prev" type="button">
+                    <i aria-hidden="true" class="sv-flip" data-lucide="chevron-left">
+                    </i>
+                  </button>
+                  <span aria-live="polite">
+                    Mi, 11.03.
+                  </span>
+                  <button aria-label="Nächster Tag" class="btn btn--ghost btn--icon" data-panel="day-next" type="button">
+                    <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
+                    </i>
+                  </button>
+                </div>
               </div>
               <div class="day-sheet__cards">
                 <div class="day-sheet__shift sv-shift" style="--shift-color: #0EA5E9;">
@@ -718,47 +720,47 @@
               </h3>
               <div aria-labelledby="day-sheet-quick-label" class="day-sheet__types" role="group">
                 <button aria-pressed="true" class="day-sheet__type sv-shift" data-panel="change" data-type-id="1" style="--shift-color: #0EA5E9;" type="button">
-                  <span class="day-sheet__type-name sv-word" data-long="golden.shift.early" data-short="E">
-                    E
+                  <span class="day-sheet__type-name">
+                    golden.shift.early
                   </span>
                   <span class="day-sheet__type-time">
                     6–14
                   </span>
                 </button>
                 <button aria-pressed="false" class="day-sheet__type sv-shift" data-panel="change" data-type-id="5" style="--shift-color: #EF4444;" type="button">
-                  <span class="day-sheet__type-name sv-word" data-long="golden.schedule.oncall" data-short="B">
-                    B
+                  <span class="day-sheet__type-name">
+                    golden.schedule.oncall
                   </span>
                   <span class="day-sheet__type-time">
                     8–20
                   </span>
                 </button>
                 <button aria-pressed="false" class="day-sheet__type sv-shift" data-panel="change" data-type-id="2" style="--shift-color: #F59E0B;" type="button">
-                  <span class="day-sheet__type-name sv-word" data-long="golden.schedule.late" data-short="L">
-                    L
+                  <span class="day-sheet__type-name">
+                    golden.schedule.late
                   </span>
                   <span class="day-sheet__type-time">
                     14–22
                   </span>
                 </button>
                 <button aria-pressed="false" class="day-sheet__type sv-shift" data-panel="change" data-type-id="3" style="--shift-color: #6366F1;" type="button">
-                  <span class="day-sheet__type-name sv-word" data-long="golden.schedule.night" data-short="N">
-                    N
+                  <span class="day-sheet__type-name">
+                    golden.schedule.night
                   </span>
                   <span class="day-sheet__type-time">
                     22–6
                   </span>
                 </button>
                 <button aria-pressed="false" class="day-sheet__type sv-shift" data-panel="change" data-type-id="4" style="--shift-color: #10B981;" type="button">
-                  <span class="day-sheet__type-name sv-word" data-long="golden.schedule.vacation" data-short="U">
-                    U
+                  <span class="day-sheet__type-name">
+                    golden.schedule.vacation
                   </span>
                   <span class="day-sheet__type-time">
                     Ganztägig
                   </span>
                 </button>
                 <button aria-pressed="false" class="day-sheet__type day-sheet__type--free" data-panel="change" data-type-id type="button">
-                  <span class="day-sheet__type-name sv-word">
+                  <span class="day-sheet__type-name">
                     Frei
                   </span>
                   <span class="day-sheet__type-time">
@@ -795,7 +797,9 @@
                     Mehrere Tage auf einmal
                   </span>
                   <span class="day-sheet__row-hint">
-                    Urlaub, krank
+                    <span class="day-sheet__row-text">
+                      Urlaub, krank
+                    </span>
                     <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
                     </i>
                   </span>
@@ -805,7 +809,9 @@
                     Extraschicht
                   </span>
                   <span class="day-sheet__row-hint">
-                    am selben Tag
+                    <span class="day-sheet__row-text">
+                      am selben Tag
+                    </span>
                     <i aria-hidden="true" class="sv-flip" data-lucide="chevron-right">
                     </i>
                   </span>

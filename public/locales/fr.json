@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Libres pour tous : {{n}}",
             "commonFreeHint": "Aucun poste ne commence ces jours-là",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "plus de {{hours}} h en 7 jours"
+            "overtimeShort": "plus de {{hours}} h en 7 jours"
         },
         "today": {
             "now": "Maintenant",

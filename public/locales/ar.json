@@ -8288,7 +8288,7 @@
             "commonFreeCount": "إجازة للجميع: {{n}}",
             "commonFreeHint": "لا تبدأ أي مناوبة في هذه الأيام",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "أكثر من {{hours}} ساعة خلال 7 أيام"
+            "overtimeShort": "أكثر من {{hours}} ساعة خلال 7 أيام"
         },
         "today": {
             "now": "الآن",

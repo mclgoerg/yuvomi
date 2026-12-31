@@ -8091,7 +8091,7 @@
             "commonFreeCount": "Wolne dla wszystkich: {{n}}",
             "commonFreeHint": "W te dni nie zaczyna się żadna zmiana",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "ponad {{hours}} godz. w 7 dni"
+            "overtimeShort": "ponad {{hours}} godz. w 7 dni"
         },
         "today": {
             "now": "Teraz",

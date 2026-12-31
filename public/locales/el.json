@@ -7701,7 +7701,7 @@
             "commonFreeCount": "Ρεπό για όλους: {{n}}",
             "commonFreeHint": "Καμία βάρδια δεν ξεκινά αυτές τις ημέρες",
             "byTypeValue": "{{hours}} · {{shifts}}×",
-            "overtimeShort": "πάνω από {{hours}} ώρες σε 7 ημέρες"
+            "overtimeShort": "πάνω από {{hours}} ώρες σε 7 ημέρες"
         },
         "today": {
             "now": "Τώρα",
