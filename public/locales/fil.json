@@ -7840,7 +7840,13 @@
             "fillTitle": "Punan ang {{month}}",
             "fillDone": "Tapos na",
             "fillPaintHint": "Napili ang {{name}}. I-tap ang mga araw.",
-            "fillDiscardDetail": "Hindi pa nase-save ang mga araw na pinindot mo. Kapag umalis ka nang hindi nagse-save, mawawala ang mga pagbabagong ito at mananatili ang buwan gaya ng dati."
+            "fillDiscardDetail": "Hindi pa nase-save ang mga araw na pinindot mo. Kapag umalis ka nang hindi nagse-save, mawawala ang mga pagbabagong ito at mananatili ang buwan gaya ng dati.",
+            "chooseKind": "Pumili ng uri",
+            "valuesDropped": "Aalisin: {{values}}",
+            "noteMakesFree": "Ang talang walang shift ay ginagawang libre ang araw; hindi ito susunod sa rotation na idaragdag sa huli.",
+            "legendChanged": "binago para sa araw na ito",
+            "legendRotation": "mula sa pattern",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

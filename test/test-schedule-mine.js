@@ -359,7 +359,7 @@ test('Undo on a day that had an override restores it EXACTLY: type, note and fie
   const { writes, undo } = stubWrites();
   try {
     // The day sheet hands over the note the day shall have; here the person emptied it.
-    await sheet.changeDay({ userId: 1, dateKey: '2026-11-04', typeId: null, refresh: async () => {} });
+    await sheet.changeDay({ userId: 1, dateKey: '2026-11-04', typeId: null, note: '', refresh: async () => {} });
     assert.deepEqual(writes[0], { path: '/schedule/overrides/2026-11-04', body: { user_id: 1, shift_type_id: null, note: null, field_values: {} } }, 'one tap on "Frei" writes a null type');
     await undo()();
     assert.deepEqual(writes[1], { path: '/schedule/overrides/2026-11-04', body: { user_id: 1, shift_type_id: 3, note: 'swap with Mia', field_values: { 7: '3B', 8: 'x' } } });

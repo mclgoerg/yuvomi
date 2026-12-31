@@ -7840,7 +7840,13 @@
             "fillTitle": "Fyll ut {{month}}",
             "fillDone": "Ferdig",
             "fillPaintHint": "{{name}} valgt. Trykk på dagene.",
-            "fillDiscardDetail": "Dagene du har trykket på, er ikke lagret ennå. Går du ut uten å lagre, går endringene tapt, og måneden blir stående som før."
+            "fillDiscardDetail": "Dagene du har trykket på, er ikke lagret ennå. Går du ut uten å lagre, går endringene tapt, og måneden blir stående som før.",
+            "chooseKind": "Velg type",
+            "valuesDropped": "Fjernes: {{values}}",
+            "noteMakesFree": "Et notat uten skift gjør dagen fri; en rotasjon som legges til senere gjelder ikke her.",
+            "legendChanged": "endret for denne dagen",
+            "legendRotation": "fra rotasjonen",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

@@ -7840,7 +7840,13 @@
             "fillTitle": "Isi {{month}}",
             "fillDone": "Selesai",
             "fillPaintHint": "{{name}} dipilih. Ketuk harinya.",
-            "fillDiscardDetail": "Hari yang Anda ketuk belum disimpan. Jika keluar tanpa menyimpan, perubahan ini akan hilang dan bulan tetap seperti sebelumnya."
+            "fillDiscardDetail": "Hari yang Anda ketuk belum disimpan. Jika keluar tanpa menyimpan, perubahan ini akan hilang dan bulan tetap seperti sebelumnya.",
+            "chooseKind": "Pilih jenis",
+            "valuesDropped": "Dihapus: {{values}}",
+            "noteMakesFree": "Catatan tanpa sif menjadikan hari ini libur; rotasi yang ditambahkan nanti tidak berlaku di sini.",
+            "legendChanged": "diubah untuk hari ini",
+            "legendRotation": "dari pola",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

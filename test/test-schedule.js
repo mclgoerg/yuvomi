@@ -1024,6 +1024,7 @@ test('saving a multi-day "replace" range parks the form through the confirmation
     await page.dialog();
     await page.tap(`[data-panel="day"][data-date="${TODAY}"]`);
     await page.tap(`[data-panel="day"][data-date="${WEEK[4]}"]`);
+    await page.tap('[data-panel="kind"][data-type-id=""]');
     page.closed.length = 0;
     await page.tap('[data-panel="submit"]');
   };
@@ -4008,7 +4009,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
     ['Urlaub eintragen, Feldwerte gingen verloren (mit Rueckfrage)', async () => {
       // The panel of Holiday/sick, its button pressed: the context is taken after the question it asks over itself.
       const { absencePanel } = await import('../public/pages/schedule/absence.ts');
-      const draft = { userId: 7, typeId: null, month: '2026-10', from: '2026-10-01', to: '2026-10-02', entries: [] };
+      const draft = { userId: 7, typeId: null, month: '2026-10', from: '2026-10-01', to: '2026-10-02', note: '', entries: [] };
       __test.scheduleState().overrides = [{ id: 1, user_id: 7, date_key: '2026-10-01', shift_type_id: 4, field_values: { 5: 'x' } }];
       const context = globalThis.__modalContextId();
       await /** @type {any} */ (absencePanel(draft)).onClick({ dataset: { panel: 'submit' } }, {

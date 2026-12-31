@@ -8242,7 +8242,13 @@
             "fillTitle": "Wypełnij: {{month}}",
             "fillDone": "Gotowe",
             "fillPaintHint": "Wybrano: {{name}}. Dotykaj dni.",
-            "fillDiscardDetail": "Dotknięte dni nie są jeszcze zapisane. Jeśli wyjdziesz bez zapisywania, te zmiany przepadną, a miesiąc zostanie taki jak przedtem."
+            "fillDiscardDetail": "Dotknięte dni nie są jeszcze zapisane. Jeśli wyjdziesz bez zapisywania, te zmiany przepadną, a miesiąc zostanie taki jak przedtem.",
+            "chooseKind": "Wybierz rodzaj",
+            "valuesDropped": "Znika: {{values}}",
+            "noteMakesFree": "Notatka bez zmiany robi z dnia wolne; dodana później rotacja nie będzie tu obowiązywać.",
+            "legendChanged": "zmieniono na ten dzień",
+            "legendRotation": "z cyklu",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

@@ -64,6 +64,7 @@ async function enterAbsence(page) {
   const panel = /** @type {any} */ (await page.dialog());
   at(panel, '[data-panel="day"][data-date="2026-10-16"]').click();
   await settle(20);
+  at(panel, '[data-panel="kind"][data-type-id=""]').click();
   at(panel, '[data-panel="submit"]').click();
   await settle(30);
   return panel;

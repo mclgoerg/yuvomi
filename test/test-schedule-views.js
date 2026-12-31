@@ -138,6 +138,7 @@ test('holiday or sick asks before field values are dropped and writes nothing on
       await absence.openAbsence({ userId: 1, from: '2026-10-20' });
       // A narrow page shows a sheet, a wide one the right-hand column.
       if (page.opened.length) await page.dialog();
+      await page.tap('[data-panel="kind"][data-type-id=""]');
       await page.tap('[data-panel="submit"]');
       assert.equal(page.asks.length, 1, 'asked once');
       assert.match(page.asks[0].question, /schedule\.editor\.loseDetails/);
@@ -174,4 +175,93 @@ test('a new shift type gets a word, not a letter, as its short code', async () =
     assert.equal(suggestShortWord('24-h duty'), '24');
     assert.equal(suggestShortWord('Bereitschaftsdienst'), '', 'nothing is cut to fit');
   });
+});
+
+// Review of the new views: fast taps, failed writes, another device and leaving with something typed.
+
+/** Opens the day sheet and draws it; `type` puts text into one of its inputs. */
+async function openSheet(/** @type {any} */ page, over = {}) {
+  const { openDaySheet } = await import('../public/pages/schedule/day-sheet.ts');
+  await openDaySheet({ userId: 1, dateKey: '2026-10-20', ...over });
+  const panel = /** @type {any} */ (await page.dialog());
+  return {
+    panel,
+    type: async (/** @type {string} */ selector, /** @type {string} */ value) => {
+      const input = panel.querySelector(selector);
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle(20);
+    },
+  };
+}
+const answerEntries = (/** @type {any[]} */ entries) => ({ data: { entries, warnings: [] } });
+
+test('a sheet tap keeps what another device saved since the sheet was opened', async () => {
+  const rows = [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: 'alt', field_values: {} }];
+  const held = [entry('2026-10-20', 1, typeWithField, { note: 'alt' })];
+  await withSchedule({ width: 390, types: [typeWithField, { ...typeWithField, id: 3, name: 'Spaet' }], answers: { '/schedule/overrides': { data: rows }, '/schedule/entries': answerEntries(held) } }, async (page) => {
+    await openSheet(page);
+    Object.assign(rows[0], { note: 'from the tablet', field_values: { 7: 'ICU' } });
+    await page.tap('[data-panel="change"][data-type-id="3"]');
+    assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 3, note: 'from the tablet', field_values: { 7: 'ICU' } }]]);
+  });
+});
+
+test('typed text is saved on moving to another day and on closing the sheet', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField)];
+  for (const leave of ['next', 'close']) {
+    await withSchedule({ width: 390, types: [typeWithField], answers: { '/schedule/entries': answerEntries(held) } }, async (page) => {
+      const sheet = await openSheet(page);
+      await sheet.type('[name="note"]', 'bring the key');
+      if (leave === 'next') await page.tap('[data-panel="day-next"]');
+      else { page.opened.at(-1).onClose(); await settle(20); }
+      assert.deepEqual(page.bodies, [['PUT', '/schedule/overrides/2026-10-20', { user_id: 1, shift_type_id: 1, note: 'bring the key', field_values: {} }]], leave);
+    });
+  }
+});
+
+test('a failed chip tap leaves no trace: the next tap sends the value, not an empty one', async () => {
+  const held = [entry('2026-10-20', 1, typeWithField)];
+  const used = [{ date_key: '2026-10-14', user_id: 1, shift_type_id: 1, note: null, field_values: { 7: '3B' } }];
+  let fail = true;
+  await withSchedule({
+    width: 390,
+    types: [typeWithField],
+    answers: { '/schedule/entries': answerEntries(held), '/schedule/overrides': { data: used } },
+    write: () => { if (fail) { fail = false; throw new Error('offline'); } return { data: {} }; },
+  }, async (page) => {
+    await openSheet(page);
+    await page.tap('[data-panel="field"][data-value="3B"]');
+    await page.tap('[data-panel="field"][data-value="3B"]');
+    assert.equal(page.bodies.length, 2);
+    assert.deepEqual(/** @type {any} */ (page.bodies[1][2]).field_values, { 7: '3B' });
+  });
+});
+
+test('holiday or sick: nothing is preselected, fast taps all count and a late answer brings no old choice back', async () => {
+  /** @type {Array<() => void>} */
+  const waiting = [];
+  let hold = false;
+  const answers = { '/schedule/entries': () => (hold ? new Promise((resolve) => waiting.push(() => resolve(answerEntries([])))) : answerEntries([])) };
+  await withSchedule({ types: [vacation], answers }, async (page) => {
+    await absence.openAbsence({ userId: 1 });
+    if (page.opened.length) await page.dialog();
+    const submit = () => page.doc.querySelector('[data-panel="submit"]');
+    hold = true;
+    await page.tap('[data-panel="day"][data-date="2026-10-20"]');
+    await page.tap('[data-panel="day"][data-date="2026-10-23"]');
+    for (const answer of waiting.splice(0).reverse()) answer();
+    await settle(20);
+    assert.ok(submit().hasAttribute('disabled'), 'no kind chosen, nothing to save');
+    await page.tap('[data-panel="kind"][data-type-id="2"]');
+    assert.equal(page.doc.querySelectorAll('.sv-pick__day.is-picked').length, 4, 'both taps');
+    await page.tap('[data-panel="submit"]');
+    assert.deepEqual(/** @type {any} */ (page.bodies[0][2]).days.map((/** @type {any} */ day) => day.date_key), ['2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23']);
+  });
+});
+
+test('filling the month leaves the finger free to scroll over the day cells', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sv-fill \.sv-month__day\s*\{[^}]*touch-action:\s*manipulation/);
 });

@@ -31,7 +31,7 @@ export let railPanel: Panel | null = null;
 export const dropRailPanel = () => { railPanel?.onClose?.(); railPanel = null; };
 
 /** A selector that finds the focused control again after a redraw. */
-function focusKey(host: HTMLElement): string {
+export function focusKey(host: HTMLElement): string {
   const active = document.activeElement as HTMLElement | null;
   if (!active || !host.contains?.(active)) return '';
   const data = Object.entries(active.dataset ?? {}).map(([key, value]) => `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(value ?? '')}"]`).join('');

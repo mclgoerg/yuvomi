@@ -7840,7 +7840,13 @@
             "fillTitle": "{{month}} kitöltése",
             "fillDone": "Kész",
             "fillPaintHint": "{{name}} kiválasztva. Koppints a napokra.",
-            "fillDiscardDetail": "A megérintett napok még nincsenek elmentve. Ha mentés nélkül lép ki, ezek a módosítások elvesznek, és a hónap olyan marad, mint előtte."
+            "fillDiscardDetail": "A megérintett napok még nincsenek elmentve. Ha mentés nélkül lép ki, ezek a módosítások elvesznek, és a hónap olyan marad, mint előtte.",
+            "chooseKind": "Válasszon típust",
+            "valuesDropped": "Törlődik: {{values}}",
+            "noteMakesFree": "A műszak nélküli jegyzet szabadnappá teszi a napot; a később felvett váltás itt nem érvényes.",
+            "legendChanged": "erre a napra módosítva",
+            "legendRotation": "a ciklusból",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

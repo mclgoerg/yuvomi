@@ -7840,7 +7840,13 @@
             "fillTitle": "Omplir {{month}}",
             "fillDone": "Fet",
             "fillPaintHint": "{{name}} seleccionat. Toqueu els dies.",
-            "fillDiscardDetail": "Els dies que has tocat encara no s'han desat. Si surts sense desar, aquests canvis es perden i el mes queda com estava abans."
+            "fillDiscardDetail": "Els dies que has tocat encara no s'han desat. Si surts sense desar, aquests canvis es perden i el mes queda com estava abans.",
+            "chooseKind": "Tria el tipus",
+            "valuesDropped": "Es perd: {{values}}",
+            "noteMakesFree": "Una nota sense torn converteix el dia en lliure; una rotació afegida més tard no s'hi aplica.",
+            "legendChanged": "canviat per a aquest dia",
+            "legendRotation": "de la rotació",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

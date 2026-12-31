@@ -7840,7 +7840,13 @@
             "fillTitle": "{{month}} ayını doldur",
             "fillDone": "Bitti",
             "fillPaintHint": "{{name}} seçildi. Günlere dokunun.",
-            "fillDiscardDetail": "Dokunduğunuz günler henüz kaydedilmedi. Kaydetmeden çıkarsanız bu değişiklikler kaybolur ve ay önceki haliyle kalır."
+            "fillDiscardDetail": "Dokunduğunuz günler henüz kaydedilmedi. Kaydetmeden çıkarsanız bu değişiklikler kaybolur ve ay önceki haliyle kalır.",
+            "chooseKind": "Tür seçin",
+            "valuesDropped": "Kaldırılıyor: {{values}}",
+            "noteMakesFree": "Vardiyasız bir not günü izinli yapar; sonradan eklenen bir rotasyon bu güne uygulanmaz.",
+            "legendChanged": "bu gün için değiştirildi",
+            "legendRotation": "düzenden",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

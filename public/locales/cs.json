@@ -8064,7 +8064,13 @@
             "fillTitle": "Vyplnit: {{month}}",
             "fillDone": "Hotovo",
             "fillPaintHint": "Vybráno: {{name}}. Klepejte na dny.",
-            "fillDiscardDetail": "Dny, na které jste klepli, ještě nejsou uložené. Pokud odejdete bez uložení, tyto změny se ztratí a měsíc zůstane jako dřív."
+            "fillDiscardDetail": "Dny, na které jste klepli, ještě nejsou uložené. Pokud odejdete bez uložení, tyto změny se ztratí a měsíc zůstane jako dřív.",
+            "chooseKind": "Vyberte druh",
+            "valuesDropped": "Odpadá: {{values}}",
+            "noteMakesFree": "Poznámka bez směny udělá z dne volno; později zadaná rotace pak pro něj neplatí.",
+            "legendChanged": "změněno pro tento den",
+            "legendRotation": "z cyklu",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

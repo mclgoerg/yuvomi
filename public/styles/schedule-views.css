@@ -1012,7 +1012,8 @@
 
 .sv-fill .sv-month__day {
   min-block-size: 3rem;
-  touch-action: none;
+  /* A finger scrolls the month from any day; only mouse and pen paint by dragging (fill.ts). */
+  touch-action: manipulation;
 }
 
 .sv-fill .sv-month__day.is-pending {

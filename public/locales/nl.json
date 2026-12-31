@@ -7840,7 +7840,13 @@
             "fillTitle": "{{month}} invullen",
             "fillDone": "Klaar",
             "fillPaintHint": "{{name}} gekozen. Tik op de dagen.",
-            "fillDiscardDetail": "De dagen die je hebt aangetikt, zijn nog niet opgeslagen. Ga je weg zonder op te slaan, dan gaan de wijzigingen verloren."
+            "fillDiscardDetail": "De dagen die je hebt aangetikt, zijn nog niet opgeslagen. Ga je weg zonder op te slaan, dan gaan de wijzigingen verloren.",
+            "chooseKind": "Kies een soort",
+            "valuesDropped": "Vervalt: {{values}}",
+            "noteMakesFree": "Een notitie zonder dienst maakt van deze dag een vrije dag; een later toegevoegde rotatie geldt hier niet.",
+            "legendChanged": "voor deze dag gewijzigd",
+            "legendRotation": "uit de rotatie",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {

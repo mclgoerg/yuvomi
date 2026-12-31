@@ -7840,7 +7840,13 @@
             "fillTitle": "{{month}} ausfüllen",
             "fillDone": "Fertig",
             "fillPaintHint": "{{name}} gewählt. Tippe die Tage an.",
-            "fillDiscardDetail": "Die angetippten Tage sind noch nicht gespeichert. Ohne Speichern gehen diese Änderungen verloren, der Monat bleibt wie vorher."
+            "fillDiscardDetail": "Die angetippten Tage sind noch nicht gespeichert. Ohne Speichern gehen diese Änderungen verloren, der Monat bleibt wie vorher.",
+            "chooseKind": "Art wählen",
+            "valuesDropped": "Entfällt: {{values}}",
+            "noteMakesFree": "Eine Notiz ohne Schicht macht den Tag frei; eine später eingetragene Rotation gilt dann hier nicht.",
+            "legendChanged": "für diesen Tag geändert",
+            "legendRotation": "aus der Rotation",
+            "weekHours": "{{range}}: {{hours}}"
         }
     },
     "pairDisplay": {
