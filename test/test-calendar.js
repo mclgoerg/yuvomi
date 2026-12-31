@@ -7879,6 +7879,22 @@ test('the school day shows its span in the agenda and opens its lessons from the
   strict.equal(scheduleDayPath(day.date_key), '/schedule/day?date=2026-10-14&visit=1');
 });
 
+test('several entries of the rotation on one day are one entry too, named after the rotation', async () => {
+  const { scheduleForRange } = await import('../public/pages/calendar/data.ts');
+  const { hasRotationDay, lessonDayDetailHtml } = await import('../public/pages/calendar/lesson-days.ts');
+  const item = (/** @type {number} */ pattern_day_id, /** @type {string} */ name, /** @type {string} */ start_time, /** @type {string} */ end_time) => ({
+    date_key: '2026-10-14', user_id: 1, source: 'pattern', pattern_id: 5, pattern_day_id, field_values: {}, note: null,
+    shift_type: { id: pattern_day_id, name, short_code: '', color: '#111111', start_time, end_time, fields: [] },
+  });
+  const entries = /** @type {any} */ ([item(2, 'Englisch', '09:00', '09:45'), item(1, 'Mathe', '08:00', '08:45')]);
+  strict.equal(hasRotationDay(entries), true);
+  strict.equal(hasRotationDay([entries[0]]), false, 'one shift of a rotation stays a shift');
+  const named = scheduleForRange(/** @type {any} */ ({ entries, patterns: [{ id: 5, name: 'School year' }] }), '2026-10-14').entries;
+  strict.deepEqual(named.map((entry) => [entry.shift_type?.name, entry.shift_type?.start_time, entry.shift_type?.end_time]), [['School year', '08:00', '09:45']]);
+  strict.match(lessonDayDetailHtml(named[0], 'Mia'), /lesson-day__name">Mathe<[\s\S]*lesson-day__name">Englisch</);
+  strict.match(scheduleForRange(/** @type {any} */ ({ entries }), '2026-10-14').entries[0].shift_type?.name ?? '', /schedule\.views\.entries/);
+});
+
 // --------------------------------------------------------
 // Ergebnis
 // --------------------------------------------------------

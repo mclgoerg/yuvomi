@@ -101,7 +101,7 @@ function lessonLine(row: DayRow) {
   const entry = row.entry;
   const meta = [...changeWords(entry), rowMeta(entry, true), entry.note].filter(Boolean).join(' \u00b7 ');
   // A tap on the line opens this lesson; the row around it opens the day.
-  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}" data-action="sv-open" data-user="${entry.user_id}" data-date="${entry.date_key}" data-lesson="${entry.plan_item_id}"><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
+  return `<span class="sv-lesson${row.state === 'now' ? ' is-now' : ''}${isCancelled(entry) ? ' is-cancelled' : ''}" data-action="sv-open" data-user="${entry.user_id}" data-date="${entry.date_key}"${lessonAttr(entry)}><span class="sv-lesson__time">${esc(hasClockTimes(entry.shift_type) ? minuteText(clockMinutes(entry.shift_type.start_time), { suffix: false }) : '')}</span>`
     + `<span class="sv-dot"${colorStyle(entry.shift_type)} aria-hidden="true"></span>`
     + `<span class="sv-lesson__name">${esc(entryWord(entry, true))}</span><span class="sv-lesson__meta">${esc(meta)}</span></span>`;
 }

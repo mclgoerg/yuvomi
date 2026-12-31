@@ -14,7 +14,7 @@ import type { CalendarEvent, CalendarHoliday, CalendarPreferences, CalendarSched
 import { addDays, getRangeForView } from './dates.ts';
 import { UP_NEXT_DAYS, scheduleEnabled, wasteEnabled } from './filters-model.ts';
 import { filterTasksForCalendar } from './day-items.ts';
-import { mergeLessonDays } from './lesson-days.ts';
+import { hasRotationDay, mergeLessonDays } from './lesson-days.ts';
 import { scheduleCrossesMidnight } from './overlays.ts';
 import { showToast } from '/utils/toast-show.ts';
 
@@ -67,15 +67,23 @@ export function schedulePath(from: string, to: string): string {
   return `/schedule/entries?from=${addDays(from, -1)}&to=${to}`;
 }
 
+/** The schedule's answer for a range; the rotations come along only when a day of theirs has to be named. */
+export async function fetchSchedule(from: string, to: string) {
+  const res = await api.get(schedulePath(from, to)).catch(() => ({ data: { entries: [] } }));
+  if (!Array.isArray(res.data?.entries) || !hasRotationDay(res.data.entries)) return res;
+  const patterns = await api.get('/schedule/patterns').catch(() => ({ data: [] }));
+  return { ...res, data: { ...res.data, patterns: patterns.data ?? [] } };
+}
+
 export function scheduleForRange(
-  answer: { entries?: CalendarScheduleEntry[]; warnings?: CalendarScheduleWarning[] } | null | undefined,
+  answer: { entries?: CalendarScheduleEntry[]; warnings?: CalendarScheduleWarning[]; patterns?: { id: number; name: string }[] } | null | undefined,
   from: string,
 ): { entries: CalendarScheduleEntry[]; warnings: CalendarScheduleWarning[] } {
   const entries = Array.isArray(answer?.entries) ? answer.entries : [];
   const warnings = Array.isArray(answer?.warnings) ? answer.warnings : [];
   return {
     // A school day is one entry; what is cancelled outside one does not take place and is not drawn.
-    entries: mergeLessonDays(entries.filter((entry) => entry.date_key >= from || scheduleCrossesMidnight(entry))),
+    entries: mergeLessonDays(entries.filter((entry) => entry.date_key >= from || scheduleCrossesMidnight(entry)), answer?.patterns),
     warnings: warnings.filter((warning) => warning.date_key >= from),
   };
 }
@@ -184,7 +192,7 @@ export async function loadRange(from: string, to: string) {
         api.get("/tasks?include_future=1").catch((err) => { console.warn("[Calendar] Tasks fetch failed:", err); return { data: [] }; }),
         api.get(`/calendar/holidays?from=${from}&to=${to}`).catch(() => ({ data: [] })),
         scheduleEnabled()
-          ? api.get(schedulePath(from, to)).catch(() => ({ data: { entries: [] } }))
+          ? fetchSchedule(from, to)
           : Promise.resolve({ data: { entries: [] } }),
       ]);
       const offlineSince = navigator.onLine ? null : await getCachedAt(calPath);

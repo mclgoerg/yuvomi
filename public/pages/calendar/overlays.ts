@@ -295,9 +295,8 @@ export function monthShiftMarksHtml(entries: CalendarScheduleEntry[]): string {
  * renderScheduleEntryDetailContent() (dieselbe Begruendung wie
  * scheduleEntryMatchKey() oben: diese Datei importiert schedule.js nicht).
  * Zeigt die HerkunftsART (Muster/Ausnahme/Extra), aber KEINEN Musternamen -
- * diese Seite laedt `/schedule/patterns` nicht (nur `/schedule/entries`), ein
- * Musternamen-Nachschlag waere ein zusaetzlicher, hier nicht vorhandener
- * Server-Aufruf nur fuer diese eine Zeile.
+ * die Seite holt `/schedule/patterns` nur, wenn ein Tag mehrere Eintraege der
+ * Rotation hat und benannt werden muss (fetchSchedule), nicht fuer diese Zeile.
  */
 function scheduleEntryOriginLabel(entry: CalendarScheduleEntry): string {
   if (entry.source === 'pattern') return t('schedule.pattern');

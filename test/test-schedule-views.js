@@ -466,3 +466,18 @@ test('a link can name the day it opens', async () => {
     assert.equal(viewState.ui.date, '2026-11-02');
   });
 });
+
+test('a line of a rotation opens the day, only a plan lesson opens itself', async () => {
+  const lessonType = (/** @type {number} */ id, /** @type {string} */ name, /** @type {string} */ start_time, /** @type {string} */ end_time) => shiftTypeRow({ id, name, short_code: '', start_time, end_time });
+  const rotation = [entry('2026-10-14', 1, lessonType(11, 'Mathe', '08:00', '08:45'), { source: 'pattern', pattern_id: 1, pattern_day_id: 1 }), entry('2026-10-14', 1, lessonType(12, 'Bio', '09:00', '09:45'), { source: 'pattern', pattern_id: 1, pattern_day_id: 2 })];
+  await withSchedule({ width: 390, types: [early], path: '/schedule/day', answers: { '/schedule/entries': { data: { entries: rotation, warnings: [] } } } }, async (page) => {
+    viewState.ui.date = '2026-10-14';
+    viewState.ui.dayMode = 'list';
+    const lines = page.container.querySelectorAll('.sv-lesson');
+    assert.equal(lines.length, 2);
+    assert.deepEqual([...lines].map((line) => line.getAttribute('data-lesson')), [null, null]);
+    await page.tap('.sv-lesson');
+    assert.equal((await page.dialog()).querySelector('.day-sheet').getAttribute('data-date'), '2026-10-14');
+    assert.doesNotMatch((await page.dialog()).textContent, /schedule\.plans\.lessonGone/);
+  });
+});
