@@ -9,6 +9,7 @@ import { showToast } from '/utils/toast-show.ts';
 import { offerUndo } from '/utils/undo-delete.ts';
 import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
+import { refocusAfterRender } from '/components/dialog-focus.ts';
 import { navigate } from '/shell/navigation.ts';
 import { toggleRowHtml } from '/components/toggle-row.ts';
 import { confirmModal } from '/components/modal/index.ts';
@@ -85,7 +86,7 @@ function beforeUnload(event: BeforeUnloadEvent) {
   if (isDirty()) event.preventDefault();
 }
 
-const confirmDiscard = () => confirmModal(t('schedule.plans.discardTitle'), { danger: true, confirmLabel: t('schedule.plans.discard') });
+const confirmDiscard = () => confirmModal(t('modal.unsavedChanges'), { detail: t('schedule.plans.discardDetail'), confirmLabel: t('modal.discardChanges'), danger: true });
 
 function guard() {
   dropGuard?.();
@@ -233,11 +234,15 @@ function editorHtml(today = todayKey()) {
 // Sheets
 // ---------------------------------------------------------------------------
 
+// The picker that owns the selection. The column closes the old panel while it opens the next one, and only the
+// owner's closing may clear the chosen cell.
+let cellSheet: object | null = null;
+
 /** Opens the picker of the chosen cell; "next" moves on through the week's lessons. */
 function cellPanel(): Panel {
   let typing = false;
   const token = {};
-  let current: object = token;
+  cellSheet = token;
   const step = () => {
     const { plan, cell } = session!;
     const days = gridWeekdays(plan, session!);
@@ -282,8 +287,7 @@ function cellPanel(): Panel {
     title: t('schedule.plans.lesson'),
     body,
     onClose: () => {
-      // A later sheet of the same selection keeps it.
-      if (current !== token || !session) return;
+      if (cellSheet !== token || !session) return;
       session.cell = null;
       renderSchedulePage();
     },
@@ -320,7 +324,7 @@ function cellPanel(): Panel {
         redraw(control);
       } else if (action === 'new-subject') {
         const cell = session.cell;
-        current = {};
+        cellSheet = null;
         if (!control.inSheet) control.close();
         showPanel(subjectFormPanel(session.plan.user_id, null, {
           done: (subject) => {
@@ -721,6 +725,8 @@ async function remove() {
     await removePlan(plan);
     // Restored as a new plan: the changes of single days do not come back, as the question said.
     await finish({ plan, ended: null, dropped: 0, undo: async () => { await createPlan({ ...plan, id: undefined, items: plan.items }); } }, t('schedule.plans.deleted'));
+    // The list was drawn anew after the question closed: put the focus back.
+    refocusAfterRender();
   } catch (error) {
     own.saving = false;
     const current = conflictOf(error);

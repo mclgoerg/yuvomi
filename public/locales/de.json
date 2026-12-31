@@ -7973,10 +7973,8 @@
             "onlyWithoutHint": "An Tagen mit anderen Einträgen bleibt dieser Plan weg, so stört die Kernzeit keine Kundentermine.",
             "delete": "Plan löschen",
             "deleteTitle": "„{{name}}“ löschen?",
-            "deleteDetail": "Änderungen an einzelnen Tagen dieses Plans gehen verloren.",
+            "deleteDetail": "Der Plan, alle seine Stunden und Termine und die Änderungen an einzelnen Tagen werden entfernt. Die Fächer bleiben.",
             "deleted": "Plan gelöscht. Rückgängig holt Änderungen an einzelnen Tagen nicht zurück.",
-            "discard": "Verwerfen",
-            "discardTitle": "Änderungen verwerfen?",
             "entryKind": "Aufbau",
             "kindGrid": "Stundenraster",
             "kindTimes": "Eigene Zeiten",
@@ -8048,7 +8046,8 @@
             "removed": "Entfernt: {{what}}",
             "added": "Neu: {{what}}",
             "moreChanges": "und {{count}} weitere",
-            "moreChanges_one": "und {{count}} weitere"
+            "moreChanges_one": "und {{count}} weitere",
+            "discardDetail": "Alles, was du seit dem Öffnen an diesem Plan geändert hast, geht verloren. Der gespeicherte Plan bleibt, wie er ist."
         }
     },
     "pairDisplay": {

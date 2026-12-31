@@ -7973,10 +7973,8 @@
             "onlyWithoutHint": "On days with other entries this plan stays away, so core hours do not clash with client dates.",
             "delete": "Delete plan",
             "deleteTitle": "Delete “{{name}}”?",
-            "deleteDetail": "Changes to single days of this plan are lost.",
+            "deleteDetail": "The plan, all its lessons and appointments and the changes to single days are removed. The subjects stay.",
             "deleted": "Plan deleted. Undo does not bring back changes to single days.",
-            "discard": "Discard",
-            "discardTitle": "Discard changes?",
             "entryKind": "Layout",
             "kindGrid": "Lesson grid",
             "kindTimes": "Own times",
@@ -8048,7 +8046,8 @@
             "removed": "Removed: {{what}}",
             "added": "Added: {{what}}",
             "moreChanges": "and {{count}} more",
-            "moreChanges_one": "and {{count}} more"
+            "moreChanges_one": "and {{count}} more",
+            "discardDetail": "Everything you changed on this plan since opening it will be lost. The saved plan stays as it is."
         }
     },
     "pairDisplay": {

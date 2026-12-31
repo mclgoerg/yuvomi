@@ -38,7 +38,8 @@ const conflict = (/** @type {any} */ current, series = [current]) => Object.assi
 async function editing(/** @type {any} */ options, /** @type {(page: any) => unknown} */ fn) {
   const { answers = {}, stored = plan(), ...rest } = options;
   // A phone: the sheets are dialogs.
-  return withSchedule({ path: '/schedule/plans', width: 390, answers: { '/schedule/plans': { data: [stored] }, '/schedule/subjects': { data: [] }, ...answers }, ...rest }, async (page) => {
+  return withSchedule({ path: '/schedule/plans', width: 390, // a phone unless the case says otherwise
+    answers: { '/schedule/plans': { data: [stored] }, '/schedule/subjects': { data: [] }, ...answers }, ...rest }, async (page) => {
     await settle(20);
     await page.tap('[data-action="plan-open"]');
     await settle(20);
@@ -82,7 +83,7 @@ test('a saved plan sends the revision it read; a second tap while it writes send
 });
 
 test('leaving with changes asks, and "no" keeps them; unchanged, nothing is asked or written', async () => {
-  await editing({ confirm: false }, async (page) => {
+  await editing({ confirm: false }, async () => {
     assert.equal(await guard.mayLeave('/calendar'), true, 'nothing to lose yet');
   });
   await editing({ confirm: false }, async (page) => {
@@ -156,7 +157,7 @@ test('mergePlan: only what both changed is decided for mine', () => {
   const before = plan();
   const current = plan({ revision: 4, name: 'Theirs', counts_as_work: false, items: [item({ id: 31, weekday: 1, room: 'B2' }), item({ id: 33, weekday: 4 })] });
   const draft = plan({ name: 'Mine', items: [item({ id: 31, weekday: 1 }), item({ id: 32, weekday: 2, end_time: '12:00' }), item({ weekday: 4, title: 'Lab' })] });
-  const out = merge.mergePlan(before, current, draft);
+  const out = merge.mergePlan(/** @type {any} */ (before), /** @type {any} */ (current), /** @type {any} */ (draft));
   assert.equal(out.name, 'Mine');
   assert.equal(out.counts_as_work, false, 'their switch stays');
   assert.equal(out.revision, 4);
@@ -169,7 +170,7 @@ test('mergePlan: only what both changed is decided for mine', () => {
 
 test('the lesson grid: another subject takes its own room; a single week splits off and keeps the id', () => {
   const grid = plan({ kind: 'timetable', weeks: 2, items: [item({ id: 31, start_time: null, end_time: null, period: 1, title: null, subject_id: 1, room: 'Aula' })] });
-  const out = model.setCell(grid, 1, 1, 1, 2);
+  const out = model.setCell(/** @type {any} */ (grid), 1, 1, 1, 2);
   assert.deepEqual(out.items.map((i) => [i.id, i.week_index, i.subject_id, i.room]), [[31, 0, 1, 'Aula'], [undefined, 1, 2, null]]);
   assert.deepEqual(model.setCell(out, 0, 1, 1, null).items.map((i) => i.week_index), [1]);
 });
@@ -180,5 +181,19 @@ test('a pause without holidays in the household says so and links to the setting
   });
   await editing({ answers: { '/preferences': { data: { holiday_country: 'DE', holiday_show_public: true } } } }, async (page) => {
     assert.equal(page.container.querySelector('[data-action="plan-holiday-settings"]'), null);
+  });
+});
+
+test('in the column, the next cell takes over the picker: it is not left empty', async () => {
+  const stored = plan({ kind: 'timetable', periods: [{ number: 1, start_time: '08:00', end_time: '08:45' }], items: [] });
+  const subjects = { data: [{ id: 1, user_id: 1, name: 'Maths', short_name: null, room: 'R1', teacher: null, color: null }] };
+  await editing({ stored, width: 1440, answers: { '/schedule/subjects': subjects } }, async (page) => {
+    await page.tap('[data-action="plan-cell"][data-day="1"]');
+    await page.tap('[data-action="plan-cell"][data-day="2"]');
+    const column = page.container.querySelector('.sv-rail');
+    assert.ok(column.querySelector('[data-panel="subject"][data-id="1"]'), 'the picker of the second cell is drawn');
+    await page.tap('[data-panel="subject"][data-id="1"]');
+    assert.equal(page.container.querySelector('[data-action="plan-cell"][data-day="2"]').getAttribute('aria-pressed'), 'true');
+    assert.match(page.container.querySelector('[data-action="plan-cell"][data-day="2"]').textContent, /Maths/);
   });
 });
