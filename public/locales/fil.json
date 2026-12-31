@@ -7970,7 +7970,7 @@
             "holidaysLink": "I-set up ang holiday",
             "countsAsWork": "Binibilang na oras ng trabaho",
             "onlyWithout": "Sa mga bakanteng araw lang",
-            "onlyWithoutHint": "Hindi lalabas ang plan na ito sa araw na may ibang entry, para hindi sumabay ang core hours sa mga kliyente.",
+            "onlyWithoutHint": "Hindi lalabas ang planong ito sa mga araw na may rotasyon o ibang plano. Ang mga appointment na papalit sa pangunahing oras ay ilagay sa sariling plano.",
             "delete": "Burahin ang plan",
             "deleteTitle": "Burahin ang “{{name}}”?",
             "deleteDetail": "Aalisin ang plano, lahat ng klase at appointment nito at ang mga pagbabago sa iisang araw. Mananatili ang mga asignatura.",

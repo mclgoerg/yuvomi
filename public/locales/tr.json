@@ -7970,7 +7970,7 @@
             "holidaysLink": "Tatilleri ayarla",
             "countsAsWork": "Çalışma süresi sayılır",
             "onlyWithout": "Yalnızca boş günlerde",
-            "onlyWithoutHint": "Başka kayıt olan günlerde bu plan görünmez, böylece çekirdek saatler müşteri randevularıyla çakışmaz.",
+            "onlyWithoutHint": "Rotasyon veya başka bir plan olan günlerde bu plan görünmez. Çekirdek saatlerin yerini alacak müşteri randevuları ayrı bir plana yazılır.",
             "delete": "Planı sil",
             "deleteTitle": "“{{name}}” silinsin mi?",
             "deleteDetail": "Plan, tüm dersleri ve randevuları ile tek günlerdeki değişiklikler kaldırılır. Dersin kendisi (konular) kalır.",

@@ -7970,7 +7970,7 @@
             "holidaysLink": "設定假期",
             "countsAsWork": "計入工作時間",
             "onlyWithout": "僅限空白日",
-            "onlyWithoutHint": "有其他紀錄的日子不顯示此計畫，核心時間不會與客戶預約衝突。",
+            "onlyWithoutHint": "在有輪班或其他計畫的日子，此計畫不顯示。要取代核心工時的客戶約定請放入單獨的計畫。",
             "delete": "刪除計畫",
             "deleteTitle": "刪除「{{name}}」？",
             "deleteDetail": "將刪除此計畫、其中所有課程與約定，以及個別日期的變更。科目會保留。",

@@ -7972,7 +7972,7 @@
             "holidaysLink": "Configura vacanze e festivi",
             "countsAsWork": "Conta come orario di lavoro",
             "onlyWithout": "Solo nei giorni altrimenti vuoti",
-            "onlyWithoutHint": "Nei giorni con altre voci questo piano non compare, così l’orario base non si scontra con gli appuntamenti dei clienti.",
+            "onlyWithoutHint": "Questo piano non compare nei giorni con una rotazione o un altro piano. Gli appuntamenti che sostituiscono l'orario base vanno in un piano a parte.",
             "delete": "Elimina piano",
             "deleteTitle": "Eliminare «{{name}}»?",
             "deleteDetail": "Vengono rimossi il piano, tutte le lezioni e gli appuntamenti e le modifiche ai singoli giorni. Le materie restano.",

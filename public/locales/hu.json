@@ -7970,7 +7970,7 @@
             "holidaysLink": "Szünetek és ünnepek beállítása",
             "countsAsWork": "Munkaidőnek számít",
             "onlyWithout": "Csak egyébként üres napokon",
-            "onlyWithoutHint": "A más bejegyzést tartalmazó napokon ez a terv kimarad, így a törzsidő nem ütközik ügyféltalálkozóval.",
+            "onlyWithoutHint": "Rotációt vagy másik tervet tartalmazó napokon ez a terv kimarad. A törzsidőt kiváltó ügyfélidőpontok külön tervbe kerüljenek.",
             "delete": "Terv törlése",
             "deleteTitle": "Törlöd: „{{name}}”?",
             "deleteDetail": "Törlődik a terv, az összes órája és időpontja, valamint az egyes napok módosításai. A tantárgyak megmaradnak.",

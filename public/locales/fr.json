@@ -7972,7 +7972,7 @@
             "holidaysLink": "Configurer les vacances",
             "countsAsWork": "Compte comme temps de travail",
             "onlyWithout": "Seulement les jours sinon vides",
-            "onlyWithoutHint": "Les jours avec d’autres entrées, ce planning est absent : les plages fixes ne gênent pas les rendez-vous clients.",
+            "onlyWithoutHint": "Ce plan disparaît les jours avec une rotation ou un autre plan. Les rendez-vous qui doivent remplacer les heures de base vont dans leur propre plan.",
             "delete": "Supprimer le planning",
             "deleteTitle": "Supprimer « {{name}} » ?",
             "deleteDetail": "Le plan, tous ses cours et rendez-vous et les changements de jours isolés sont supprimés. Les matières restent.",

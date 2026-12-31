@@ -7970,7 +7970,7 @@
             "holidaysLink": "Sett opp ferier",
             "countsAsWork": "Teller som arbeidstid",
             "onlyWithout": "Bare på ellers tomme dager",
-            "onlyWithoutHint": "På dager med andre oppføringer vises ikke denne planen, så kjernetiden ikke kolliderer med kundeavtaler.",
+            "onlyWithoutHint": "Denne planen faller bort på dager med en rotasjon eller en annen plan. Kundeavtaler som skal erstatte kjernetiden, legges i en egen plan.",
             "delete": "Slett plan",
             "deleteTitle": "Slette «{{name}}»?",
             "deleteDetail": "Planen, alle timene og avtalene i den og endringene på enkeltdager fjernes. Fagene blir værende.",

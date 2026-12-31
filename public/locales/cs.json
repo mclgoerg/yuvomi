@@ -8203,7 +8203,7 @@
             "holidaysLink": "Nastavit prázdniny a svátky",
             "countsAsWork": "Počítá se jako pracovní doba",
             "onlyWithout": "Jen v jinak prázdné dny",
-            "onlyWithoutHint": "Ve dnech s jinými záznamy se tento plán vynechá, takže hlavní doba nekoliduje se schůzkami s klienty.",
+            "onlyWithoutHint": "Ve dnech s rotací nebo jiným plánem tento plán odpadá. Termíny s klienty, které mají nahradit hlavní pracovní dobu, patří do vlastního plánu.",
             "delete": "Smazat plán",
             "deleteTitle": "Smazat „{{name}}“?",
             "deleteDetail": "Odstraní se plán, všechny jeho hodiny a termíny i změny jednotlivých dnů. Předměty zůstanou.",

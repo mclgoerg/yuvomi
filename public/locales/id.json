@@ -7970,7 +7970,7 @@
             "holidaysLink": "Atur hari libur",
             "countsAsWork": "Dihitung sebagai jam kerja",
             "onlyWithout": "Hanya di hari yang kosong",
-            "onlyWithoutHint": "Pada hari dengan entri lain rencana ini tidak muncul, sehingga jam inti tidak bentrok dengan janji klien.",
+            "onlyWithoutHint": "Rencana ini tidak muncul pada hari dengan rotasi atau rencana lain. Janji klien yang menggantikan jam inti dimasukkan ke rencana tersendiri.",
             "delete": "Hapus rencana",
             "deleteTitle": "Hapus “{{name}}”?",
             "deleteDetail": "Rencana, semua pelajaran dan janjinya, serta perubahan pada hari tertentu akan dihapus. Mata pelajaran tetap ada.",

@@ -7972,7 +7972,7 @@
             "holidaysLink": "Configurar vacaciones y festivos",
             "countsAsWork": "Cuenta como tiempo de trabajo",
             "onlyWithout": "Solo en días sin nada más",
-            "onlyWithoutHint": "En días con otras entradas este plan no aparece, así las horas centrales no chocan con citas de clientes.",
+            "onlyWithoutHint": "Este plan no aparece los días con una rotación u otro plan. Las citas que deban sustituir el horario base van en un plan propio.",
             "delete": "Eliminar plan",
             "deleteTitle": "¿Eliminar «{{name}}»?",
             "deleteDetail": "Se eliminan el plan, todas sus clases y citas y los cambios de días sueltos. Las asignaturas se conservan.",

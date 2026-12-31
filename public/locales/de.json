@@ -7970,7 +7970,7 @@
             "holidaysLink": "Ferien und Feiertage einrichten",
             "countsAsWork": "Zählt als Arbeitszeit",
             "onlyWithout": "Nur an sonst leeren Tagen",
-            "onlyWithoutHint": "An Tagen mit anderen Einträgen bleibt dieser Plan weg, so stört die Kernzeit keine Kundentermine.",
+            "onlyWithoutHint": "An Tagen mit Rhythmus oder einem anderen Plan bleibt dieser weg. Kundentermine, die die Kernzeit ersetzen sollen, kommen in einen eigenen Plan.",
             "delete": "Plan löschen",
             "deleteTitle": "„{{name}}“ löschen?",
             "deleteDetail": "Der Plan, alle seine Stunden und Termine und die Änderungen an einzelnen Tagen werden entfernt. Die Fächer bleiben.",

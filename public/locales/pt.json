@@ -7972,7 +7972,7 @@
             "holidaysLink": "Configurar férias",
             "countsAsWork": "Conta como tempo de trabalho",
             "onlyWithout": "Só em dias vazios",
-            "onlyWithoutHint": "Em dias com outras entradas este plano não aparece, para as horas fixas não colidirem com clientes.",
+            "onlyWithoutHint": "Este plano não aparece em dias com uma rotação ou outro plano. As marcações que devem substituir o horário base ficam num plano próprio.",
             "delete": "Eliminar plano",
             "deleteTitle": "Eliminar “{{name}}”?",
             "deleteDetail": "São removidos o plano, todas as aulas e marcações e as alterações de dias isolados. As disciplinas mantêm-se.",

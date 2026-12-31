@@ -7762,7 +7762,7 @@
             "holidaysLink": "Configurar férias",
             "countsAsWork": "Conta como horas de trabalho",
             "onlyWithout": "Só em dias vazios",
-            "onlyWithoutHint": "Em dias com outros registros este plano não aparece, para o horário base não bater com clientes.",
+            "onlyWithoutHint": "Este plano não aparece em dias com uma rotação ou outro plano. Compromissos que devem substituir o horário principal vão em um plano próprio.",
             "delete": "Excluir plano",
             "deleteTitle": "Excluir “{{name}}”?",
             "deleteDetail": "O plano, todas as aulas e compromissos e as mudanças de dias avulsos serão removidos. As matérias ficam.",

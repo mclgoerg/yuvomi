@@ -7970,7 +7970,7 @@
             "holidaysLink": "Vakanties instellen",
             "countsAsWork": "Telt als werktijd",
             "onlyWithout": "Alleen op verder lege dagen",
-            "onlyWithoutHint": "Op dagen met andere items blijft dit plan weg, zodat kerntijden niet botsen met klantafspraken.",
+            "onlyWithoutHint": "Dit plan vervalt op dagen met een rotatie of een ander plan. Klantafspraken die de kerntijd moeten vervangen, horen in een eigen plan.",
             "delete": "Plan verwijderen",
             "deleteTitle": "“{{name}}” verwijderen?",
             "deleteDetail": "Het plan, alle lessen en afspraken ervan en de wijzigingen op losse dagen worden verwijderd. De vakken blijven.",

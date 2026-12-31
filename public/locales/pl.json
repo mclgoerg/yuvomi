@@ -8376,7 +8376,7 @@
             "holidaysLink": "Skonfiguruj ferie",
             "countsAsWork": "Liczy się jako czas pracy",
             "onlyWithout": "Tylko w pustych dniach",
-            "onlyWithoutHint": "W dni z innymi wpisami ten plan się nie pojawia, więc stałe godziny nie kolidują ze spotkaniami z klientami.",
+            "onlyWithoutHint": "W dni z rotacją lub innym planem ten plan znika. Terminy z klientami, które mają zastąpić godziny podstawowe, umieść w osobnym planie.",
             "delete": "Usuń plan",
             "deleteTitle": "Usunąć „{{name}}”?",
             "deleteDetail": "Usunięte zostaną plan, wszystkie jego lekcje i terminy oraz zmiany w pojedynczych dniach. Przedmioty zostaną.",

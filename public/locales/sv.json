@@ -7970,7 +7970,7 @@
             "holidaysLink": "Ställ in lov",
             "countsAsWork": "Räknas som arbetstid",
             "onlyWithout": "Bara på annars tomma dagar",
-            "onlyWithoutHint": "På dagar med andra poster visas inte planen, så att kärntiderna inte krockar med kundmöten.",
+            "onlyWithoutHint": "Den här planen uteblir dagar med en rotation eller en annan plan. Kundmöten som ska ersätta kärntiden läggs i en egen plan.",
             "delete": "Radera plan",
             "deleteTitle": "Radera ”{{name}}”?",
             "deleteDetail": "Planen, alla dess lektioner och bokningar och ändringarna av enskilda dagar tas bort. Ämnena finns kvar.",

@@ -7970,7 +7970,7 @@
             "holidaysLink": "Set up holidays",
             "countsAsWork": "Counts as working time",
             "onlyWithout": "Only on otherwise empty days",
-            "onlyWithoutHint": "On days with other entries this plan stays away, so core hours do not clash with client dates.",
+            "onlyWithoutHint": "This plan stays away on days with a rotation or another plan. Client dates that should replace core hours go into a plan of their own.",
             "delete": "Delete plan",
             "deleteTitle": "Delete “{{name}}”?",
             "deleteDetail": "The plan, all its lessons and appointments and the changes to single days are removed. The subjects stay.",

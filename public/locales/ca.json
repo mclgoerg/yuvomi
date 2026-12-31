@@ -7970,7 +7970,7 @@
             "holidaysLink": "Configura els festius",
             "countsAsWork": "Compta com a temps de treball",
             "onlyWithout": "Només en dies buits",
-            "onlyWithoutHint": "Els dies amb altres entrades aquest pla no apareix, així les hores fixes no xoquen amb les cites amb clients.",
+            "onlyWithoutHint": "Aquest pla no apareix els dies amb una rotació o un altre pla. Les cites que han de substituir l'horari base van en un pla propi.",
             "delete": "Suprimeix el pla",
             "deleteTitle": "Vols suprimir «{{name}}»?",
             "deleteDetail": "S'eliminaran el pla, totes les seves classes i cites i els canvis de dies concrets. Les assignatures es conserven.",

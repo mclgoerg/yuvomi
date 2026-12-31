@@ -7970,7 +7970,7 @@
             "holidaysLink": "Thiết lập ngày nghỉ",
             "countsAsWork": "Tính là giờ làm việc",
             "onlyWithout": "Chỉ vào ngày còn trống",
-            "onlyWithoutHint": "Vào ngày có mục khác, kế hoạch này không hiện, để giờ chính không trùng lịch hẹn khách.",
+            "onlyWithoutHint": "Kế hoạch này không hiện vào ngày có ca luân phiên hoặc kế hoạch khác. Lịch hẹn khách thay cho giờ chính hãy đặt trong một kế hoạch riêng.",
             "delete": "Xóa kế hoạch",
             "deleteTitle": "Xóa “{{name}}”?",
             "deleteDetail": "Kế hoạch, mọi tiết học và lịch hẹn của nó cùng các thay đổi của từng ngày sẽ bị xóa. Các môn học vẫn còn.",
