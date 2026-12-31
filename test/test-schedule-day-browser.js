@@ -3,7 +3,8 @@
  * with touch against the built modules; the API is a stub that STORES, so each case compares what is stored in the
  * end with what a person would expect.
  * Covered: closing or moving on while a tap is still saving, quick taps one after another, a change from another
- * device, typing while a save or a load is under way (the field keeps focus and cursor), a failed write.
+ * device, typing while a save or a load is under way (the field keeps focus and cursor), a failed write, leaving
+ * the page with typed text.
  * Run: npm run build && npm run test:schedule-day-browser
  */
 import { test, before, after } from 'node:test';
@@ -96,7 +97,10 @@ before(async () => {
   shared.setCurrentUserId(1);
   shared.setCanManageOthers(true);
   const page = await import('/pages/schedule/index.js');
-  await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' } });
+  const visit = new AbortController();
+  await page.render(document.getElementById('c'), { user: { id: 1, role: 'admin' }, signal: visit.signal });
+  // As the router does it: the signal first, then the next page's content.
+  window.__leave = () => { visit.abort(); document.getElementById('c').replaceChildren(); };
   window.__shared = shared;
   window.__open = (dateKey) => import('/pages/schedule/day-sheet.js').then((sheet) => sheet.openDaySheet({ userId: 1, dateKey }));
   window.__ready = true;
@@ -240,6 +244,20 @@ for (const width of [390, 1280]) {
     assert.deepEqual(await field(page, '[name="absence_note"]'), { value: 'Skiurlaub in Tirol', focused: true, cursor: 18 });
   }, { width, open: false }));
 }
+
+test('N4: leaving the page with text typed in the right-hand column saves it, once and without touching the shift', () => onPage(200, async (page) => {
+  await type(page, '[name="note"]', 'key');
+  await page.evaluate(() => /** @type {any} */ (window).__leave());
+  await settled();
+  assert.deepEqual(held(DAY), [1, 'key', 'R3']);
+  assert.equal(writes.length, 1);
+}, { width: 1280 }));
+
+test('N4: leaving the page with nothing typed writes nothing', () => onPage(200, async (page) => {
+  await page.evaluate(() => /** @type {any} */ (window).__leave());
+  await settled();
+  assert.equal(writes.length, 0);
+}, { width: 1280 }));
 
 test('N3: a tap marks its tile at once, the next tap is taken and both are stored', () => onPage(600, async (page) => {
   await tap(page, shiftTile(2));
