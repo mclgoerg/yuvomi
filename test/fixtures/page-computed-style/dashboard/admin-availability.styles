@@ -7296,6 +7296,10 @@ dialog#shared-modal-overlay.modal-overlay
               border-right-style: none
               border-bottom-style: none
               border-left-style: none
+              border-top-left-radius: 50%
+              border-top-right-radius: 50%
+              border-bottom-right-radius: 50%
+              border-bottom-left-radius: 50%
               background-color: rgba(0, 0, 0, 0)
               overflow-x: visible
               overflow-y: visible
@@ -7333,6 +7337,10 @@ dialog#shared-modal-overlay.modal-overlay
               border-right-style: none
               border-bottom-style: none
               border-left-style: none
+              border-top-left-radius: 50%
+              border-top-right-radius: 50%
+              border-bottom-right-radius: 50%
+              border-bottom-left-radius: 50%
               background-color: rgba(0, 0, 0, 0)
               overflow-x: visible
               overflow-y: visible
@@ -7370,6 +7378,10 @@ dialog#shared-modal-overlay.modal-overlay
               border-right-style: none
               border-bottom-style: none
               border-left-style: none
+              border-top-left-radius: 50%
+              border-top-right-radius: 50%
+              border-bottom-right-radius: 50%
+              border-bottom-left-radius: 50%
               background-color: rgba(0, 0, 0, 0)
               overflow-x: visible
               overflow-y: visible
@@ -7407,6 +7419,10 @@ dialog#shared-modal-overlay.modal-overlay
               border-right-style: none
               border-bottom-style: none
               border-left-style: none
+              border-top-left-radius: 50%
+              border-top-right-radius: 50%
+              border-bottom-right-radius: 50%
+              border-bottom-left-radius: 50%
               background-color: rgba(0, 0, 0, 0)
               overflow-x: visible
               overflow-y: visible
