@@ -151,7 +151,7 @@ function detailHtml(ctx: RotationContext, form: HTMLFormElement) {
   const label = cycleDayHeaderLabel(anchor, length, validFrom!, validUntil!, position + 1);
   const entries = ctx.cells.get(position) ?? [];
   const rows = entries.map((entry, index) => entryRowHtml(entry, index, String(position + 1), ctx.writable)).join('');
-  return '<h4 class="rotation-detail__title" id="rotation-detail-title">' + esc(label) + '</h4>'
+  return '<h3 class="rotation-detail__title" id="rotation-detail-title">' + esc(label) + '</h3>'
     + (rows ? '<div class="schedule-day-rows">' + rows + '</div>' : '<p class="u-meta">' + esc(t('schedule.rotation.dayFree')) + '</p>')
     + (ctx.writable ? '<button type="button" class="btn btn--secondary btn--sm" data-action="rotation-add-entry"><i data-lucide="plus" aria-hidden="true"></i>' + esc(t('schedule.rotation.addEntry')) + '</button>' : '')
     + (ctx.writable && entries.length ? ' <button type="button" class="btn btn--secondary btn--sm" data-action="rotation-copy-open" aria-expanded="' + Boolean(ctx.copyOpen) + '"><i data-lucide="copy" aria-hidden="true"></i>' + esc(t('schedule.rotation.copyTo')) + '</button>' : '')

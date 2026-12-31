@@ -1212,6 +1212,18 @@ test('der Router zeichnet die erste Seite erst, wenn der Polyfill steht', async 
     shellState._moduleOrder = ['tasks', 'calendar'];
     assert.deepEqual(moduleOrder(), ['tasks', 'calendar']);
     shellState._moduleOrder = [];
+    // Auch nur hier in Node zu pruefen: Aufbau der Shell und Sitzungsende melden sich, bevor die Seite geht.
+    const { renderAppShell } = await import('../public/shell/router/app-shell.ts');
+    /** @type {string[]} */
+    const said = [];
+    for (const name of ['yuvomi:session-start', 'yuvomi:session-end']) window.addEventListener(name, () => said.push(name));
+    renderAppShell(/** @type {any} */ (app));
+    assert.deepEqual(said, ['yuvomi:session-start']);
+    window.dispatchEvent(new CustomEvent('auth:expired'));
+    assert.ok(said.includes('yuvomi:session-end'), 'ein Sitzungsende meldet sich');
+    // Der Weg zur Anmeldeseite laeuft noch nach: abwarten, solange es `document` gibt.
+    assert.equal(await drawn(), true);
+    await new Promise((resolve) => { setTimeout(resolve, 300); });
   } finally {
     s.restore();
   }

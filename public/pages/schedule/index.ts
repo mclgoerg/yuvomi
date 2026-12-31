@@ -247,7 +247,7 @@ const stepLabels = () => ({
 function periodHtml() {
   const { title, sub, current } = periodText();
   const [prev, next] = stepLabels();
-  const step = (dir: string, label: string) => `<button type="button" class="btn btn--icon btn--ghost period-stepper__${dir === 'prev' ? 'prev' : 'next'}" data-action="sv-step" data-direction="${dir}" aria-label="${esc(label)}">${icon(`chevron-${dir === 'prev' ? 'left' : 'right'}`, 'sv-flip')}</button>`;
+  const step = (dir: string, label: string) => `<button type="button" class="btn btn--icon period-stepper__${dir === 'prev' ? 'prev' : 'next'}" data-action="sv-step" data-direction="${dir}" aria-label="${esc(label)}">${icon(`chevron-${dir === 'prev' ? 'left' : 'right'}`, 'sv-flip')}</button>`;
   return `<div class="sv-period period-stepper">${step('prev', prev)}`
     + `<button type="button" class="sv-period__title${current ? '' : ' is-away'}" data-action="sv-today"${current ? '' : ` aria-description="${esc(t('schedule.views.backToToday'))}"`}>`
     + `<span class="sv-period__main" aria-live="polite">${esc(title)}</span>`
@@ -451,7 +451,11 @@ function renderPage() {
   }
   if (isViewId(activeView)) {
     fitWords(root);
-    if (isFilling()) mountFill(root);
+    if (isFilling()) {
+      mountFill(root);
+      const fillMode = root.querySelector<HTMLElement>('.sv-fill__mode');
+      if (fillMode) attachSegmentIndicator(fillMode, { key: 'schedule-fill-mode' });
+    }
     mountRail(root);
     markEdited(root);
     const mode = body.querySelector<HTMLElement>('.sv-mode');

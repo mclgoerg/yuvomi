@@ -13,6 +13,7 @@ import { isApplePlatform } from '/shell/router/shortcuts.ts';
 import { todayKey, addLocalDays, weekStartIndex, weekdayOrder, isWeekendKey } from '/shared/date.ts';
 import { dateText, dayNumberText } from '/utils/date-format.ts';
 import { setLeaveGuard } from '/utils/leave-guard.ts';
+import { withBusy } from '/utils/tactile.ts';
 import { state as pageState, canWrite, readOnly, tally, formatHours, scheduleErrorMessage, requestReload, renderSchedulePage, shiftTypeGroups, weekdayShortByIndex, members, currentUserId } from './shared.ts';
 import { freshOverrides, offerDaysUndo, quickTypes } from './day-sheet.ts';
 import { refocusAfterRender } from '/components/dialog-focus.ts';
@@ -139,7 +140,7 @@ const monthLabel = () => {
 export function fillHeadHtml() {
   const [year, month] = ed!.month.split('-').map(Number);
   return `<div class="sv-fill__head">
-    <button type="button" class="btn btn--ghost" data-fill="cancel">${esc(t('common.cancel'))}</button>
+    <button type="button" class="btn btn--secondary" data-fill="cancel">${esc(t('common.cancel'))}</button>
     <div class="sv-fill__title">
       <button type="button" class="btn btn--icon btn--ghost" data-fill="prev" aria-label="${esc(t('calendar.prevMonth'))}"><i data-lucide="chevron-left" class="sv-flip" aria-hidden="true"></i></button>
       <div><h2>${esc(t('schedule.views.fillTitle', { month: formatMonthYear(year, month) }))}</h2><p data-summary></p></div>
@@ -256,7 +257,6 @@ function refreshChrome() {
   if (save) {
     save.textContent = session.saving ? t('common.saving') : t('schedule.views.fillDone');
     save.setAttribute('aria-busy', String(session.saving));
-    save.disabled = session.saving;
   }
 }
 
@@ -411,7 +411,7 @@ function askLessons(count: number): Promise<'keep' | 'replace' | null> {
       content: `<div class="sp-sheet"><p>${esc(t('schedule.plans.lessonsQuestion', { count }))}</p>`
         + `<button type="button" class="btn btn--primary" data-lessons="keep">${esc(t('schedule.plans.lessonsKeep'))}</button>`
         + `<button type="button" class="btn btn--danger-outline" data-lessons="replace">${esc(t('schedule.plans.lessonsReplace'))}</button>`
-        + `<button type="button" class="btn btn--ghost" data-lessons="">${esc(t('common.cancel'))}</button></div>`,
+        + `<button type="button" class="btn btn--secondary" data-lessons="">${esc(t('common.cancel'))}</button></div>`,
       // Closed by X, Escape or back: no answer. A button has answered before the sheet closes.
       onClose: () => resolve(null),
       onSave: (overlay: HTMLElement) => {
@@ -500,7 +500,7 @@ function onClick(event: UiEvent) {
   if (fill) {
     const action = fill.dataset.fill;
     if (action === 'cancel') void cancelFill();
-    else if (action === 'save') void saveFill();
+    else if (action === 'save') void withBusy(fill as HTMLButtonElement, saveFill);
     else if (!ed.saving) void switchView({ month: shiftMonth(ed.month, action === 'prev' ? -1 : 1) });
     return;
   }
