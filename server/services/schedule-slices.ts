@@ -47,12 +47,15 @@ type ScheduleEntry = {
   cancelled?: boolean;
   absence?: boolean;
   plan_item_id?: number;
+  plan_id?: number;
+  plan?: { name: string; category: string; kind: string };
 };
 type TodayShift = {
   date_key: unknown;
   source: unknown;
   crosses_midnight: unknown;
   absence?: true;
+  plan?: { id: number; name: string; category: string; kind: string };
   shift_type: Required<ShiftType>;
 };
 
@@ -94,6 +97,8 @@ export function scheduleOverviewSlice(
       source: entry.source,
       crosses_midnight: entry.crosses_midnight,
       ...(entry.absence ? { absence: true as const } : {}),
+      // A lesson names its plan: the overview says a day of lessons as one row.
+      ...(entry.source === 'plan' ? { plan: { id: entry.plan_id!, ...entry.plan! } } : {}),
       shift_type: {
         // A lesson has no shift type. Installed apps require a whole number and
         // the today view tells rows apart by it: the negated plan item id.

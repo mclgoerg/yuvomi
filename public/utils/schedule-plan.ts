@@ -54,6 +54,35 @@ export function planBlockName(entry: Pick<ScheduleEntry, 'plan'>) {
   return DAY_CATEGORIES.has(category) ? categoryName(category) : (plan.name || categoryName(category));
 }
 
+/** A shift of the viewer as `myShiftsToday` of GET /dashboard carries it. */
+interface OwnShift {
+  plan?: { id?: number; category?: string; kind?: string; name?: string } | null;
+  shift_type?: { name?: string | null; short_code?: string | null; start_time?: string | null; end_time?: string | null } | null;
+}
+
+/**
+ * The viewer's shifts of today with the lessons of one lesson plan as one: "Schule" from the first start to the last
+ * end, `lessons` counting them. One lesson, clubs and shifts stay as they are. Cancelled ones are not in the answer.
+ */
+export function lessonDaysOf<T extends OwnShift>(shifts: T[]): (T & { lessons?: number })[] {
+  const dayOf = (shift: T) => (shift.plan && isLessonPlan(shift.plan) ? shift.plan.id : undefined);
+  const done = new Set<number>();
+  return shifts.flatMap((shift) => {
+    const plan = dayOf(shift);
+    if (plan === undefined) return [shift];
+    if (done.has(plan)) return [];
+    done.add(plan);
+    const lessons = shifts.filter((other) => dayOf(other) === plan);
+    if (lessons.length < 2) return [shift];
+    const times = (key: 'start_time' | 'end_time') => lessons.map((other) => String(other.shift_type?.[key] ?? '')).filter(Boolean).sort();
+    return [{
+      ...shift,
+      lessons: lessons.length,
+      shift_type: { ...shift.shift_type, name: planBlockName(shift as unknown as ScheduleEntry), short_code: null, start_time: times('start_time')[0], end_time: times('end_time').at(-1) },
+    }];
+  });
+}
+
 /** The room of a lesson (after a change), '' without one. */
 export const lessonRoom = (entry: ScheduleEntry) => (isPlanEntry(entry) ? String(entry.lesson?.room ?? '') : '');
 export const lessonTeacher = (entry: ScheduleEntry) => (isPlanEntry(entry) ? String(entry.lesson?.teacher ?? '') : '');

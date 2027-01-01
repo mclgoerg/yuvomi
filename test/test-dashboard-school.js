@@ -162,3 +162,45 @@ test('the clock moves the running lesson: the day fingerprint changes at a lesso
   assert.notEqual(at('08:30', true), at('09:10', true));
   assert.equal(at('08:30', false), at('09:10', false));
 });
+
+// --------------------------------------------------------------------------
+// "Heute wichtig": the viewer's own lessons of one plan are one row
+// --------------------------------------------------------------------------
+
+const own = (/** @type {number} */ id, /** @type {string} */ start, /** @type {string} */ end, /** @type {any} */ plan = undefined) => ({
+  date_key: DAY, source: plan ? 'plan' : 'override', crosses_midnight: false, ...(plan ? { plan } : {}),
+  shift_type: { id: plan ? -id : id, name: `S${id}`, short_code: null, start_time: start, end_time: end, color: null, icon: null },
+});
+const SCHOOL = { id: 7, name: '7b', category: 'school', kind: 'timetable' };
+const CLUB = { id: 9, name: 'Judo', category: 'club', kind: 'dates' };
+const OWN_SHIFTS = [
+  own(1, '08:00', '08:45', SCHOOL), own(2, '08:50', '09:35', SCHOOL), own(3, '12:35', '13:20', SCHOOL),
+  own(4, '16:00', '17:00', CLUB), own(5, '17:00', '18:00', CLUB), own(6, '19:00', '21:00'),
+];
+const viewer = /** @type {any} */ ({ id: 1, display_name: 'Lena' });
+
+test('the today sheet says a day of lessons as one row with their number; clubs and shifts stay', async () => {
+  const { collectSourceRows, todaySheetContext } = await import('../public/utils/today-sheet.ts');
+  const context = todaySheetContext({ todayKey: DAY, tomorrowKey: '2027-01-12', nowTime: '07:00', viewer, canSeeWidget: () => true });
+  const { rows } = collectSourceRows({ myShiftsToday: OWN_SHIFTS }, context);
+  const shifts = rows.filter((row) => row.kind === 'shift');
+  assert.deepEqual(shifts.map((row) => [row.title, row.sub]), [
+    ['schedule.plans.category.school', 'schedule.plans.lessons{"count":3}'], ['S4', 'nav.schedule'], ['S5', 'nav.schedule'], ['S6', 'nav.schedule'],
+  ]);
+  assert.match(shifts[0].timeLabel, /08:00.*13:20/);
+});
+
+test('the bar draws one block for a day of lessons', async () => {
+  const { buildTodayTimeline } = await import('../public/pages/dashboard/today/timeline.ts');
+  const timeline = buildTodayTimeline({ myShiftsToday: OWN_SHIFTS, users: [viewer] }, { now: new Date(`${DAY}T07:00:00`), includeShifts: true, viewer });
+  assert.ok(timeline);
+  const blocks = timeline.lanes.flatMap((lane) => lane.items).filter((item) => item.kind === 'shift');
+  assert.deepEqual(blocks.map((item) => [item.title, item.start, item.end]), [
+    ['schedule.plans.category.school', 8 * 60, 13 * 60 + 20], ['S4', 16 * 60, 17 * 60], ['S5', 17 * 60, 18 * 60], ['S6', 19 * 60, 21 * 60],
+  ]);
+});
+
+test('one lesson stays as it is', async () => {
+  const { lessonDaysOf } = await import('../public/utils/schedule-plan.ts');
+  assert.deepEqual(lessonDaysOf(OWN_SHIFTS.slice(0, 1)), OWN_SHIFTS.slice(0, 1));
+});

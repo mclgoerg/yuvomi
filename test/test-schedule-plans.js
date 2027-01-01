@@ -861,3 +861,10 @@ test('hidden_days names the days on which an override alone keeps a plan away, n
   await override('2027-01-13');
   assert.deepEqual(await listed(), [`${cafe.id} 2027-01-13`]);
 });
+
+test('the overview names the plan of a lesson', async () => {
+  const { plan: made } = await school();
+  const { scheduleOverviewSlice } = await import('../server/services/schedule-slices.ts');
+  const { myShiftsToday } = scheduleOverviewSlice(db, /** @type {any} */ (null), /** @type {any} */ ({ today: '2027-01-11' }), { userId: sam });
+  assert.deepEqual(myShiftsToday.map((row) => row.plan), Array(2).fill({ id: made.id, name: 'School', category: 'school', kind: 'timetable' }));
+});
