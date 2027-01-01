@@ -85,6 +85,9 @@ const HEAD = 32;
 const LINE = 24;
 const GAP = 4;
 const ONE_LINE = 40;
+/** On the phone a row that is a whole person is 44px high, a touch target. */
+const HEAD_PHONE_STATUS = 44;
+const ONE_LINE_PHONE = 48;
 const MORE = 27;
 const ROW = 54;
 /** A tall tile on the phone stands alone in its column: two or three pupils show their whole day. */
@@ -97,14 +100,15 @@ function rank(lesson: SchoolLesson) {
   return lesson.words ? 1 : 2;
 }
 
-/** One line per person, side by side on a wide tile. */
+/** One line per person, side by side on a wide tile. How many are told does not depend on the taller phone rows. */
 function compactLayout(people: SchoolPerson[], budget: number, columns: number): SchoolLayout {
+  const line = onPhoneStage() ? ONE_LINE_PHONE : ONE_LINE;
   const fits = Math.floor(budget / ONE_LINE) * columns;
   const count = people.length > fits ? Math.floor((budget - MORE) / ONE_LINE) * columns : people.length;
   return {
     compact: true, columns, more: people.length - count,
     people: people.slice(0, count).map((person) => ({ ...person, shown: [], rest: 0 })),
-    px: Math.ceil(count / columns) * ONE_LINE + (people.length > count ? MORE : 0),
+    px: Math.ceil(count / columns) * line + (people.length > count ? MORE : 0),
   };
 }
 
@@ -127,7 +131,7 @@ export function schoolLayout(people: SchoolPerson[], size: string): SchoolLayout
   if (size === '1x1') return compactLayout(people, budget, columns);
   const chosen = new Set<SchoolLesson>();
   const heightOf = (list: SchoolPerson[]) => {
-    const blocks = list.map((person) => HEAD + person.lessons.reduce((sum, lesson) => sum + (chosen.has(lesson) ? LINE : 0), 0));
+    const blocks = list.map((person) => (phone && person.status ? HEAD_PHONE_STATUS : HEAD) + person.lessons.reduce((sum, lesson) => sum + (chosen.has(lesson) ? LINE : 0), 0));
     let px = 0;
     for (let i = 0; i < blocks.length; i += columns) px += Math.max(...blocks.slice(i, i + columns)) + (i ? GAP : 0);
     return px + (people.length > list.length ? MORE : 0);
@@ -218,7 +222,7 @@ export function renderSchoolWidget(schedule: ScheduleData | null | undefined, us
     const end = person.status
       ? html`<span class="school-tile__status">${person.status}</span>`
       : html`<span class="school-tile__range">${compactSpanText(person.lessons.map((lesson) => lesson.entry))}</span>`;
-    return html`<div class="school-tile__person" data-route=${route} role="button" tabindex="0">
+    return html`<div class="school-tile__person${person.status ? ' school-tile__person--status' : ''}" data-route=${route} role="button" tabindex="0">
       <span class="school-tile__head">${avatar}${name}
         ${person.rest ? html`<span class="school-tile__rest">${t('dashboard.schoolMore', { count: person.rest })}</span>` : nothing}
         ${end}</span>

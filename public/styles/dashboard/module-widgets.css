@@ -988,10 +988,14 @@
   .school-tile__head {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 0 var(--space-2);
     min-inline-size: 0;
     min-block-size: 32px;
+  }
+
+  /* With lessons the span stays on the first line and the name is cut; what replaces the day may take a second. */
+  .school-tile__person--status .school-tile__head {
+    flex-wrap: wrap;
   }
 
   .school-tile__avatar {
@@ -999,8 +1003,9 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
+    /* Grows with large type, so that two initials are never clipped. */
+    inline-size: max(var(--space-6), 2em);
+    block-size: max(var(--space-6), 2em);
     overflow: hidden;
     border-radius: var(--radius-full);
     font-size: var(--text-xs);
@@ -1037,8 +1042,7 @@
 
   /* time · dot · subject (and the word about a change) · room. */
   .school-tile__lesson {
-    display: grid;
-    grid-template-columns: 5ch var(--space-2) minmax(0, 1fr) fit-content(45%);
+    display: flex;
     align-items: center;
     column-gap: var(--space-2);
     min-block-size: 24px;
@@ -1049,12 +1053,15 @@
   }
 
   .school-tile__time {
+    flex: none;
+    inline-size: 5ch;
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .school-tile__dot {
+    flex: none;
     inline-size: var(--space-2);
     block-size: var(--space-2);
     border-radius: var(--radius-full);
@@ -1063,6 +1070,7 @@
 
   .school-tile__main {
     display: flex;
+    flex: 1 1 auto;
     align-items: baseline;
     gap: var(--space-1h);
     min-inline-size: 0;
@@ -1075,7 +1083,11 @@
     white-space: nowrap;
   }
 
+  /* The subject comes first: the room gives way long before it does. */
   .school-tile__room {
+    flex: 0 100 auto;
+    min-inline-size: 2ch;
+    max-inline-size: 45%;
     overflow: hidden;
     color: var(--color-text-secondary);
     text-align: end;
@@ -1122,6 +1134,15 @@
     align-items: center;
     gap: var(--space-2);
     min-block-size: 36px;
+  }
+
+  /* A finger needs 44px where the whole person is one short row (tiles/school.ts counts the same). */
+  @media (max-width: 639px) {
+    .school-tile__person--line,
+    .school-tile__person--status {
+      justify-content: center;
+      min-block-size: 44px;
+    }
   }
 
   .school-tile__stack {

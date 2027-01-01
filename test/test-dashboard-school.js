@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { markupOf } from './lit-markup.js';
-import { parseHtml, select, sheet } from './css-cascade.js';
+import { DESKTOP, PHONE, parseHtml, select, sheet } from './css-cascade.js';
 import { withOverview } from './overview-harness/index.js';
 
 register('./test-browser-loader.mjs', import.meta.url);
@@ -123,7 +123,7 @@ test('where not everybody gets a lesson, everybody gets one line instead of a he
     for (const size of ['1x1', '2x1']) {
       const layout = schoolLayout(pupils, size);
       assert.ok(layout.compact, size);
-      assert.ok(layout.px <= 3 * 54, `${size}: ${layout.px}px`);
+      assert.equal(layout.px, 4 * 48, `${size}: the taller phone rows drop nobody`);
       assert.deepEqual([layout.people.length, layout.more], [4, 0], `${size}: the fourth pupil does not drop out`);
     }
   });
@@ -148,6 +148,35 @@ test('a day without lessons to show says it in the head line, and the title is n
   const css = sheet('dashboard.css');
   const page = parseHtml(`<div class="dashboard">${markupOf(renderSchoolWidget(schedule([]), USERS, '1x2'))}</div>`);
   assert.equal(css.value(select(page, '.widget__title-text')[0], 'white-space'), 'normal');
+});
+
+test('on the phone a whole person is at least 44px high, the desktop stays as it was', () => {
+  const css = sheet('dashboard.css');
+  const tile = draw(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]));
+  const small = draw(schedule([lesson(1, '08:00', '08:45', 'Maths')]), '1x1');
+  for (const [node, here] of /** @type {[any, string]} */ ([[select(tile, '.school-tile__person')[0], '32px'], [select(small, '.school-tile__person')[0], '36px']])) {
+    assert.equal(css.value(node, 'min-block-size', { env: PHONE }), '44px');
+    assert.notEqual(css.value(node, 'min-block-size', { env: DESKTOP }), '44px', here);
+  }
+  const away = schoolPeople(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]), ORDER, 9 * 60);
+  const pupils = Array.from({ length: 4 }, (_, i) => ({ ...three()[1], userId: i + 1 }));
+  assert.deepEqual([schoolLayout(away, '1x2').px, schoolLayout(pupils, '1x1').px], [32, 160]);
+  onPhone(() => {
+    assert.equal(schoolLayout(away, '1x2').px, 44);
+    const compact = schoolLayout(pupils, '2x1');
+    assert.deepEqual([compact.people.length, compact.more, compact.px], [4, 0, 4 * 48]);
+  });
+});
+
+test('the subject comes before the room, the span stays on the first line, initials grow with the type', () => {
+  const css = sheet('dashboard.css');
+  const tile = draw(schedule([lesson(1, '08:00', '08:45', 'Maths'), lesson(2, '08:00', '08:45', 'Art', cancelled)]));
+  assert.equal(css.value(select(tile, '.school-tile__room')[0], 'flex'), '0 100 auto');
+  assert.equal(css.value(select(tile, '.school-tile__main')[0], 'flex'), '1 1 auto');
+  const [withLessons, status] = select(tile, '.school-tile__head');
+  assert.equal(css.value(withLessons, 'flex-wrap'), null);
+  assert.equal(css.value(status, 'flex-wrap'), 'wrap');
+  assert.match(String(css.value(select(tile, '.school-tile__avatar')[0], 'inline-size')), /^max\(.*2em\)$/);
 });
 
 test('it draws the running lesson marked by more than colour, a cancelled one struck with its word, and links the day', () => {
