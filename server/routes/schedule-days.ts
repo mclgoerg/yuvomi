@@ -15,10 +15,10 @@ import { date, id } from '../api/formats.ts';
 import { isAdminRequest } from '../middleware/require-admin.js';
 import { createLogger } from '../logger.js';
 import { nonMemberMessage } from '../services/household-members.js';
-import { scheduleData, fieldValuesFor } from '../services/schedule.js';
+import { scheduleData, fieldValuesFor, dropShownValues } from '../services/schedule.js';
 import { syncScheduleRemindersForUser } from '../services/schedule-reminders.js';
 import { applyEntryTimes, entryTimesOf, timesError, timesInput, TIMES_NEED_SHIFT_MESSAGE, type TimesColumn } from '../services/schedule-entry-times.ts';
-import { rejectedScheduleOwner, refuseForeignOwner, replaceFieldValues, validateFieldValues, SHIFT_TYPE_GONE_MESSAGE } from './schedule.js';
+import { rejectedScheduleOwner, refuseForeignOwner, replaceFieldValues, validateFieldValues, validateDetachedValues, restoreDetachedValues, SHIFT_TYPE_GONE_MESSAGE } from './schedule.js';
 import { answering, refuse } from './schedule-plans.ts';
 import type { Database } from '../authorize/index.ts';
 
@@ -33,7 +33,9 @@ const overrideOn = (database: Database, userId: number, dateKey: string) =>
 /** A stored row as the body that would write it again. */
 function bodyOf(database: Database, column: TimesColumn, entryType: 'override' | 'extra_shift', row: Row): Row {
   const times = entryTimesOf(database, column, [row.id]).get(row.id);
+  const detached = fieldValuesFor(database, entryType, [row.id], { detached: true }).get(row.id);
   return {
+    ...(detached ? { detached_field_values: detached } : {}),
     shift_type_id: row.shift_type_id,
     start_time: times?.start_time ?? null,
     end_time: times?.end_time ?? null,
@@ -60,6 +62,12 @@ function checkedFields(raw: unknown, typeId: number | null): [number, string][] 
   return fields.values as [number, string][];
 }
 
+function checkedDetached(raw: unknown): [number, string][] {
+  const detached = validateDetachedValues(raw);
+  if (detached.error) refuse(null, detached.error);
+  return detached.values as [number, string][];
+}
+
 const noteOf = (value: unknown): string | null => (value == null ? null : String(value).trim() || null);
 
 function removeRow(database: Database, table: 'schedule_overrides' | 'schedule_extra_shifts', entryType: 'override' | 'extra_shift', rowId: number) {
@@ -80,10 +88,13 @@ function writeMain(database: Database, userId: number, dateKey: string, main: Ro
   const times = checkedTimes({ ...main, start_time: main.start_time ?? null, end_time: main.end_time ?? null }, typeId);
   const sameType = old?.shift_type_id === typeId;
   const values = main.field_values === undefined && old && sameType ? null : checkedFields(main.field_values, typeId);
+  const detached = checkedDetached(main.detached_field_values);
+  if (old && !sameType) dropShownValues(database, 'override', old.id);
   const row = database.prepare(`INSERT INTO schedule_overrides (user_id, date_key, shift_type_id, note) VALUES (?, ?, ?, ?)
     ON CONFLICT(user_id, date_key) DO UPDATE SET shift_type_id = excluded.shift_type_id, note = excluded.note RETURNING id`)
     .get(userId, dateKey, typeId, noteOf(main.note)) as Row;
   if (values) replaceFieldValues('override', row.id, values);
+  restoreDetachedValues('override', row.id, detached);
   applyEntryTimes(database, 'override_id', row.id, { ...times, keep_lessons: main.keep_lessons ?? times.start_time != null });
   return previous;
 }
@@ -111,6 +122,7 @@ function writeExtras(database: Database, userId: number, actorId: number, dateKe
     assertShiftType(database, typeId);
     const times = checkedTimes(change, typeId);
     const values = change.field_values === undefined && typeId === old.shift_type_id ? null : checkedFields(change.field_values, typeId);
+    if (typeId !== old.shift_type_id) dropShownValues(database, 'extra_shift', old.id);
     database.prepare('UPDATE schedule_extra_shifts SET shift_type_id = ?, note = ?, reminder_offset_minutes = ? WHERE id = ?').run(
       typeId,
       change.note === undefined ? old.note : noteOf(change.note),
@@ -118,6 +130,7 @@ function writeExtras(database: Database, userId: number, actorId: number, dateKe
       old.id,
     );
     if (values) replaceFieldValues('extra_shift', old.id, values);
+    restoreDetachedValues('extra_shift', old.id, checkedDetached(change.detached_field_values));
     applyEntryTimes(database, 'extra_id', old.id, times);
   }
   for (const added of add) {
@@ -127,6 +140,7 @@ function writeExtras(database: Database, userId: number, actorId: number, dateKe
     const { id: extraId } = database.prepare('INSERT INTO schedule_extra_shifts (user_id, date_key, shift_type_id, note, reminder_offset_minutes, created_by) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
       .get(userId, dateKey, added.shift_type_id, noteOf(added.note), added.reminder_offset_minutes ?? null, actorId) as Row;
     replaceFieldValues('extra_shift', extraId, values);
+    restoreDetachedValues('extra_shift', extraId, checkedDetached(added.detached_field_values));
     applyEntryTimes(database, 'extra_id', extraId, times);
     undo.remove.push(extraId);
   }

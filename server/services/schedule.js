@@ -88,21 +88,41 @@ export function fieldsForShiftTypes(db, typeIds) {
   return map;
 }
 
+/** The table of each kind of entry that carries custom field values. */
+const VALUE_TABLES = { pattern_day: 'schedule_pattern_days', override: 'schedule_overrides', extra_shift: 'schedule_extra_shifts' };
+
+/** Whether the field of value row `v` is attached to the shift type of entry row `e`. */
+const ATTACHED = 'EXISTS (SELECT 1 FROM schedule_shift_type_fields f WHERE f.shift_type_id = e.shift_type_id AND f.custom_field_id = v.custom_field_id)';
+
 /**
  * Batch-Nachschlag ueber mehrere Vorkommen derselben Art, ohne N+1.
+ *
+ * A value whose field is not (or no longer) attached to the entry's shift type stays stored, so that attaching the
+ * field again brings it back, but it is not part of the entry: nothing shows it and no write would accept it.
+ * `detached` reads exactly those, for the undo of a removed entry.
  * @param {ReturnType<typeof import('../db.js').get>} db  die Verbindung des Aufrufers
  */
-export function fieldValuesFor(db, entryType, entryIds) {
+export function fieldValuesFor(db, entryType, entryIds, { detached = false } = {}) {
   const map = new Map();
   if (!entryIds.length) return map;
   // Die Liste geht als ein JSON-Parameter ein, ein Variablenlimit gibt es nicht.
   const entryIdList = sqlInList(entryIds);
-  const rows = db.prepare(`SELECT entry_id, custom_field_id, value FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id IN (${entryIdList.sql})`).all(entryType, entryIdList.param);
+  const rows = db.prepare(`SELECT v.entry_id, v.custom_field_id, v.value FROM schedule_custom_field_values v JOIN ${VALUE_TABLES[entryType]} e ON e.id = v.entry_id
+    WHERE v.entry_type = ? AND v.entry_id IN (${entryIdList.sql}) AND ${detached ? 'NOT ' : ''}${ATTACHED}`).all(entryType, entryIdList.param);
   for (const row of rows) {
     if (!map.has(row.entry_id)) map.set(row.entry_id, {});
     map.get(row.entry_id)[row.custom_field_id] = row.value;
   }
   return map;
+}
+
+/**
+ * Removes the values the entry shows with its current shift type; detached ones stay. Call it BEFORE the entry gets
+ * another shift type.
+ */
+export function dropShownValues(db, entryType, entryId) {
+  db.prepare(`DELETE FROM schedule_custom_field_values AS v WHERE v.entry_type = ? AND v.entry_id = ?
+    AND EXISTS (SELECT 1 FROM ${VALUE_TABLES[entryType]} e WHERE e.id = v.entry_id AND ${ATTACHED})`).run(entryType, entryId);
 }
 
 /**

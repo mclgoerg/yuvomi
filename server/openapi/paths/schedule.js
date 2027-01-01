@@ -102,6 +102,10 @@ const fieldValues = {
   additionalProperties: { type: ['string', 'null'], maxLength: MAX_FIELD_VALUE_LENGTH },
   description: `Values of the custom fields attached to the shift type, keyed by the custom field id (digit text). A value is text of at most ${MAX_FIELD_VALUE_LENGTH} characters as sent; \`null\` or empty means not set.`,
 };
+const detachedFieldValues = {
+  ...fieldValues,
+  description: 'Stored values of fields that are not attached to the shift type, as GET /schedule/overrides and `previous` of PUT /schedule/days answer them (only when there are any). They are not part of the entry; send them along to bring a removed entry back whole.',
+};
 const noteField = text(MAX_SCHEDULE_NOTE, true, 'A note; `null` or `""` means none.');
 const userIdField = bodyId('The household member, a whole number; `null` or left out is the caller. A member may only name themselves (else 403 before any other check).', { nullable: true });
 const optionalShiftTypeId = bodyId('The shift type, a whole number; `null` or left out is a free day.', { nullable: true });
@@ -159,6 +163,7 @@ const mainProperties = {
   start_time: mainTime('Own start of this day.'),
   end_time: mainTime('Own end of this day.'),
   keep_lessons: { type: 'boolean', description: 'The override replaces the rotation only; the lessons of plans stay. Left out: true when the body gives own times, else false.' },
+  detached_field_values: detachedFieldValues,
 };
 
 const overrideFields = {
@@ -410,7 +415,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/bulk': {
       put: op({
         summary: 'Write and clear many per-day overrides in one call',
-        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. A day's \`note\` and \`field_values\`, when sent, replace the stored ones. Left out, an existing note stays, and its custom field values stay while the shift type is unchanged and are cleared when it changes. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
+        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. A day's \`note\` and \`field_values\`, when sent, replace the stored ones. Left out, an existing note stays, and its custom field values stay while the shift type is unchanged and are cleared when it changes. Values of fields that are not attached to the shift type are never removed by a write, only with the entry. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({
@@ -425,7 +430,7 @@ function dayPaths() {
               items: {
                 type: 'object',
                 required: ['date_key', 'shift_type_id'],
-                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }), ...ownTimeFields, keep_lessons: keepLessons, note: overrideFields.note, field_values: fieldValues },
+                properties: { date_key: day('The day'), shift_type_id: bodyId('The shift type, a whole number; `null` is an explicit day off.', { nullable: true }), ...ownTimeFields, keep_lessons: keepLessons, note: overrideFields.note, field_values: fieldValues, detached_field_values: detachedFieldValues },
               },
             },
             clear: {
@@ -632,6 +637,7 @@ const changeItem = {
 };
 
 const dayExtraFields = {
+  detached_field_values: detachedFieldValues,
   shift_type_id: bodyId('The shift type, a whole number.'),
   note: noteField,
   reminder_offset_minutes: reminderOffset,

@@ -43,9 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   person shows only them. Narrow cells show the shift's name where it fits, and a new shift type gets a short word
   ("Night") instead of a letter.
 - **Where the old tabs went.** Overview is now Week (and Day). Shift types and custom fields, Statistics and the
-  schedule plans (now under Plans, as shift rotations) are in the ⋯ menu. Overrides are made in the day sheet, ranges and vacation with "+", and
-  extra shifts are edited in the day sheet. The old addresses redirect, and the overview tile and reminders open Day.
-- **In the calendar a school day is one entry** ("Schule · Mia 08:00 - 13:20") that lists its lessons when opened,
+  schedule plans (now under Plans, as shift rotations) are in the ⋯ menu. Overrides are made in the day sheet,
+  ranges and vacation with "+", and extra shifts are edited in the day sheet. The old addresses redirect, and the
+  overview tile and reminders open Day.
+- **In the calendar a school day is one entry** ("School · Mia · 08:00 - 13:20") that lists its lessons when opened,
   instead of one entry per lesson. The calendar feed contains the lessons; they get no start reminder.
 - **The overview's Schedule tile** shows one row per person with what runs now and what comes next. A night shift
   from yesterday counts as running until it ends.

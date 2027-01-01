@@ -21,7 +21,7 @@ import * as db from '../db.js';
 import { withTx } from '../db/tx.ts';
 import { collectErrors, date, id, str } from '../api/formats.ts';
 import { isAdminRequest } from '../middleware/require-admin.js';
-import { dateKeysInRange } from '../services/schedule.js';
+import { dateKeysInRange, dropShownValues } from '../services/schedule.js';
 import { daysBetweenDateKeys } from '../utils/timezone.js';
 import { syncScheduleRemindersForUser } from '../services/schedule-reminders.js';
 import { validateFieldValues, replaceFieldValues, fieldValuesFor, rejectedScheduleOwner, refuseForeignOwner, RANGE_REVERSED_MESSAGE, SHIFT_TYPE_GONE_MESSAGE, rangeReason } from './schedule.js';
@@ -156,6 +156,7 @@ router.put('/:id', validateRequest(), (req, res) => {
   const times = timesInput(req.body); const wrongTimes = timesError(times, typeId.value ?? null); if (wrongTimes) errors.push(wrongTimes);
   if (errors.length) return fail(res, 400, errors.join(' '));
   withTx(database, () => {
+    if (req.body?.field_values !== undefined) dropShownValues(database, 'extra_shift', old.id);
     database.prepare('UPDATE schedule_extra_shifts SET date_key=?, shift_type_id=?, note=?, reminder_offset_minutes=? WHERE id=?').run(dateKey.value, typeId.value, note.value, offset.value, old.id);
     if (req.body?.field_values !== undefined) replaceFieldValues('extra_shift', old.id, fields.values);
     applyEntryTimes(database, 'extra_id', old.id, times);

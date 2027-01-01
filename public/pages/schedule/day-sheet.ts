@@ -433,6 +433,8 @@ const restoredDay = (row: any) => ({
   shift_type_id: row.shift_type_id ?? null,
   note: row.note ?? null,
   field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+  // Values of fields taken off the shift type: kept by the server, brought back with the removed day.
+  ...(row.detached_field_values ? { detached_field_values: row.detached_field_values } : {}),
   start_time: row.start_time ?? null,
   end_time: row.end_time ?? null,
   keep_lessons: Boolean(row.keep_lessons),
