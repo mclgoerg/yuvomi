@@ -115,6 +115,8 @@ export function renderWeek(wide: boolean) {
   const start = days.includes(todayKey()) ? days.indexOf(todayKey()) : 0;
   // From five people on a phone the columns close up, so that six fit without scrolling.
   const dense = !wide && cols.length >= 5;
+  // Three and four keep the usual columns, but their heads may stand stacked (week-close.css says when).
+  const stack = !wide && (cols.length === 3 || cols.length === 4);
   const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', !wide))).join('');
   // A phone's day column is too narrow for a holiday's name: it gets a row of its own above the day.
   // It stands once above the first of its days, not above each, so the days stay on the screen.
@@ -133,7 +135,7 @@ export function renderWeek(wide: boolean) {
     if (typeof row !== 'string') return `<tr>${personHead(row, 'row')}${cells}</tr>`;
     return `${holidayRow(row)}<tr>${dayHead(row, 'th', 'row', false)}${cells}</tr>`;
   }).join('');
-  return `${wide ? '' : freeLine}<div class="sv-weekwrap${dense ? ' sv-weekwrap--dense' : ''}" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}${dense ? ' sv-week--dense' : ''}" style="--sv-cols:${cols.length}" data-grid>`
+  return `${wide ? '' : freeLine}<div class="sv-weekwrap${dense ? ' sv-weekwrap--dense' : ''}" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}${dense ? ' sv-week--dense' : ''}${stack ? ` sv-week--stack-${cols.length}` : ''}" style="--sv-cols:${cols.length}" data-grid>`
     + `<caption class="sr-only">${esc(t('schedule.views.week'))}</caption>`
     + `<thead><tr><td class="sv-week__corner"></td>${head}</tr>${wide ? holidayBars(days) : ''}</thead><tbody>${body}</tbody></table></div>${wide ? freeLine : ''}`;
 }

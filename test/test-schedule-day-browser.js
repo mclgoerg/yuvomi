@@ -446,13 +446,15 @@ for (const [count, width] of [[5, 320], [5, 375], [5, 393], [5, 430], [6, 375], 
   }));
 }
 
-test('week: four people fit a 375px phone, no name cut', () => onWeek(4, 375, async (page) => {
-  const found = await week(page);
-  assert.equal(found.columns, 4);
-  assert.equal(found.scroll, found.client, 'nothing to scroll to');
-  assert.deepEqual(found.over.filter((text) => text.startsWith('sv-person')), [], 'no name cut');
-  assert.equal(await page.$('.sv-week--dense'), null);
-}));
+for (const [count, width] of [[3, 320], [3, 375], [4, 375], [4, 393], [4, 430]]) {
+  test(`week: ${count} people on a ${width}px phone, no name cut`, () => onWeek(count, width, async (page) => {
+    const found = await week(page);
+    assert.equal(found.columns, count);
+    assert.equal(found.scroll, found.client, 'nothing to scroll to');
+    assert.deepEqual(found.over.filter((/** @type {string} */ text) => text.startsWith('sv-person')), [], 'no name cut');
+    assert.equal(await page.$('.sv-week--dense'), null);
+  }));
+}
 
 test('week: up to four people the columns stay as they were', () => onWeek(4, 393, async (page) => {
   assert.equal(await page.$('.sv-week--dense'), null);
