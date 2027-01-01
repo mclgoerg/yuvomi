@@ -121,6 +121,8 @@ export function openExtraGroupEditModal(group: any, { onClose }: { onClose?: () 
     + '<input type="hidden" name="user_id" value="' + esc(String(group.user_id)) + '">'
     // Own times of the shifts (leaving early): they stay as long as the shift type does.
     + (group.start_time ? '<input type="hidden" name="own_times" value="' + esc(`${group.shift_type_id} ${group.start_time} ${group.end_time}`) + '">' : '')
+    // Values of fields taken off the shift type: the new rows take them over while the type stays.
+    + (group.detached_field_values ? '<input type="hidden" name="detached" value="' + esc(JSON.stringify([group.shift_type_id, group.detached_field_values])) + '">' : '')
     + formField(t('schedule.owner'), '<input class="form-input" readonly value="' + esc(userName(group.user_id)) + '">')
     + formField(t('schedule.rangeFrom'), '<yuvomi-datepicker required name="from" type="date" label="' + esc(t('schedule.rangeFrom')) + '" value="' + esc(group.from) + '"></yuvomi-datepicker>')
     + formField(t('schedule.rangeTo'), '<yuvomi-datepicker required name="to" type="date" label="' + esc(t('schedule.rangeTo')) + '" value="' + esc(group.to) + '"></yuvomi-datepicker>')
@@ -221,12 +223,14 @@ async function saveCreatedScheduleNow(event: UiEvent) {
   if (reportReversedRange(form, data)) return;
   // The dialog that was sent from: only it closes at the end (#1997).
   const modalContext = captureModalContext();
+  const [detachedType, detached] = data.detached ? JSON.parse(data.detached) : [];
   const payload = () => ({
     user_id: Number(data.user_id),
     shift_type_id: Number(data.shift_type_id),
     note: data.note,
     reminder_offset_minutes: form.elements.reminder_enabled.checked ? Number(data.reminder_offset_minutes) : null,
     field_values: collectFieldValues(form),
+    ...(detachedType === Number(data.shift_type_id) ? { detached_field_values: detached } : {}),
   });
   try {
     if (form.dataset.form === 'extra-create') {

@@ -34,7 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **For API clients:** dated plans, subjects and single-lesson changes (`/api/v1/schedule/plans`, `/subjects`,
   `/day-changes`), writing or clearing up to 366 days of one person at once (`PUT /overrides/bulk`), one day written
   as a whole (`PUT /days/{dateKey}`), and own start and end times on overrides and extra shifts. Entries from a plan
-  have `source: "plan"`.
+  have `source: "plan"`. A custom field taken off a shift type keeps its recorded values for when it comes back;
+  until then `field_values` does not contain them.
 
 ### Changed
 - **The Schedule is one switch: Day, Week, Month.** It opens on the one you used last. **Day** shows a week strip,

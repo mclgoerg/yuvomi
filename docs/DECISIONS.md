@@ -409,12 +409,13 @@ list of lessons on weekdays or dates, with a validity and pauses.
 
 What still holds: one module and no second one; nothing is materialised, plans are computed on read; one place resolves
 a day (`scheduleData()` in `server/services/schedule.js`, which the entries, the calendar, the feed, the reminders and
-the overview all go through); the position in a cycle is computed by `cyclePosition()` alone, which the week letter of
+the overview all go through); the server computes the position in a cycle with `cyclePosition()` alone, which the week letter of
 a plan uses too. The anchor answers which week is which, the gap #1018 left open.
 
 What changes against the text above: a `week_index` column and an anchored week cycle exist, on plans, and a second
 source of entries stands beside the Schedule pattern. The plan editor repeats the week letter in the browser
-(`weekIndexOf()` in `public/pages/schedule/plan-model.ts`) to show it before anything is saved;
+(`weekIndexOf()` in `public/pages/schedule/plan-model.ts`) to show it before anything is saved, and the
+rotation editor the cycle position (`cyclePositionOf()` in `public/pages/schedule/rotation.ts`);
 `npm run test:schedule-plan-editor` holds it to the server's answer.
 
 ### Where the rule lives

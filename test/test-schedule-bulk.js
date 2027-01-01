@@ -111,7 +111,6 @@ test('field values stay while the shift type is unchanged and are cleared when i
   assert.equal(res.status, 200);
   assert.deepEqual(valueRows(), [{ entry_id: keep, custom_field_id: fieldId, value: 'North' }]);
   // Type changes back: the cleared value does not come back, a day off clears too.
-  database.prepare('UPDATE schedule_overrides SET shift_type_id = ? WHERE id = ?').run(early, change);
   insertValue.run(change, fieldId);
   await bulk({ user_id: ALICE.id, days: [{ date_key: '2027-01-05', shift_type_id: null }], clear: [] });
   assert.deepEqual(valueRows().map((/** @type {any} */ v) => v.entry_id), [keep]);

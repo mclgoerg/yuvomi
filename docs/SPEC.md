@@ -6158,12 +6158,12 @@ single-resource responses) embed each type's `fields: [{id, name, position, show
 ordered by `position`.
 
 **Values of a field taken off a shift type stay stored** and are back when the field is attached again.
-While it is off they are no part of the entry: no read shows them in `field_values`, no write accepts
-or drops them, and they stay through a change of shift type (a rotation's days keep them where place
-and shift type stay). They go with the entry or with the field. `GET /overrides` and `previous` of
-`PUT /days/{dateKey}` name them as `detached_field_values` (only when there are any), and
-`PUT /overrides/bulk` and `PUT /days/{dateKey}` take that back, so an undo restores a removed entry
-whole.
+While it is off they are no part of the entry: no read shows them in `field_values`, and a write that
+keeps the shift type leaves them (a rotation's days keep them where place and shift type stay). Another
+shift type removes them with the other values, and they go with the entry or with the field.
+`GET /overrides`, `GET /extras` and `previous` of `PUT /days/{dateKey}` name them as
+`detached_field_values` (only when there are any); `PUT /overrides/bulk`, `PUT /days/{dateKey}`,
+`POST /extras` and `POST /extras/fill` take that back, so an undo or a rewritten extra shift keeps them.
 
 **Frontend:** the shift type dialog (`type-dialog.ts`) carries a "Custom fields" section
 (`shiftTypeFieldsEditor()`), only rendered when the household has defined at least one field — a

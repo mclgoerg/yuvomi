@@ -104,7 +104,7 @@ const fieldValues = {
 };
 const detachedFieldValues = {
   ...fieldValues,
-  description: 'Stored values of fields that are not attached to the shift type, as GET /schedule/overrides and `previous` of PUT /schedule/days answer them (only when there are any). They are not part of the entry; send them along to bring a removed entry back whole.',
+  description: 'Stored values of fields that are not attached to the shift type, as GET /schedule/overrides, GET /schedule/extras and `previous` of PUT /schedule/days answer them (only when there are any). They are not part of the entry; send them along when the entry is written anew with the same shift type.',
 };
 const noteField = text(MAX_SCHEDULE_NOTE, true, 'A note; `null` or `""` means none.');
 const userIdField = bodyId('The household member, a whole number; `null` or left out is the caller. A member may only name themselves (else 403 before any other check).', { nullable: true });
@@ -415,7 +415,7 @@ function dayPaths() {
     '/api/v1/schedule/overrides/bulk': {
       put: op({
         summary: 'Write and clear many per-day overrides in one call',
-        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. A day's \`note\` and \`field_values\`, when sent, replace the stored ones. Left out, an existing note stays, and its custom field values stay while the shift type is unchanged and are cleared when it changes. Values of fields that are not attached to the shift type are never removed by a write, only with the entry. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
+        description: `For the month editor: \`days\` upserts one override per date (\`shift_type_id: null\` is an explicit day off), \`clear\` removes the override of a date (a date without one is skipped). One transaction, so a refused body writes nothing, and one reminder resync afterwards. Own times and \`keep_lessons\` of a day are kept or set like on PUT /overrides/{dateKey}. A day's \`note\` and \`field_values\`, when sent, replace the stored ones. Left out, an existing note stays, and its custom field values stay while the shift type is unchanged and are cleared when it changes. Values of fields that are not attached to the shift type stay while the shift type does; another shift type removes them with the rest. \`days\` and \`clear\` together name at most ${MAX_BULK_OVERRIDE_DAYS} dates and no date may appear twice (400, reasons \`schedule_bulk_too_many_days\`, \`schedule_bulk_duplicate_day\`). Answers \`written\` (the days upserted) and \`cleared\` (the overrides actually removed).${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
         requestBody: body({
@@ -476,7 +476,7 @@ function dayPaths() {
         description: `Additive to whatever the primary slot resolves for that day - never an upsert, so multiple extras (even sharing a shift type) may exist on the same date. Addressed by its own id, not by (user_id, date_key) like overrides.${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
-        requestBody: body({ required: ['date_key', 'shift_type_id'], properties: { date_key: day('The day'), ...extraFields } }),
+        requestBody: body({ required: ['date_key', 'shift_type_id'], properties: { date_key: day('The day'), ...extraFields, detached_field_values: detachedFieldValues } }),
         responses: answers(201, 'Extra shift added', FORBIDDEN),
       }),
     },
@@ -486,7 +486,7 @@ function dayPaths() {
         description: `An insert loop, not an upsert - every day in range gets its own new row. Writes real rows, capped at 100 days like /overrides/fill. A range whose \`from\` lies after \`to\` is refused with 400 and reason \`range_reversed\`.${OWNER_NOTE}`,
         tag: 'Schedule',
         stateChanging: true,
-        requestBody: body({ required: ['from', 'to', 'shift_type_id'], properties: { from: day('The first day'), to: day('The last day, inclusive,'), ...extraFields } }),
+        requestBody: body({ required: ['from', 'to', 'shift_type_id'], properties: { from: day('The first day'), to: day('The last day, inclusive,'), ...extraFields, detached_field_values: detachedFieldValues } }),
         responses: answers(200, 'Extra shifts added', FORBIDDEN),
       }),
     },
