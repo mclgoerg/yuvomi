@@ -154,9 +154,9 @@ test('on the phone a whole person is at least 44px high, the desktop stays as it
   const css = sheet('dashboard.css');
   const tile = draw(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]));
   const small = draw(schedule([lesson(1, '08:00', '08:45', 'Maths')]), '1x1');
-  for (const [node, here] of /** @type {[any, string]} */ ([[select(tile, '.school-tile__person')[0], '32px'], [select(small, '.school-tile__person')[0], '36px']])) {
+  for (const node of [select(tile, '.school-tile__person')[0], select(small, '.school-tile__person')[0]]) {
     assert.equal(css.value(node, 'min-block-size', { env: PHONE }), '44px');
-    assert.notEqual(css.value(node, 'min-block-size', { env: DESKTOP }), '44px', here);
+    assert.notEqual(css.value(node, 'min-block-size', { env: DESKTOP }), '44px');
   }
   const away = schoolPeople(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]), ORDER, 9 * 60);
   const pupils = Array.from({ length: 4 }, (_, i) => ({ ...three()[1], userId: i + 1 }));
