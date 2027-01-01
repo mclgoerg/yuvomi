@@ -62,7 +62,7 @@ function checkedFields(raw: unknown, typeId: number | null): [number, string][] 
 }
 
 function checkedDetached(raw: unknown): [number, string][] {
-  const detached = validateDetachedValues(raw);
+  const detached = validateDetachedValues(raw as Record<string, unknown> | undefined);
   if (detached.error) refuse(null, detached.error);
   return detached.values as [number, string][];
 }

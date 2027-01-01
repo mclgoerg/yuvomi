@@ -215,7 +215,7 @@ test('a field taken off a shift type keeps its values: hidden, untouched by ever
   const { default: daysRouter } = await import('../server/routes/schedule-days.ts');
   const { default: extrasRouter } = await import('../server/routes/schedule-extras.js');
   const more = express();
-  more.use((req, _res, next) => { req.authUserId = ADMIN.id; req.authRole = ADMIN.role; req.session = { userId: ADMIN.id, role: ADMIN.role }; next(); });
+  more.use((/** @type {any} */ req, /** @type {any} */ _res, /** @type {() => void} */ next) => { req.authUserId = ADMIN.id; req.authRole = ADMIN.role; req.session = { userId: ADMIN.id, role: ADMIN.role }; next(); });
   more.use(express.json(), defaultEmptyBody);
   more.use('/api/v1/schedule/extras', extrasRouter);
   more.use('/api/v1/schedule', daysRouter, scheduleRouter);
@@ -234,7 +234,7 @@ test('a field taken off a shift type keeps its values: hidden, untouched by ever
   const typeB = (await api('POST', '/shift-types', { name: 'Detach B', start_time: '14:00', end_time: '22:00', color: '#D946EF' })).id;
   const keep = (await api('POST', '/custom-fields', { name: 'Keeps' })).id;
   const gone = (await api('POST', '/custom-fields', { name: 'Comes off' })).id;
-  const attach = (/** @type {number} */ type, /** @type {number[]} */ fields) => api('PUT', `/shift-types/${type}/fields`, { fields: fields.map((id, position) => ({ custom_field_id: id, position, show_in_overlay: false })) });
+  const attach = (/** @type {number} */ type, /** @type {number[]} */ fields) => api('PUT', `/shift-types/${type}/fields`, { fields: fields.map((/** @type {number} */ id, /** @type {number} */ position) => ({ custom_field_id: id, position, show_in_overlay: false })) });
   await attach(typeA, [keep, gone]);
   await attach(typeB, [keep]);
   const both = { [keep]: 'stays', [gone]: 'Maths' };
@@ -251,10 +251,10 @@ test('a field taken off a shift type keeps its values: hidden, untouched by ever
   untouched('taking the field off');
 
   const rows = await api('GET', '/overrides?user_id=1&from=2032-01-01&to=2032-01-04');
-  assert.deepEqual(rows.map((row) => row.field_values), [shown, shown, shown, shown]);
+  assert.deepEqual(rows.map((/** @type {any} */ row) => row.field_values), [shown, shown, shown, shown]);
   assert.deepEqual(rows[0].detached_field_values, { [gone]: 'Maths' });
   const entries = (await api('GET', '/entries?user_id=1&from=2032-01-01&to=2032-02-02')).entries;
-  assert.ok(entries.length >= 6 && entries.every((entry) => !(String(gone) in entry.field_values)), 'no entry shows it');
+  assert.ok(entries.length >= 6 && entries.every((/** @type {any} */ entry) => !(String(gone) in entry.field_values)), 'no entry shows it');
   assert.deepEqual((await api('GET', `/patterns/${pattern}/days`))[0].field_values, shown);
   assert.deepEqual((await api('GET', '/extras?user_id=1&from=2032-01-05&to=2032-01-05'))[0].field_values, shown);
 
@@ -287,7 +287,7 @@ test('a field taken off a shift type keeps its values: hidden, untouched by ever
   untouched('removing and undoing');
 
   await attach(typeA, [keep, gone]);
-  assert.deepEqual((await api('GET', '/overrides?user_id=1&from=2032-01-01&to=2032-01-04')).map((row) => row.field_values), [both, both, both, both]);
+  assert.deepEqual((await api('GET', '/overrides?user_id=1&from=2032-01-01&to=2032-01-04')).map((/** @type {any} */ row) => row.field_values), [both, both, both, both]);
   assert.deepEqual((await api('GET', `/patterns/${pattern}/days`))[0].field_values, both);
   assert.deepEqual((await api('GET', '/extras?user_id=1&from=2032-01-05&to=2032-01-05'))[0].field_values, both);
 });

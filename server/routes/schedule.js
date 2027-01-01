@@ -299,20 +299,25 @@ export function replaceFieldValues(entryType, entryId, values) {
 
 /**
  * `detached_field_values` of a body, as an undo sends it back: values no field of the shift type asks for.
+ * @param {Record<string, unknown>|null|undefined} raw
  * @returns {{ values: Array<[number, string]>, error: string|null }}
  */
 export function validateDetachedValues(raw) {
+  /** @type {Array<[number, string]>} */
   const values = [];
   for (const [key, value] of Object.entries(raw ?? {})) {
     const fieldId = id(key, 'detached_field_values key');
     const parsed = fieldValue(value);
     if (fieldId.error || parsed.error) return { values: [], error: fieldId.error ?? parsed.error };
-    if (parsed.value != null) values.push([fieldId.value, parsed.value]);
+    if (parsed.value != null) values.push([Number(fieldId.value), String(parsed.value)]);
   }
   return { values, error: null };
 }
 
-/** Puts such values back. A field deleted meanwhile is skipped, a value written in the same request wins. */
+/**
+ * Puts such values back. A field deleted meanwhile is skipped, a value written in the same request wins.
+ * @param {string} entryType @param {number|bigint} entryId @param {Array<[number, string]>} values
+ */
 export function restoreDetachedValues(entryType, entryId, values) {
   const insert = db.get().prepare(`INSERT OR IGNORE INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value)
     SELECT ?, ?, id, ? FROM schedule_custom_fields WHERE id = ?`);

@@ -5,9 +5,10 @@ import { memberOrderSql } from './household-members.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
 import { planEntries } from './schedule-plans.ts';
 import { entryTimesOf } from './schedule-entry-times.ts';
-import { cyclePosition } from './schedule-cycle.js';
+import { cyclePosition } from './schedule-cycle.ts';
 
 export { cyclePosition };
+
 
 export function dateKeysInRange(from, to) {
   const count = daysBetweenDateKeys(from, to);
@@ -84,7 +85,7 @@ export function fieldsForShiftTypes(db, typeIds) {
   return map;
 }
 
-/** The table of each kind of entry that carries custom field values. */
+/** The table of each kind of entry that carries custom field values. @type {Record<string, string>} */
 const VALUE_TABLES = { pattern_day: 'schedule_pattern_days', override: 'schedule_overrides', extra_shift: 'schedule_extra_shifts' };
 
 /** Whether the field of value row `v` is attached to the shift type of entry row `e`. */
