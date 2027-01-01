@@ -201,7 +201,7 @@ function nowLine(person: SchoolPerson) {
 /** `fill`: the line does not fit the size; it stands there as the `fill`-th one a stretched tile takes. */
 function lessonLine(lesson: SchoolLesson, fill: number | null = null) {
   const state = lesson.cancelled ? 'cancelled' : lesson.state;
-  return html`<span class="school-tile__lesson school-tile__lesson--${state}${lesson.state === 'past' ? ' is-past' : ''}" data-fill-row=${fill ?? nothing}>
+  return html`<span class="school-tile__lesson school-tile__lesson--${state}${lesson.state === 'past' ? ' is-past' : ''}" ?data-fill-row=${fill !== null} data-fill-place=${fill ?? nothing}>
     <span class="school-tile__time">${lesson.start}</span>
     <span class="school-tile__dot" style="--schedule-color:${lesson.color || 'var(--color-border)'}" aria-hidden="true"></span>
     <span class="school-tile__main"><span class="school-tile__name">${state === 'now' ? html`<span class="sr-only">${t('schedule.today.now')} </span>` : nothing}${lesson.name}</span>${lesson.words ? html` <span class="school-tile__word">${lesson.words}</span>` : nothing}</span>

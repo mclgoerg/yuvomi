@@ -186,7 +186,7 @@ const stretched = async (/** @type {any} */ data, size = '1x2') => {
   const tile = draw(data, size);
   const marks = (/** @type {any} */ node) => {
     const on = new Set();
-    return { node, on, dataset: { fillRow: node.getAttribute('data-fill-row') }, toggleAttribute: (/** @type {string} */ name, /** @type {boolean} */ yes) => { if (yes) on.add(name); else on.delete(name); } };
+    return { node, on, dataset: { fillPlace: node.getAttribute('data-fill-place') }, toggleAttribute: (/** @type {string} */ name, /** @type {boolean} */ yes) => { if (yes) on.add(name); else on.delete(name); } };
   };
   const rows = select(tile, '[data-fill-row]').map(marks);
   const within = (/** @type {any} */ scope) => rows.filter((row) => select(scope, '[data-fill-row]').includes(row.node));
@@ -197,7 +197,7 @@ const stretched = async (/** @type {any} */ data, size = '1x2') => {
       closest: () => ({ querySelectorAll: () => within(scope).filter((row) => row.on.has('data-fill-on')) }), scope,
     });
   });
-  const el = /** @type {any} */ ({ dataset: {}, querySelectorAll: (/** @type {string} */ sel) => (sel === '[data-fill-row]' ? rows : sel === '[data-fill-more]' ? more : []) });
+  const el = /** @type {any} */ ({ dataset: {}, querySelectorAll: (/** @type {string} */ sel) => (sel === '[data-fill-row]' || sel === '[data-fill-place]' ? rows : sel === '[data-fill-more]' ? more : []) });
   const [widget] = select(tile, '.widget');
   return {
     widget, rows,

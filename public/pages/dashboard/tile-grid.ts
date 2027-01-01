@@ -614,13 +614,14 @@ export function applyRowFill(grid: HTMLElement, { editing = false, columns: know
 /* Zeigt die ersten `k` Zusatzzeilen einer Kachel (U14) und zaehlt "+N weitere"
  * herunter. Schreibt nur, was sich aendert; liest kein Layout.
  * Die ersten sind die in Dokumentreihenfolge, ausser eine Zeile nennt ihren
- * Platz (`data-fill-row="2"`); in einem `data-fill-scope` zaehlt "+N weitere"
+ * Platz (`data-fill-place="2"`, neben `data-fill-row`); in einem `data-fill-scope` zaehlt "+N weitere"
  * nur dessen Zeilen (Schulkachel: eine Zahl je Person). */
 export function showFillRows(el: HTMLElement, k: number) {
   if ((Number(el.dataset.fillShown) || 0) === k) return;
   if (k) el.dataset.fillShown = String(k);
   else delete el.dataset.fillShown;
-  el.querySelectorAll<HTMLElement>('[data-fill-row]').forEach((row, i) => row.toggleAttribute('data-fill-on', Number(row.dataset?.fillRow || i) < k));
+  el.querySelectorAll('[data-fill-row]').forEach((row, i) => row.toggleAttribute('data-fill-on', i < k));
+  el.querySelectorAll<HTMLElement>('[data-fill-place]').forEach((row) => row.toggleAttribute('data-fill-on', Number(row.dataset.fillPlace) < k));
   el.querySelectorAll('[data-fill-group]').forEach((group) => group.toggleAttribute('data-fill-on', k > 0));
   for (const more of el.querySelectorAll<HTMLElement>('[data-fill-more]')) {
     more.dataset.moreBase ??= more.textContent as string;
