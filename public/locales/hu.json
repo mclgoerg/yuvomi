@@ -3716,7 +3716,7 @@
         "pageDisplaysDescription": "Fali táblagép létrehozása, eszköz párosítása és hozzáférésének visszavonása.",
         "sheetDashboardDescription": "A lejárt visszaszámlálások türelmi idejének beállítása az áttekintésen.",
         "sheetCalendarDescription": "Saját eseménybeállítások, előfizetések és exportok, valamint ünnepnapok és hétkezdet.",
-        "sheetScheduleDescription": "Műszakok és órarendek. Annak kiválasztása, milyen gyors indítási sablonokat kínál a beosztás.",
+        "sheetScheduleDescription": "Annak kiválasztása, milyen gyors indítási sablonokat kínál a beosztás.",
         "sheetTasksDescription": "Saját emlékeztetőlista új feladatokhoz, részfeladatok és emlékeztető-szinkronizálás.",
         "sheetBudgetDescription": "Személyes költségvetések bekapcsolása megosztott tételekkel.",
         "sheetDocumentsDescription": "Az új dokumentumok tárolási helyének beállítása és külső dokumentumkezelés csatlakoztatása.",
