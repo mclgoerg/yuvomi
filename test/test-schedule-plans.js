@@ -168,9 +168,21 @@ test('a single date item happens once', async () => {
   assert.deepEqual(titles(await entries('2027-01-01', '2027-02-01')), ['2027-01-15 Exam']);
 });
 
+test('a new plan without a date starts on the day of the household, not of UTC', async () => {
+  setting('household_timezone', 'Europe/Berlin');
+  mock.timers.setTime(Date.parse('2027-01-10T23:30:00Z'));
+  try {
+    const made = await ok('POST', '/plans', { user_id: sam, name: 'School', category: 'school', items: [item(1, 'Maths')] });
+    assert.equal(made.anchor_date, '2027-01-11');
+  } finally {
+    mock.timers.setTime(NOW.getTime());
+    setting('household_timezone', 'UTC');
+  }
+});
+
 test('school and public holidays pause the plans that ask for it, in the own region while switched on', async () => {
   setting('holiday_country', 'DE');
-  setting('holiday_extra_regions', JSON.stringify([{ country: 'AT' }]));
+  setting('holiday_extra_regions', JSON.stringify([{ country: 'AT', color: '#123456' }]));
   setting('holiday_show_public', '1');
   setting('holiday_show_school', '1');
   run("INSERT INTO holiday_cache (type, country, start_date, end_date, name, year) VALUES ('public', 'DE', '2027-01-11', '2027-01-11', 'Feast', 2027)");

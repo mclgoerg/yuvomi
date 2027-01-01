@@ -12,7 +12,6 @@ import express from 'express';
 import { validateRequest } from '../api/validate-request.ts';
 import { withTx } from '../db/tx.ts';
 import { date, id } from '../api/formats.ts';
-import { isAdminRequest } from '../middleware/require-admin.js';
 import { createLogger } from '../logger.js';
 import { nonMemberMessage } from '../services/household-members.js';
 import { scheduleData, fieldValuesFor, dropShownValues } from '../services/schedule.js';
@@ -155,7 +154,6 @@ router.put('/days/:dateKey', refuseForeignOwner('body'), validateRequest(), answ
   if (user.error) refuse(null, user.error);
   const userId = user.value!;
   const dateKey = key.value!;
-  if (!isAdminRequest(req) && userId !== actorId) refuse(null, 'Forbidden.', 403);
   if (!database.prepare('SELECT 1 FROM users WHERE id = ?').get(userId)) refuse(null, 'user_id does not exist.');
   const { main, extras } = req.body ?? {};
   if ((main || extras?.add?.length) && rejectedScheduleOwner(database, userId)) refuse(null, nonMemberMessage([userId]));

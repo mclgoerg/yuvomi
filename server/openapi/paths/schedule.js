@@ -208,7 +208,7 @@ function shiftTypePaths() {
     '/api/v1/schedule/entries': {
       get: op({
         summary: 'Resolve schedule entries for a date range',
-        description: 'Computed from patterns and overrides at read time; nothing is written to the calendar. The range is capped at 731 days.',
+        description: 'Computed at read time from rotations, overrides, extra shifts and timetable plans; nothing is written to the calendar. The range is capped at 731 days.',
         tag: 'Schedule',
         params: [queryDay('from', true), queryDay('to', true), queryUserId('Limit to one household member; an unknown one answers 404.'),
           { name: 'hidden_days', in: 'query', required: false, description: 'Also answer `hidden_days`: per plan (`user_id`, `plan_id`, `date_key`, the plan\'s `category` and `kind`) the days on which only a day override keeps the plan from having an entry.', schema: { type: 'string', enum: ['1'] } }],

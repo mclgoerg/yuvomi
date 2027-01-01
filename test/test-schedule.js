@@ -221,6 +221,8 @@ test('GET /entries embeds field_values (keyed correctly per source) and each shi
 test('fieldValuesFor() resolves an entry-id list larger than one chunk without throwing', () => {
   const type = database.prepare("INSERT INTO schedule_shift_types (name, start_time, end_time, color) VALUES ('Chunk type', '08:00', '09:00', '#080808')").run().lastInsertRowid;
   const field = database.prepare("INSERT INTO schedule_custom_fields (name) VALUES ('Chunk field')").run().lastInsertRowid;
+  // Attached: a value of a field the shift type does not carry is not read (see fieldValuesFor()).
+  database.prepare('INSERT INTO schedule_shift_type_fields (shift_type_id, custom_field_id, position) VALUES (?, ?, 0)').run(type, field);
   const COUNT = 600;
   const insertOverride = database.prepare('INSERT INTO schedule_overrides (user_id, date_key, shift_type_id) VALUES (?, ?, ?)');
   const insertValue = database.prepare("INSERT INTO schedule_custom_field_values (entry_type, entry_id, custom_field_id, value) VALUES ('override', ?, ?, ?)");

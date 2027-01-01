@@ -2,8 +2,8 @@
  * Test: a household without plans, subjects, day changes or own times gets the
  * same answers as before from every reader of the schedule.
  *
- * test/fixtures/schedule-compat.json was recorded with this file against the
- * build before plans existed (468c47698) and is never rewritten to make a
+ * test/fixtures/schedule-compat.json was recorded with this file before plans
+ * existed and matches the answers of v2.104.0. It is never rewritten to make a
  * change pass. Record again only when a change to today's answers is wanted:
  *   SCHEDULE_COMPAT_WRITE=1 npm run test:schedule-compat
  * Readers: the read routes of /schedule, the ICS feed, the reminder sync and the

@@ -6150,14 +6150,20 @@ reads `show_in_overlay`, are fully wired now (see below).
 
 **Attaching fields to a shift type.** `PUT /api/v1/schedule/shift-types/{id}/fields` (body
 `{fields: [{custom_field_id, position, show_in_overlay}]}`) always replaces the shift type's whole
-attachment set in one transaction **and deletes the stored values of every field that is no longer
-attached** on that type's overrides, pattern days and extra shifts (a value of a detached field would
-be rejected as "not attached" the next time a client sent it back) — same shape as `PUT /patterns/{id}/days`, for the same reason
+attachment set in one transaction — same shape as `PUT /patterns/{id}/days`, for the same reason
 (no natural way to tell "unchanged" from "removed" apart in a submitted list). Rejects a
 `custom_field_id` that doesn't exist or repeats within one payload. Guarded by `ownTypeOrAdmin()` on
 the shift type, same rule as editing the type itself. `GET /shift-types` (and the `POST`/`PUT`
 single-resource responses) embed each type's `fields: [{id, name, position, show_in_overlay}]`,
 ordered by `position`.
+
+**Values of a field taken off a shift type stay stored** and are back when the field is attached again.
+While it is off they are no part of the entry: no read shows them in `field_values`, no write accepts
+or drops them, and they stay through a change of shift type (a rotation's days keep them where place
+and shift type stay). They go with the entry or with the field. `GET /overrides` and `previous` of
+`PUT /days/{dateKey}` name them as `detached_field_values` (only when there are any), and
+`PUT /overrides/bulk` and `PUT /days/{dateKey}` take that back, so an undo restores a removed entry
+whole.
 
 **Frontend:** the shift type dialog (`type-dialog.ts`) carries a "Custom fields" section
 (`shiftTypeFieldsEditor()`), only rendered when the household has defined at least one field — a
@@ -6180,8 +6186,7 @@ staleness window, since capture and id assignment happen in one request. `PUT /o
 and `POST /overrides/fill` (and their extra-shift equivalents) follow the same sharing rule
 `note` already established: a fill applies one set of values to every day in the range, not a value
 per day. Every read endpoint (`GET /patterns/{id}/days`, `GET /overrides`, `GET /extras`) embeds
-`field_values` per row; every delete path (`DELETE /overrides/{dateKey}`, `DELETE /overrides`, `PUT /overrides/bulk` (on `clear`, and when a day's shift type changes),
-`PUT /shift-types/{id}/fields` (the values of a field taken off the type),
+`field_values` per row; every delete path (`DELETE /overrides/{dateKey}`, `DELETE /overrides`, `PUT /overrides/bulk` (on `clear`),
 `DELETE /extras/{id}`, `DELETE /patterns/{id}` — whose pattern days only cascade at the FK level —
 and the user-deletion transaction, which cascades away all three entry kinds at once) explicitly
 deletes the matching `schedule_custom_field_values` rows first, since `entry_id` carries no real
@@ -6189,9 +6194,9 @@ foreign key for a cascade to ride on. Omitting `field_values` from a `PUT` leave
 untouched on both the override and the extra route; only an explicitly sent object (including `{}`)
 replaces them.
 
-**Frontend (capture):** the rotation editor's day panel, the override create/edit modal, and the extra-shift
-create/edit modals all render a field-input block right after their shift-type selector, sourced from
-that type's attached fields (`dayRowFieldsHtml()`, one function shared by all three editors) and
+**Frontend (capture):** the day sheet offers each attached field as chips of the values used before. The
+rotation editor's day panel and the extra-shift create and edit modals render a field-input block right after their shift-type selector, sourced from
+that type's attached fields (`dayRowFieldsHtml()`, one function shared by them) and
 rebuilt whenever the selected shift type changes — a type with no fields shows no block at all. The
 rotation editor re-renders its day panel on a type change; the modals live outside
 `root` (`document.body`) and wire their own `change` listener per shift-type select
@@ -7322,7 +7327,7 @@ One page module with nine deep-link routes (pattern like Settings, not like the 
 
 ### Schedule (`/schedule`)
 
-Off by default. One switch with three views, **Tag | Woche | Monat** (`/schedule/day`, `/schedule/week`,
+Off by default. One switch with three views, **Day | Week | Month** (`/schedule/day`, `/schedule/week`,
 `/schedule/month`), and a **⋯ menu** for everything else: fill in a month, plans, shift types and custom fields,
 statistics. Statistics (`/schedule/statistics`), shift types/rotations (`/schedule/setup`), plans (`/schedule/plans`)
 and subjects (`/schedule/subjects`) are pages with a way back; the plan editor (`/schedule/plan`) holds a draft.
@@ -7334,19 +7339,19 @@ timeline and the people filter are kept per account too. **Former addresses redi
 notification links open `/schedule/day` for that visit only (`?visit=1`), without changing the remembered view. Without
 a shift type and without any plan every view shows the empty state that leads to the shift types (and offers a plan).
 
-**Header.** ‹ title ›; a tap on the title returns to today (the subtitle says "heute" when away). People: up to four
+**Header.** ‹ title ›; a tap on the title returns to today (the subtitle says "today" when away). People: up to four
 avatars - a tap shows only that person, a second tap everyone - and from five people one stacked button that opens a
 list with names. The same filter holds in all views; the month starts with the signed-in person. On a phone the
 header has no page title (the `h1` stays for screen readers) and the people share one row with the period.
 
-- **Tag:** a week strip with a mark per person, **"Alle frei ab …"** (the longest common window of at least an hour,
-  from now for today; all-day entries block nothing; hidden with one person), then **Liste** (word, person, time,
+- **Day:** a week strip with a mark per person, **"Everyone free from …"** (the longest common window of at least an hour,
+  from now for today; all-day entries block nothing; hidden with one person), then **List** (word, person, time,
   state running / in x h / done, time bar, the lines of a multi-entry day, extras on their own line, the following
-  three days) or **Zeitstrahl** (hours down, a column per person, now line, night and 24-hour continuation). On a
+  three days) or **Timeline** (hours down, a column per person, now line, night and 24-hour continuation). On a
   wide page the timeline and the list stand side by side.
-- **Woche:** phone - days down, people across, sideways scrolling with a sticky day column when they do not fit; wide -
+- **Week:** phone - days down, people across, sideways scrolling with a sticky day column when they do not fit; wide -
   people down, days across. Holiday chips stand in the day heads. A cell opens that person's day.
-- **Monat:** the calendar and the chosen day for everyone shown. One person: tinted cells with a word. Several: a bar
+- **Month:** the calendar and the chosen day for everyone shown. One person: tinted cells with a word. Several: a bar
   per person on a phone, every entry named on a wide page.
 - **Words, not letters.** A narrow box shows the name while it fits (measured; a week cell may take two lines), else
   the short code; nothing is cut by a character count. The shift-type dialog suggests a word of the name as the short
@@ -7357,7 +7362,7 @@ header has no page title (the `h1` stays for screen readers) and the people shar
 - **"+"** asks what to enter: change a day, **vacation or sick** (person, an all-day type or free, first and last day
   in a small calendar; says how many entries it replaces, asks before field values are dropped, one bulk request),
   **shifts for a month**, or what repeats (rotation editor).
-- **Filling a month** happens in place in Monat: a brush bar (*paint* or *in order*; digits 1-9, 0 free, Backspace
+- **Filling a month** happens in place in Month: a brush bar (*paint* or *in order*; digits 1-9, 0 free, Backspace
   clears, Ctrl/Cmd+Z undoes), live counts, undo per step, a question before unsaved days are discarded or notes and
   field values would be lost, one bulk request per person on save.
 - **Timetables.** An entry's visible name is its **overlay label** (the first filled value of an attached field with
@@ -7374,11 +7379,11 @@ header has no page title (the `h1` stays for screen readers) and the people shar
   `schedule_plan_changed` a sheet lists what the others and this draft changed; applying merges the draft onto theirs
   (`plan-merge.ts`, this draft wins only where both changed the same thing), nothing is dropped unasked. A rotation
   used as a timetable offers the conversion with preview, field mapping and warnings.
-- **Statistik:** *Month* (hours, shifts, nights, 24-hour duties, weekends per shift type, a day strip, weekly target
+- **Statistics:** *Month* (hours, shifts, nights, 24-hour duties, weekends per shift type, a day strip, weekly target
   and overtime), *Trend* and *Range* for one person or - for admins - **All** for the household.
 - **Shift types** (`setup`): the shift types on a 0-24 h day map with their use this month, and the custom fields.
-  The type dialog previews the type as the week, the calendar and today's chip show it. Detaching a custom field from
-  a shift type removes the values stored for it.
+  The type dialog previews the type as the week, the calendar and today's chip show it. Taking a custom field off
+  a shift type hides the values recorded with it until the field is back.
 - **Rotation editor** (opened from Plans and "+"): a cycle grid with templates built from the household's shift
   types, several entries per day, "Copy to..."; a weekday template stays on its weekdays when the start date changes.
   Saving is guarded against double submission.
@@ -7409,7 +7414,7 @@ header has no page title (the `h1` stays for screen readers) and the people shar
   "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler (the timeline and the day map of the shift types) from
   `hourAxisText()` - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
   **not** part of the module: the day after stays display-only.
-- **Quick-start templates:** Einrichten offers a one-click "quick start" in three
+- **Quick-start templates:** Setup offers a one-click "quick start" in three
   templates, work, school and university (`PRESET_TEMPLATES` in `public/pages/schedule/setup.ts`),
   each creating its preset shift types client-side, sequentially, against the existing
   unrestricted `POST /shift-types` — reusing the same preset

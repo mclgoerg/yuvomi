@@ -122,7 +122,7 @@ export function refuseForeignOwner(place) {
   };
 }
 
-// Wer darf als eigene Spalte in der Uebersicht (Overview-Tab) auftauchen? Nur
+// Wer darf als eigene Spalte in der Uebersicht (Wochenansicht) auftauchen? Nur
 // echte Haushaltsmitglieder - Haushaltshilfen (housekeeping_workers) und
 // Split-Expense-Gaeste (split_expense_guest_users) sollen nie eine leere Spur
 // bekommen. Das strenge Praedikat aus server/services/household-members.js,

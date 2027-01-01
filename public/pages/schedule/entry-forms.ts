@@ -15,9 +15,9 @@ import { dayRowFieldsHtml } from './rotation.ts';
 
 /* VON UND BIS EINES ZEITRAUMS (#1777).
  *
- * Drei Dialoge fragen einen Zeitraum ab: "Eintrag hinzufuegen" (range_from /
- * range_to, fuer Abweichung UND Zusatzschicht dasselbe Feldpaar) und die
- * beiden Bearbeiten-Dialoge (from / to). In keinem folgte "Bis", wenn "Von"
+ * Zwei Dialoge fragen einen Zeitraum ab: die neue Zusatzschicht (range_from /
+ * range_to) und das Bearbeiten einer zusammengefassten Reihe (from / to). In
+ * keinem folgte "Bis", wenn "Von"
  * daran vorbeizog: Von 08.10., Bis blieb 07.10., der Server sagte 400 und der
  * Toast zeigte seinen englischen Satz.
  *
@@ -113,10 +113,9 @@ function wireOccurrenceFieldReactivity(scope: ParentNode | null) {
 }
 
 /**
- * Additiv zu Muster/Override, deshalb ein eigenes, kleineres Formular statt
- * einer weiteren Verzweigung in openScheduleCreateModal(). Eine Gruppe statt
- * einer einzelnen Zeile - wie openOverrideEditModal(), eine einzelne Zusatz-
- * schicht ist nur eine Gruppe der Groesse 1 (from === to). Extras haben aber
+ * Additiv zu Muster/Override, deshalb ein eigenes, kleines Formular. Eine
+ * Gruppe statt einer einzelnen Zeile: eine einzelne Zusatzschicht ist eine
+ * Gruppe der Groesse 1 (from === to). Extras haben aber
  * kein ON CONFLICT wie Overrides: das Speichern legt fuer den neuen Zeitraum
  * zuerst frische Zeilen an und loescht die alten IDs erst danach - schlaegt
  * das Anlegen fehl, bleiben hoechstens Duplikate statt eines Datenverlusts.
