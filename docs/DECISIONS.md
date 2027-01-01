@@ -423,7 +423,7 @@ source of entries stands beside the Schedule pattern. The plan editor repeats th
   `cycle_length`, `schedule_pattern_days` for the ordered cycle, `schedule_overrides` for a
   single day. Described under "Schedule" in [SPEC.md](SPEC.md).
 - **Plans:** migration 336, `server/services/schedule-plans.ts`, covered by `npm run test:schedule-plans`.
-- **The arithmetic, once:** `cyclePosition()` and `resolveEntries()` in
+- **The arithmetic, once:** `cyclePosition()` in `server/services/schedule-cycle.js` and `resolveEntries()` in
   `server/services/schedule.js`, covered by `npm run test:schedule`. There is exactly one
   implementation of cycle-position-from-anchor-date in the tree.
 - **Computed on read, never materialised:** `GET /schedule/entries` resolves patterns and

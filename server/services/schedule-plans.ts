@@ -10,7 +10,7 @@
 import { shiftDateKey } from '../utils/timezone.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
 import { getForRange } from './holidays.js';
-import { cyclePosition } from './schedule.js';
+import { cyclePosition } from './schedule-cycle.js';
 import type { Database } from '../authorize/index.ts';
 
 /** A row as SQLite answers it, or a lesson built from rows. */

@@ -5,13 +5,9 @@ import { memberOrderSql } from './household-members.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
 import { planEntries } from './schedule-plans.ts';
 import { entryTimesOf } from './schedule-entry-times.ts';
+import { cyclePosition } from './schedule-cycle.js';
 
-export function cyclePosition(anchorDate, cycleLength, dateKey) {
-  const days = daysBetweenDateKeys(anchorDate, dateKey);
-  const length = Number(cycleLength);
-  if (days === null || !Number.isInteger(length) || length < 1) return null;
-  return ((days % length) + length) % length;
-}
+export { cyclePosition };
 
 export function dateKeysInRange(from, to) {
   const count = daysBetweenDateKeys(from, to);
