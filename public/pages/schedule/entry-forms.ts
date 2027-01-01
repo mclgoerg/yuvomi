@@ -15,9 +15,9 @@ import { dayRowFieldsHtml } from './rotation.ts';
 
 /* VON UND BIS EINES ZEITRAUMS (#1777).
  *
- * Drei Dialoge fragen einen Zeitraum ab: "Eintrag hinzufuegen" (range_from /
- * range_to, fuer Abweichung UND Zusatzschicht dasselbe Feldpaar) und die
- * beiden Bearbeiten-Dialoge (from / to). In keinem folgte "Bis", wenn "Von"
+ * Zwei Dialoge fragen einen Zeitraum ab: die neue Zusatzschicht (range_from /
+ * range_to) und das Bearbeiten einer zusammengefassten Reihe (from / to). In
+ * keinem folgte "Bis", wenn "Von"
  * daran vorbeizog: Von 08.10., Bis blieb 07.10., der Server sagte 400 und der
  * Toast zeigte seinen englischen Satz.
  *
@@ -87,16 +87,11 @@ export function reminderOffsetField(selectedMinutes: number | null | undefined) 
     + '<select class="form-input" name="reminder_offset_minutes" aria-label="' + esc(t('schedule.extraReminderOffset')) + '"' + (active ? '' : ' disabled') + '>' + reminderOffsetOptions(selectedMinutes) + '</select>';
 }
 
-// Die Override-/Extra-Modale haengen am document.body, ausserhalb von `root` -
+// Die Modale der Zusatzschicht haengen am document.body, ausserhalb von `root` -
 // der Klick-/Change-Delegierte in renderShell() erreicht sie nicht, deshalb
-// hier eigens verdrahtet. Ein Feld-
-// Unterblock direkt nach dem Schichttyp-Feld, neu gebaut bei jedem Wechsel -
-// dieselbe dayRowFieldsHtml(), die auch der Zyklustage-Editor benutzt.
-// JEDES [name="shift_type_id"] im Bereich wird verdrahtet, nicht nur das
-// erste - das gemeinsame Anlege-Formular (openScheduleCreateModal) traegt
-// zwei davon (Ersetzen/Hinzufuegen, je ein eigenes <fieldset>, per
-// disabled/hidden nur eines davon aktiv), und jedes braucht seinen eigenen,
-// auf sein EIGENES Fieldset begrenzten Feld-Unterblock.
+// hier eigens verdrahtet. Ein Feld-Unterblock direkt nach dem Schichttyp-Feld,
+// neu gebaut bei jedem Wechsel - dieselbe dayRowFieldsHtml(), die auch der
+// Rotations-Editor benutzt.
 function wireOccurrenceFieldReactivity(scope: ParentNode | null) {
   scope?.querySelectorAll<HTMLInputElement>('[name="shift_type_id"]').forEach((select) => {
     select.addEventListener('change', () => {
@@ -113,10 +108,9 @@ function wireOccurrenceFieldReactivity(scope: ParentNode | null) {
 }
 
 /**
- * Additiv zu Muster/Override, deshalb ein eigenes, kleineres Formular statt
- * einer weiteren Verzweigung in openScheduleCreateModal(). Eine Gruppe statt
- * einer einzelnen Zeile - wie openOverrideEditModal(), eine einzelne Zusatz-
- * schicht ist nur eine Gruppe der Groesse 1 (from === to). Extras haben aber
+ * Additiv zu Muster/Override, deshalb ein eigenes, kleines Formular. Eine
+ * Gruppe statt einer einzelnen Zeile: eine einzelne Zusatzschicht ist eine
+ * Gruppe der Groesse 1 (from === to). Extras haben aber
  * kein ON CONFLICT wie Overrides: das Speichern legt fuer den neuen Zeitraum
  * zuerst frische Zeilen an und loescht die alten IDs erst danach - schlaegt
  * das Anlegen fehl, bleiben hoechstens Duplikate statt eines Datenverlusts.

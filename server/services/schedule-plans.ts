@@ -7,9 +7,10 @@
  *          Nothing is materialised: like a rotation, a plan is a rule.
  * Dependencies: services/holidays.js (pauses), the caller's connection.
  */
-import { daysBetweenDateKeys, shiftDateKey } from '../utils/timezone.js';
+import { shiftDateKey } from '../utils/timezone.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
 import { getForRange } from './holidays.js';
+import { cyclePosition } from './schedule-cycle.ts';
 import type { Database } from '../authorize/index.ts';
 
 /** A row as SQLite answers it, or a lesson built from rows. */
@@ -22,10 +23,9 @@ const PLAN_COLOR_DEFAULT = '#0891B2';
 export const isoWeekday = (dateKey: string): number => new Date(`${dateKey}T00:00:00Z`).getUTCDay() || 7;
 export const mondayOf = (dateKey: string): string => shiftDateKey(dateKey, 1 - isoWeekday(dateKey));
 
-/** Which week of the rotation a date is in (0 = A), counted in whole weeks so a year change does not matter. */
+/** Which week of the plan a date is in (0 = A): the day of a cycle of `weeks * 7` days from the anchor's Monday. */
 function weekIndexOf(plan: Row, dateKey: string): number {
-  const weeks = Math.round(daysBetweenDateKeys(mondayOf(plan.anchor_date), mondayOf(dateKey))! / 7);
-  return ((weeks % plan.weeks) + plan.weeks) % plan.weeks;
+  return Math.floor(cyclePosition(mondayOf(plan.anchor_date), plan.weeks * 7, dateKey)! / 7);
 }
 
 /** Whether the item's weekday, week or date falls on this day (validity and pauses aside). */

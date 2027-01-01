@@ -1143,3 +1143,18 @@ test('switching a rhythm off leaves the focus on the closed group it went into, 
     assert.equal(/** @type {any} */ (page.doc.activeElement)?.className, 'sv-fold__head');
   });
 });
+
+test('the editor names the same week of a plan as the server', async () => {
+  process.env.DB_PATH = ':memory:';
+  const { itemOccursOn } = await import('../server/services/schedule-plans.ts');
+  // Across two year changes, with an anchor in the middle of a week and days before it.
+  for (const weeks of [2, 3]) {
+    const plan = { weeks, anchor_date: '2026-10-14' };
+    for (let offset = -120; offset <= 480; offset += 1) {
+      const day = addLocalDays(plan.anchor_date, offset);
+      const week = model.weekIndexOf(plan, day);
+      const weekday = new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
+      assert.ok(itemOccursOn(plan, { date: null, weekday, week_index: week }, day), `${day}, ${weeks} weeks: week ${week}`);
+    }
+  }
+});

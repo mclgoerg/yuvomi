@@ -24,7 +24,7 @@ const MAX_DAYS = 366;
 
 interface Row {
   user_id: number; date_key: string; keep_lessons?: boolean; shift_type_id: number | null; note?: string | null;
-  field_values?: Record<string, string>; start_time?: string | null; end_time?: string | null;
+  field_values?: Record<string, string>; detached_field_values?: Record<string, string>; start_time?: string | null; end_time?: string | null;
 }
 
 /** The overrides as the server holds them now (the service worker keeps no copy of the schedule). */
@@ -130,6 +130,7 @@ const restored = (row: Row) => ({
   shift_type_id: row.shift_type_id ?? null,
   note: row.note ?? null,
   field_values: attachedFieldValues(row.shift_type_id, row.field_values),
+  ...(row.detached_field_values ? { detached_field_values: row.detached_field_values } : {}),
   // Own times alone would switch "keep the lessons" on: these rows had it off.
   ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time, keep_lessons: false } : {}),
 });

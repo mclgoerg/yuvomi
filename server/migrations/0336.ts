@@ -29,6 +29,8 @@ export default {
         room       TEXT,
         teacher    TEXT,
         color      TEXT,
+        created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        updated_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
         UNIQUE (user_id, name)
       );
 
@@ -49,7 +51,9 @@ export default {
         pause_public_holidays INTEGER NOT NULL DEFAULT 0,
         counts_as_work        INTEGER NOT NULL DEFAULT 0,
         revision              INTEGER NOT NULL DEFAULT 1,
-        source_pattern_id     INTEGER REFERENCES schedule_patterns(id) ON DELETE SET NULL
+        source_pattern_id     INTEGER REFERENCES schedule_patterns(id) ON DELETE SET NULL,
+        created_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        updated_at            TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
       );
       CREATE INDEX idx_schedule_plans_user ON schedule_plans(user_id);
       CREATE INDEX idx_schedule_plans_series ON schedule_plans(series_id);
@@ -120,6 +124,10 @@ export default {
         CHECK ((start_time IS NULL) = (end_time IS NULL))
       );
 
+      CREATE TRIGGER trg_schedule_subjects_updated_at AFTER UPDATE ON schedule_subjects FOR EACH ROW BEGIN
+        UPDATE schedule_subjects SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = OLD.id; END;
+      CREATE TRIGGER trg_schedule_plans_updated_at AFTER UPDATE ON schedule_plans FOR EACH ROW BEGIN
+        UPDATE schedule_plans SET updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = OLD.id; END;
       CREATE TRIGGER trg_schedule_entry_times_override_retyped
       AFTER UPDATE OF shift_type_id ON schedule_overrides
       WHEN OLD.shift_type_id IS NOT NEW.shift_type_id

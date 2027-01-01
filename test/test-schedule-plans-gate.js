@@ -56,6 +56,7 @@ const writes = [
   ['DELETE', `/schedule/plans/${plan.id}?revision=1`],
   ['PUT', '/schedule/day-changes', { changes: [{ item_id: plan.items[0].id, date_key: '2027-01-04', cancelled: true }] }],
   ['PUT', '/schedule/overrides/2027-01-05', whole],
+  ['PUT', '/schedule/overrides/bulk', { user_id: memberId, days: [], clear: ['2027-01-05'] }],
   ['PUT', `/schedule/extras/${extra.id}`, { start_time: '07:00', end_time: '10:00' }],
   ['PUT', '/schedule/days/2027-01-05', { main: null }],
   ['POST', `/schedule/patterns/${pattern.id}/convert`, { dry_run: true }],
