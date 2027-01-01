@@ -848,6 +848,8 @@ test('hidden_days names the days on which an override alone keeps a plan away, n
   await override('2027-01-11');
   assert.deepEqual(await listed(), [`${school.id} 2027-01-11`]);
   assert.equal('hidden_days' in (await read('')), false, 'only where asked');
+  const [named] = (await read()).hidden_days;
+  assert.deepEqual([named.category, named.kind], ['school', 'timetable'], 'what kind of plan stays away');
   await override('2027-01-11', { keep_lessons: true });
   assert.deepEqual(await listed(), [], 'the lessons stay beside it');
 

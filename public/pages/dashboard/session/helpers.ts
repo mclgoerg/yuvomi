@@ -3,6 +3,9 @@ import { addLocalDays } from '/shared/date.ts';
 import type { ScheduleEntry } from '/utils/schedule-types.ts';
 import { eventHasEnded, householdNowStamp } from '../events.ts';
 import { buildTodayTimeline } from '../today/timeline.ts';
+import { schoolPeople } from '../tiles/school.ts';
+import { nowFields } from '/shared/timezone.ts';
+import type { HiddenDay } from '../tiles/schedule.ts';
 import { dashboardQuery, fetchPendingReminders } from '/utils/dashboard-widgets.ts';
 import { api } from '/api.js';
 import type { OverviewSession, SessionData } from './types.ts';
@@ -37,7 +40,13 @@ export function todayFingerprint(data: SessionData | null | undefined, cfg: Widg
   // Block hiess weiter „als Naechstes", seine Fahne zaehlte ins Leere, und der
   // naechste kam erst dran, wenn irgendwo etwas endete.
   const running = items.filter((item) => item.state === 'now').map((item) => item.key);
+  // The school tile moves its running lesson with the clock, for everybody in the household.
+  const clock = nowFields(now);
+  const lessons = cfg.some((w) => w.id === 'school' && w.visible)
+    ? schoolPeople(data.schedule, [], clock.hour * 60 + clock.minute).flatMap((person) => person.lessons.map((lesson) => lesson.state))
+    : [];
   return JSON.stringify([
+    lessons,
     model.rows.map((row) => [row.kind, row.objectId ?? row.members?.map((m) => m.objectId), row.title, row.open, Boolean(row.overdue)]),
     model.overflow, Boolean(model.coda), Boolean(model.state), ended, [...new Set(passed)],
     timeline?.nextKey ?? null, [...new Set(running)],
@@ -81,8 +90,9 @@ export async function loadPendingReminders(request: (path: string) => string = (
  */
 export async function loadScheduleSlice(day: string) {
   const [entriesRes, typesRes, peopleRes] = await Promise.all([
+    // `hidden_days`: whose lessons a sick or vacation day replaced (the school tile says so instead).
     // One day earlier: yesterday's night shift is still running (the tile shows it as "now").
-    api.get(`/schedule/entries?from=${addLocalDays(day, -1)}&to=${day}`),
+    api.get(`/schedule/entries?from=${addLocalDays(day, -1)}&to=${day}&hidden_days=1`),
     api.get('/schedule/shift-types'),
     api.get('/auth/users').catch(() => ({ data: [] })),
   ]);
@@ -90,6 +100,7 @@ export async function loadScheduleSlice(day: string) {
   return {
     entries: all.filter((entry) => entry.date_key === day),
     previous: all.filter((entry) => entry.date_key !== day),
+    hidden: ((entriesRes.data?.hidden_days ?? []) as HiddenDay[]).filter((row) => row.date_key === day),
     hasTypes: (typesRes.data ?? []).length > 0,
     people: peopleRes.data ?? [],
   };

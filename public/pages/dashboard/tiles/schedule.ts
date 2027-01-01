@@ -20,10 +20,15 @@ export function fmtDashNum(value: unknown) {
 // Schedule-Widget (wer heute im Dienst oder frei ist)
 // --------------------------------------------------------
 
+/** A day on which an override keeps a plan's entries away (`hidden_days` of /schedule/entries). */
+export interface HiddenDay { user_id: number; plan_id: number; date_key: string; category?: string; kind?: string }
+
 export interface ScheduleData {
   entries?: ScheduleEntry[];
   /** Yesterday's entries: a night shift or 24-hour duty still runs today. */
   previous?: ScheduleEntry[];
+  /** Today's plans that an override replaces: sick, vacation. */
+  hidden?: HiddenDay[];
   hasTypes?: boolean;
   people?: Member[] | null;
 }

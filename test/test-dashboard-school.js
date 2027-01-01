@@ -1,0 +1,164 @@
+/**
+ * Module: dashboard - the school tile ("Heute in der Schule")
+ * Purpose: where it is registered, who is on it, what a size shows of a day, what it draws, and that it reads the
+ *          slice of the schedule tile instead of a request of its own.
+ * Run: npm run test:dashboard-school
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import { markupOf } from './lit-markup.js';
+import { parseHtml, select, sheet } from './css-cascade.js';
+import { withOverview } from './overview-harness/index.js';
+
+register('./test-browser-loader.mjs', import.meta.url);
+
+const widgets = await import('../public/utils/dashboard-widgets.ts');
+const { PERMISSION_WIDGETS } = await import('../server/authorize/index.ts');
+const { __test } = await import('../public/pages/dashboard/index.ts');
+const { renderSchoolWidget, schoolPeople, schoolLayout, loadScheduleSlice } = __test;
+const { todayFingerprint } = await import('../public/pages/dashboard/session/helpers.ts');
+
+const DAY = '2027-01-11';
+const clock = (/** @type {number} */ hour, minute = 0) => /** @type {any} */ ({ hour, minute });
+const USERS = /** @type {any[]} */ ([{ id: 1, display_name: 'Lena', avatar_color: '#C2410C' }, { id: 2, display_name: 'Tom', avatar_color: '#7C3AED' }, { id: 3, display_name: 'Nora', avatar_color: '#0E7490' }]);
+const ORDER = USERS.map((user) => user.id);
+
+let ids = 0;
+const lesson = (/** @type {number} */ user, /** @type {string} */ start, /** @type {string} */ end, /** @type {string} */ name, extra = {}) => ({
+  user_id: user, date_key: DAY, source: 'plan', plan_id: user * 10, plan_item_id: ++ids,
+  plan: { name: 'School', category: 'school', kind: 'timetable' }, lesson: { room: `R${ids}` },
+  shift_type: { name, start_time: start, end_time: end, color: '#2563EB' }, ...extra,
+});
+const cancelled = { cancelled: true, change: { cancelled: true } };
+const substitute = { change: { subject_id: 5 }, original: {} };
+const day = (/** @type {number} */ user) => ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00'].map((start, i) => lesson(user, start, start.replace(':00', ':45'), `S${i + 1}`));
+const shift = (/** @type {number} */ user, /** @type {string} */ name, extra = {}) => ({ user_id: user, date_key: DAY, source: 'override', shift_type: { name, start_time: null, end_time: null }, ...extra });
+const schedule = (/** @type {any[]} */ entries, extra = {}) => ({ entries, previous: [], hasTypes: true, people: USERS, hidden: [], ...extra });
+
+/** The people as [id, status or lesson names]. */
+const told = (/** @type {any} */ data, hour = 9) => schoolPeople(data, ORDER, hour * 60).map((/** @type {any} */ person) => [person.userId, person.status || person.lessons.map((/** @type {any} */ item) => item.name).join(' ')]);
+
+const draw = (/** @type {any} */ data, size = '1x2', at = clock(9, 10)) => parseHtml(markupOf(renderSchoolWidget(data, USERS, size, at, DAY)));
+const text = (/** @type {any} */ node) => node.textContent.replace(/\s+/g, ' ').trim();
+
+test('registration: an opt-in tile of the schedule module, tall, behind the schedule tile', async () => {
+  const { MODULE_FOR_WIDGET, widgetLabel } = await import('../public/pages/dashboard/widgets.ts');
+  assert.equal(widgets.WIDGET_IDS.indexOf('school'), widgets.WIDGET_IDS.indexOf('schedule') + 1);
+  assert.ok(widgets.DEFAULT_HIDDEN_WIDGETS.has('school'), 'a stored layout must not sprout the tile after an update');
+  assert.equal(widgets.defaultWidgetSize('school'), '1x2');
+  assert.equal(MODULE_FOR_WIDGET.school, 'schedule');
+  assert.deepEqual(PERMISSION_WIDGETS.find((w) => w.id === 'school'), { id: 'school', module: 'schedule' });
+  assert.equal(widgetLabel('school'), 'dashboard.schoolTitle');
+  const [tile] = select(parseHtml(markupOf(renderSchoolWidget(schedule([]), USERS, '1x2'))), '.widget');
+  const css = sheet('dashboard.css');
+  assert.equal(css.value(tile, '--widget-accent'), css.resolve('var(--module-schedule)'));
+});
+
+test('who is on it: lesson plans and rotation timetables, in household order; clubs and shifts are not lessons', () => {
+  const club = { user_id: 3, date_key: DAY, source: 'plan', plan: { category: 'club', kind: 'dates' }, shift_type: { name: 'Judo', start_time: '16:00', end_time: '17:00' } };
+  const row = (/** @type {number} */ user, /** @type {string} */ name, /** @type {string} */ start) => ({ user_id: user, date_key: DAY, source: 'pattern', shift_type: { name, start_time: start, end_time: start.replace(':00', ':45') } });
+  const data = schedule([lesson(2, '08:00', '08:45', 'Maths'), club, row(1, 'B', '09:00'), row(1, 'A', '08:00'), row(3, 'Early shift', '06:00')]);
+  assert.deepEqual(told(data), [[1, 'A B'], [2, 'Maths']]);
+});
+
+test('a day that is cancelled, and a day that sick or vacation replaces, says so instead of the lessons', () => {
+  assert.deepEqual(told(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)])), [[1, 'dashboard.schoolAllCancelled']]);
+  const hidden = (/** @type {string} */ category) => [{ user_id: 2, plan_id: 20, date_key: DAY, category, kind: category === 'club' ? 'dates' : 'timetable' }];
+  assert.deepEqual(told(schedule([shift(2, 'Sick')], { hidden: hidden('school') })), [[2, 'Sick']]);
+  assert.deepEqual(told(schedule([shift(2, 'Vacation')], { hidden: hidden('club') })), [], 'an adult on vacation who misses a club is not a pupil');
+  assert.deepEqual(told(schedule([lesson(1, '08:00', '08:45', 'Maths'), shift(1, 'Sick')])), [[1, 'Sick']], 'lessons kept beside the absence');
+  assert.deepEqual(told(schedule([lesson(1, '08:00', '08:45', 'Maths'), shift(1, 'Doctor', { absence: true })])), [[1, 'Maths']], 'an absence with own times is a part of the day');
+});
+
+test('a size gives everybody a head row and shares the lines: changes first, then whoever has fewest, the past last', () => {
+  const lena = day(1);
+  lena[3] = lesson(1, '11:00', '11:45', 'S4', cancelled);
+  lena[4] = lesson(1, '12:00', '12:45', 'S5', substitute);
+  const people = schoolPeople(schedule([...lena, ...day(2), ...day(3)]), ORDER, 9 * 60 + 10);
+  const layout = schoolLayout(people, '1x2');
+  assert.ok(layout.px <= 5 * 54, `${layout.px}px fit the five rows of a tall tile`);
+  assert.deepEqual(layout.people.map((person) => person.userId), [1, 2, 3]);
+  const shown = layout.people.map((person) => person.shown.map((item) => item.name));
+  assert.ok(shown[0].includes('S4') && shown[0].includes('S5'), 'cancelled and changed stay');
+  assert.ok(shown[1].includes('S2') && shown[2].includes('S2'), 'the others get their running lesson');
+  assert.ok(!shown.flat().includes('S1'), 'what is over goes first');
+  for (const person of layout.people) assert.equal(person.shown.length + person.rest, 6, 'what is left out is counted');
+  assert.ok(schoolLayout(people, '1x1').px <= 3 * 54);
+  assert.ok(schoolLayout(people, '2x1').px <= 3 * 54);
+  assert.equal(schoolLayout(people, '2x2').columns, 2, 'wide: side by side');
+  assert.equal(schoolLayout(people.slice(0, 1), '2x2').columns, 1);
+  // A finished day keeps what was last.
+  const over = schoolLayout(schoolPeople(schedule(day(1)), ORDER, 20 * 60), '2x1').people[0];
+  assert.deepEqual(over.shown.map((item) => item.name).slice(-1), ['S6']);
+  assert.ok(!over.shown.some((item) => item.name === 'S1'));
+});
+
+test('people who do not even fit with their head are counted', () => {
+  const crowd = Array.from({ length: 12 }, (_, i) => ({ userId: i + 1, status: 'Sick', lessons: [] }));
+  for (const size of ['1x1', '1x2', '2x1']) {
+    const layout = schoolLayout(crowd, size);
+    assert.ok(layout.more > 0 && layout.people.length + layout.more === 12, size);
+  }
+});
+
+test('it draws the running lesson marked by more than colour, a cancelled one struck with its word, and links the day', () => {
+  const data = schedule([lesson(1, '08:00', '08:45', 'Maths'), lesson(1, '09:00', '09:45', 'Art'), lesson(1, '10:00', '10:45', 'Latin', cancelled)]);
+  const tile = draw(data);
+  const [running] = select(tile, '.school-tile__lesson--now');
+  assert.equal(text(select(running, '.sr-only')[0]), 'schedule.today.now');
+  const css = sheet('dashboard.css');
+  assert.equal(css.value(running, 'font-weight'), css.resolve('var(--font-weight-bold)'));
+  const [off] = select(tile, '.school-tile__lesson--cancelled');
+  assert.equal(css.value(select(off, '.school-tile__name')[0], 'text-decoration'), 'line-through');
+  assert.equal(text(select(off, '.school-tile__word')[0]), 'schedule.plans.cancelled');
+  assert.equal(text(select(off, '.school-tile__room')[0]), '');
+  const [person] = select(tile, '.school-tile__person');
+  assert.equal(person.getAttribute('data-route'), `/schedule/day?visit=1&date=${DAY}`);
+  assert.equal(person.getAttribute('role'), 'button');
+  assert.equal(person.getAttribute('tabindex'), '0');
+});
+
+test('the smallest tile has one line per person: now, next or done', () => {
+  const data = schedule([lesson(1, '09:00', '09:45', 'Maths'), lesson(2, '11:00', '11:45', 'Art'), lesson(3, '08:00', '08:45', 'Latin')]);
+  const lines = select(draw(data, '1x1'), '.school-tile__now').map(text);
+  assert.match(lines[0], /^schedule\.today\.now Maths · R\d+$/);
+  assert.match(lines[1], /^schedule\.today\.from.* Art · R\d+$/);
+  assert.equal(lines[2], 'schedule.today.done');
+});
+
+test('nobody with lessons: one quiet line; a failed slice is an error, not a free day', () => {
+  assert.match(text(draw(schedule([]))), /dashboard\.schoolEmpty/);
+  assert.throws(() => markupOf(renderSchoolWidget(null, USERS, '1x2')), /schedule widget slice failed to load/);
+});
+
+test('the slice asks for the replaced days in the same request and keeps those of today', async () => {
+  const before = /** @type {any} */ (globalThis).__apiStub;
+  /** @type {string[]} */
+  const calls = [];
+  /** @type {any} */ (globalThis).__apiStub = { get: async (/** @type {string} */ path) => {
+    calls.push(path);
+    return { data: path.startsWith('/schedule/entries') ? { entries: [], hidden_days: [{ user_id: 2, date_key: DAY }, { user_id: 2, date_key: '2027-01-10' }] } : [] };
+  } };
+  try {
+    const slice = await loadScheduleSlice(DAY);
+    assert.deepEqual(slice.hidden.map((row) => row.date_key), [DAY]);
+    assert.deepEqual(calls.filter((path) => path.startsWith('/schedule/entries')), [`/schedule/entries?from=2027-01-10&to=${DAY}&hidden_days=1`]);
+  } finally { /** @type {any} */ (globalThis).__apiStub = before; }
+});
+
+test('a page with only the school tile loads the schedule slice once, and with both tiles too', async () => {
+  for (const shown of [['school'], ['schedule', 'school']]) {
+    const prefs = { dashboard_widgets: shown.map((id, order) => ({ id, visible: true, size: '1x2', order })), dashboard_follows_default: false };
+    await withOverview({ user: { id: 1, role: 'admin', display_name: 'Linda' }, prefs }, async (page) => {
+      assert.equal(page.asked.filter((path) => String(path).startsWith('/schedule/entries')).length, 1, shown.join('+'));
+    });
+  }
+});
+
+test('the clock moves the running lesson: the day fingerprint changes at a lesson boundary only with the tile shown', () => {
+  const data = /** @type {any} */ ({ schedule: schedule([lesson(2, '08:00', '08:45', 'Maths'), lesson(2, '09:00', '09:45', 'Art')]) });
+  const at = (/** @type {string} */ hhmm, /** @type {boolean} */ visible) => todayFingerprint(data, /** @type {any} */ ([{ id: 'school', visible }]), new Date(`${DAY}T${hhmm}:00`));
+  assert.notEqual(at('08:30', true), at('09:10', true));
+  assert.equal(at('08:30', false), at('09:10', false));
+});

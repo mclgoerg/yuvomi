@@ -217,7 +217,9 @@ export function planEntries(
       const fillIn = held === 'shift' || regular.length ? [] : prepared.filter((p) => p.plan.only_without_others).flatMap(lessonsOf);
       if (!replaced) entries.push(...regular, ...fillIn);
       else {
-        for (const planId of new Set([...regular, ...fillIn].map((entry) => entry.plan_id))) hidden!.days.push({ user_id: userId, plan_id: planId, date_key: dateKey });
+        for (const entry of new Map([...regular, ...fillIn].map((row) => [row.plan_id, row])).values()) {
+          hidden!.days.push({ user_id: userId, plan_id: entry.plan_id, date_key: dateKey, category: entry.plan.category, kind: entry.plan.kind });
+        }
       }
     }
     if (entries.length) result.set(userId, entries);

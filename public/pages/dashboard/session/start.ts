@@ -346,7 +346,7 @@ export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> 
   if (!ses.loadFailed && (ses.widgetConfig.some((w) => w.id === 'cycle' && w.visible) || ses.phoneVisibleIds.has('cycle'))) {
     await ses.ensureCycleSlice();
   }
-  if (!ses.loadFailed && (ses.widgetConfig.some((w) => w.id === 'schedule' && w.visible) || ses.phoneVisibleIds.has('schedule'))) {
+  if (!ses.loadFailed && ['schedule', 'school'].some((id) => ses.phoneVisibleIds.has(id) || ses.widgetConfig.some((w) => w.id === id && w.visible))) {
     await ses.ensureScheduleSlice();
   }
   if (!ses.loadFailed && (ses.widgetConfig.some((w) => w.id === 'waste' && w.visible) || ses.phoneVisibleIds.has('waste'))) {

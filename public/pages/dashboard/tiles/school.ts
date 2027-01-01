@@ -1,0 +1,224 @@
+// --------------------------------------------------------
+// School tile ("Heute in der Schule"): today's lessons of everybody who has some
+//
+// Reads the slice of the schedule tile (`ensureScheduleSlice`). A lesson is an entry of a lesson plan
+// (`isLessonPlan`) or, for a timetable that is still a rotation, a row of a timetable day (`isTimetableDay`).
+// The tile stays inside the height of its size: every person gets a head row, the lessons share what is left.
+// --------------------------------------------------------
+import { html, nothing } from 'lit-html';
+import { t } from '/i18n.js';
+import { AVATAR_FALLBACK_COLOR, getReadableTextColor } from '/utils/color.ts';
+import { initials } from '/utils/initials.ts';
+import { nowFields } from '/shared/timezone.ts';
+import { clockText } from '/utils/date-format.ts';
+import { clockMinutes, compactSpanText, entryClockState, hasClockTimes, isTimetableDay, rowMeta, rowTitle } from '/utils/schedule-today.ts';
+import { changeWords, isCancelled, isLessonPlan, lessonRoom } from '/utils/schedule-plan.ts';
+import type { ScheduleEntry } from '/utils/schedule-types.ts';
+import { emptySpan, isTallSize, LIST_ROWS_TALL, listRowCap, onPhoneStage, tileColumns, tileSpan } from '../tile-grid.ts';
+import { widgetEmpty, widgetHeader } from '../tile-parts.ts';
+import { lazyImage } from '../markup.ts';
+import type { Member } from './family.ts';
+import type { ScheduleData } from './schedule.ts';
+
+interface SchoolLesson {
+  entry: ScheduleEntry;
+  start: string;
+  name: string;
+  room: string;
+  color: string;
+  /** What is different today, in words ("fällt aus", "Vertretung"). */
+  words: string;
+  cancelled: boolean;
+  state: 'now' | 'next' | 'past' | 'allday';
+}
+
+export interface SchoolPerson {
+  userId: number;
+  lessons: SchoolLesson[];
+  /** Said instead of the lessons: everything cancelled, or what replaces the day ("Krank"). */
+  status: string;
+}
+
+/** An entry of a type without clock times covers the whole day: sick, vacation. Own times make it a part of the day. */
+const isDayAbsence = (entry: ScheduleEntry) => entry.source !== 'plan' && Boolean(entry.shift_type) && !hasClockTimes(entry.shift_type) && !entry.absence;
+
+/** The people of today's tile, in the order of `order`. */
+export function schoolPeople(schedule: ScheduleData | null | undefined, order: number[], nowMinutes: number): SchoolPerson[] {
+  const entries = schedule?.entries ?? [];
+  const replaced = new Set((schedule?.hidden ?? []).filter((day) => isLessonPlan(day)).map((day) => Number(day.user_id)));
+  const ids = [...new Set([...entries.map((entry) => Number(entry.user_id)), ...replaced])];
+  const place = (id: number) => { const at = order.indexOf(id); return at < 0 ? order.length : at; };
+  return ids.sort((a, b) => place(a) - place(b)).flatMap((userId) => {
+    const own = entries.filter((entry) => Number(entry.user_id) === userId);
+    const rotation = own.filter((entry) => entry.source === 'pattern' && entry.shift_type);
+    const timetable = isTimetableDay(rotation.map((entry) => ({ entry, cont: false })));
+    const startOf = (entry: ScheduleEntry) => (hasClockTimes(entry.shift_type) ? clockMinutes(entry.shift_type.start_time) : -1);
+    const lessons: SchoolLesson[] = [
+      ...own.filter((entry) => entry.source === 'plan' && isLessonPlan(entry.plan)),
+      ...(timetable ? rotation : []),
+    ].sort((a, b) => startOf(a) - startOf(b)).map((entry) => {
+      const plan = entry.source === 'plan';
+      return {
+        entry,
+        start: hasClockTimes(entry.shift_type) ? clockText(entry.shift_type.start_time, { suffix: false }) : '',
+        name: plan ? (entry.shift_type?.name ?? '') : rowTitle(entry, true),
+        room: plan ? lessonRoom(entry) : rowMeta(entry, true),
+        color: entry.shift_type?.color ?? '',
+        words: changeWords(entry).join(', '),
+        cancelled: isCancelled(entry),
+        state: entryClockState(entry, { nowMinutes }) as SchoolLesson['state'],
+      };
+    });
+    const away = own.filter((entry) => entry.source !== 'plan' && entry.shift_type);
+    if (lessons.length ? own.some(isDayAbsence) : replaced.has(userId)) {
+      return [{ userId, lessons: [], status: away.map((entry) => entry.shift_type!.name).join(', ') || t('schedule.views.free') }];
+    }
+    if (!lessons.length) return [];
+    if (lessons.every((lesson) => lesson.cancelled)) return [{ userId, lessons: [], status: t('dashboard.schoolAllCancelled') }];
+    return [{ userId, lessons, status: '' }];
+  });
+}
+
+// Heights in px, measured at 16px root size (module-widgets.css, `.school-tile`): the tile says from them how tall it is.
+const HEAD = 32;
+const LINE = 24;
+const GAP = 4;
+const ONE_LINE = 40;
+const MORE = 27;
+const ROW = 54;
+
+/** The lines that go first: what already took place. What is cancelled or changed goes last. */
+function rank(lesson: SchoolLesson) {
+  if (lesson.state === 'past') return lesson.words ? 3 : 4;
+  if (lesson.words) return 0;
+  return lesson.state === 'now' ? 1 : 2;
+}
+
+export interface SchoolLayout {
+  compact: boolean;
+  columns: number;
+  people: (SchoolPerson & { shown: SchoolLesson[]; rest: number })[];
+  /** People who do not even fit with their head row. */
+  more: number;
+  px: number;
+}
+
+/** What a tile of this size shows of these people. */
+export function schoolLayout(people: SchoolPerson[], size: string): SchoolLayout {
+  // A tall tile keeps its five rows on the phone too, like the calendar list: it stands there alone.
+  const budget = (isTallSize(size) ? LIST_ROWS_TALL : listRowCap(size)) * ROW;
+  if (size === '1x1') {
+    const fits = Math.floor(budget / ONE_LINE);
+    const count = people.length > fits ? Math.floor((budget - MORE) / ONE_LINE) : people.length;
+    return {
+      compact: true, columns: 1, more: people.length - count,
+      people: people.slice(0, count).map((person) => ({ ...person, shown: [], rest: 0 })),
+      px: count * ONE_LINE + (people.length > count ? MORE : 0),
+    };
+  }
+  const columns = !onPhoneStage() && tileColumns(size) > 1 && people.length > 1 ? 2 : 1;
+  const chosen = new Set<SchoolLesson>();
+  const heightOf = (list: SchoolPerson[]) => {
+    const blocks = list.map((person) => HEAD + (person.status ? LINE : 0) + person.lessons.reduce((sum, lesson) => sum + (chosen.has(lesson) ? LINE : 0), 0));
+    let px = 0;
+    for (let i = 0; i < blocks.length; i += columns) px += Math.max(...blocks.slice(i, i + columns)) + (i ? GAP : 0);
+    return px + (people.length > list.length ? MORE : 0);
+  };
+  let count = people.length;
+  while (count > 1 && heightOf(people.slice(0, count)) > budget) count -= 1;
+  const listed = people.slice(0, count);
+  // What is cancelled or changed first. Then whoever has the fewest lines so far, so that nobody takes them all.
+  // Of what is over, the latest stays longest.
+  const waiting = listed.map((person) => [...person.lessons].sort((a, b) => rank(a) - rank(b)
+    || (a.state === 'past' ? person.lessons.indexOf(b) - person.lessons.indexOf(a) : 0)));
+  const taken = listed.map(() => 0);
+  const take = (at: number) => {
+    const lesson = waiting[at].shift()!;
+    chosen.add(lesson);
+    if (heightOf(listed) > budget) chosen.delete(lesson);
+    else taken[at] += 1;
+  };
+  waiting.forEach((queue, at) => { while (queue.length && rank(queue[0]) === 0) take(at); });
+  for (;;) {
+    // Fewest lines first, then the more urgent line, then household order.
+    const open = waiting.map((queue, at) => at).filter((at) => waiting[at].length)
+      .sort((a, b) => taken[a] - taken[b] || rank(waiting[a][0]) - rank(waiting[b][0]) || a - b);
+    if (!open.length) break;
+    take(open[0]);
+  }
+  return {
+    compact: false, columns, more: people.length - count,
+    people: listed.map((person) => {
+      const shown = person.lessons.filter((lesson) => chosen.has(lesson));
+      return { ...person, shown, rest: person.lessons.length - shown.length };
+    }),
+    px: heightOf(listed),
+  };
+}
+
+/** The one line of a person on the smallest tile. */
+function nowLine(person: SchoolPerson) {
+  if (person.status) return person.status;
+  const open = person.lessons.filter((lesson) => !lesson.cancelled);
+  const running = open.find((lesson) => lesson.state === 'now');
+  const lesson = running ?? open.find((item) => item.state === 'next' || item.state === 'allday');
+  if (!lesson) return t('schedule.today.done');
+  const lead = running ? t('schedule.today.now') : lesson.start ? t('schedule.today.from', { time: lesson.start }) : '';
+  return [[lead, lesson.name].filter(Boolean).join(' '), lesson.room, lesson.words].filter(Boolean).join(' \u00b7 ');
+}
+
+function lessonLine(lesson: SchoolLesson) {
+  const state = lesson.cancelled ? 'cancelled' : lesson.state;
+  return html`<span class="school-tile__lesson school-tile__lesson--${state}${lesson.state === 'past' ? ' is-past' : ''}">
+    <span class="school-tile__time">${lesson.start}</span>
+    <span class="school-tile__dot" style="--schedule-color:${lesson.color || 'var(--color-border)'}" aria-hidden="true"></span>
+    <span class="school-tile__main"><span class="school-tile__name">${state === 'now' ? html`<span class="sr-only">${t('schedule.today.now')} </span>` : nothing}${lesson.name}</span>${lesson.words ? html` <span class="school-tile__word">${lesson.words}</span>` : nothing}</span>
+    <span class="school-tile__room">${lesson.cancelled ? '' : lesson.room}</span>
+  </span>`;
+}
+
+/**
+ * The tile. `null`: the slice failed (shared error tile). Nobody with lessons (weekend, holidays, no timetable):
+ * one quiet line; the day's data cannot tell a household without any timetable from a free day.
+ */
+export function renderSchoolWidget(schedule: ScheduleData | null | undefined, users: Member[], size: string, clock = nowFields(), day = '') {
+  if (schedule === null) throw new Error('schedule widget slice failed to load');
+  const title = t('dashboard.schoolTitle');
+  const route = `/schedule/day?visit=1${day ? `&date=${day}` : ''}`;
+  const directory = schedule?.people?.length ? schedule.people : users;
+  const people = schoolPeople(schedule, directory.map((user) => Number(user.id)), clock.hour * 60 + clock.minute);
+  if (!people.length) {
+    return html`<div class="widget widget--school" ${emptySpan(size)}>
+      ${widgetHeader('school', title, null, route)}
+      ${widgetEmpty(t('dashboard.schoolEmpty'))}
+    </div>`;
+  }
+  // 28: the padding of the card body (cards.css).
+  const span = tileSpan((s: string) => ({ body: schoolLayout(people, s).px + 28 }), size);
+  const layout = schoolLayout(people, size);
+  const blocks = layout.people.map((person) => {
+    const user = directory.find((item) => Number(item.id) === person.userId);
+    const accent = user?.avatar_color || AVATAR_FALLBACK_COLOR;
+    const avatar = html`<span class="school-tile__avatar" aria-hidden="true" style="background:${accent};color:${getReadableTextColor(accent)}">${user?.avatar_data ? lazyImage(user.avatar_data) : initials(user?.display_name ?? '')}</span>`;
+    const name = html`<span class="school-tile__who">${user?.display_name ?? ''}</span>`;
+    if (layout.compact) {
+      return html`<div class="school-tile__person school-tile__person--line" data-route=${route} role="button" tabindex="0">
+        ${avatar}<span class="school-tile__stack">${name}<span class="school-tile__now">${nowLine(person)}</span></span>
+      </div>`;
+    }
+    const range = person.status ? '' : compactSpanText(person.lessons.map((lesson) => lesson.entry));
+    return html`<div class="school-tile__person" data-route=${route} role="button" tabindex="0">
+      <span class="school-tile__head">${avatar}${name}
+        ${person.rest ? html`<span class="school-tile__rest">${t('dashboard.schoolMore', { count: person.rest })}</span>` : nothing}
+        <span class="school-tile__range">${range}</span></span>
+      ${person.status ? html`<span class="school-tile__status">${person.status}</span>` : person.shown.map(lessonLine)}
+    </div>`;
+  });
+  return html`<div class="widget widget--school" ${span}>
+    ${widgetHeader('school', title, null, route)}
+    <div class="widget__body school-tile${layout.columns > 1 ? ' school-tile--columns' : ''}">
+      ${blocks}
+      ${layout.more ? html`<p class="widget-list-more">${t('dashboard.schoolMore', { count: layout.more })}</p>` : nothing}
+    </div>
+  </div>`;
+}
