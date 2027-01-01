@@ -71,35 +71,83 @@ test('a day that is cancelled, and a day that sick or vacation replaces, says so
   assert.deepEqual(told(schedule([lesson(1, '08:00', '08:45', 'Maths'), shift(1, 'Doctor', { absence: true })])), [[1, 'Maths']], 'an absence with own times is a part of the day');
 });
 
-test('a size gives everybody a head row and shares the lines: changes first, then whoever has fewest, the past last', () => {
+const names = (/** @type {any} */ layout) => layout.people.map((/** @type {any} */ person) => person.shown.map((/** @type {any} */ item) => item.name));
+/** Runs `fn` as on a phone. */
+const onPhone = (/** @type {() => void} */ fn) => {
+  const window = /** @type {any} */ (globalThis).window;
+  try {
+    /** @type {any} */ (globalThis).window = { innerWidth: 393, matchMedia: () => ({ matches: true }) };
+    fn();
+  } finally { /** @type {any} */ (globalThis).window = window; }
+};
+/** Lena with a cancelled and a substituted lesson, two more pupils with full days. */
+const three = () => {
   const lena = day(1);
   lena[3] = lesson(1, '11:00', '11:45', 'S4', cancelled);
   lena[4] = lesson(1, '12:00', '12:45', 'S5', substitute);
-  const people = schoolPeople(schedule([...lena, ...day(2), ...day(3)]), ORDER, 9 * 60 + 10);
-  const layout = schoolLayout(people, '1x2');
+  return schoolPeople(schedule([...lena, ...day(2), ...day(3)]), ORDER, 9 * 60 + 10);
+};
+
+test('everybody gets a line before anybody gets a second: the running one first, then changes, then what is to come', () => {
+  const layout = schoolLayout(three(), '1x2');
   assert.ok(layout.px <= 5 * 54, `${layout.px}px fit the five rows of a tall tile`);
-  assert.deepEqual(layout.people.map((person) => person.userId), [1, 2, 3]);
-  const shown = layout.people.map((person) => person.shown.map((item) => item.name));
-  assert.ok(shown[0].includes('S4') && shown[0].includes('S5'), 'cancelled and changed stay');
-  assert.ok(shown[1].includes('S2') && shown[2].includes('S2'), 'the others get their running lesson');
-  assert.ok(!shown.flat().includes('S1'), 'what is over goes first');
+  assert.equal(layout.compact, false);
+  const shown = names(layout);
+  assert.ok(shown.every((/** @type {string[]} */ list) => list.includes('S2')), 'everybody has the running lesson, the changed pupil too');
+  assert.ok(shown[0].includes('S4') && shown[0].includes('S5'), 'then cancelled and changed');
+  assert.ok(!shown.flat().includes('S1'), 'what is over goes last');
   for (const person of layout.people) assert.equal(person.shown.length + person.rest, 6, 'what is left out is counted');
-  assert.ok(schoolLayout(people, '1x1').px <= 3 * 54);
-  assert.ok(schoolLayout(people, '2x1').px <= 3 * 54);
-  assert.equal(schoolLayout(people, '2x2').columns, 2, 'wide: side by side');
-  assert.equal(schoolLayout(people.slice(0, 1), '2x2').columns, 1);
+  assert.equal(schoolLayout(three(), '2x2').columns, 2, 'wide: side by side');
+  assert.equal(schoolLayout(three().slice(0, 1), '2x2').columns, 1);
   // A finished day keeps what was last.
   const over = schoolLayout(schoolPeople(schedule(day(1)), ORDER, 20 * 60), '2x1').people[0];
   assert.deepEqual(over.shown.map((item) => item.name).slice(-1), ['S6']);
   assert.ok(!over.shown.some((item) => item.name === 'S1'));
 });
 
-test('people who do not even fit with their head are counted', () => {
-  const crowd = Array.from({ length: 12 }, (_, i) => ({ userId: i + 1, status: 'Sick', lessons: [] }));
+test('a tall tile on the phone takes ten rows, so that whole days fit; the desktop keeps the size rule', () => {
+  onPhone(() => {
+    for (const size of ['1x2', '2x2']) {
+      const layout = schoolLayout(three().slice(0, 2), size);
+      assert.deepEqual(names(layout).map((/** @type {string[]} */ list) => list.length), [6, 6], size);
+      assert.ok(layout.px > 5 * 54 && layout.px <= 10 * 54, `${layout.px}px`);
+      assert.equal(layout.columns, 1);
+    }
+  });
+  assert.ok(schoolLayout(three().slice(0, 2), '1x2').px <= 5 * 54);
+});
+
+test('where not everybody gets a lesson, everybody gets one line instead of a head with a number', () => {
+  const pupils = Array.from({ length: 4 }, (_, i) => ({ ...three()[1], userId: i + 1 }));
+  onPhone(() => {
+    for (const size of ['1x1', '2x1']) {
+      const layout = schoolLayout(pupils, size);
+      assert.ok(layout.compact, size);
+      assert.ok(layout.px <= 3 * 54, `${size}: ${layout.px}px`);
+      assert.deepEqual([layout.people.length, layout.more], [4, 0], `${size}: the fourth pupil does not drop out`);
+    }
+  });
+  assert.equal(schoolLayout(pupils, '2x1').compact, false, 'side by side on a desktop everybody has a line');
+  assert.equal(schoolLayout(pupils, '1x2').compact, false);
+});
+
+test('people who do not fit at all are counted', () => {
+  const crowd = Array.from({ length: 30 }, (_, i) => ({ userId: i + 1, status: 'Sick', lessons: [] }));
   for (const size of ['1x1', '1x2', '2x1']) {
     const layout = schoolLayout(crowd, size);
-    assert.ok(layout.more > 0 && layout.people.length + layout.more === 12, size);
+    assert.ok(layout.more > 0 && layout.people.length + layout.more === 30, size);
   }
+});
+
+test('a day without lessons to show says it in the head line, and the title is never cut', () => {
+  const tile = draw(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]));
+  const [status] = select(tile, '.school-tile__status');
+  assert.equal(text(status), 'dashboard.schoolAllCancelled');
+  assert.equal(status.parentNode.getAttribute('class'), 'school-tile__head');
+  assert.equal(select(tile, '.school-tile__range').length, 0);
+  const css = sheet('dashboard.css');
+  const page = parseHtml(`<div class="dashboard">${markupOf(renderSchoolWidget(schedule([]), USERS, '1x2'))}</div>`);
+  assert.equal(css.value(select(page, '.widget__title-text')[0], 'white-space'), 'normal');
 });
 
 test('it draws the running lesson marked by more than colour, a cancelled one struck with its word, and links the day', () => {

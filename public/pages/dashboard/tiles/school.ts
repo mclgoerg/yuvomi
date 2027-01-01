@@ -3,7 +3,8 @@
 //
 // Reads the slice of the schedule tile (`ensureScheduleSlice`). A lesson is an entry of a lesson plan
 // (`isLessonPlan`) or, for a timetable that is still a rotation, a row of a timetable day (`isTimetableDay`).
-// The tile stays inside the height of its size: every person gets a head row, the lessons share what is left.
+// The tile stays inside the height of its size (a tall tile on the phone may grow further): every person gets a
+// head row and a lesson, then the lines are shared. Where not everybody gets one, everybody gets one line only.
 // --------------------------------------------------------
 import { html, nothing } from 'lit-html';
 import { t } from '/i18n.js';
@@ -86,12 +87,25 @@ const GAP = 4;
 const ONE_LINE = 40;
 const MORE = 27;
 const ROW = 54;
+/** A tall tile on the phone stands alone in its column: two or three pupils show their whole day. */
+const ROWS_TALL_PHONE = 10;
 
-/** The lines that go first: what already took place. What is cancelled or changed goes last. */
+/** Which line comes first: the running lesson, what is cancelled or changed, what is to come, what is over. */
 function rank(lesson: SchoolLesson) {
   if (lesson.state === 'past') return lesson.words ? 3 : 4;
-  if (lesson.words) return 0;
-  return lesson.state === 'now' ? 1 : 2;
+  if (lesson.state === 'now' && !lesson.cancelled) return 0;
+  return lesson.words ? 1 : 2;
+}
+
+/** One line per person, side by side on a wide tile. */
+function compactLayout(people: SchoolPerson[], budget: number, columns: number): SchoolLayout {
+  const fits = Math.floor(budget / ONE_LINE) * columns;
+  const count = people.length > fits ? Math.floor((budget - MORE) / ONE_LINE) * columns : people.length;
+  return {
+    compact: true, columns, more: people.length - count,
+    people: people.slice(0, count).map((person) => ({ ...person, shown: [], rest: 0 })),
+    px: Math.ceil(count / columns) * ONE_LINE + (people.length > count ? MORE : 0),
+  };
 }
 
 export interface SchoolLayout {
@@ -105,21 +119,15 @@ export interface SchoolLayout {
 
 /** What a tile of this size shows of these people. */
 export function schoolLayout(people: SchoolPerson[], size: string): SchoolLayout {
-  // A tall tile keeps its five rows on the phone too, like the calendar list: it stands there alone.
-  const budget = (isTallSize(size) ? LIST_ROWS_TALL : listRowCap(size)) * ROW;
-  if (size === '1x1') {
-    const fits = Math.floor(budget / ONE_LINE);
-    const count = people.length > fits ? Math.floor((budget - MORE) / ONE_LINE) : people.length;
-    return {
-      compact: true, columns: 1, more: people.length - count,
-      people: people.slice(0, count).map((person) => ({ ...person, shown: [], rest: 0 })),
-      px: count * ONE_LINE + (people.length > count ? MORE : 0),
-    };
-  }
-  const columns = !onPhoneStage() && tileColumns(size) > 1 && people.length > 1 ? 2 : 1;
+  const phone = onPhoneStage();
+  // A tall tile keeps its five rows on the phone too, like the calendar list, and may take twice that.
+  const rows = isTallSize(size) ? (phone ? ROWS_TALL_PHONE : LIST_ROWS_TALL) : listRowCap(size);
+  const budget = rows * ROW;
+  const columns = !phone && tileColumns(size) > 1 && people.length > 1 ? 2 : 1;
+  if (size === '1x1') return compactLayout(people, budget, columns);
   const chosen = new Set<SchoolLesson>();
   const heightOf = (list: SchoolPerson[]) => {
-    const blocks = list.map((person) => HEAD + (person.status ? LINE : 0) + person.lessons.reduce((sum, lesson) => sum + (chosen.has(lesson) ? LINE : 0), 0));
+    const blocks = list.map((person) => HEAD + person.lessons.reduce((sum, lesson) => sum + (chosen.has(lesson) ? LINE : 0), 0));
     let px = 0;
     for (let i = 0; i < blocks.length; i += columns) px += Math.max(...blocks.slice(i, i + columns)) + (i ? GAP : 0);
     return px + (people.length > list.length ? MORE : 0);
@@ -127,7 +135,6 @@ export function schoolLayout(people: SchoolPerson[], size: string): SchoolLayout
   let count = people.length;
   while (count > 1 && heightOf(people.slice(0, count)) > budget) count -= 1;
   const listed = people.slice(0, count);
-  // What is cancelled or changed first. Then whoever has the fewest lines so far, so that nobody takes them all.
   // Of what is over, the latest stays longest.
   const waiting = listed.map((person) => [...person.lessons].sort((a, b) => rank(a) - rank(b)
     || (a.state === 'past' ? person.lessons.indexOf(b) - person.lessons.indexOf(a) : 0)));
@@ -138,14 +145,15 @@ export function schoolLayout(people: SchoolPerson[], size: string): SchoolLayout
     if (heightOf(listed) > budget) chosen.delete(lesson);
     else taken[at] += 1;
   };
-  waiting.forEach((queue, at) => { while (queue.length && rank(queue[0]) === 0) take(at); });
-  for (;;) {
-    // Fewest lines first, then the more urgent line, then household order.
-    const open = waiting.map((queue, at) => at).filter((at) => waiting[at].length)
-      .sort((a, b) => taken[a] - taken[b] || rank(waiting[a][0]) - rank(waiting[b][0]) || a - b);
-    if (!open.length) break;
-    take(open[0]);
+  const open = () => waiting.map((queue, at) => at).filter((at) => waiting[at].length);
+  const urgency = (a: number, b: number) => rank(waiting[a][0]) - rank(waiting[b][0]);
+  // A line for everybody before anybody gets a second one.
+  for (const at of open().sort((a, b) => urgency(a, b) || a - b)) take(at);
+  if (people.some((person) => person.lessons.length && !person.lessons.some((lesson) => chosen.has(lesson)))) {
+    return compactLayout(people, budget, columns);
   }
+  // Then by urgency; within one, whoever has the fewest lines, then household order.
+  while (open().length) take(open().sort((a, b) => urgency(a, b) || taken[a] - taken[b] || a - b)[0]);
   return {
     compact: false, columns, more: people.length - count,
     people: listed.map((person) => {
@@ -206,12 +214,15 @@ export function renderSchoolWidget(schedule: ScheduleData | null | undefined, us
         ${avatar}<span class="school-tile__stack">${name}<span class="school-tile__now">${nowLine(person)}</span></span>
       </div>`;
     }
-    const range = person.status ? '' : compactSpanText(person.lessons.map((lesson) => lesson.entry));
+    // What replaces the day stands where the span would.
+    const end = person.status
+      ? html`<span class="school-tile__status">${person.status}</span>`
+      : html`<span class="school-tile__range">${compactSpanText(person.lessons.map((lesson) => lesson.entry))}</span>`;
     return html`<div class="school-tile__person" data-route=${route} role="button" tabindex="0">
       <span class="school-tile__head">${avatar}${name}
         ${person.rest ? html`<span class="school-tile__rest">${t('dashboard.schoolMore', { count: person.rest })}</span>` : nothing}
-        <span class="school-tile__range">${range}</span></span>
-      ${person.status ? html`<span class="school-tile__status">${person.status}</span>` : person.shown.map(lessonLine)}
+        ${end}</span>
+      ${person.shown.map(lessonLine)}
     </div>`;
   });
   return html`<div class="widget widget--school" ${span}>
