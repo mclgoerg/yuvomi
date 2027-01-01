@@ -1,10 +1,9 @@
 /**
  * Module: own times of an override or extra, and keep_lessons
- * Purpose: the one place that checks, writes and lists what schedule_x_entry_times
+ * Purpose: the one place that checks, writes and lists what schedule_entry_times
  *          holds, for the override, extra and day routes.
- * Dependencies: db/schedule-tables.ts, utils/sql-in-list.ts.
+ * Dependencies: utils/sql-in-list.ts.
  */
-import { hasScheduleTables } from '../db/schedule-tables.ts';
 import { sqlInList } from '../utils/sql-in-list.ts';
 import type { Database } from '../authorize/index.ts';
 
@@ -38,8 +37,7 @@ export function timesError(input: TimesInput, shiftTypeId: number | null): strin
  */
 export function applyEntryTimes(database: Database, column: TimesColumn, rowId: number, input: TimesInput): void {
   if (input.start_time === undefined && input.keep_lessons === undefined) return;
-  if (!hasScheduleTables(database)) return;
-  const old = database.prepare(`SELECT start_time, end_time, keep_lessons FROM schedule_x_entry_times WHERE ${column} = ?`).get(rowId) as Row | undefined;
+  const old = database.prepare(`SELECT start_time, end_time, keep_lessons FROM schedule_entry_times WHERE ${column} = ?`).get(rowId) as Row | undefined;
   const start = input.start_time === undefined ? old?.start_time ?? null : input.start_time;
   const end = input.end_time === undefined ? old?.end_time ?? null : input.end_time;
   let keep = false;
@@ -49,19 +47,19 @@ export function applyEntryTimes(database: Database, column: TimesColumn, rowId: 
     else if (start != null) keep = old?.start_time ? Boolean(old.keep_lessons) : true;
   }
   if (start == null && !keep) {
-    database.prepare(`DELETE FROM schedule_x_entry_times WHERE ${column} = ?`).run(rowId);
+    database.prepare(`DELETE FROM schedule_entry_times WHERE ${column} = ?`).run(rowId);
     return;
   }
-  database.prepare(`INSERT INTO schedule_x_entry_times (${column}, start_time, end_time, keep_lessons) VALUES (?, ?, ?, ?)
+  database.prepare(`INSERT INTO schedule_entry_times (${column}, start_time, end_time, keep_lessons) VALUES (?, ?, ?, ?)
     ON CONFLICT (${column}) DO UPDATE SET start_time = excluded.start_time, end_time = excluded.end_time, keep_lessons = excluded.keep_lessons`)
     .run(rowId, start, end, Number(keep));
 }
 
 /** The stored rows by override or extra id. */
 export function entryTimesOf(database: Database, column: TimesColumn, ids: number[]): Map<number, Row> {
-  if (!ids.length || !hasScheduleTables(database)) return new Map();
+  if (!ids.length) return new Map();
   const list = sqlInList(ids);
-  const rows = database.prepare(`SELECT * FROM schedule_x_entry_times WHERE ${column} IN (${list.sql})`).all(list.param) as Row[];
+  const rows = database.prepare(`SELECT * FROM schedule_entry_times WHERE ${column} IN (${list.sql})`).all(list.param) as Row[];
   return new Map(rows.map((row) => [row[column], row]));
 }
 

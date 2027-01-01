@@ -65,7 +65,7 @@ server.unref();
 function withRevision(/** @type {any} */ method, /** @type {any} */ path, /** @type {any} */ body) {
   const planId = /^\/plans\/(\d+)$/.exec(path)?.[1];
   if (!planId || (method !== 'PUT' && method !== 'DELETE')) return [path, body];
-  const revision = db.prepare('SELECT revision FROM schedule_x_plans WHERE id = ?').get(planId)?.revision ?? 1;
+  const revision = db.prepare('SELECT revision FROM schedule_plans WHERE id = ?').get(planId)?.revision ?? 1;
   if (method === 'DELETE') return [`${path}?revision=${revision}`, body];
   return [path, body.revision === undefined ? { revision, ...body } : body];
 }
@@ -99,7 +99,7 @@ const overrideTimes = (/** @type {any} */ dateKey, /** @type {any} */ userId, /*
 
 beforeEach(() => {
   actor = admin;
-  for (const table of ['schedule_x_day_changes', 'schedule_x_plans', 'schedule_x_subjects', 'schedule_extra_shifts', 'schedule_overrides',
+  for (const table of ['schedule_day_changes', 'schedule_plans', 'schedule_subjects', 'schedule_extra_shifts', 'schedule_overrides',
     'schedule_patterns', 'schedule_reminder_entries', 'reminders', 'schedule_custom_field_values', 'schedule_shift_types', 'schedule_custom_fields', 'holiday_cache']) {
     db.exec(`DELETE FROM ${table}`);
   }
@@ -302,7 +302,7 @@ test('a day change is refused when it names nothing, a date twice or a day witho
   await refused('PUT', '/day-changes', { changes: [change(), { item_id: second.id, date_key: '2027-01-12', cancelled: true }] }, 400, 'schedule_change_no_occurrence');
   await refused('PUT', '/day-changes', { changes: [change({ item_id: 9999 })] }, 404, 'schedule_plan_item_not_found');
   await refused('PUT', '/day-changes', { changes: [change({ cancelled: false, start_time: '10:00' })] }, 400);
-  assert.equal(count('schedule_x_day_changes'), 0);
+  assert.equal(count('schedule_day_changes'), 0);
 });
 
 test('saving a plan keeps item ids and day changes, and drops what no longer fits', async () => {
@@ -314,9 +314,9 @@ test('saving a plan keeps item ids and day changes, and drops what no longer fit
   const saved = await call('PUT', `/plans/${created.id}`, { items: [first, { ...second, weekday: 2 }, item(3, 'New')] });
   assert.equal(saved.body.ended_plan, null);
   assert.deepEqual(saved.body.data.items.slice(0, 2).map((/** @type {any} */ row) => row.id), [first.id, second.id]);
-  assert.equal(count('schedule_x_day_changes'), 1, 'the change of the moved item is gone');
+  assert.equal(count('schedule_day_changes'), 1, 'the change of the moved item is gone');
   await ok('PUT', `/plans/${created.id}`, { items: [{ ...second, weekday: 2 }] });
-  assert.equal(count('schedule_x_day_changes'), 0, 'a deleted item takes its changes along');
+  assert.equal(count('schedule_day_changes'), 0, 'a deleted item takes its changes along');
 });
 
 test('a plan write is refused when the parts do not fit together', async () => {
@@ -356,7 +356,7 @@ test('effective from splits the plan and later day changes move along', async ()
   assert.deepEqual((await entries('2027-02-01')).map((/** @type {any} */ entry) => entry.shift_type.start_time), ['08:50']);
   assert.equal((await entries('2027-01-11'))[0].cancelled, true);
   assert.equal((await entries('2027-02-08'))[0].cancelled, true, 'moved to the new item');
-  assert.equal(count('schedule_x_day_changes'), 2, 'the change of the dropped item is gone');
+  assert.equal(count('schedule_day_changes'), 2, 'the change of the dropped item is gone');
 
   await refused('PUT', `/plans/${created.id}`, { effective_from: '2027-03-01' }, 400, 'schedule_effective_from_outside');
   const whole = await call('PUT', `/plans/${data.id}`, { effective_from: '2027-02-01', name: 'Renamed' });
@@ -376,7 +376,7 @@ test('deleting a subject keeps lessons and changes as they looked', async () => 
   assert.equal(after[1].lesson.title, 'Maths');
   await ok('DELETE', `/subjects/${art.id}`);
   assert.equal((await entries('2027-01-11')).length, 2);
-  assert.equal(count('schedule_x_subjects'), 0);
+  assert.equal(count('schedule_subjects'), 0);
   assert.equal(first.subject_id, maths.id);
 });
 
@@ -408,11 +408,11 @@ test('own times of an override and an extra reach entries, reminders, feed and d
 
   // Saving the same shift again keeps them, another shift drops them.
   await ok('PUT', '/overrides/2027-01-05', { user_id: sam, shift_type_id: early, note: 'x', field_values: {} });
-  assert.equal(count('schedule_x_entry_times'), 2);
+  assert.equal(count('schedule_entry_times'), 2);
   await ok('PUT', '/overrides/bulk', { user_id: sam, days: [{ date_key: '2027-01-05', shift_type_id: type('Late') }], clear: [] });
-  assert.equal(count('schedule_x_entry_times'), 1);
+  assert.equal(count('schedule_entry_times'), 1);
   await ok('PUT', `/extras/${extra.id}`, { shift_type_id: early });
-  assert.equal(count('schedule_x_entry_times'), 0);
+  assert.equal(count('schedule_entry_times'), 0);
 });
 
 test('own times go with their row and need a shift', async () => {
@@ -424,13 +424,13 @@ test('own times go with their row and need a shift', async () => {
   await ok(...overrideTimes('2027-01-06', sam, { start_time: '07:00', end_time: '10:00' }));
   await ok(...overrideTimes('2027-01-06', sam, { start_time: null, end_time: null }));
   assert.equal((await entries('2027-01-06'))[0].own_times, undefined);
-  assert.equal(count('schedule_x_entry_times'), 0);
+  assert.equal(count('schedule_entry_times'), 0);
   await ok(...overrideTimes('2027-01-06', sam, { start_time: '07:00', end_time: '10:00' }));
   await ok('DELETE', `/overrides/2027-01-06?user_id=${sam}`);
   const extra = await ok('POST', '/extras', { user_id: sam, date_key: '2027-01-07', shift_type_id: early, start_time: '07:00', end_time: '10:00' });
   assert.deepEqual([extra.start_time, extra.end_time, extra.keep_lessons], ['07:00', '10:00', undefined]);
   await ok('DELETE', `/extras/${extra.id}`);
-  assert.equal(count('schedule_x_entry_times'), 0);
+  assert.equal(count('schedule_entry_times'), 0);
   await ok('DELETE', '/overrides/2027-01-05?user_id=' + sam);
   await ok('DELETE', `/shift-types/${early}`);
 });
@@ -480,7 +480,7 @@ test('converting a timetable rotation keeps every lesson where and as it was', a
   const preview = await ok('POST', `/patterns/${patternId}/convert`, { dry_run: true, room_field_id: roomField });
   assert.deepEqual([preview.mapping.subject_field_id, preview.skipped, preview.plan.weeks, preview.plan.periods.length, preview.plan.items.length], [subjectField, 1, 2, 2, 4]);
   assert.equal(preview.plan.id, undefined);
-  assert.equal(count('schedule_x_plans'), 0);
+  assert.equal(count('schedule_plans'), 0);
   // The answer to "pause in the school holidays?" goes into the plan; left out it stays off.
   assert.equal(preview.plan.pause_school_holidays, false);
   assert.equal((await ok('POST', `/patterns/${patternId}/convert`, { dry_run: true, pause_school_holidays: true })).plan.pause_school_holidays, true);
@@ -536,9 +536,9 @@ test('deleting a plan or a person leaves no rows behind', async () => {
   const { plan: created, first } = await school();
   await ok('PUT', '/day-changes', { changes: [{ item_id: first.id, date_key: '2027-01-11', cancelled: true }] });
   await ok('DELETE', `/plans/${created.id}`);
-  for (const table of ['schedule_x_plan_items', 'schedule_x_plan_periods', 'schedule_x_day_changes']) assert.equal(count(table), 0, table);
+  for (const table of ['schedule_plan_items', 'schedule_plan_periods', 'schedule_day_changes']) assert.equal(count(table), 0, table);
 
-  db.exec('DELETE FROM schedule_x_subjects');
+  db.exec('DELETE FROM schedule_subjects');
   const leaver = user('leaver');
   const subject = await ok('POST', '/subjects', { user_id: leaver, name: 'Maths' });
   const theirs = await ok('POST', '/plans', { user_id: leaver, name: 'P', category: 'school', blocks: [{ from: '2027-01-01', to: '2027-12-31' }], periods: [{ number: 1, start_time: '08:00', end_time: '09:00' }], items: [{ weekday: 1, period: 1, subject_id: subject.id }] });
@@ -547,7 +547,7 @@ test('deleting a plan or a person leaves no rows behind', async () => {
   await ok('PUT', '/overrides/2027-01-05', { user_id: leaver, shift_type_id: early, note: null, field_values: {} });
   await ok(...overrideTimes('2027-01-05', leaver, { start_time: '07:00', end_time: '10:00' }));
   assert.equal(removeUser(db, leaver).outcome, 'deleted', 'a schedule of one\'s own is no trace');
-  for (const table of ['schedule_x_subjects', 'schedule_x_plans', 'schedule_x_plan_blocks', 'schedule_x_plan_periods', 'schedule_x_plan_items', 'schedule_x_day_changes', 'schedule_x_entry_times']) {
+  for (const table of ['schedule_subjects', 'schedule_plans', 'schedule_plan_blocks', 'schedule_plan_periods', 'schedule_plan_items', 'schedule_day_changes', 'schedule_entry_times']) {
     assert.equal(count(table), 0, table);
   }
   assert.deepEqual(db.pragma('foreign_key_check'), []);
@@ -565,13 +565,13 @@ test('a save from an older copy writes nothing and learns how the plan stands', 
 
   const b = await call('PUT', `/plans/${opened.id}`, { revision: 1, items: [first, { ...second, room: 'Z' }] });
   assert.deepEqual([b.status, b.body.reason, b.body.data.plan.revision, b.body.data.plan.items.length, b.body.data.series.length], [409, 'schedule_plan_changed', 2, 3, 1]);
-  assert.equal(count('schedule_x_plan_items'), 3);
-  assert.equal(count('schedule_x_day_changes'), 1);
+  assert.equal(count('schedule_plan_items'), 3);
+  assert.equal(count('schedule_day_changes'), 1);
   await refused('PUT', `/plans/${opened.id}`, { revision: null, name: 'x' }, 400, 'validation');
   // `call` adds the current revision to a DELETE, so the stale one goes past it.
   const stale = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/schedule/plans/${opened.id}?revision=1`, { method: 'DELETE' });
   assert.equal(stale.status, 409);
-  assert.equal(count('schedule_x_plans'), 1);
+  assert.equal(count('schedule_plans'), 1);
 });
 
 test('a split raises the revision of the ended part, and no part can be reopened into the next', async () => {
@@ -690,7 +690,7 @@ test('leaving early keeps the lessons, is one write and is undone by one', async
   assert.equal(res.previous.main, null);
   await ok('PUT', '/days/2027-01-11', res.previous);
   assert.deepEqual(await dayOf(), before);
-  assert.equal(count('schedule_overrides') + count('schedule_extra_shifts') + count('schedule_x_entry_times'), 0);
+  assert.equal(count('schedule_overrides') + count('schedule_extra_shifts') + count('schedule_entry_times'), 0);
 });
 
 test('a whole-day change replaces the lessons too, keep_lessons says otherwise', async () => {
@@ -794,7 +794,7 @@ test('converting warns of newer rotations and is done once', async () => {
   run('UPDATE schedule_patterns SET is_active = 1 WHERE id = ?', older);
   await refused('POST', `/patterns/${older}/convert`, {}, 409, 'schedule_convert_done');
   await refused('POST', `/patterns/${older}/convert`, { dry_run: true }, 409, 'schedule_convert_done');
-  assert.equal(count('schedule_x_plans'), 1);
+  assert.equal(count('schedule_plans'), 1);
   await ok('DELETE', `/plans/${done.plan.id}`);
   await ok('POST', `/patterns/${older}/convert`, {});
 });
