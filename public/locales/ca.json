@@ -7880,6 +7880,15 @@
                 "club": "Club",
                 "other": "Pla"
             },
+            "categoryShort": {
+                "school": "Escola",
+                "university": "Uni",
+                "vocational": "FP",
+                "work": "Feina",
+                "selfEmployed": "Autò­nom",
+                "club": "Club",
+                "other": "Pla"
+            },
             "cancelled": "anul·lada",
             "cancelledCount": "{{count}} anul·lades",
             "cancelledCount_one": "{{count}} anul·lada",

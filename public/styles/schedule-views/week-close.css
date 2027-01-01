@@ -106,4 +106,25 @@
   }
 }
 
+/* The heads of the day's timeline stand stacked on a phone from three people on, like the week's. */
+@container (inline-size < 30rem) {
+  .sv-timeline--stack .sv-col__head {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--space-0h);
+    font-size: var(--text-xs);
+  }
+
+  .sv-timeline--stack .sv-col__name {
+    max-inline-size: 100%;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+  }
+}
+
 } /* @layer pages */

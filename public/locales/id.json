@@ -7880,6 +7880,15 @@
                 "club": "Klub",
                 "other": "Rencana"
             },
+            "categoryShort": {
+                "school": "Seko­lah",
+                "university": "Kam­pus",
+                "vocational": "SMK",
+                "work": "Kerja",
+                "selfEmployed": "Wira­swasta",
+                "club": "Klub",
+                "other": "Ren­cana"
+            },
             "cancelled": "dibatalkan",
             "cancelledCount": "{{count}} dibatalkan",
             "cancelledCount_one": "{{count}} dibatalkan",

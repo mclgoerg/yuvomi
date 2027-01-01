@@ -8105,6 +8105,15 @@
                 "club": "Spolek",
                 "other": "Rozvrh"
             },
+            "categoryShort": {
+                "school": "Škola",
+                "university": "Uni",
+                "vocational": "Uči­liště",
+                "work": "Práce",
+                "selfEmployed": "OSVČ",
+                "club": "Spolek",
+                "other": "Rozvrh"
+            },
             "cancelled": "odpadá",
             "cancelledCount": "{{count}} odpadá",
             "cancelledCount_one": "{{count}} odpadá",

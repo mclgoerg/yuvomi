@@ -8493,6 +8493,15 @@
                 "club": "النادي",
                 "other": "خطة"
             },
+            "categoryShort": {
+                "school": "مدرسة",
+                "university": "جامعة",
+                "vocational": "مهنية",
+                "work": "عمل",
+                "selfEmployed": "حر",
+                "club": "نادي",
+                "other": "خطة"
+            },
             "cancelled": "ملغاة",
             "cancelledCount": "{{count}} ملغاة",
             "cancelledCount_one": "{{count}} ملغاة",

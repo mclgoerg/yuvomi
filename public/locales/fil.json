@@ -7880,6 +7880,15 @@
                 "club": "Samahan",
                 "other": "Plano"
             },
+            "categoryShort": {
+                "school": "Paara­lan",
+                "university": "Uni",
+                "vocational": "Bokas­yonal",
+                "work": "Tra­baho",
+                "selfEmployed": "Sarili",
+                "club": "Sama­han",
+                "other": "Plano"
+            },
             "cancelled": "kanselado",
             "cancelledCount": "{{count}} kanselado",
             "cancelledCount_one": "{{count}} kanselado",

@@ -7882,6 +7882,15 @@
                 "club": "Club",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "Cole­gio",
+                "university": "Uni",
+                "vocational": "FP",
+                "work": "Tra­bajo",
+                "selfEmployed": "Autó­nomo",
+                "club": "Club",
+                "other": "Plan"
+            },
             "cancelled": "cancelada",
             "cancelledCount": "{{count}} canceladas",
             "cancelledCount_one": "{{count}} cancelada",

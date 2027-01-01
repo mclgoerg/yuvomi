@@ -7880,6 +7880,15 @@
                 "club": "社團",
                 "other": "計畫"
             },
+            "categoryShort": {
+                "school": "學校",
+                "university": "大學",
+                "vocational": "職校",
+                "work": "工作",
+                "selfEmployed": "自營",
+                "club": "社團",
+                "other": "計畫"
+            },
             "cancelled": "停課",
             "cancelledCount": "{{count}} 節停課",
             "cancelledCount_one": "{{count}} 節停課",

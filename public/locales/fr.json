@@ -7882,6 +7882,15 @@
                 "club": "Club",
                 "other": "Planning"
             },
+            "categoryShort": {
+                "school": "École",
+                "university": "Univ.",
+                "vocational": "École pro",
+                "work": "Tra­vail",
+                "selfEmployed": "Indép.",
+                "club": "Club",
+                "other": "Plan­ning"
+            },
             "cancelled": "annulé",
             "cancelledCount": "{{count}} annulés",
             "cancelledCount_one": "{{count}} annulé",

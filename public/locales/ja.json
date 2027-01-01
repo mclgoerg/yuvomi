@@ -7880,6 +7880,15 @@
                 "club": "クラブ",
                 "other": "予定表"
             },
+            "categoryShort": {
+                "school": "学校",
+                "university": "大学",
+                "vocational": "職業校",
+                "work": "仕事",
+                "selfEmployed": "自営",
+                "club": "クラブ",
+                "other": "予定"
+            },
             "cancelled": "休講",
             "cancelledCount": "休講 {{count}} 件",
             "cancelledCount_one": "休講 {{count}} 件",

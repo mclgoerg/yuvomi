@@ -11,7 +11,7 @@ import { weekdayShortByIndex } from './shared.ts';
 import { personDay, commonFree, timelineHours, clockSpan, splitFree, type PersonDay, type Span } from './model.ts';
 import {
   colorStyle, dayText, unitsOf, dayTitle, daySummary, disc, entryWord, entryShort, freeLineHtml, minuteText, personName,
-  shortDate, timeText, untilShort, wordHtml,
+  shortDate, syllables, timeText, untilShort, wordHtml,
 } from './parts.ts';
 import { unitCountText, unitTime } from './units.ts';
 import { changeWords, isCancelled } from '/utils/schedule-plan.ts';
@@ -153,8 +153,8 @@ export function personRowHtml(day: PersonDay, { now = null, compact = false }: {
   const status = stateText(current, now);
   return `<button type="button" class="sv-row${lead ? '' : ' sv-row--free'}${unit?.cancelled ? ' is-cancelled' : ''}" data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">`
     + `<span class="sv-row__disc" aria-hidden="true">${disc(day.userId)}</span>`
-    + `<span class="sv-row__main"><span class="sv-row__title">${esc(title)}</span><span class="sv-row__sub">${esc([...new Set(sub.filter(Boolean))].join(' \u00b7 '))}</span></span>`
-    + `<span class="sv-row__end"><span class="sv-row__time">${esc(time)}</span>${status.text ? `<span class="sv-row__state sv-row__state--${status.kind}">${esc(status.text)}</span>` : ''}</span>`
+    + `<span class="sv-row__head"><span class="sv-row__main"><span class="sv-row__title">${esc(title)}</span><span class="sv-row__sub">${esc([...new Set(sub.filter(Boolean))].join(' \u00b7 '))}</span></span>`
+    + `<span class="sv-row__end"><span class="sv-row__time">${esc(time)}</span>${status.text ? `<span class="sv-row__state sv-row__state--${status.kind}">${esc(status.text)}</span>` : ''}</span></span>`
     + (compact || !lead ? '' : barHtml(day, now))
     + (lines || rest ? `<span class="sv-row__lines">${lines}${rest}</span>` : '')
     + '</button>';
@@ -234,13 +234,13 @@ function timelineHtml() {
     const allDay = day.rows.filter((row) => !hasClockTimes(row.entry.shift_type) && !isCancelled(row.entry)).map((row) =>
       `<button type="button" class="sv-shift sv-allday" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}">${wordHtml(row.entry.shift_type?.name ?? '', row.entry.shift_type?.short_code)}</button>`).join('')
       + over.filter(({ row }) => !isCancelled(row.entry)).map(({ row }) => `<button type="button" class="sv-shift sv-allday sv-shift--plan" ${colorStyle(row.entry.shift_type)} data-action="sv-open" data-user="${day.userId}" data-date="${day.dateKey}" aria-label="${esc(`${personName(day.userId)}: ${row.entry.shift_type?.name ?? ''} ${untilShort(row.entry)}`)}">${wordHtml(untilShort(row.entry))}</button>`).join('');
-    return `<div class="sv-col"><div class="sv-col__head">${disc(day.userId, 24)}<span class="sv-col__name">${esc(personName(day.userId))}</span></div>`
+    return `<div class="sv-col"><div class="sv-col__head">${disc(day.userId, 24)}<span class="sv-col__name">${esc(persons.length > 2 ? syllables(personName(day.userId)) : personName(day.userId))}</span></div>`
       + `<div class="sv-col__allday">${allDay}</div>`
       + `<div class="sv-col__body">${blocks}</div></div>`;
   }).join('');
   const line = now !== null && now >= from && now <= from + length
     ? `<span class="sv-nowline" style="inset-block-start:${at(now)}"><span class="sv-nowline__label">${esc(minuteText(now))}</span></span>` : '';
-  return `${freeLine}<div class="sv-timeline sv-card" style="--sv-hours:${toHour - fromHour};--sv-columns:${persons.length}">`
+  return `${freeLine}<div class="sv-timeline sv-card${persons.length > 2 ? ' sv-timeline--stack' : ''}" style="--sv-hours:${toHour - fromHour};--sv-columns:${persons.length}">`
     + `<div class="sv-axis" aria-hidden="true"><div class="sv-axis__body">${hours.join('')}${line}</div></div>`
     + `<div class="sv-cols">${columns}</div></div>`;
 }

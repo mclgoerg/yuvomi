@@ -7880,6 +7880,15 @@
                 "club": "동아리",
                 "other": "계획"
             },
+            "categoryShort": {
+                "school": "학교",
+                "university": "대학",
+                "vocational": "직업학교",
+                "work": "근무",
+                "selfEmployed": "자영업",
+                "club": "동아리",
+                "other": "계획"
+            },
             "cancelled": "휴강",
             "cancelledCount": "{{count}}개 휴강",
             "cancelledCount_one": "{{count}}개 휴강",

@@ -7880,6 +7880,15 @@
                 "club": "Förening",
                 "other": "Schema"
             },
+            "categoryShort": {
+                "school": "Skola",
+                "university": "Uni",
+                "vocational": "Yrkes­skola",
+                "work": "Jobb",
+                "selfEmployed": "Egen­firma",
+                "club": "Klubb",
+                "other": "Schema"
+            },
             "cancelled": "inställd",
             "cancelledCount": "{{count}} inställda",
             "cancelledCount_one": "{{count}} inställd",

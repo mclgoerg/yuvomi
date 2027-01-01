@@ -393,7 +393,7 @@
 
 .sv-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
   align-items: center;
   inline-size: 100%;
@@ -413,6 +413,19 @@
 
 .sv-row__disc { grid-row: span 2; align-self: start; }
 
+/* The name and its line keep room for their words: where 9rem and the times do not fit side by side, the times go
+   below. */
+.sv-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.sv-row__head > .sv-row__main { flex: 1 1 9rem; }
+
+.sv-row__head > .sv-row__end { margin-inline-start: auto; }
+
 .sv-row__main,
 .sv-row__end {
   display: flex;
@@ -426,7 +439,7 @@
 }
 
 .sv-row__title {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   hyphens: auto;
   hyphenate-limit-chars: 6 4 4;
   -webkit-hyphenate-limit-before: 4;
@@ -441,7 +454,7 @@
 }
 
 .sv-row__sub {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   hyphens: auto;
   hyphenate-limit-chars: 6 4 4;
   -webkit-hyphenate-limit-before: 4;
@@ -1455,6 +1468,12 @@
   -webkit-hyphenate-limit-before: 4;
   -webkit-hyphenate-limit-after: 4;
   text-align: start;
+}
+
+.sv-cell__change > .sv-month__sign {
+  display: inline-block;
+  margin-inline-end: var(--space-0h);
+  vertical-align: middle;
 }
 
 .sv-block__sign {

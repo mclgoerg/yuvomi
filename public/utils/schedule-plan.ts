@@ -30,6 +30,17 @@ export const categoryName = (category: string) => ({
   other: () => t('schedule.plans.category.other'),
 }[category as PlanCategory] ?? (() => t('schedule.plans.category.other')))();
 
+/** The same for a box too narrow for that word ("Uni"), with its places to break where it needs two lines. */
+export const categoryShort = (category: string) => ({
+  school: () => t('schedule.plans.categoryShort.school'),
+  university: () => t('schedule.plans.categoryShort.university'),
+  vocational: () => t('schedule.plans.categoryShort.vocational'),
+  work: () => t('schedule.plans.categoryShort.work'),
+  self_employed: () => t('schedule.plans.categoryShort.selfEmployed'),
+  club: () => t('schedule.plans.categoryShort.club'),
+  other: () => t('schedule.plans.categoryShort.other'),
+}[category as PlanCategory] ?? (() => t('schedule.plans.categoryShort.other')))();
+
 /** One colour per category, so a school day looks the same every day of the week. */
 export const CATEGORY_COLORS: Record<string, string> = {
   school: '#0F766E', university: '#2563EB', vocational: '#7C3AED', work: '#15803D',

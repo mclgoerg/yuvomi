@@ -7882,6 +7882,15 @@
                 "club": "Associazione",
                 "other": "Piano"
             },
+            "categoryShort": {
+                "school": "Scuola",
+                "university": "Uni",
+                "vocational": "Scuola prof.",
+                "work": "La­voro",
+                "selfEmployed": "Auto­nomo",
+                "club": "Asso­ciaz.",
+                "other": "Piano"
+            },
             "cancelled": "annullata",
             "cancelledCount": "{{count}} annullate",
             "cancelledCount_one": "{{count}} annullata",

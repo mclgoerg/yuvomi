@@ -7880,6 +7880,15 @@
                 "club": "Kulüp",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "Okul",
+                "university": "Üni.",
+                "vocational": "Meslek okulu",
+                "work": "İş",
+                "selfEmployed": "Ser­best",
+                "club": "Kulüp",
+                "other": "Plan"
+            },
             "cancelled": "iptal",
             "cancelledCount": "{{count}} iptal",
             "cancelledCount_one": "{{count}} iptal",
