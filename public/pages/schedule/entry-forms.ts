@@ -87,16 +87,11 @@ export function reminderOffsetField(selectedMinutes: number | null | undefined) 
     + '<select class="form-input" name="reminder_offset_minutes" aria-label="' + esc(t('schedule.extraReminderOffset')) + '"' + (active ? '' : ' disabled') + '>' + reminderOffsetOptions(selectedMinutes) + '</select>';
 }
 
-// Die Override-/Extra-Modale haengen am document.body, ausserhalb von `root` -
+// Die Modale der Zusatzschicht haengen am document.body, ausserhalb von `root` -
 // der Klick-/Change-Delegierte in renderShell() erreicht sie nicht, deshalb
-// hier eigens verdrahtet. Ein Feld-
-// Unterblock direkt nach dem Schichttyp-Feld, neu gebaut bei jedem Wechsel -
-// dieselbe dayRowFieldsHtml(), die auch der Zyklustage-Editor benutzt.
-// JEDES [name="shift_type_id"] im Bereich wird verdrahtet, nicht nur das
-// erste - das gemeinsame Anlege-Formular (openScheduleCreateModal) traegt
-// zwei davon (Ersetzen/Hinzufuegen, je ein eigenes <fieldset>, per
-// disabled/hidden nur eines davon aktiv), und jedes braucht seinen eigenen,
-// auf sein EIGENES Fieldset begrenzten Feld-Unterblock.
+// hier eigens verdrahtet. Ein Feld-Unterblock direkt nach dem Schichttyp-Feld,
+// neu gebaut bei jedem Wechsel - dieselbe dayRowFieldsHtml(), die auch der
+// Rotations-Editor benutzt.
 function wireOccurrenceFieldReactivity(scope: ParentNode | null) {
   scope?.querySelectorAll<HTMLInputElement>('[name="shift_type_id"]').forEach((select) => {
     select.addEventListener('change', () => {
