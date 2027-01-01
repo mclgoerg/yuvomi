@@ -158,6 +158,7 @@ test('on the phone a whole person is at least 44px high, the desktop stays as it
     assert.equal(css.value(node, 'min-block-size', { env: PHONE }), '44px');
     assert.notEqual(css.value(node, 'min-block-size', { env: DESKTOP }), '44px');
   }
+  assert.equal(css.value(select(small, '.school-tile__person')[0], 'justify-content', { env: PHONE }), null, 'a row stays at the start');
   const away = schoolPeople(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]), ORDER, 9 * 60);
   const pupils = Array.from({ length: 4 }, (_, i) => ({ ...three()[1], userId: i + 1 }));
   assert.deepEqual([schoolLayout(away, '1x2').px, schoolLayout(pupils, '1x1').px], [32, 160]);

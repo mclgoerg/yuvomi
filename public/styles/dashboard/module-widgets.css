@@ -1140,8 +1140,12 @@
   @media (max-width: 639px) {
     .school-tile__person--line,
     .school-tile__person--status {
-      justify-content: center;
       min-block-size: 44px;
+    }
+
+    /* A column: its one head row stands in the middle. The one-line form is a row and centres by itself. */
+    .school-tile__person--status {
+      justify-content: center;
     }
   }
 
