@@ -1470,6 +1470,12 @@
   text-align: start;
 }
 
+.sv-cell__change > .sv-month__sign {
+  display: inline-block;
+  margin-inline-end: var(--space-0h);
+  vertical-align: middle;
+}
+
 .sv-block__sign {
   position: absolute;
   inset-block-start: var(--space-0h);

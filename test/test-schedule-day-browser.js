@@ -570,6 +570,18 @@ test('words: the day card in the side panel breaks no word in any language', asy
 test('words: a change in a close week is a sign and a number, the words stay for a screen reader', () => onWeek(6, 393, async (page) => {
   const changes = await page.$$eval('.sv-week--dense .sv-cell__change', (/** @type {Element[]} */ list) => list.map((el) => [el.querySelectorAll('svg, [data-lucide]').length, el.querySelector('[aria-hidden]:not(svg):not(i)')?.textContent, el.querySelector('.sr-only')?.textContent]));
   assert.deepEqual(changes[0], [1, '1', '1 cancelled']);
+  const apart = await page.$$eval('.sv-week--dense .sv-cell__change', (/** @type {Element[]} */ list) => list.filter((el) => {
+    // The probe page draws no icons: put the svg the app has in the place of its placeholder.
+    const holder = el.querySelector('i.sv-month__sign');
+    if (holder) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', holder.getAttribute('class') ?? '');
+      holder.replaceWith(svg);
+    }
+    const [sign, number] = [el.querySelector('.sv-month__sign'), el.querySelector('span[aria-hidden]')].map((part) => part?.getBoundingClientRect());
+    return !sign || !number || sign.right > number.left + 1 || sign.bottom < number.top + 1;
+  }).length);
+  assert.equal(apart, 0, 'the sign and its number share a line');
 }, { school: true }));
 
 for (const width of [375, 393]) {
