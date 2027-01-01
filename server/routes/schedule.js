@@ -6,7 +6,7 @@ import { withTx } from '../db/tx.ts';
 import { collectErrors, date, id, str } from '../api/formats.ts';
 import { isAdminRequest } from '../middleware/require-admin.js';
 import { createLogger } from '../logger.js';
-import { dateKeysInRange, scheduleData, fieldsForShiftTypes, fieldValuesFor, dropShownValues, typeColumns } from '../services/schedule.js';
+import { dateKeysInRange, scheduleData, fieldsForShiftTypes, fieldValuesFor, dropShownValues, dropAllValues, typeColumns } from '../services/schedule.js';
 // Re-Export fuer bestehende Importe (routes/schedule-extras.js, Tests): die
 // Definitionen liegen seit dem Zyklus-Bruch in services/schedule.js - dieser
 // Router importiert den Reminder-Sync, der Sync braucht scheduleData(), und
@@ -478,7 +478,7 @@ router.put('/overrides/bulk', refuseForeignOwner('body'), validateRequest(), (/*
       let rowId = existing?.id;
       if (!existing) rowId = Number(insert.run(user.value, day.key.value, typeId).lastInsertRowid);
       else if (existing.shift_type_id !== typeId) {
-        dropShownValues(database, 'override', existing.id);
+        dropValues.run(existing.id);
         retype.run(typeId, existing.id);
       }
       const { note, values, detached } = extras[index];
@@ -520,8 +520,8 @@ router.put('/overrides/:dateKey', refuseForeignOwner('body'), validateRequest(),
   // 500er scheitern. `field_values` ersetzt die gespeicherten Werte immer,
   // `{}` und `null` leeren sie (das Schema verlangt das Feld, #2810).
   const row = withTx(database, () => {
-    const held = database.prepare('SELECT id FROM schedule_overrides WHERE user_id = ? AND date_key = ?').get(user.value, key.value);
-    if (held) dropShownValues(database, 'override', held.id);
+    const held = database.prepare('SELECT id, shift_type_id FROM schedule_overrides WHERE user_id = ? AND date_key = ?').get(user.value, key.value);
+    if (held && held.shift_type_id !== (typeId?.value ?? null)) dropAllValues(database, 'override', held.id);
     const upserted = database.prepare('INSERT INTO schedule_overrides (user_id, date_key, shift_type_id, note) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, date_key) DO UPDATE SET shift_type_id = excluded.shift_type_id, note = excluded.note RETURNING *').get(user.value, key.value, typeId?.value ?? null, note.value);
     replaceFieldValues('override', upserted.id, fields.values);
     applyEntryTimes(database, 'override_id', upserted.id, times);
@@ -743,11 +743,11 @@ router.post('/overrides/fill', refuseForeignOwner('body'), validateRequest(), (r
   // ganzen Zeitraum, nicht je Tag verschieden.
   const upsert = db.get().prepare(`INSERT INTO schedule_overrides (user_id, date_key, shift_type_id, note)
     VALUES (?, ?, ?, ?) ON CONFLICT(user_id, date_key) DO UPDATE SET shift_type_id = excluded.shift_type_id, note = excluded.note RETURNING id`);
-  const held = db.get().prepare('SELECT id FROM schedule_overrides WHERE user_id = ? AND date_key = ?');
+  const held = db.get().prepare('SELECT id, shift_type_id FROM schedule_overrides WHERE user_id = ? AND date_key = ?');
   withTx(db.get(), () => {
     for (const key of keys) {
       const before = held.get(user.value, key);
-      if (before) dropShownValues(db.get(), 'override', before.id);
+      if (before && before.shift_type_id !== (typeId?.value ?? null)) dropAllValues(db.get(), 'override', before.id);
       const row = upsert.get(user.value, key, typeId?.value ?? null, note.value);
       replaceFieldValues('override', row.id, fields.values);
       // A fill writes whole days: no own times or kept lessons stay behind.

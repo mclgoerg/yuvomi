@@ -57,7 +57,7 @@ const valueOfEntry = (entry: ScheduleEntry) => (entry.shift_type_id == null ? FR
  * ersetzt sie nicht). Notiz und Feldwerte des Overrides merkt sich der Tag, weil
  * Umschreiben und Leeren sie kosten koennen (siehe detailLoss()).
  */
-export function buildBaseline(entries: ScheduleEntry[], days: string[]) {
+export function buildBaseline(entries: ScheduleEntry[], days: string[], detached: ReadonlySet<string> = new Set()) {
   const map = new Map(days.map((day) => [day, blankBase()]));
   for (const entry of entries ?? []) {
     const cell = map.get(entry.date_key);
@@ -73,7 +73,7 @@ export function buildBaseline(entries: ScheduleEntry[], days: string[]) {
     cell.value = valueOfEntry(entry);
     if (entry.source === 'override') {
       cell.hasNote = Boolean(entry.note);
-      cell.hasFields = Object.keys(entry.field_values ?? {}).length > 0;
+      cell.hasFields = Object.keys(entry.field_values ?? {}).length > 0 || detached.has(entry.date_key);
     }
   }
   return map;

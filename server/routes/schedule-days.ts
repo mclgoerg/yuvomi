@@ -14,7 +14,7 @@ import { withTx } from '../db/tx.ts';
 import { date, id } from '../api/formats.ts';
 import { createLogger } from '../logger.js';
 import { nonMemberMessage } from '../services/household-members.js';
-import { scheduleData, fieldValuesFor, dropShownValues } from '../services/schedule.js';
+import { scheduleData, fieldValuesFor, dropAllValues } from '../services/schedule.js';
 import { syncScheduleRemindersForUser } from '../services/schedule-reminders.js';
 import { applyEntryTimes, entryTimesOf, timesError, timesInput, TIMES_NEED_SHIFT_MESSAGE, type TimesColumn } from '../services/schedule-entry-times.ts';
 import { rejectedScheduleOwner, refuseForeignOwner, replaceFieldValues, validateFieldValues, validateDetachedValues, restoreDetachedValues, SHIFT_TYPE_GONE_MESSAGE } from './schedule.js';
@@ -88,7 +88,7 @@ function writeMain(database: Database, userId: number, dateKey: string, main: Ro
   const sameType = old?.shift_type_id === typeId;
   const values = main.field_values === undefined && old && sameType ? null : checkedFields(main.field_values, typeId);
   const detached = checkedDetached(main.detached_field_values);
-  if (old && !sameType) dropShownValues(database, 'override', old.id);
+  if (old && !sameType) dropAllValues(database, 'override', old.id);
   const row = database.prepare(`INSERT INTO schedule_overrides (user_id, date_key, shift_type_id, note) VALUES (?, ?, ?, ?)
     ON CONFLICT(user_id, date_key) DO UPDATE SET shift_type_id = excluded.shift_type_id, note = excluded.note RETURNING id`)
     .get(userId, dateKey, typeId, noteOf(main.note)) as Row;
@@ -121,7 +121,7 @@ function writeExtras(database: Database, userId: number, actorId: number, dateKe
     assertShiftType(database, typeId);
     const times = checkedTimes(change, typeId);
     const values = change.field_values === undefined && typeId === old.shift_type_id ? null : checkedFields(change.field_values, typeId);
-    if (typeId !== old.shift_type_id) dropShownValues(database, 'extra_shift', old.id);
+    if (typeId !== old.shift_type_id) dropAllValues(database, 'extra_shift', old.id);
     database.prepare('UPDATE schedule_extra_shifts SET shift_type_id = ?, note = ?, reminder_offset_minutes = ? WHERE id = ?').run(
       typeId,
       change.note === undefined ? old.note : noteOf(change.note),

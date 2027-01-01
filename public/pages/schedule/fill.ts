@@ -55,9 +55,12 @@ async function ensureBaseline(userId: number, month: string) {
   const key = `${userId}|${month}`;
   if (session.loaded.has(key)) return;
   const days = gridDays(month, session.weekStart);
-  const response = await api.get(`/schedule/entries?from=${days[0]}&to=${days[days.length - 1]}&user_id=${userId}`);
+  const range = `from=${days[0]}&to=${days[days.length - 1]}&user_id=${userId}`;
+  // The entries do not show values of fields taken off a shift type; the stored days name them.
+  const [response, stored] = await Promise.all([api.get(`/schedule/entries?${range}`), api.get(`/schedule/overrides?${range}`)]);
   if (ed !== session) return;
-  setBaseline(session.st, userId, buildBaseline(response?.data?.entries ?? [], days));
+  const detached = ((stored?.data ?? []) as { date_key: string; detached_field_values?: object }[]).filter((row) => row.detached_field_values).map((row) => row.date_key);
+  setBaseline(session.st, userId, buildBaseline(response?.data?.entries ?? [], days, new Set(detached)));
   session.loaded.add(key);
 }
 

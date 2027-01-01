@@ -120,6 +120,22 @@ test('ein Zusatzschicht-Bereich legt zuerst neu an und loescht erst danach die a
   });
 });
 
+// A value of a field that was taken off the shift type is not in the form, and the dialog writes new rows: it hands
+// the stored values on, unless another shift type is chosen.
+test('ein Zusatzschicht-Bereich nimmt die Werte abgenommener Felder mit, solange die Schichtart bleibt', async () => {
+  const detached = { 7: 'Mathe' };
+  const two = [extraRow(11, '2026-10-20', { detached_field_values: detached }), extraRow(12, '2026-10-21', { detached_field_values: detached })];
+  for (const [type, expected] of /** @type {Array<[string, object | undefined]>} */ ([['1', detached], ['2', undefined]])) {
+    await withSchedule({ types: [shiftTypeRow(), shiftTypeRow({ id: 2 })], path: '/schedule/week' }, async (page) => {
+      await open('extra-edit', await extraGroup(two));
+      const form = (await page.dialog()).querySelector('form');
+      set(form, 'shift_type_id', type);
+      await submit(form);
+      assert.deepEqual(/** @type {any} */ (page.bodies[0][2]).detached_field_values, expected, `shift type ${type}`);
+    });
+  }
+});
+
 // ------------------------------------------------------------------
 // Schichtarten: Schnellstart, Loeschen, Symbolwahl
 // ------------------------------------------------------------------

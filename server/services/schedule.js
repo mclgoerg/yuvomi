@@ -114,12 +114,20 @@ export function fieldValuesFor(db, entryType, entryIds, { detached = false } = {
 }
 
 /**
- * Removes the values the entry shows with its current shift type; detached ones stay. Call it BEFORE the entry gets
- * another shift type.
+ * Removes the values the entry shows with its current shift type; detached ones stay. For a write that keeps the
+ * shift type (replaceFieldValues()).
  */
 export function dropShownValues(db, entryType, entryId) {
   db.prepare(`DELETE FROM schedule_custom_field_values AS v WHERE v.entry_type = ? AND v.entry_id = ?
     AND EXISTS (SELECT 1 FROM ${VALUE_TABLES[entryType]} e WHERE e.id = v.entry_id AND ${ATTACHED})`).run(entryType, entryId);
+}
+
+/**
+ * Removes every value of the entry, detached ones too: for a change of shift type. A value left behind would show on
+ * the new type, or come back after a later change, although nobody entered it there.
+ */
+export function dropAllValues(db, entryType, entryId) {
+  db.prepare('DELETE FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id = ?').run(entryType, entryId);
 }
 
 /**

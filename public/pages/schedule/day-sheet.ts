@@ -157,13 +157,14 @@ export function extraGroups(extras = state.extras, people = state.users) {
       && (last.note ?? '') === (row.note ?? '')
       && (last.reminder_offset_minutes ?? null) === (row.reminder_offset_minutes ?? null)
       && sameFieldValues(last.field_values, row.field_values)
+      && sameFieldValues(last.detached_field_values ?? {}, row.detached_field_values ?? {})
       && (last.start_time ?? null) === (row.start_time ?? null)
       && (last.end_time ?? null) === (row.end_time ?? null);
     if (sameSeries && addLocalDays(last.to, 1) === row.date_key) {
       last.to = row.date_key;
       last.ids.push(row.id);
     } else {
-      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time } : {}), from: row.date_key, to: row.date_key, ids: [row.id] });
+      groups.push({ user_id: row.user_id, shift_type_id: row.shift_type_id, note: row.note, reminder_offset_minutes: row.reminder_offset_minutes, field_values: row.field_values ?? {}, ...(row.detached_field_values ? { detached_field_values: row.detached_field_values } : {}), ...(row.start_time ? { start_time: row.start_time, end_time: row.end_time } : {}), from: row.date_key, to: row.date_key, ids: [row.id] });
     }
   }
   return groups;

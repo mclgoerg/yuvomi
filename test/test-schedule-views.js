@@ -297,6 +297,20 @@ test('filling the month starts with my own, warns from what the server holds now
   });
 });
 
+test('back to the plan asks about a day whose only value belongs to a field taken off its shift type', async () => {
+  // The entry shows nothing; only the stored day names the value.
+  const answers = { '/schedule/entries': answerEntries([entry('2026-10-20', 1, typeWithField, { shift_type_id: 1 })]), '/schedule/overrides': { data: [{ date_key: '2026-10-20', user_id: 1, shift_type_id: 1, note: null, field_values: {}, detached_field_values: { 7: 'Mathe' } }] } };
+  await withSchedule({ types: [typeWithField], path: '/schedule/month', now: '2026-10-14T12:00:00', confirm: false, answers }, async (page) => {
+    await page.tap('[data-action="sv-fill"]');
+    await page.tap('[data-brush="clear"]');
+    await page.tap('.sv-fill [data-date="2026-10-20"]');
+    page.bodies.length = 0;
+    await page.tap('[data-fill="save"]');
+    assert.equal(page.asks.length, 1);
+    assert.deepEqual(page.bodies, [], 'declined: nothing is written');
+  });
+});
+
 test('the timeline starts at six or an hour before the earliest start; a night from before does not pull it to midnight', () => {
   const night = entry('2026-10-13', 1, times('22:00', '06:00'));
   const early5 = entry('2026-10-14', 2, times('05:30', '13:00'));
