@@ -15,7 +15,6 @@ import { warrantyEndDate } from './inventory-deadlines.js';
 import { syncAllPantryExpiryReminders } from './pantry-reminders.js';
 import { syncAllCycleReminders } from './cycle-reminders.js';
 import { syncAllScheduleReminders } from './schedule-reminders.js';
-import { hasScheduleTables } from '../db/schedule-tables.ts';
 import { syncAllWasteReminders } from './waste-reminders.js';
 import { withoutModulesDeniedToRecipient, withoutSwitchedOffModules } from './reminder-origins.js';
 import { actorForUser, authorize, reminderTargetPublicSql, visibleWhere } from '../authorize/index.ts';
@@ -481,15 +480,6 @@ function syncBirthdayAndFastingReminders(activeDb, now) {
 
 /** @param {any} activeDb @param {string} nowIso @param {boolean} fastingSyncFailed */
 function prepareDueReminderReader(activeDb, nowIso, fastingSyncFailed) {
-  // The push names the time the shift starts that day: own times before the
-  // type's. A schema from the migrations alone has no table for them.
-  const ownStart = hasScheduleTables(activeDb) ? {
-    entry: `(SELECT x.start_time FROM schedule_reminder_entries e
-          JOIN schedule_overrides o ON o.user_id = e.user_id AND o.date_key = e.date_key
-          JOIN schedule_x_entry_times x ON x.override_id = o.id
-          WHERE e.id = r.entity_id AND e.pattern_day_id IS NULL)`,
-    extra: '(SELECT x.start_time FROM schedule_x_entry_times x WHERE x.extra_id = r.entity_id)',
-  } : { entry: 'NULL', extra: 'NULL' };
   const dueStatement = activeDb.prepare(`
     SELECT r.id, r.created_by, r.entity_type, r.entity_id, r.remind_at, r.assigned_from, r.note,
        CASE WHEN r.entity_type = 'meal' THEN (SELECT date FROM meals WHERE id = r.entity_id) END AS meal_date,
@@ -549,11 +539,14 @@ function prepareDueReminderReader(activeDb, nowIso, fastingSyncFailed) {
       CASE WHEN r.entity_type = 'pantry_item'
         THEN (SELECT expires_on FROM pantry_items WHERE id = r.entity_id) END AS pantry_expires_on,
       CASE
-        WHEN r.entity_type = 'schedule_entry' THEN COALESCE(${ownStart.entry}, (
+        WHEN r.entity_type = 'schedule_entry' THEN COALESCE((SELECT x.start_time FROM schedule_reminder_entries e
+          JOIN schedule_overrides o ON o.user_id = e.user_id AND o.date_key = e.date_key
+          JOIN schedule_entry_times x ON x.override_id = o.id
+          WHERE e.id = r.entity_id AND e.pattern_day_id IS NULL), (
           SELECT t.start_time FROM schedule_reminder_entries e JOIN schedule_shift_types t ON t.id = e.shift_type_id
           WHERE e.id = r.entity_id
         ))
-        WHEN r.entity_type = 'schedule_extra_entry' THEN COALESCE(${ownStart.extra}, (
+        WHEN r.entity_type = 'schedule_extra_entry' THEN COALESCE((SELECT x.start_time FROM schedule_entry_times x WHERE x.extra_id = r.entity_id), (
           SELECT t.start_time FROM schedule_extra_shifts e JOIN schedule_shift_types t ON t.id = e.shift_type_id
           WHERE e.id = r.entity_id
         ))

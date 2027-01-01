@@ -71,11 +71,11 @@ function holidayTest(db: Database, from: string, to: string, plans: Row[]): (typ
  * come back looking the same.
  */
 export function lessonShown(db: Database, changeId: number): { room: string | null; color: string } | null {
-  const change = db.prepare('SELECT * FROM schedule_x_day_changes WHERE id = ?').get(changeId) as Row;
-  const item = db.prepare('SELECT * FROM schedule_x_plan_items WHERE id = ?').get(change.item_id) as Row;
-  const plan = db.prepare('SELECT * FROM schedule_x_plans WHERE id = ?').get(item.plan_id) as Row;
-  const periods = new Map((db.prepare('SELECT * FROM schedule_x_plan_periods WHERE plan_id = ?').all(plan.id) as Row[]).map((row) => [row.number, row]));
-  const subjects = byId(db.prepare('SELECT * FROM schedule_x_subjects WHERE user_id = ?').all(plan.user_id) as Row[]);
+  const change = db.prepare('SELECT * FROM schedule_day_changes WHERE id = ?').get(changeId) as Row;
+  const item = db.prepare('SELECT * FROM schedule_plan_items WHERE id = ?').get(change.item_id) as Row;
+  const plan = db.prepare('SELECT * FROM schedule_plans WHERE id = ?').get(item.plan_id) as Row;
+  const periods = new Map((db.prepare('SELECT * FROM schedule_plan_periods WHERE plan_id = ?').all(plan.id) as Row[]).map((row) => [row.number, row]));
+  const subjects = byId(db.prepare('SELECT * FROM schedule_subjects WHERE user_id = ?').all(plan.user_id) as Row[]);
   const entry = lessonEntry({ plan, item, dateKey: change.date_key, change: { ...change, cancelled: 0 }, periods, subjects });
   return entry && { room: entry.lesson.room, color: entry.shift_type.color };
 }
@@ -179,17 +179,17 @@ export function planEntries(
   hidden?: { below: (userId: number, dateKey: string) => boolean; days: Row[] },
 ): Map<number, Row[]> {
   const result = new Map<number, Row[]>();
-  const plans = rowsIn(db, `SELECT * FROM schedule_x_plans WHERE user_id IN (@ids) AND active = 1
+  const plans = rowsIn(db, `SELECT * FROM schedule_plans WHERE user_id IN (@ids) AND active = 1
     AND (valid_from IS NULL OR valid_from <= ?) AND (valid_until IS NULL OR valid_until >= ?) ORDER BY user_id, id`, userIds, to, from);
   if (!plans.length) return result;
   const planIds = plans.map((plan) => plan.id);
-  const blocks = grouped(rowsIn(db, 'SELECT * FROM schedule_x_plan_blocks WHERE plan_id IN (@ids)', planIds), 'plan_id');
-  const periods = grouped(rowsIn(db, 'SELECT * FROM schedule_x_plan_periods WHERE plan_id IN (@ids)', planIds), 'plan_id');
-  const items = rowsIn(db, 'SELECT * FROM schedule_x_plan_items WHERE plan_id IN (@ids) ORDER BY id', planIds);
+  const blocks = grouped(rowsIn(db, 'SELECT * FROM schedule_plan_blocks WHERE plan_id IN (@ids)', planIds), 'plan_id');
+  const periods = grouped(rowsIn(db, 'SELECT * FROM schedule_plan_periods WHERE plan_id IN (@ids)', planIds), 'plan_id');
+  const items = rowsIn(db, 'SELECT * FROM schedule_plan_items WHERE plan_id IN (@ids) ORDER BY id', planIds);
   const itemsByPlan = grouped(items, 'plan_id');
-  const changes = new Map(rowsIn(db, 'SELECT * FROM schedule_x_day_changes WHERE item_id IN (@ids) AND date_key BETWEEN ? AND ?', items.map((item) => item.id), from, to)
+  const changes = new Map(rowsIn(db, 'SELECT * FROM schedule_day_changes WHERE item_id IN (@ids) AND date_key BETWEEN ? AND ?', items.map((item) => item.id), from, to)
     .map((change) => [`${change.item_id}:${change.date_key}`, change]));
-  const subjects = byId(rowsIn(db, 'SELECT * FROM schedule_x_subjects WHERE user_id IN (@ids)', userIds));
+  const subjects = byId(rowsIn(db, 'SELECT * FROM schedule_subjects WHERE user_id IN (@ids)', userIds));
   const isHoliday = holidayTest(db, from, to, plans);
 
   for (const [userId, userPlans] of grouped(plans, 'user_id')) {
