@@ -298,7 +298,7 @@ test('restoring days in one call leaves rows, own times, values and reminders as
   const dates = before.map((item) => item.date_key);
   const single = (/** @type {any} */ { date_key, ...body }) => call('PUT', `/overrides/${date_key}`, { body });
   const state = () => ({
-    rows: database.prepare(`SELECT o.date_key, o.shift_type_id, o.note, t.start_time, t.end_time, coalesce(t.keep_lessons, 0) AS keep FROM schedule_overrides o LEFT JOIN schedule_x_entry_times t ON t.override_id = o.id ORDER BY o.date_key`).all(),
+    rows: database.prepare(`SELECT o.date_key, o.shift_type_id, o.note, t.start_time, t.end_time, coalesce(t.keep_lessons, 0) AS keep FROM schedule_overrides o LEFT JOIN schedule_entry_times t ON t.override_id = o.id ORDER BY o.date_key`).all(),
     values: database.prepare("SELECT o.date_key, v.custom_field_id, v.value FROM schedule_custom_field_values v JOIN schedule_overrides o ON o.id = v.entry_id AND v.entry_type = 'override' ORDER BY o.date_key").all(),
     reminders: database.prepare("SELECT a.date_key, a.shift_type_id, r.remind_at, r.dismissed FROM reminders r JOIN schedule_reminder_entries a ON a.id = r.entity_id WHERE r.entity_type = 'schedule_entry' ORDER BY a.date_key").all(),
   });

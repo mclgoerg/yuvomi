@@ -6322,25 +6322,22 @@ overrides and extra shifts keep their tables and their behaviour; a household wi
 below gets the same answers as before. The screens are the plan pages under the ⋯ menu and the day sheet (see
 "Schedule" below); the API (and therefore MCP) offers the same.
 
-**Tables.** `schedule_x_subjects`, `schedule_x_plans`, `schedule_x_plan_blocks`,
-`schedule_x_plan_periods`, `schedule_x_plan_items`, `schedule_x_day_changes`,
-`schedule_x_entry_times`. They are **not** part of the numbered migrations: `ensureScheduleTables()`
-(`server/db/schedule-tables.ts`) creates whatever is missing at every start, also after a restore, and
-upgrades existing ones by its own ordered steps (only adding, each safe to repeat; the version reached is
-in `schedule_x_schema`). No column is added to a table of the numbered migrations. A database that holds them opens in a build that does not know
-them. A migration that rebuilds one of the two shift tables with foreign keys on would delete the own
-times by cascade, so `holdEntryTimes()` reads them before `migrate()` and puts them back after. A build
-without these tables cannot do that.
+**Tables** (migration 336). `schedule_subjects`, `schedule_plans`, `schedule_plan_blocks`,
+`schedule_plan_periods`, `schedule_plan_items`, `schedule_day_changes`, `schedule_entry_times`. A
+person's subjects and plans go with their account, and blocks, periods, items and day changes with
+their plan. Own times go with their override or extra shift, and another shift type on that row drops
+them (a trigger on each of the two shift tables). A later migration that rebuilds one of those tables
+needs `foreignKeysOff`, or the cascade deletes the own times, and has to create the trigger again.
 
 | Table | Holds |
 |---|---|
-| subjects | per person: name (unique per person), short name, usual room, teacher, colour |
-| plans | person, `series_id`, name, category, kind (`timetable`/`times`), `weeks` 1-8, anchor Monday, `valid_from`/`valid_until`, `active`, `only_without_others`, `pause_school_holidays`, `pause_public_holidays`, `counts_as_work`, `revision`, `source_pattern_id` |
-| plan_blocks | date ranges; a plan with blocks applies only inside them |
-| plan_periods | lesson number, start, end |
-| plan_items | a week of the rotation (or every week) and a weekday, or one date; a period or own times; subject or title; label, room, teacher, colour |
-| day_changes | one per lesson and date: cancelled, or other subject, title, room, teacher, times; plus a note (and what a deleted substitute subject showed) |
-| entry_times | own start and end of one override or one extra shift; `keep_lessons` of an override |
+| `schedule_subjects` | per person: name (unique per person), short name, usual room, teacher, colour |
+| `schedule_plans` | person, `series_id`, name, category, kind (`timetable`/`times`), `weeks` 1-8, anchor Monday, `valid_from`/`valid_until`, `active`, `only_without_others`, `pause_school_holidays`, `pause_public_holidays`, `counts_as_work`, `revision`, `source_pattern_id` |
+| `schedule_plan_blocks` | date ranges; a plan with blocks applies only inside them |
+| `schedule_plan_periods` | lesson number, start, end |
+| `schedule_plan_items` | a week of the rotation (or every week) and a weekday, or one date; a period or own times; subject or title; label, room, teacher, colour |
+| `schedule_day_changes` | one per lesson and date: cancelled, or other subject, title, room, teacher, times; plus a note (and what a deleted substitute subject showed) |
+| `schedule_entry_times` | own start and end of one override or one extra shift; `keep_lessons` of an override |
 
 **Resolution** (`scheduleData()`): a day override replaces the whole day, lessons included; one with
 `keep_lessons` replaces the rotation only and the lessons stay. Otherwise

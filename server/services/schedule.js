@@ -3,7 +3,6 @@ import { daysBetweenDateKeys, shiftDateKey } from '../utils/timezone.js';
 import { activeAccountSql } from './account-state.js';
 import { memberOrderSql } from './household-members.js';
 import { sqlInList } from '../utils/sql-in-list.ts';
-import { hasScheduleTables } from '../db/schedule-tables.ts';
 import { planEntries } from './schedule-plans.ts';
 import { entryTimesOf } from './schedule-entry-times.ts';
 
@@ -136,9 +135,6 @@ export function scheduleData(db, from, to, userId, { hiddenDays = false } = {}) 
   // Der Plan aller zeigt keine Ehemaligen (#1381); ihre Eintraege bleiben gespeichert.
   const users = userId ? [userId] : db.prepare(`SELECT id FROM users WHERE ${activeAccountSql('users')} ORDER BY ${memberOrderSql('users')}`).all().map((row) => row.id);
   const entries = []; const warnings = [];
-  // Plans and own times (server/services/schedule-plans.ts). A schema built from
-  // the migrations alone has neither.
-  const extended = hasScheduleTables(db);
   const resolvedByMember = [];
   for (const memberId of users) {
     const overrides = db.prepare('SELECT * FROM schedule_overrides WHERE user_id = ? AND date_key BETWEEN ? AND ?').all(memberId, from, to);
@@ -158,14 +154,13 @@ export function scheduleData(db, from, to, userId, { hiddenDays = false } = {}) 
   }
   // Where an override alone keeps a plan's entry away (the plans page asks).
   let hidden;
-  if (hiddenDays && extended) {
+  if (hiddenDays) {
     const shifts = new Set(users.flatMap((/** @type {number} */ memberId) => resolveEntries({ from, to, userId: memberId, patterns: patterns.filter((/** @type {any} */ p) => p.user_id === memberId), patternDays, overrides: [] })
       .entries.filter((/** @type {any} */ entry) => !entry.is_free).map((/** @type {any} */ entry) => `${memberId}:${entry.date_key}`)));
     hidden = { below: (/** @type {number} */ memberId, /** @type {string} */ dateKey) => shifts.has(`${memberId}:${dateKey}`), days: [] };
   }
-  const lessons = extended
-    ? planEntries(db, from, to, users, dateKeysInRange(from, to), (memberId, dateKey) => held.get(`${memberId}:${dateKey}`) ?? null, hidden)
-    : new Map();
+  /** @type {Map<number, any[]>} */
+  const lessons = planEntries(db, from, to, users, dateKeysInRange(from, to), (memberId, dateKey) => held.get(`${memberId}:${dateKey}`) ?? null, hidden);
   for (const { memberId, resolved } of resolvedByMember) {
     const own = lessons.get(memberId) ?? [];
     // A rotation's free marker must not stand beside lessons: the day is not free.

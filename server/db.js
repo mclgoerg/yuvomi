@@ -38,7 +38,6 @@ import {
   restoreFromFile as restoreFromFileFor, closeForShutdown as closeForShutdownFor, isRestoreRunning as isRestoreRunningFor,
   isDatabaseOpen as isDatabaseOpenFor, removeRestoreStaging as removeRestoreStagingFor,
 } from './db/restore.ts';
-import { ensureScheduleTables, holdEntryTimes } from './db/schedule-tables.ts';
 
 const log = createLogger('DB');
 
@@ -482,7 +481,6 @@ function init({ plaintextBackup = true } = {}) {
   db.pragma('synchronous = NORMAL');
   db.pragma('temp_store = MEMORY');
 
-  const restoreEntryTimes = holdEntryTimes(db);
   migrate();
   reconcileCriticalSchema();
 
@@ -520,10 +518,6 @@ function init({ plaintextBackup = true } = {}) {
   // on a newer database (DB_ALLOW_NEWER_SCHEMA) its grouping rules may be
   // outdated, and the newer version adopts on its own next start.
   if (unknown.length === 0) adoptOrphanPantryBatches(db);
-
-  // The schedule's tables without a migration number (server/db/schedule-tables.ts).
-  ensureScheduleTables(db);
-  restoreEntryTimes();
 
   // Erst hier steht garantiert eine beschriebene Datei auf der Platte. Der
   // Header ist der einzige Beleg, der nicht auf einer API-Zusage beruht.

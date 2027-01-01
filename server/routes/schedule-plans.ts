@@ -37,26 +37,26 @@ const userExists = (database: Database, value: unknown) => !!database.prepare('S
 /** A refusal found while reading a body: thrown, answered as it says. */
 class Refusal extends Error {
   status: number;
-  reason: string | null;
+  why: string | null;
   text: string;
   data: unknown;
-  constructor(status: number, reason: string | null, text: string, data?: unknown) {
+  constructor(status: number, why: string | null, text: string, data?: unknown) {
     super(text);
     this.text = text;
     this.status = status;
-    this.reason = reason;
+    this.why = why;
     this.data = data;
   }
 }
 /** `data` is what the caller needs to show how things stand now (a 409). */
-export const refuse = (reason: string | null, message: string, status = 400, data?: unknown): never => { throw new Refusal(status, reason, message, data); };
+export const refuse = (why: string | null, message: string, status = 400, data?: unknown): never => { throw new Refusal(status, why, message, data); };
 
 /** Runs a handler and turns a Refusal into its answer. */
 export const answering = (handler: (req: any, res: any, database: Database) => unknown) => (req: any, res: any) => {
   try {
     return handler(req, res, db.get());
   } catch (err) {
-    if (err instanceof Refusal) return fail(res, err.status, err.text, { ...(err.reason ? { reason: err.reason } : {}), ...(err.data === undefined ? {} : { data: err.data }) });
+    if (err instanceof Refusal) return fail(res, err.status, err.text, { ...(err.why ? { reason: err.why } : {}), ...(err.data === undefined ? {} : { data: err.data }) });
     throw err;
   }
 };
@@ -105,8 +105,8 @@ function listedUser(req: any, database: Database): number | null {
 // ---------------------------------------------------------------- subjects
 
 const SUBJECT_COLUMNS = 'id, user_id, name, short_name, room, teacher, color';
-const subjectById = (database: Database, key: unknown) => database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_x_subjects WHERE id = ?`).get(key) as Row | undefined;
-const subjectsOf = (database: Database, userId: number) => database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_x_subjects WHERE user_id = ? ORDER BY name COLLATE NOCASE, id`).all(userId) as Row[];
+const subjectById = (database: Database, key: unknown) => database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_subjects WHERE id = ?`).get(key) as Row | undefined;
+const subjectsOf = (database: Database, userId: number) => database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_subjects WHERE user_id = ? ORDER BY name COLLATE NOCASE, id`).all(userId) as Row[];
 const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
 function ownSubject(req: any, database: Database): Row {
@@ -125,7 +125,7 @@ router.get('/subjects', validateRequest(), answering((req, res, database) => {
   const user = listedUser(req, database);
   const rows = user
     ? subjectsOf(database, user)
-    : database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_x_subjects ORDER BY user_id, name COLLATE NOCASE, id`).all();
+    : database.prepare(`SELECT ${SUBJECT_COLUMNS} FROM schedule_subjects ORDER BY user_id, name COLLATE NOCASE, id`).all();
   res.json({ data: rows });
 }));
 
@@ -133,7 +133,7 @@ router.post('/subjects', refuseForeignOwner('body'), validateRequest(), answerin
   const user = newOwner(req, database);
   const name = requiredName(req.body.name);
   assertFreeSubjectName(database, user, name);
-  const result = database.prepare('INSERT INTO schedule_x_subjects (user_id, name, short_name, room, teacher, color) VALUES (?, ?, ?, ?, ?, ?)')
+  const result = database.prepare('INSERT INTO schedule_subjects (user_id, name, short_name, room, teacher, color) VALUES (?, ?, ?, ?, ?, ?)')
     .run(user, name, textOrNull(req.body.short_name), textOrNull(req.body.room), textOrNull(req.body.teacher), req.body.color || null);
   res.status(201).json({ data: subjectById(database, result.lastInsertRowid) });
 }));
@@ -144,7 +144,7 @@ router.put('/subjects/:id', validateRequest(), answering((req, res, database) =>
   const name = body.name === undefined ? old.name : requiredName(body.name);
   assertFreeSubjectName(database, old.user_id, name, old.id);
   const kept = (key: string) => (body[key] === undefined ? old[key] : textOrNull(body[key]));
-  database.prepare('UPDATE schedule_x_subjects SET name = ?, short_name = ?, room = ?, teacher = ?, color = ? WHERE id = ?')
+  database.prepare('UPDATE schedule_subjects SET name = ?, short_name = ?, room = ?, teacher = ?, color = ? WHERE id = ?')
     .run(name, kept('short_name'), kept('room'), kept('teacher'), kept('color'), old.id);
   res.json({ data: subjectById(database, old.id) });
 }));
@@ -152,33 +152,33 @@ router.put('/subjects/:id', validateRequest(), answering((req, res, database) =>
 router.delete('/subjects/:id', validateRequest(), answering((req, res, database) => {
   const subject = ownSubject(req, database);
   // For an undo: take back what nothing has come to use.
-  if (req.query.only_unused && database.prepare(`SELECT 1 FROM schedule_x_plan_items WHERE subject_id = @id
-      UNION ALL SELECT 1 FROM schedule_x_day_changes WHERE subject_id = @id`).get({ id: subject.id })) {
+  if (req.query.only_unused && database.prepare(`SELECT 1 FROM schedule_plan_items WHERE subject_id = @id
+      UNION ALL SELECT 1 FROM schedule_day_changes WHERE subject_id = @id`).get({ id: subject.id })) {
     refuse('schedule_subject_in_use', 'The subject is in use.', 409);
   }
   withTx(database, () => {
-    database.prepare(`UPDATE schedule_x_plans SET revision = revision + 1 WHERE id IN (
-      SELECT plan_id FROM schedule_x_plan_items WHERE subject_id = @id
-      UNION SELECT i.plan_id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE c.subject_id = @id)`).run({ id: subject.id });
-    const changed = database.prepare(`SELECT c.id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id
+    database.prepare(`UPDATE schedule_plans SET revision = revision + 1 WHERE id IN (
+      SELECT plan_id FROM schedule_plan_items WHERE subject_id = @id
+      UNION SELECT i.plan_id FROM schedule_day_changes c JOIN schedule_plan_items i ON i.id = c.item_id WHERE c.subject_id = @id)`).run({ id: subject.id });
+    const changed = database.prepare(`SELECT c.id FROM schedule_day_changes c JOIN schedule_plan_items i ON i.id = c.item_id
       WHERE c.subject_id = @id OR i.subject_id = @id`).all({ id: subject.id }) as Row[];
     const shown = changed.map((change) => ({ id: change.id, before: lessonShown(database, change.id) }));
     // Lessons keep what they showed: the name becomes the title. Day changes
     // first, while the items still say whether they have a room of their own.
-    database.prepare(`UPDATE schedule_x_day_changes SET title = COALESCE(title, @name), teacher = COALESCE(teacher, @teacher),
-      room = COALESCE(room, (SELECT CASE WHEN i.room IS NULL THEN @room END FROM schedule_x_plan_items i WHERE i.id = item_id))
+    database.prepare(`UPDATE schedule_day_changes SET title = COALESCE(title, @name), teacher = COALESCE(teacher, @teacher),
+      room = COALESCE(room, (SELECT CASE WHEN i.room IS NULL THEN @room END FROM schedule_plan_items i WHERE i.id = item_id))
       WHERE subject_id = @id`).run({ id: subject.id, name: subject.name, teacher: subject.teacher, room: subject.room });
-    database.prepare(`UPDATE schedule_x_plan_items SET title = COALESCE(title, @name), room = COALESCE(room, @room),
+    database.prepare(`UPDATE schedule_plan_items SET title = COALESCE(title, @name), room = COALESCE(room, @room),
       teacher = COALESCE(teacher, @teacher), color = COALESCE(color, @color) WHERE subject_id = @id`)
       .run({ id: subject.id, name: subject.name, room: subject.room, teacher: subject.teacher, color: subject.color });
-    database.prepare('DELETE FROM schedule_x_subjects WHERE id = ?').run(subject.id);
+    database.prepare('DELETE FROM schedule_subjects WHERE id = ?').run(subject.id);
     for (const { id: changeId, before } of shown) {
       const after = lessonShown(database, changeId);
       if (!before || !after) continue;
-      if (after.color !== before.color) database.prepare('UPDATE schedule_x_day_changes SET kept_color = ? WHERE id = ?').run(before.color, changeId);
+      if (after.color !== before.color) database.prepare('UPDATE schedule_day_changes SET kept_color = ? WHERE id = ?').run(before.color, changeId);
       if (after.room === before.room) continue;
-      if (before.room == null) database.prepare('UPDATE schedule_x_day_changes SET kept_no_room = 1 WHERE id = ?').run(changeId);
-      else database.prepare('UPDATE schedule_x_day_changes SET room = ? WHERE id = ?').run(before.room, changeId);
+      if (before.room == null) database.prepare('UPDATE schedule_day_changes SET kept_no_room = 1 WHERE id = ?').run(changeId);
+      else database.prepare('UPDATE schedule_day_changes SET room = ? WHERE id = ?').run(before.room, changeId);
     }
   });
   res.status(204).end();
@@ -197,12 +197,12 @@ const PLAN_COLUMNS = ['user_id', 'series_id', 'source_pattern_id', 'name', 'cate
 function loadPlan(database: Database, row: Row): Row {
   const plan: Row = { ...row };
   for (const key of SWITCHES) plan[key] = Boolean(row[key]);
-  plan.periods = database.prepare('SELECT number, start_time, end_time FROM schedule_x_plan_periods WHERE plan_id = ? ORDER BY number').all(row.id);
-  plan.blocks = database.prepare('SELECT date_from AS "from", date_to AS "to" FROM schedule_x_plan_blocks WHERE plan_id = ? ORDER BY date_from, id').all(row.id);
-  plan.items = database.prepare(`SELECT id, ${ITEM_COLUMNS.join(', ')} FROM schedule_x_plan_items WHERE plan_id = ? ORDER BY week_index, weekday, date, period, start_time, id`).all(row.id);
+  plan.periods = database.prepare('SELECT number, start_time, end_time FROM schedule_plan_periods WHERE plan_id = ? ORDER BY number').all(row.id);
+  plan.blocks = database.prepare('SELECT date_from AS "from", date_to AS "to" FROM schedule_plan_blocks WHERE plan_id = ? ORDER BY date_from, id').all(row.id);
+  plan.items = database.prepare(`SELECT id, ${ITEM_COLUMNS.join(', ')} FROM schedule_plan_items WHERE plan_id = ? ORDER BY week_index, weekday, date, period, start_time, id`).all(row.id);
   return plan;
 }
-const planRow = (database: Database, key: unknown) => database.prepare('SELECT * FROM schedule_x_plans WHERE id = ?').get(key) as Row | undefined;
+const planRow = (database: Database, key: unknown) => database.prepare('SELECT * FROM schedule_plans WHERE id = ?').get(key) as Row | undefined;
 const planById = (database: Database, key: unknown) => loadPlan(database, planRow(database, key)!);
 
 function ownPlan(req: any, database: Database): Row {
@@ -270,7 +270,7 @@ function assertOneOffDates(plan: Row, old: Row | null, effectiveFrom: string | n
 
 /** Two parts of a series on the same day would show every lesson twice. */
 function assertNoSeriesOverlap(database: Database, seriesId: number) {
-  const parts = database.prepare("SELECT valid_from, valid_until FROM schedule_x_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(seriesId) as Row[];
+  const parts = database.prepare("SELECT valid_from, valid_until FROM schedule_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(seriesId) as Row[];
   parts.forEach((part, index) => {
     const before = parts[index - 1];
     if (before && (before.valid_until == null || part.valid_from == null || part.valid_from <= before.valid_until)) {
@@ -282,7 +282,7 @@ function assertNoSeriesOverlap(database: Database, seriesId: number) {
 /** The save names the revision it read; an older one writes nothing and learns how things stand. */
 function assertRevision(database: Database, plan: Row, revision: unknown) {
   if (Number(revision) === plan.revision) return;
-  const series = database.prepare("SELECT * FROM schedule_x_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(plan.series_id) as Row[];
+  const series = database.prepare("SELECT * FROM schedule_plans WHERE series_id = ? ORDER BY COALESCE(valid_from, ''), id").all(plan.series_id) as Row[];
   refuse('schedule_plan_changed', 'The plan was changed in the meantime.', 409, { plan, series: series.map((row) => loadPlan(database, row)) });
 }
 
@@ -336,40 +336,40 @@ function planFrom(database: Database, body: Row, userId: number, old: Row | null
 const columnValue = (plan: Row, key: string) => (SWITCHES.includes(key) ? Number(plan[key]) : plan[key]);
 
 function insertPlan(database: Database, plan: Row): number {
-  const result = database.prepare(`INSERT INTO schedule_x_plans (${PLAN_COLUMNS.join(', ')}) VALUES (${named(PLAN_COLUMNS)})`)
+  const result = database.prepare(`INSERT INTO schedule_plans (${PLAN_COLUMNS.join(', ')}) VALUES (${named(PLAN_COLUMNS)})`)
     .run(Object.fromEntries(PLAN_COLUMNS.map((key) => [key, columnValue(plan, key)])));
   const planId = Number(result.lastInsertRowid);
-  if (plan.series_id == null) database.prepare('UPDATE schedule_x_plans SET series_id = id WHERE id = ?').run(planId);
+  if (plan.series_id == null) database.prepare('UPDATE schedule_plans SET series_id = id WHERE id = ?').run(planId);
   return planId;
 }
 
 function updatePlanRow(database: Database, planId: number, plan: Row) {
   const columns = PLAN_COLUMNS.filter((key) => !['user_id', 'series_id', 'source_pattern_id'].includes(key));
-  database.prepare(`UPDATE schedule_x_plans SET ${columns.map((key) => `${key} = @${key}`).join(', ')}, revision = revision + 1 WHERE id = @id`)
+  database.prepare(`UPDATE schedule_plans SET ${columns.map((key) => `${key} = @${key}`).join(', ')}, revision = revision + 1 WHERE id = @id`)
     .run({ id: planId, ...Object.fromEntries(columns.map((key) => [key, columnValue(plan, key)])) });
 }
 
 function replacePeriodsAndBlocks(database: Database, planId: number, plan: Row) {
-  database.prepare('DELETE FROM schedule_x_plan_periods WHERE plan_id = ?').run(planId);
-  database.prepare('DELETE FROM schedule_x_plan_blocks WHERE plan_id = ?').run(planId);
-  const period = database.prepare('INSERT INTO schedule_x_plan_periods (plan_id, number, start_time, end_time) VALUES (?, ?, ?, ?)');
+  database.prepare('DELETE FROM schedule_plan_periods WHERE plan_id = ?').run(planId);
+  database.prepare('DELETE FROM schedule_plan_blocks WHERE plan_id = ?').run(planId);
+  const period = database.prepare('INSERT INTO schedule_plan_periods (plan_id, number, start_time, end_time) VALUES (?, ?, ?, ?)');
   for (const row of plan.periods) period.run(planId, row.number, row.start_time, row.end_time);
-  const block = database.prepare('INSERT INTO schedule_x_plan_blocks (plan_id, date_from, date_to) VALUES (?, ?, ?)');
+  const block = database.prepare('INSERT INTO schedule_plan_blocks (plan_id, date_from, date_to) VALUES (?, ?, ?)');
   for (const row of plan.blocks) block.run(planId, row.from, row.to);
 }
 
 function insertItem(database: Database, planId: number, item: Row): number {
-  return Number(database.prepare(`INSERT INTO schedule_x_plan_items (plan_id, ${ITEM_COLUMNS.join(', ')}) VALUES (@plan_id, ${named(ITEM_COLUMNS)})`)
+  return Number(database.prepare(`INSERT INTO schedule_plan_items (plan_id, ${ITEM_COLUMNS.join(', ')}) VALUES (@plan_id, ${named(ITEM_COLUMNS)})`)
     .run({ plan_id: planId, ...Object.fromEntries(ITEM_COLUMNS.map((key) => [key, item[key]])) }).lastInsertRowid);
 }
 
 /** Item ids stay: a stored item is updated, a new one inserted, a missing one deleted. */
 function saveItems(database: Database, planId: number, items: Row[]) {
   const kept = new Set(items.map((item) => item.id).filter((value) => value != null));
-  for (const row of database.prepare('SELECT id FROM schedule_x_plan_items WHERE plan_id = ?').all(planId) as Row[]) {
-    if (!kept.has(row.id)) database.prepare('DELETE FROM schedule_x_plan_items WHERE id = ?').run(row.id);
+  for (const row of database.prepare('SELECT id FROM schedule_plan_items WHERE plan_id = ?').all(planId) as Row[]) {
+    if (!kept.has(row.id)) database.prepare('DELETE FROM schedule_plan_items WHERE id = ?').run(row.id);
   }
-  const update = database.prepare(`UPDATE schedule_x_plan_items SET ${ITEM_COLUMNS.map((key) => `${key} = @${key}`).join(', ')} WHERE id = @id`);
+  const update = database.prepare(`UPDATE schedule_plan_items SET ${ITEM_COLUMNS.map((key) => `${key} = @${key}`).join(', ')} WHERE id = @id`);
   for (const item of items) {
     if (item.id == null) insertItem(database, planId, item);
     else update.run({ id: item.id, ...Object.fromEntries(ITEM_COLUMNS.map((key) => [key, item[key]])) });
@@ -380,18 +380,18 @@ function saveItems(database: Database, planId: number, items: Row[]) {
 function pruneDayChanges(database: Database, planId: number) {
   const plan = planById(database, planId);
   const items = new Map<number, Row>(plan.items.map((item: Row) => [item.id, item]));
-  const rows = database.prepare('SELECT c.id, c.item_id, c.date_key FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE i.plan_id = ?').all(planId) as Row[];
+  const rows = database.prepare('SELECT c.id, c.item_id, c.date_key FROM schedule_day_changes c JOIN schedule_plan_items i ON i.id = c.item_id WHERE i.plan_id = ?').all(planId) as Row[];
   for (const row of rows) {
-    if (!itemOccursOn(plan, items.get(row.item_id)!, row.date_key)) database.prepare('DELETE FROM schedule_x_day_changes WHERE id = ?').run(row.id);
+    if (!itemOccursOn(plan, items.get(row.item_id)!, row.date_key)) database.prepare('DELETE FROM schedule_day_changes WHERE id = ?').run(row.id);
   }
 }
 
 const dayChangeCount = (database: Database, planId: number): number => (database.prepare(
-  'SELECT COUNT(*) AS n FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id WHERE i.plan_id = ?',
+  'SELECT COUNT(*) AS n FROM schedule_day_changes c JOIN schedule_plan_items i ON i.id = c.item_id WHERE i.plan_id = ?',
 ).get(planId) as Row).n;
 
 function assertPlanRoom(database: Database, userId: number) {
-  if ((database.prepare('SELECT COUNT(*) AS n FROM schedule_x_plans WHERE user_id = ?').get(userId) as Row).n >= MAX_PLANS_PER_PERSON) {
+  if ((database.prepare('SELECT COUNT(*) AS n FROM schedule_plans WHERE user_id = ?').get(userId) as Row).n >= MAX_PLANS_PER_PERSON) {
     refuse('schedule_plan_limit', `A person has at most ${MAX_PLANS_PER_PERSON} plans.`);
   }
 }
@@ -412,13 +412,13 @@ function splitPlan(database: Database, old: Row, plan: Row, from: string): numbe
     const itemId = insertItem(database, planId, item);
     if (item.id != null) newIds.set(item.id, itemId);
   }
-  const later = database.prepare(`SELECT c.id, c.item_id FROM schedule_x_day_changes c JOIN schedule_x_plan_items i ON i.id = c.item_id
+  const later = database.prepare(`SELECT c.id, c.item_id FROM schedule_day_changes c JOIN schedule_plan_items i ON i.id = c.item_id
     WHERE i.plan_id = ? AND c.date_key >= ?`).all(old.id, from) as Row[];
   for (const change of later) {
-    if (newIds.has(change.item_id)) database.prepare('UPDATE schedule_x_day_changes SET item_id = ? WHERE id = ?').run(newIds.get(change.item_id), change.id);
-    else database.prepare('DELETE FROM schedule_x_day_changes WHERE id = ?').run(change.id);
+    if (newIds.has(change.item_id)) database.prepare('UPDATE schedule_day_changes SET item_id = ? WHERE id = ?').run(newIds.get(change.item_id), change.id);
+    else database.prepare('DELETE FROM schedule_day_changes WHERE id = ?').run(change.id);
   }
-  database.prepare('UPDATE schedule_x_plans SET valid_until = ?, revision = revision + 1 WHERE id = ?').run(shiftDateKey(from, -1), old.id);
+  database.prepare('UPDATE schedule_plans SET valid_until = ?, revision = revision + 1 WHERE id = ?').run(shiftDateKey(from, -1), old.id);
   pruneDayChanges(database, planId);
   return planId;
 }
@@ -426,8 +426,8 @@ function splitPlan(database: Database, old: Row, plan: Row, from: string): numbe
 router.get('/plans', validateRequest(), answering((req, res, database) => {
   const user = listedUser(req, database);
   const rows = user
-    ? database.prepare('SELECT * FROM schedule_x_plans WHERE user_id = ? ORDER BY name COLLATE NOCASE, valid_from, id').all(user)
-    : database.prepare('SELECT * FROM schedule_x_plans ORDER BY user_id, name COLLATE NOCASE, valid_from, id').all();
+    ? database.prepare('SELECT * FROM schedule_plans WHERE user_id = ? ORDER BY name COLLATE NOCASE, valid_from, id').all(user)
+    : database.prepare('SELECT * FROM schedule_plans ORDER BY user_id, name COLLATE NOCASE, valid_from, id').all();
   res.json({ data: (rows as Row[]).map((row) => loadPlan(database, row)) });
 }));
 
@@ -482,7 +482,7 @@ router.put('/plans/:id', validateRequest(), answering((req, res, database) => {
 router.delete('/plans/:id', validateRequest(), answering((req, res, database) => {
   const plan = ownPlan(req, database);
   assertRevision(database, plan, req.query.revision);
-  database.prepare('DELETE FROM schedule_x_plans WHERE id = ?').run(plan.id);
+  database.prepare('DELETE FROM schedule_plans WHERE id = ?').run(plan.id);
   res.status(204).end();
 }));
 
@@ -513,7 +513,7 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
   const items = new Map<number, { item: Row; plan: Row }>();
   for (const row of all) {
     if (items.has(row.item_id)) continue;
-    const item = database.prepare('SELECT * FROM schedule_x_plan_items WHERE id = ?').get(row.item_id) as Row | undefined
+    const item = database.prepare('SELECT * FROM schedule_plan_items WHERE id = ?').get(row.item_id) as Row | undefined
       ?? refuse('schedule_plan_item_not_found', 'Plan item not found.', 404);
     const plan = planById(database, item.plan_id);
     if (!mineOrAdmin(req, plan.user_id)) refuse(null, 'Forbidden.', 403);
@@ -544,8 +544,8 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
   });
 
   const result = withTx(database, () => {
-    const find = database.prepare('SELECT * FROM schedule_x_day_changes WHERE item_id = ? AND date_key = ?');
-    const upsert = database.prepare(`INSERT INTO schedule_x_day_changes (item_id, date_key, ${CHANGE_COLUMNS.join(', ')})
+    const find = database.prepare('SELECT * FROM schedule_day_changes WHERE item_id = ? AND date_key = ?');
+    const upsert = database.prepare(`INSERT INTO schedule_day_changes (item_id, date_key, ${CHANGE_COLUMNS.join(', ')})
       VALUES (@item_id, @date_key, ${named(CHANGE_COLUMNS)})
       ON CONFLICT (item_id, date_key) DO UPDATE SET ${CHANGE_COLUMNS.map((key) => `${key} = excluded.${key}`).join(', ')},
         kept_color = CASE WHEN excluded.subject_id IS subject_id AND excluded.title IS title THEN kept_color END,
@@ -560,7 +560,7 @@ router.put('/day-changes', validateRequest(), answering((req, res, database) => 
       const old = find.get(row.item_id, row.date_key) as Row | undefined;
       if (!old) continue;
       previous.push({ item_id: row.item_id, date_key: row.date_key, change: changeBody(old) });
-      database.prepare('DELETE FROM schedule_x_day_changes WHERE id = ?').run(old.id);
+      database.prepare('DELETE FROM schedule_day_changes WHERE id = ?').run(old.id);
       cleared += 1;
     }
     return { written: writes.length, cleared, previous };
@@ -679,7 +679,7 @@ router.post('/patterns/:id/convert', validateRequest(), answering((req, res, dat
     ?? refuse('schedule_pattern_not_found', 'Pattern not found.', 404);
   if (!mineOrAdmin(req, pattern.user_id)) refuse(null, 'Forbidden.', 403);
   if (!pattern.is_active) refuse('schedule_convert_inactive', 'The rotation is switched off.');
-  const converted = database.prepare('SELECT * FROM schedule_x_plans WHERE source_pattern_id = ? ORDER BY id').get(pattern.id) as Row | undefined;
+  const converted = database.prepare('SELECT * FROM schedule_plans WHERE source_pattern_id = ? ORDER BY id').get(pattern.id) as Row | undefined;
   if (converted) refuse('schedule_convert_done', 'This rotation already has a plan.', 409, { plan: loadPlan(database, converted) });
   const body = req.body ?? {};
   const { plan, fresh, answer } = conversion(database, pattern, body);
@@ -688,7 +688,7 @@ router.post('/patterns/:id/convert', validateRequest(), answering((req, res, dat
   const created_subject_ids: number[] = [];
   const planId = withTx(database, () => {
     assertPlanRoom(database, pattern.user_id);
-    const insert = database.prepare('INSERT INTO schedule_x_subjects (user_id, name, color) VALUES (?, ?, ?)');
+    const insert = database.prepare('INSERT INTO schedule_subjects (user_id, name, color) VALUES (?, ?, ?)');
     for (const subject of fresh) created_subject_ids.push(Number(insert.run(pattern.user_id, subject.name, subject.color).lastInsertRowid));
     const subjects = subjectsOf(database, pattern.user_id);
     const created = insertPlan(database, plan);
