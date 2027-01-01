@@ -86,7 +86,7 @@ test('schedule plans: people stand in the household order, the rotations of a pe
   planData.loaded = true;
   try {
     const drawn = () => view.render();
-    const found = (regex) => [...drawn().matchAll(regex)].map((match) => match[1]);
+    const found = (/** @type {RegExp} */ regex) => [...drawn().matchAll(regex)].map((match) => match[1]);
     assert.deepEqual(found(/data-action="plan-person" data-id="(\d+)"/g).map(Number), [9, 2]);
     assert.deepEqual(found(/class="sp-card__name">([^<]*)</g), ['B', 'C']);
     choosePlanPerson(2);
