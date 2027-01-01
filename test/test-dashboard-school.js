@@ -180,6 +180,66 @@ test('the subject comes before the room, the span stays on the first line, initi
   assert.match(String(css.value(select(tile, '.school-tile__avatar')[0], 'inline-size')), /^max\(.*2em\)$/);
 });
 
+/** The drawn tile as applyRowFill sees it; `fill(k)` gives it room for k more lines and says what then stands. */
+const stretched = async (/** @type {any} */ data, size = '1x2') => {
+  const { showFillRows } = await import('../public/pages/dashboard/tile-grid.ts');
+  const tile = draw(data, size);
+  const marks = (/** @type {any} */ node) => {
+    const on = new Set();
+    return { node, on, dataset: { fillPlace: node.getAttribute('data-fill-place') }, toggleAttribute: (/** @type {string} */ name, /** @type {boolean} */ yes) => { if (yes) on.add(name); else on.delete(name); } };
+  };
+  const rows = select(tile, '[data-fill-row]').map(marks);
+  const within = (/** @type {any} */ scope) => rows.filter((row) => select(scope, '[data-fill-row]').includes(row.node));
+  const more = select(tile, '[data-fill-more]').map((node) => {
+    const scope = /** @type {any} */ (node.parentNode?.parentNode);
+    return Object.assign(marks(node), {
+      textContent: text(node), dataset: /** @type {any} */ ({ moreRest: node.getAttribute('data-more-rest'), moreKey: node.getAttribute('data-more-key') }),
+      closest: () => ({ querySelectorAll: () => within(scope).filter((row) => row.on.has('data-fill-on')) }), scope,
+    });
+  });
+  const el = /** @type {any} */ ({ dataset: {}, querySelectorAll: (/** @type {string} */ sel) => (sel === '[data-fill-row]' || sel === '[data-fill-place]' ? rows : sel === '[data-fill-more]' ? more : []) });
+  const [widget] = select(tile, '.widget');
+  return {
+    widget, rows,
+    fill(/** @type {number} */ k) {
+      showFillRows(el, k);
+      // Per person: the lines that stand, what "+N weitere" says, and whether it is there at all.
+      return select(tile, '.school-tile__person').map((person) => {
+        const standing = select(person, '.school-tile__lesson').filter((line) => line.getAttribute('data-fill-row') == null
+          || rows.find((row) => row.node === line)?.on.has('data-fill-on'));
+        const label = more.find((item) => item.scope === person);
+        return { standing: standing.length, says: label && !label.on.has('data-fill-gone') ? label.textContent : '' };
+      });
+    },
+  };
+};
+
+test('a stretched tile takes the lines that follow, in the order they are handed out, and "+N" says what is still hidden', async () => {
+  const data = schedule([...day(1), ...day(2), ...day(3)]);
+  const people = schoolPeople(data, ORDER, 9 * 60 + 10);
+  const layout = schoolLayout(people, '1x2');
+  assert.deepEqual(layout.extra.map((item) => [item.entry.user_id, item.name]).slice(0, 3), [[1, 'S4'], [2, 'S4'], [3, 'S4']], 'what is to come, round by round');
+  assert.equal(layout.extra.at(-1)?.name, 'S1', 'what is over comes last');
+  assert.deepEqual(layout.steps, layout.extra.map((_, i) => layout.px + (i + 1) * 24), 'one line higher each');
+
+  const tile = await stretched(data);
+  assert.equal(tile.rows.length, layout.extra.length);
+  assert.equal(String(tile.widget.getAttribute('data-fill-steps')).split(',').length, layout.extra.length);
+  const before = layout.people.map((person) => ({ standing: person.shown.length, says: `dashboard.schoolMore{"count":${person.rest}}` }));
+  const told = (/** @type {any} */ state) => state.map((/** @type {any} */ person) => person.standing);
+  assert.deepEqual(told(tile.fill(0)), before.map((person) => person.standing));
+  const four = tile.fill(4);
+  assert.deepEqual(told(four), [before[0].standing + 2, before[1].standing + 1, before[2].standing + 1], 'the first in line, not the first in the document');
+  for (const person of four) assert.equal(person.says, `dashboard.schoolMore{"count":${6 - person.standing}}`);
+  assert.deepEqual(tile.fill(layout.extra.length), Array(3).fill({ standing: 6, says: '' }), 'all there: no "+N" left');
+
+  onPhone(() => {
+    const small = draw(data);
+    assert.equal(select(small, '[data-fill-row]').length, 0, 'nothing is stretched on a phone');
+    assert.equal(select(small, '.widget')[0].getAttribute('data-fill-steps'), null);
+  });
+});
+
 test('it draws the running lesson marked by more than colour, a cancelled one struck with its word, and links the day', () => {
   const data = schedule([lesson(1, '08:00', '08:45', 'Maths'), lesson(1, '09:00', '09:45', 'Art'), lesson(1, '10:00', '10:45', 'Latin', cancelled)]);
   const tile = draw(data);
