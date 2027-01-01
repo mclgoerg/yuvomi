@@ -125,6 +125,7 @@ export function dropShownValues(db, entryType, entryId) {
 /**
  * Removes every value of the entry, detached ones too: for a change of shift type. A value left behind would show on
  * the new type, or come back after a later change, although nobody entered it there.
+ * @param {any} db @param {string} entryType @param {number|bigint} entryId
  */
 export function dropAllValues(db, entryType, entryId) {
   db.prepare('DELETE FROM schedule_custom_field_values WHERE entry_type = ? AND entry_id = ?').run(entryType, entryId);
