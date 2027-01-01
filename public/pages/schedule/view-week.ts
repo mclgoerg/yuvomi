@@ -9,10 +9,10 @@ import { shortClockText } from '/utils/date-format.ts';
 import { isCancelled } from '/utils/schedule-plan.ts';
 import { formatHours, tally, weekdayShortByIndex } from './shared.ts';
 import { personDay, splitFree, type PersonDay } from './model.ts';
-import { colorStyle, dayText, daySummary, disc, entryWord, freeLineHtml, holidayChip, holidayChips, personName, shortWord, timeText, freeAfterText, wordHtml, breakable } from './parts.ts';
+import { colorStyle, dayText, daySummary, disc, entryWord, freeLineHtml, holidayChip, holidayChips, personName, shortWord, timeText, freeAfterText, wordHtml, breakable, syllables } from './parts.ts';
 import { ui, shownIds, weekDaysOf } from './view-state.ts';
 
-export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
+export function weekCellHtml(day: PersonDay, { wide = false, dense = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; dense?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
   const info = daySummary(day);
   const lines: string[] = [];
   // Changes of the day in words; a day with everything cancelled already says so as its time.
@@ -41,7 +41,7 @@ export function weekCellHtml(day: PersonDay, { wide = false, tabbable = false, r
     ? info.lines.map((entry) => (isCancelled(entry) ? `<s>${esc(entryWord(entry, true))}</s>` : esc(entryWord(entry, true)))).join(', ')
     : esc([rowMeta(info.first, false), info.first.note].filter(Boolean).join(' \u00b7 '));
   const body = info.first
-    ? wordHtml(breakable(info.word), info.short, 'sv-cell__word')
+    ? wordHtml(breakable(info.word), dense && info.first ? info.short || breakable(shortWord(info.first)) : info.short, 'sv-cell__word')
       + (info.time ? `<span class="sv-cell__time">${esc(info.time)}</span>` : '')
       + (meta ? `<span class="sv-cell__meta">${meta}</span>` : '')
     // "ab 6 frei" below is the whole answer of a phone's cell.
@@ -70,8 +70,8 @@ function weekHours(userId: number) {
   return `<span class="sv-person__hours" title="${esc(label)}"><span aria-hidden="true">${esc(hours)}</span><span class="sr-only">${esc(label)}</span></span>`;
 }
 
-const personHead = (id: number, scope: 'row' | 'col') =>
-  `<th scope="${scope}" class="sv-person"><span class="sv-person__in">${disc(id, 24)}<span class="sv-person__text"><span class="sv-person__name">${esc(personName(id))}</span>${weekHours(id)}</span></span></th>`;
+const personHead = (id: number, scope: 'row' | 'col', narrow = false) =>
+  `<th scope="${scope}" class="sv-person"><span class="sv-person__in">${disc(id, 24)}<span class="sv-person__text"><span class="sv-person__name">${esc(narrow ? syllables(personName(id)) : personName(id))}</span>${weekHours(id)}</span></span></th>`;
 
 /** The holidays of the week as bars over their days, the longer ones first: a public holiday inside them gets a row of its own. */
 function holidayBars(days: string[]) {
@@ -111,7 +111,11 @@ export function renderWeek(wide: boolean) {
   const cols = wide ? days : ids;
   // One cell is in the tab order, the arrow keys move between the others: today's first cell, else the first.
   const start = days.includes(todayKey()) ? days.indexOf(todayKey()) : 0;
-  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col'))).join('');
+  // From five people on a phone the columns close up, so that six fit without scrolling.
+  const dense = !wide && cols.length >= 5;
+  // Three and four keep the usual columns, but their heads may stand stacked (week-close.css).
+  const stack = !wide && (cols.length === 3 || cols.length === 4);
+  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', dense || stack))).join('');
   // A phone's day column is too narrow for a holiday's name: it gets a row of its own above the day.
   // It stands once above the first of its days, not above each, so the days stay on the screen.
   const holidayRow = (dateKey: string) => {
@@ -124,12 +128,12 @@ export function renderWeek(wide: boolean) {
       const dateKey = typeof row === 'string' ? row : String(col);
       const userId = typeof row === 'string' ? Number(col) : row;
       const tabbable = wide ? r === 0 && c === start : r === start && c === 0;
-      return `<td${isWeekendKey(dateKey) ? ' class="is-weekend"' : ''}>${weekCellHtml(personDay(ui.index, dateKey, userId), { wide, tabbable, row: r, col: c })}</td>`;
+      return `<td${isWeekendKey(dateKey) ? ' class="is-weekend"' : ''}>${weekCellHtml(personDay(ui.index, dateKey, userId), { wide, dense, tabbable, row: r, col: c })}</td>`;
     }).join('');
     if (typeof row !== 'string') return `<tr>${personHead(row, 'row')}${cells}</tr>`;
     return `${holidayRow(row)}<tr>${dayHead(row, 'th', 'row', false)}${cells}</tr>`;
   }).join('');
-  return `${wide ? '' : freeLine}<div class="sv-weekwrap" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}" style="--sv-cols:${cols.length}" data-grid>`
+  return `${wide ? '' : freeLine}<div class="sv-weekwrap${dense ? ' sv-weekwrap--dense' : ''}" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}${dense ? ' sv-week--dense' : ''}${stack ? ' sv-week--stack' : ''}" style="--sv-cols:${cols.length}" data-grid>`
     + `<caption class="sr-only">${esc(t('schedule.views.week'))}</caption>`
     + `<thead><tr><td class="sv-week__corner"></td>${head}</tr>${wide ? holidayBars(days) : ''}</thead><tbody>${body}</tbody></table></div>${wide ? freeLine : ''}`;
 }
