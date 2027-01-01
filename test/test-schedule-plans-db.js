@@ -14,7 +14,7 @@ process.env.DB_PATH = path.join(dir, 'household.db');
 
 const dbmod = await import('../server/db.js');
 const TABLES = ['schedule_day_changes', 'schedule_entry_times', 'schedule_plan_blocks', 'schedule_plan_items', 'schedule_plan_periods', 'schedule_plans', 'schedule_subjects'];
-const TRIGGERS = ['trg_schedule_entry_times_extra_retyped', 'trg_schedule_entry_times_override_retyped'];
+const TRIGGERS = ['trg_schedule_entry_times_extra_retyped', 'trg_schedule_entry_times_override_retyped', 'trg_schedule_plans_updated_at', 'trg_schedule_subjects_updated_at'];
 const present = (/** @type {string} */ type, /** @type {string[]} */ names) => dbmod.get()
   .prepare('SELECT name FROM sqlite_master WHERE type = ? AND name IN (SELECT value FROM json_each(?)) ORDER BY name')
   .all(type, JSON.stringify(names)).map((/** @type {any} */ row) => row.name);
@@ -25,7 +25,7 @@ const count = (/** @type {string} */ table) => dbmod.get().prepare(`SELECT COUNT
 // What an installation at migration 335 looks like: none of the tables, triggers or the booking.
 function backToBefore336() {
   const db = dbmod.get();
-  for (const trigger of TRIGGERS) db.exec(`DROP TRIGGER ${trigger}`);
+  for (const trigger of TRIGGERS) db.exec(`DROP TRIGGER IF EXISTS ${trigger}`);
   for (const table of ['schedule_entry_times', 'schedule_day_changes', 'schedule_plan_items', 'schedule_plan_periods', 'schedule_plan_blocks', 'schedule_plans', 'schedule_subjects']) db.exec(`DROP TABLE ${table}`);
   db.prepare('DELETE FROM schema_migrations WHERE version >= 336').run();
 }
@@ -101,4 +101,21 @@ test('a backup from before the migration restores over a database with plans and
   assert.equal(dbmod.currentVersion() >= 336, true);
   assert.equal(count('schedule_overrides'), 1);
   assert.equal(count('schedule_plans'), 0);
+});
+
+test('plans and subjects carry created_at, and every write moves updated_at', () => {
+  const db = dbmod.get();
+  const kim = db.prepare("SELECT id FROM users WHERE username = 'kim'").get().id;
+  const rows = {
+    schedule_subjects: add(`INSERT INTO schedule_subjects (user_id, name) VALUES (${kim}, 'Art')`),
+    schedule_plans: add(`INSERT INTO schedule_plans (user_id, name, category, anchor_date) VALUES (${kim}, 'School', 'school', '2027-01-04')`),
+  };
+  for (const [table, id] of Object.entries(rows)) {
+    const read = () => db.prepare(`SELECT created_at, updated_at FROM ${table} WHERE id = ?`).get(id);
+    assert.match(read().created_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, table);
+    db.prepare(`UPDATE ${table} SET updated_at = '2000-01-01T00:00:00Z', created_at = '2000-01-01T00:00:00Z' WHERE id = ?`).run(id);
+    db.prepare(`UPDATE ${table} SET name = name || ' 2' WHERE id = ?`).run(id);
+    assert.ok(read().updated_at > '2000-01-01T00:00:00Z', `${table}: updated`);
+    assert.equal(read().created_at, '2000-01-01T00:00:00Z', `${table}: created_at stays`);
+  }
 });
