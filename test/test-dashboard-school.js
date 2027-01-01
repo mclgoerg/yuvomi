@@ -17,7 +17,7 @@ const widgets = await import('../public/utils/dashboard-widgets.ts');
 const { PERMISSION_WIDGETS } = await import('../server/authorize/index.ts');
 const { __test } = await import('../public/pages/dashboard/index.ts');
 const { renderSchoolWidget, schoolPeople, schoolLayout, loadScheduleSlice } = __test;
-const { todayFingerprint } = await import('../public/pages/dashboard/session/helpers.ts');
+const { sessionFingerprint } = await import('../public/pages/dashboard/session/helpers.ts');
 
 const DAY = '2027-01-11';
 const clock = (/** @type {number} */ hour, minute = 0) => /** @type {any} */ ({ hour, minute });
@@ -143,7 +143,7 @@ test('a day without lessons to show says it in the head line, and the title is n
   const tile = draw(schedule([lesson(1, '08:00', '08:45', 'Maths', cancelled)]));
   const [status] = select(tile, '.school-tile__status');
   assert.equal(text(status), 'dashboard.schoolAllCancelled');
-  assert.equal(status.parentNode.getAttribute('class'), 'school-tile__head');
+  assert.equal(status.parentNode?.getAttribute('class'), 'school-tile__head');
   assert.equal(select(tile, '.school-tile__range').length, 0);
   const css = sheet('dashboard.css');
   const page = parseHtml(`<div class="dashboard">${markupOf(renderSchoolWidget(schedule([]), USERS, '1x2'))}</div>`);
@@ -206,9 +206,14 @@ test('a page with only the school tile loads the schedule slice once, and with b
 
 test('the clock moves the running lesson: the day fingerprint changes at a lesson boundary only with the tile shown', () => {
   const data = /** @type {any} */ ({ schedule: schedule([lesson(2, '08:00', '08:45', 'Maths'), lesson(2, '09:00', '09:45', 'Art')]) });
-  const at = (/** @type {string} */ hhmm, /** @type {boolean} */ visible) => todayFingerprint(data, /** @type {any} */ ([{ id: 'school', visible }]), new Date(`${DAY}T${hhmm}:00`));
-  assert.notEqual(at('08:30', true), at('09:10', true));
-  assert.equal(at('08:30', false), at('09:10', false));
+  const tile = (/** @type {string} */ id, /** @type {boolean} */ visible) => /** @type {any} */ ([{ id, visible }]);
+  const at = (/** @type {string} */ hhmm, /** @type {any} */ widgetConfig, /** @type {any} */ phoneWidgetConfig = null) =>
+    sessionFingerprint({ data, widgetConfig, phoneWidgetConfig }, new Date(`${DAY}T${hhmm}:00`));
+  for (const id of ['school', 'schedule']) {
+    assert.notEqual(at('08:30', tile(id, true)), at('09:10', tile(id, true)), id);
+    assert.equal(at('08:30', tile(id, false)), at('09:10', tile(id, false)), id);
+    assert.notEqual(at('08:30', tile(id, false), tile(id, true)), at('09:10', tile(id, false), tile(id, true)), `${id}, on the phone arrangement only`);
+  }
 });
 
 // --------------------------------------------------------------------------

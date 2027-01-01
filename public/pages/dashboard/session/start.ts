@@ -25,7 +25,7 @@ import { wireWallTimer } from '/components/wall-timer.ts';
 import { announceDashboard } from '../rebuild.ts';
 import { buildDefaultWidgetConfig, normalizeDashboardConfigWithExtensions } from '/utils/extension-widgets.ts';
 import { dashboardQuery, dashboardQueryFiltersCounts, dashboardRequest } from '/utils/dashboard-widgets.ts';
-import { loadPendingReminders, todayFingerprint } from './helpers.ts';
+import { loadPendingReminders, sessionFingerprint } from './helpers.ts';
 import { MEAL_ORDER, greeting, greetingPeriod, mastheadDateLabel, normalizeVisibleMealTypes } from '../format.ts';
 import { primeMealTypeNames } from '/utils/meal-types.ts';
 import { localizeEventLists } from '../events.ts';
@@ -564,10 +564,10 @@ export function phase4(ses: OverviewSession): typeof STOP | void {
   // Blatt - ohne Neuladen, denn das unberuehrte Wandtablet wartet sonst bis zum
   // stillen Refresh. Gebaut wird nur, wenn sich der Stand WIRKLICH geaendert
   // hat: der Fingerabdruck ist billig, ein Neuaufbau je Minute waere es nicht.
-  ses.dayFingerprint = todayFingerprint(ses.data, ses.widgetConfig);
+  ses.dayFingerprint = sessionFingerprint(ses);
   ses.followDayBoundaries = () => {
     if (ses.loadFailed || ses.isCustomizing) return;
-    const next = todayFingerprint(ses.data, ses.widgetConfig);
+    const next = sessionFingerprint(ses);
     if (next === ses.dayFingerprint) return;
     ses.dayFingerprint = next;
     ses.rebuildDashboard(ses.widgetConfig);

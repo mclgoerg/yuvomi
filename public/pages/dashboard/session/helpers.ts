@@ -5,6 +5,7 @@ import { eventHasEnded, householdNowStamp } from '../events.ts';
 import { buildTodayTimeline } from '../today/timeline.ts';
 import { schoolPeople } from '../tiles/school.ts';
 import { nowFields } from '/shared/timezone.ts';
+import { continuesInto, entryClockState } from '/utils/schedule-today.ts';
 import type { HiddenDay } from '../tiles/schedule.ts';
 import { dashboardQuery, fetchPendingReminders } from '/utils/dashboard-widgets.ts';
 import { api } from '/api.js';
@@ -12,12 +13,16 @@ import type { OverviewSession, SessionData } from './types.ts';
 import type { WidgetConfig } from '../widgets.ts';
 
 
+/** The fingerprint of an overview session: both arrangements count, on a phone a tile may be on in its own one only. */
+export const sessionFingerprint = (ses: Pick<OverviewSession, 'data' | 'widgetConfig' | 'phoneWidgetConfig'>, now = new Date()) =>
+  todayFingerprint(ses.data, ses.widgetConfig, now, ses.phoneWidgetConfig);
+
 /**
  * Was sich am Tag allein durch die Uhr aendert: welche Zeilen im Blatt stehen
  * (samt offen/ueberfaellig) und welche Termine vorbei sind. Ein Stempel, kein
  * Markup - verglichen wird nur, ob ein Neuaufbau etwas anderes zeigen wuerde.
  */
-export function todayFingerprint(data: SessionData | null | undefined, cfg: WidgetConfig[], now = new Date()) {
+export function todayFingerprint(data: SessionData | null | undefined, cfg: WidgetConfig[], now = new Date(), phoneCfg: WidgetConfig[] | null = null) {
   if (!data) return '';
   const model = buildTodayCockpitModel(data, cfg, { now });
   const nowStamp = householdNowStamp(now);
@@ -40,13 +45,21 @@ export function todayFingerprint(data: SessionData | null | undefined, cfg: Widg
   // Block hiess weiter „als Naechstes", seine Fahne zaehlte ins Leere, und der
   // naechste kam erst dran, wenn irgendwo etwas endete.
   const running = items.filter((item) => item.state === 'now').map((item) => item.key);
-  // The school tile moves its running lesson with the clock, for everybody in the household.
+  // The school and schedule tiles move what is running with the clock, for everybody in the household.
   const clock = nowFields(now);
-  const lessons = cfg.some((w) => w.id === 'school' && w.visible)
-    ? schoolPeople(data.schedule, [], clock.hour * 60 + clock.minute).flatMap((person) => person.lessons.map((lesson) => lesson.state))
+  const nowMinutes = clock.hour * 60 + clock.minute;
+  const shown = (id: string) => [...cfg, ...(phoneCfg ?? [])].some((w) => w.id === id && w.visible);
+  const lessons = shown('school')
+    ? schoolPeople(data.schedule, [], nowMinutes).flatMap((person) => person.lessons.map((lesson) => lesson.state))
+    : [];
+  const shifts = shown('schedule')
+    ? [
+      ...(data.schedule?.entries ?? []).map((entry) => entryClockState(entry, { nowMinutes })),
+      ...continuesInto(data.schedule?.previous ?? []).map((entry) => entryClockState(entry, { nowMinutes, cont: true })),
+    ]
     : [];
   return JSON.stringify([
-    lessons,
+    lessons, shifts,
     model.rows.map((row) => [row.kind, row.objectId ?? row.members?.map((m) => m.objectId), row.title, row.open, Boolean(row.overdue)]),
     model.overflow, Boolean(model.coda), Boolean(model.state), ended, [...new Set(passed)],
     timeline?.nextKey ?? null, [...new Set(running)],
