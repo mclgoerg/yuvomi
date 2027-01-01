@@ -186,7 +186,7 @@ const stretched = async (/** @type {any} */ data, size = '1x2') => {
   const tile = draw(data, size);
   const marks = (/** @type {any} */ node) => {
     const on = new Set();
-    return { node, on, getAttribute: (/** @type {string} */ name) => node.getAttribute(name), toggleAttribute: (/** @type {string} */ name, /** @type {boolean} */ yes) => { if (yes) on.add(name); else on.delete(name); } };
+    return { node, on, dataset: { fillRow: node.getAttribute('data-fill-row') }, toggleAttribute: (/** @type {string} */ name, /** @type {boolean} */ yes) => { if (yes) on.add(name); else on.delete(name); } };
   };
   const rows = select(tile, '[data-fill-row]').map(marks);
   const within = (/** @type {any} */ scope) => rows.filter((row) => select(scope, '[data-fill-row]').includes(row.node));

@@ -620,7 +620,7 @@ export function showFillRows(el: HTMLElement, k: number) {
   if ((Number(el.dataset.fillShown) || 0) === k) return;
   if (k) el.dataset.fillShown = String(k);
   else delete el.dataset.fillShown;
-  el.querySelectorAll('[data-fill-row]').forEach((row, i) => row.toggleAttribute('data-fill-on', Number(row.getAttribute('data-fill-row') || i) < k));
+  el.querySelectorAll<HTMLElement>('[data-fill-row]').forEach((row, i) => row.toggleAttribute('data-fill-on', Number(row.dataset?.fillRow || i) < k));
   el.querySelectorAll('[data-fill-group]').forEach((group) => group.toggleAttribute('data-fill-on', k > 0));
   for (const more of el.querySelectorAll<HTMLElement>('[data-fill-more]')) {
     more.dataset.moreBase ??= more.textContent as string;
