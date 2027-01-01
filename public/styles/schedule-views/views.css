@@ -686,7 +686,7 @@
   table-layout: fixed;
 }
 
-.sv-week--days { min-inline-size: calc(3rem + var(--sv-cols) * 5rem); }
+.sv-week--days { min-inline-size: calc(3rem + var(--sv-cols) * 4.5rem); }
 .sv-week--people { min-inline-size: 40rem; }
 .sv-week--days .sv-week__corner { inline-size: 2.75rem; }
 .sv-week--people .sv-week__corner { inline-size: 6rem; }

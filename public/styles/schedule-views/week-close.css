@@ -78,4 +78,27 @@
   mask-image: linear-gradient(to left, var(--mask-opaque) calc(100% - var(--space-8)), transparent);
 }
 
+/* Under 390px of screen (358px for the week) the head of up to four people stands stacked too, and a name wraps. */
+.sv-weekwrap { container: sv-week / inline-size; }
+
+@container sv-week (inline-size < 22.375rem) {
+  .sv-week--days:not(.sv-week--dense) thead th { vertical-align: top; }
+
+  .sv-week--days:not(.sv-week--dense) thead .sv-person__in {
+    flex-direction: column;
+    gap: var(--space-0h);
+  }
+
+  .sv-week--days:not(.sv-week--dense) .sv-person__text { inline-size: 100%; }
+
+  .sv-week--days:not(.sv-week--dense) .sv-person__name {
+    text-align: center;
+    white-space: normal;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+  }
+}
+
 } /* @layer pages */

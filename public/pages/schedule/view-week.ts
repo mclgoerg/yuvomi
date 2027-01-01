@@ -115,7 +115,7 @@ export function renderWeek(wide: boolean) {
   const start = days.includes(todayKey()) ? days.indexOf(todayKey()) : 0;
   // From five people on a phone the columns close up, so that six fit without scrolling.
   const dense = !wide && cols.length >= 5;
-  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', dense))).join('');
+  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', !wide))).join('');
   // A phone's day column is too narrow for a holiday's name: it gets a row of its own above the day.
   // It stands once above the first of its days, not above each, so the days stay on the screen.
   const holidayRow = (dateKey: string) => {
