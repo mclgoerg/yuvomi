@@ -686,7 +686,7 @@
   table-layout: fixed;
 }
 
-.sv-week--days { min-inline-size: calc(3rem + var(--sv-cols) * 4.5rem); }
+.sv-week--days { min-inline-size: calc(3rem + var(--sv-cols) * 4.25rem); }
 .sv-week--people { min-inline-size: 40rem; }
 .sv-week--days .sv-week__corner { inline-size: 2.75rem; }
 .sv-week--people .sv-week__corner { inline-size: 6rem; }
@@ -780,6 +780,7 @@
 .sv-cell.is-edited:focus-visible { outline-offset: var(--focus-ring-offset); }
 
 .sv-week--people .sv-cell { scroll-margin-inline-start: 7rem; }
+.sv-weekwrap:has(> .sv-week--days) { scroll-padding-inline: 3rem var(--space-8); }
 
 .sv-person__name {
   max-inline-size: 100%;

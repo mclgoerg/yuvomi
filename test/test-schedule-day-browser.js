@@ -30,7 +30,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(
 let /** @type {Map<string, any>} */ stored = new Map();
 /** More than one: the week tests fill the household, everybody with a shift every day. */
 let crowd = 0;
-const NAMES = ['Alex', 'Oma Ingrid', 'Maximilian', 'Mia', 'Ben', 'Lea', 'Sam', 'Charlotte'];
+const NAMES = ['Alex', 'Oma Ingrid', 'Maximilian', 'Mia', 'Александра', 'Lea', 'Sam', 'Charlotte'];
 const LONG = [
   { id: 11, name: 'Frühdienst', short_code: 'Früh', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [] },
   { id: 12, name: 'Nachtdienst', short_code: 'Nacht', start_time: '22:00', end_time: '06:00', color: '#2563EB', fields: [] },
@@ -117,7 +117,7 @@ before(async () => {
   app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: people() }));
   app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
   app.get('/__day-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${['tokens', 'reset', 'layout', 'typography', 'panel', 'schedule', 'schedule-views', 'schedule-dialogs'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${['tokens', 'reset', 'layout', 'typography', 'panel', 'user-multi-select', 'schedule', 'schedule-views', 'schedule-dialogs'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
 <body><main id="c"></main><div id="toast-container-polite" aria-live="polite"></div><div id="toast-container-assertive" aria-live="assertive"></div><script type="module">
   import { initI18n } from '/i18n.js';
   import { setPermissions } from '/permissions.js';
@@ -425,6 +425,7 @@ const week = (/** @type {any} */ page) => page.evaluate(() => {
         return Math.round(/** @type {DOMRect} */ ([...range.getClientRects()].at(-1)).top);
       })).size > 1;
     }).map((part) => part[0])),
+    disc: Math.round(wrap.querySelector('thead .sv-person__in > :first-child').getBoundingClientRect().width),
     columns: heads.length, scroll: wrap.scrollWidth, client: wrap.clientWidth, over, more: wrap.classList.contains('has-more'),
     lastInside: last.right <= Math.min(box.right, window.innerWidth) + 0.5,
     lowest: Math.min(...[...wrap.querySelectorAll('.sv-cell')].map((cell) => cell.getBoundingClientRect().height)),
@@ -432,7 +433,7 @@ const week = (/** @type {any} */ page) => page.evaluate(() => {
   };
 });
 
-for (const [count, width] of [[5, 320], [5, 375], [5, 393], [5, 430], [6, 375], [6, 393], [6, 430]]) {
+for (const [count, width] of [[5, 320], [5, 375], [5, 393], [5, 430], [6, 320], [6, 375], [6, 393], [6, 430]]) {
   test(`week: ${count} people fit a ${width}px phone without scrolling`, () => onWeek(count, width, async (page) => {
     const found = await week(page);
     assert.equal(found.columns, count);
@@ -446,10 +447,11 @@ for (const [count, width] of [[5, 320], [5, 375], [5, 393], [5, 430], [6, 375], 
   }));
 }
 
-for (const [count, width] of [[3, 320], [3, 375], [4, 375], [4, 393], [4, 430]]) {
+for (const [count, width] of [[3, 320], [3, 360], [3, 375], [3, 393], [4, 360], [4, 375], [4, 393], [4, 430]]) {
   test(`week: ${count} people on a ${width}px phone, no name cut`, () => onWeek(count, width, async (page) => {
     const found = await week(page);
     assert.equal(found.columns, count);
+    assert.equal(found.disc, 24, 'the head is laid out as in the app');
     assert.equal(found.scroll, found.client, 'nothing to scroll to');
     assert.deepEqual(found.over.filter((/** @type {string} */ text) => text.startsWith('sv-person')), [], 'no name cut');
     assert.equal(await page.$('.sv-week--dense'), null);
@@ -460,7 +462,7 @@ test('week: up to four people the columns stay as they were', () => onWeek(4, 39
   assert.equal(await page.$('.sv-week--dense'), null);
 }));
 
-for (const [count, width] of [[8, 393], [6, 320]]) {
+for (const [count, width] of [[8, 393], [7, 320]]) {
   test(`week: ${count} people at ${width}px scroll, the edge says so and the day stays`, () => onWeek(count, width, async (page) => {
     const before = await week(page);
     assert.ok(before.scroll > before.client, 'wider than the screen');

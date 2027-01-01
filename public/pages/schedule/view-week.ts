@@ -14,8 +14,6 @@ import { ui, shownIds, weekDaysOf } from './view-state.ts';
 
 export function weekCellHtml(day: PersonDay, { wide = false, dense = false, tabbable = false, row = 0, col = 0 }: { wide?: boolean; dense?: boolean; tabbable?: boolean; row?: number; col?: number } = {}) {
   const info = daySummary(day);
-  // A close column also breaks inside a long word, at a hyphen.
-  const parts = (word: string) => (dense ? syllables(breakable(word)) : breakable(word));
   const lines: string[] = [];
   // Changes of the day in words; a day with everything cancelled already says so as its time.
   const { cancelled, changed } = info.changes;
@@ -26,7 +24,7 @@ export function weekCellHtml(day: PersonDay, { wide = false, dense = false, tabb
     // The wide cell has room for the name in full, the time below it.
     lines.push(wide
       ? `<span class="sv-cell__more sv-cell__more--wide${cancelledClass}"><span class="sv-cell__more-name">${esc(breakable(entryWord(entry)))}</span><span>${esc(timeText(entry))}</span></span>`
-      : `<span class="sv-cell__more${cancelledClass}">+ ${wordHtml(parts(entryWord(entry)), shortWord(entry))}</span>`);
+      : `<span class="sv-cell__more${cancelledClass}">+ ${wordHtml(breakable(entryWord(entry)), shortWord(entry))}</span>`);
   }
   // What is left of the night before: on a free day from when on the person is free, on the wide cell also beside an entry.
   if (!info.first || wide) {
@@ -43,7 +41,7 @@ export function weekCellHtml(day: PersonDay, { wide = false, dense = false, tabb
     ? info.lines.map((entry) => (isCancelled(entry) ? `<s>${esc(entryWord(entry, true))}</s>` : esc(entryWord(entry, true)))).join(', ')
     : esc([rowMeta(info.first, false), info.first.note].filter(Boolean).join(' \u00b7 '));
   const body = info.first
-    ? wordHtml(parts(info.word), dense && info.first ? syllables(info.short || breakable(shortWord(info.first))) : info.short, 'sv-cell__word')
+    ? wordHtml(breakable(info.word), dense && info.first ? info.short || breakable(shortWord(info.first)) : info.short, 'sv-cell__word')
       + (info.time ? `<span class="sv-cell__time">${esc(info.time)}</span>` : '')
       + (meta ? `<span class="sv-cell__meta">${meta}</span>` : '')
     // "ab 6 frei" below is the whole answer of a phone's cell.
@@ -115,9 +113,9 @@ export function renderWeek(wide: boolean) {
   const start = days.includes(todayKey()) ? days.indexOf(todayKey()) : 0;
   // From five people on a phone the columns close up, so that six fit without scrolling.
   const dense = !wide && cols.length >= 5;
-  // Three and four keep the usual columns, but their heads may stand stacked (week-close.css says when).
+  // Three and four keep the usual columns, but their heads may stand stacked (week-close.css).
   const stack = !wide && (cols.length === 3 || cols.length === 4);
-  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', !wide))).join('');
+  const head = cols.map((col) => (typeof col === 'string' ? dayHead(col, 'th', 'col', false) : personHead(col, 'col', dense || stack))).join('');
   // A phone's day column is too narrow for a holiday's name: it gets a row of its own above the day.
   // It stands once above the first of its days, not above each, so the days stay on the screen.
   const holidayRow = (dateKey: string) => {
@@ -135,7 +133,7 @@ export function renderWeek(wide: boolean) {
     if (typeof row !== 'string') return `<tr>${personHead(row, 'row')}${cells}</tr>`;
     return `${holidayRow(row)}<tr>${dayHead(row, 'th', 'row', false)}${cells}</tr>`;
   }).join('');
-  return `${wide ? '' : freeLine}<div class="sv-weekwrap${dense ? ' sv-weekwrap--dense' : ''}" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}${dense ? ' sv-week--dense' : ''}${stack ? ` sv-week--stack-${cols.length}` : ''}" style="--sv-cols:${cols.length}" data-grid>`
+  return `${wide ? '' : freeLine}<div class="sv-weekwrap${dense ? ' sv-weekwrap--dense' : ''}" tabindex="-1"><table class="sv-week sv-week--${wide ? 'people' : 'days'}${dense ? ' sv-week--dense' : ''}${stack ? ' sv-week--stack' : ''}" style="--sv-cols:${cols.length}" data-grid>`
     + `<caption class="sr-only">${esc(t('schedule.views.week'))}</caption>`
     + `<thead><tr><td class="sv-week__corner"></td>${head}</tr>${wide ? holidayBars(days) : ''}</thead><tbody>${body}</tbody></table></div>${wide ? freeLine : ''}`;
 }

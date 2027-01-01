@@ -34,15 +34,15 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
 }
 
 /** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst", "Berufs|schule". */
-export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst|schule|plan)(?!\p{L})/giu, '$1\u00AD$2');
+export const breakable = (name: string) => name.replace(/(?<=stun)(?=denplan)/giu, '\u00AD').replace(/(\p{L}{3})(schicht|dienst|schule|plan)(?!\p{L})/giu, '$1\u00AD$2');
 
 /**
  * Places where a long first name may break in a narrow column head, with a hyphen ("Maxi-milian"): before a
  * consonant between two vowels and between two consonants, three letters on either side at least. Not every browser
- * has a dictionary, and a name must neither be cut nor break bare.
+ * has a dictionary. For names only: on shift words it finds wrong places ("Hau|sauf|gaben").
  */
 export const syllables = (name: string) => name.replace(/\p{L}{7,}/gu, (word) => word.replace(
-  /(?<=\p{L}{3})(?=\p{L}{3})(?:(?<=[aeiouyäöü])(?=[^aeiouyäöü][aeiouyäöü])|(?<=[aeiouyäöü][^aeiouyäöü])(?<!c(?=[hk])|[pt](?=h)|s(?=ch)|q(?=u))(?=[^aeiouyäöü][aeiouyäöü]))/giu, '\u00AD'));
+  /(?<=\p{L}{3})(?=\p{L}{3})(?:(?<=[aeiouyäöü])(?=[^aeiouyäöü][aeiouyäöü])|(?<=[aeiouyäöü][^aeiouyäöü])(?<!c(?=[hk])|[pt](?=h)|s(?=c?h)|[rs](?=z)|q(?=u))(?=[^aeiouyäöü][aeiouyäöü]))/giu, '\u00AD'));
 
 /**
  * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
@@ -64,6 +64,8 @@ export function fitWords(root: ParentNode | null | undefined) {
     word.classList?.remove('is-small');
     word.textContent = word.dataset.short ?? '';
   }
+  // A short word can be too wide as well, in the closest columns.
+  for (const word of narrow.filter(tooBig)) word.classList?.add('is-small');
 }
 
 /** A week that is wider than its box fades at the far edge while there is more to scroll to. */

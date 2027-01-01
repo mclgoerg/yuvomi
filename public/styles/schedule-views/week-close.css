@@ -4,7 +4,10 @@
 /* ------------------------------------------------------------------ Five and more people on a phone */
 
 /* The page's own margin gives a little of its width to the columns. */
-.sv-weekwrap--dense { margin-inline: calc(-1 * var(--space-2)); }
+.sv-weekwrap--dense {
+  max-inline-size: none;
+  margin-inline: calc(-1 * var(--space-2));
+}
 
 /* Six columns fit from 375px; with more, with a 320px screen or with large text the table scrolls. */
 .sv-week--dense {
@@ -24,10 +27,11 @@
 
 .sv-week--dense .sv-person__text { inline-size: 100%; }
 
-/* A name breaks at a space or with a hyphen, never bare. */
+/* A name breaks at a space or with a hyphen; bare only where there is no such place (a Cyrillic name). */
 .sv-week--dense .sv-person__name {
   text-align: center;
   white-space: normal;
+  overflow-wrap: anywhere;
   hyphens: auto;
   hyphenate-limit-chars: 6 4 4;
   -webkit-hyphenate-limit-before: 4;
@@ -78,43 +82,23 @@
   mask-image: linear-gradient(to left, var(--mask-opaque) calc(100% - var(--space-8)), transparent);
 }
 
-/* The head stands stacked, and a name wraps, where side by side would cut it: with four people on every phone, with
-   three on the narrowest ones only. */
+/* On a phone the head of three or four people stands stacked, and a name wraps: side by side it would be cut. */
 .sv-weekwrap { container: sv-week / inline-size; }
 
 @container sv-week (inline-size < 30rem) {
-  .sv-week--stack-4 thead th { vertical-align: top; }
+  .sv-week--stack thead th { vertical-align: top; }
 
-  .sv-week--stack-4 thead .sv-person__in {
+  .sv-week--stack thead .sv-person__in {
     flex-direction: column;
     gap: var(--space-0h);
   }
 
-  .sv-week--stack-4 .sv-person__text { inline-size: 100%; }
+  .sv-week--stack .sv-person__text { inline-size: 100%; }
 
-  .sv-week--stack-4 .sv-person__name {
+  .sv-week--stack .sv-person__name {
     text-align: center;
     white-space: normal;
-    hyphens: auto;
-    hyphenate-limit-chars: 6 4 4;
-    -webkit-hyphenate-limit-before: 4;
-    -webkit-hyphenate-limit-after: 4;
-  }
-}
-
-@container sv-week (inline-size < 20rem) {
-  .sv-week--stack-3 thead th { vertical-align: top; }
-
-  .sv-week--stack-3 thead .sv-person__in {
-    flex-direction: column;
-    gap: var(--space-0h);
-  }
-
-  .sv-week--stack-3 .sv-person__text { inline-size: 100%; }
-
-  .sv-week--stack-3 .sv-person__name {
-    text-align: center;
-    white-space: normal;
+    overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 6 4 4;
     -webkit-hyphenate-limit-before: 4;
