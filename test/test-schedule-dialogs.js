@@ -240,7 +240,7 @@ const dirtySnapshot = async (form) => (await import('./modal-internals.js')).mod
 // Eine Zusatzschicht nennt immer eine echte Schicht; "frei" gibt es nur im Tagesblatt.
 test('das Formular der Zusatzschicht legt sie an und bietet kein "frei"', async () => {
   await withSchedule({ types: [shiftTypeRow()], path: '/schedule/week' }, async (page) => {
-    await open('create', 'mine', { mode: 'add' });
+    await open('create', 'entry', { mode: 'add' });
     const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
     assert.equal(form.dataset.form, 'extra-create');
     assert.equal([...form.querySelectorAll('select[name="shift_type_id"] option')].some((o) => o.getAttribute('value') === ''), false);
@@ -261,7 +261,7 @@ test('nach einem Schreiben laedt die Seite neu, in der Woche auch den Zeitraum',
       const start = page.asked.length;
       if (path === '/schedule/setup') await page.tap('[data-action="delete-shift"]');
       else {
-        await open('create', 'mine', { mode: 'add' });
+        await open('create', 'entry', { mode: 'add' });
         const form = /** @type {any} */ ((await page.dialog()).querySelector('form'));
         set(form, 'shift_type_id', '2');
         await submit(form);
@@ -409,7 +409,7 @@ test('the dialog for a new shift type leads to the plans, as the page does', asy
 test('jeder Dialog mit Von und Bis zieht das Bis mit', async () => {
   // Das Anlegen nennt die Felder range_from/range_to, das Bearbeiten from/to.
   const openers = /** @type {Array<[string, () => Promise<void>, [string, string]]>} */ ([
-    ['Zusatzschicht anlegen', () => open('create', 'mine', { mode: 'add' }), ['range_from', 'range_to']],
+    ['Zusatzschicht anlegen', () => open('create', 'entry', { mode: 'add' }), ['range_from', 'range_to']],
     ['Zusatzschicht bearbeiten', async () => open('extra-edit', await extraGroup([extraRow(11, '2026-10-20'), extraRow(12, '2026-10-21')])), ['from', 'to']],
   ]);
   for (const [label, opener, [fromName, toName]] of openers) {
@@ -452,7 +452,7 @@ test('der Schnellstart erkennt eine Vorlage aus einer anderen Sprache an Symbol 
 // kommt aus dem Tagesblatt und braucht keine Schichtart.
 test('eine Zusatzschicht ohne Schichtart meldet sich beim Absenden am Hinweis', async () => {
   await withSchedule({ types: [], path: '/schedule/week' }, async (page) => {
-    await open('create', 'mine', { mode: 'add' });
+    await open('create', 'entry', { mode: 'add' });
     const panel = await page.dialog();
     const form = /** @type {any} */ (panel.querySelector('form'));
     assert.equal([...panel.querySelectorAll('button[type="submit"]')].filter((b) => b.disabled).length, 0, 'kein gesperrter Knopf');

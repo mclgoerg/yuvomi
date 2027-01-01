@@ -41,7 +41,7 @@ before(async () => {
   app.use(express.json());
   app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => {
     const day = req.query.to; // das Blatt fragt Vortag bis Tag (die Fortsetzung von gestern)
-    // Runde O ("Heute"): Sam hat an jedem Tag sechs Stunden mit Fach und Raum, Alex die Fruehschicht; nach user_id gefiltert wie die echte Route.
+    // Sam hat an jedem Tag sechs Stunden mit Fach und Raum, Alex die Fruehschicht; nach user_id gefiltert wie die echte Route.
     if (timetable === 'today' && req.query.from !== req.query.to) {
       const hours = [['08:00', '08:45', 'Mathe', 'R12'], ['08:50', '09:35', 'Deutsch', 'R3'], ['09:55', '10:40', 'Englisch', 'R7'], ['10:45', '11:30', 'Bio', 'R12'], ['11:50', '12:35', 'Kunst', 'NW1'], ['12:35', '13:20', 'Sport', 'Halle']];
       const fields = [{ id: 70, name: 'Fach', position: 0, show_in_overlay: 1 }, { id: 71, name: 'Raum', position: 1, show_in_overlay: 1 }];
@@ -165,7 +165,7 @@ async function withSheet(/** @type {any} */ dateKey, /** @type {any} */ probe, {
     }, clock);
   }
   // Der Speicher gehoert dem ganzen Browser: jeder Test beginnt ohne gemerkte Ansicht, ausser er nennt eine.
-  await page.evaluateOnNewDocument(() => { for (const key of ['view', 'day:mode', 'overview:people', 'household:layout', 'mine:view']) localStorage.removeItem(`yuvomi:schedule:${key}:1`); localStorage.removeItem('yuvomi-time-format'); });
+  await page.evaluateOnNewDocument(() => { for (const key of ['view', 'day:mode', 'overview:people']) localStorage.removeItem(`yuvomi:schedule:${key}:1`); localStorage.removeItem('yuvomi-time-format'); });
   if (dayMode) await page.evaluateOnNewDocument((/** @type {any} */ value) => localStorage.setItem('yuvomi:schedule:day:mode:1', value), dayMode);
   if (twelveHour) await page.evaluateOnNewDocument(() => localStorage.setItem('yuvomi-time-format', '12h'));
   const /** @type {any[]} */ errors = [];
@@ -290,7 +290,7 @@ test('Nur-Lesen sieht die Zusatzschicht ohne Aktionen', () => withSheet('2026-12
   assert.deepEqual(await extraButtons(page), []);
 }, { readOnly: true }));
 
-// Endpruefung B1: die Personenwahl stand auf dem Desktop NIRGENDS. In jeder Breite ist sie sichtbar, ueber dem Inhalt.
+// Die Personenwahl stand auf dem Desktop NIRGENDS. In jeder Breite ist sie sichtbar, ueber dem Inhalt.
 for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
   test(`Die Personenwahl ist bei ${width}px auf Monat und Statistik im ersten Bild und ueber dem Inhalt`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
     // "Sichtbar" heisst: im ersten Viewport und oberhalb des Monatsrasters bzw. der Kennzahlen - nicht bloss eine Groesse ungleich 0.
@@ -317,8 +317,8 @@ for (const width of [390, 768, 1024, 1100, 1280, 1440]) {
   }, { width }));
 }
 
-// Endpruefung M1: "Notiz" auf einem Rotationstag oeffnete das Formular auf "Freier Tag"; Speichern loeschte die Schicht.
-test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eintraegen bietet keine Notiz an', async () => {
+// "Notiz" auf einem Rotationstag oeffnete das Formular auf "Freier Tag"; Speichern loeschte die Schicht.
+test('Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eintraegen bietet keine Notiz an', async () => {
   await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.type('.day-sheet [name="note"]', 'Tausch');
     await tap(page, '.day-sheet [data-note-save]');
@@ -332,9 +332,9 @@ test('M1: Notiz behaelt die Schicht des Tages; ein Stundenplan-Tag mit zwei Eint
   });
 });
 
-// Endpruefung M3: Enter ruft den Absenden-Knopf per click() an der Modal-Sperre vorbei, ein Doppelklick ebenso - zwei Zusatzschichten
+// Enter ruft den Absenden-Knopf per click() an der Modal-Sperre vorbei, ein Doppelklick ebenso - zwei Zusatzschichten
 // oder Schichtarten waren die Folge. Hier wird zweimal in Folge abgesendet, waehrend die erste Anfrage noch laeuft.
-test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', async () => {
+test('zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', async () => {
   await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await tap(page, '[data-panel="extra"]');
     await page.waitForSelector('#schedule-create-form');
@@ -352,8 +352,8 @@ test('M3: zweimal Absenden schreibt einmal - Zusatzschicht und Schichtart', asyn
   });
 });
 
-// M3 (Rotation und eigenes Feld): derselbe Doppelabsender fuer die beiden uebrigen Speicherwege.
-test('M3: zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async () => {
+// (Rotation und eigenes Feld): derselbe Doppelabsender fuer die beiden uebrigen Speicherwege.
+test('zweimal Absenden schreibt einmal - Rotation und eigenes Feld', async () => {
   await withSheet('2026-12-07', async (/** @type {any} */ page) => {
     await page.keyboard.press('Escape');
     await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('pattern-edit', null, { userId: 1 }));
@@ -400,8 +400,8 @@ test('quick change on a multi-entry day asks first (cancel writes nothing, confi
   });
 });
 
-// Endpruefung m1: "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend derselbe Bildschirm Sam zeigte.
-test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
+// "+ Eintrag" auf dem Plan von Sam waehlte mich vor, waehrend derselbe Bildschirm Sam zeigte.
+test('"+ Eintrag" traegt die Person vor, deren Plan offen steht', () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
   await toView(page, 'week');
   await tap(page, '.sv-people__one[data-id="2"]');
   await page.waitForSelector('.sv-people__one.is-only[data-id="2"]');
@@ -412,8 +412,8 @@ test('m1: "+ Eintrag" traegt die Person vor, deren Plan offen steht', () => with
   assert.equal(await page.$eval('.day-sheet', (/** @type {any} */ el) => el.dataset.userId), '2');
 }));
 
-// Endpruefung m11: ein Tipp ueber einen Override mit Notiz darf sie nicht still verlieren.
-test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaengig stellt den alten Tag her', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
+// Ein Tipp ueber einen Override mit Notiz darf sie nicht still verlieren.
+test('ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaengig stellt den alten Tag her', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.day-sheet'));
   storedOverrides = [{ id: 5, user_id: 1, date_key: '2026-12-07', shift_type_id: 1, note: 'Tausch mit Kim', field_values: {} }];
@@ -435,8 +435,8 @@ test('m11: ein Tipp ueber einen Override mit Notiz behaelt die Notiz, Rueckgaeng
   storedOverrides = [];
 }));
 
-// Endpruefung m15: ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
-test('m15: die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
+// Ein aelterer, spaeter eintreffender Ladevorgang ueberschrieb den juengeren (kein Request-Zaehler in load()).
+test('die juengere Antwort gewinnt, auch wenn die aeltere spaeter eintrifft', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   await page.keyboard.press('Escape');
   raceLoads = true;
   loads.extras = 0;
@@ -506,7 +506,7 @@ for (const [width, twelveHour] of /** @type {[number, boolean?][]} */ ([[390], [
   }, { width, twelveHour }));
 }
 
-// Runde N: die Feldzeile im Schichtart-Dialog - der Name wird nie gekuerzt oder vom Schalter ueberdeckt, schmal hat er eine eigene Zeile.
+// Die Feldzeile im Schichtart-Dialog - der Name wird nie gekuerzt oder vom Schalter ueberdeckt, schmal hat er eine eigene Zeile.
 for (const locale of ['de', 'pt']) {
   for (const width of [390, 768, 1440]) {
     test(`Schichtart-Dialog: the field row keeps its name whole and clear of the toggle at ${width}px in ${locale}`, () => withSheet('2026-12-03', async (/** @type {any} */ page) => {
@@ -537,14 +537,14 @@ for (const locale of ['de', 'pt']) {
   }
 }
 
-// Review F1/F2: "Notiz & Felder" schreibt einen Wert OHNE die Rueckfrage "Diesen Zeitraum fuellen?" - und die Felder stehen vor der Notiz.
+// "Notiz & Felder" schreibt einen Wert OHNE die Rueckfrage "Diesen Zeitraum fuellen?" - und die Felder stehen vor der Notiz.
 const fieldsBeforeNote = (/** @type {any} */ page, /** @type {any} */ formSelector) => page.$eval(formSelector, (/** @type {any} */ form) => {
   const fields = form.querySelector('[data-day-row-fields]');
   const note = form.querySelector('[name="note"]');
   return Boolean(fields && note && (fields.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING));
 });
 
-test('F1/F2: a field value of the day saves without a confirm; the fields come before the note', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
+test('a field value of the day saves without a confirm; the fields come before the note', () => withSheet('2026-12-07', async (/** @type {any} */ page) => {
   const before = await page.$eval('.day-sheet', (/** @type {any} */ sheet) => Boolean(sheet.querySelector('[data-panel="field-other"]').compareDocumentPosition(sheet.querySelector('[name="note"]')) & Node.DOCUMENT_POSITION_FOLLOWING));
   assert.equal(before, true, 'fields before the note');
   await tap(page, '.day-sheet [data-panel="field-other"][data-field="9"]');
@@ -556,7 +556,7 @@ test('F1/F2: a field value of the day saves without a confirm; the fields come b
   assert.deepEqual(calls.filter((c) => c[0] === 'PUT').map((c) => [c[1], c[2].main.shift_type_id, c[2].main.field_values]), [['/days/2026-12-07', 1, { 9: 'R7' }]]);
 }));
 
-test('F2: the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (/** @type {any} */ page) => {
+test('the extra edit form puts the fields before the note', () => withSheet('2026-12-25', async (/** @type {any} */ page) => {
   await page.click('[data-panel="extra-edit"]');
   await page.waitForSelector('form[data-form="extra-edit-range"] [data-day-row-fields]');
   assert.equal(await fieldsBeforeNote(page, 'form[data-form="extra-edit-range"]'), true, 'extra edit: fields before the note');

@@ -328,7 +328,7 @@ test('Tage ausserhalb des Monats tragen weder Notiz- noch Zusatzmarke und keine 
   assert.equal(await page.$eval(cell('2026-12-04'), (/** @type {any} */ el) => el.querySelectorAll('.sv-fill__note').length), 1, 'ein Tag im Monat zeigt seine Notizmarke weiter');
 }));
 
-// Endpruefung m12: das Raster blieb waehrend des Speicherns bedienbar; ein Strich dort wurde vom Schreibvorgang geloescht oder verworfen.
+// Das Raster blieb waehrend des Speicherns bedienbar; ein Strich dort wurde vom Schreibvorgang geloescht oder verworfen.
 test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an', () => withFill(async (/** @type {any} */ page) => {
   slowSave = true;
   try {
@@ -344,7 +344,7 @@ test('Waehrend des Speicherns ist das Raster gesperrt und nimmt keinen Strich an
   } finally { slowSave = false; }
 }));
 
-// Nits der Endpruefung: ein Randtag nennt in seinem Namen keine Schicht, und eine Person ohne Schreibrecht oeffnet nie still den eigenen Monat.
+// Ein Randtag nennt in seinem Namen keine Schicht, und eine Person ohne Schreibrecht oeffnet nie still den eigenen Monat.
 test('Randtag: der Name nennt nur das Datum', () => withFill(async (/** @type {any} */ page) => {
   const label = await page.$eval(cell('2026-11-30'), (/** @type {any} */ el) => el.getAttribute('aria-label'));
   assert.doesNotMatch(label, /Early|Late|Randtag|Note/i, label);

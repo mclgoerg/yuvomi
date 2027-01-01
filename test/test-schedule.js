@@ -1211,7 +1211,7 @@ test('R24 S7b: scrollGridToNow rechnet ohne die verdeckte Tab-Leiste, der Morgen
 });
 
 // ---------------------------------------------------------------------------
-// Haushalt-Reiter: Raster (Personen x Tage), Leisten (je Tag eine
+// Woche (Personen x Tage) und Zeitstrahl (je Tag eine
 // 0-24-h-Spur je Person), Werkzeuge im Kopf.
 // ---------------------------------------------------------------------------
 const HH_TYPES = [
@@ -1277,7 +1277,7 @@ const all = (/** @type {any} */ el, /** @type {string} */ selector) => [...el.qu
 const styleOf = (/** @type {any} */ el, /** @type {string} */ prop) =>
   String(el.getAttribute('style') ?? '').split(';').map((part) => part.split(':')).find(([name]) => name.trim() === prop)?.[1]?.trim() ?? '';
 
-test('Haushalt: Standardauswahl sind alle Haushaltsmitglieder, eine gespeicherte (auch leere) Wahl gewinnt', async () => {
+test('Personenwahl: Standardauswahl sind alle Haushaltsmitglieder, eine gespeicherte (auch leere) Wahl gewinnt', async () => {
   const { shownIds } = await import('../public/pages/schedule/view-state.ts');
   await withViews({}, () => {
     assert.deepEqual(shownIds('week', null), [7, 8, 9], 'nie gewaehlt: der ganze Haushalt');
@@ -1287,7 +1287,7 @@ test('Haushalt: Standardauswahl sind alle Haushaltsmitglieder, eine gespeicherte
     assert.deepEqual(shownIds('month', null), [7], 'Monat ohne Wahl: ich');
     assert.deepEqual(shownIds('month', 'all'), [7, 8, 9]);
   });
-  // The choice made in the old Household tab (same storage key, per account) still counts.
+  // A selection stored by the household overview (same key, per account) still counts.
   await withViews({ local: [['yuvomi:schedule:overview:people:7', '[8]']] }, (page) => {
     assert.deepEqual(all(page.container, '.sv-week thead .sv-person__name').map((el) => el.textContent), ['Bo Lovelace']);
   });
@@ -1354,7 +1354,7 @@ test('indexEntries(): ein Frei-Marker weicht einer echten Schicht, je Tag chrono
   assert.deepEqual(commonFree([8, 9, 10].map((id) => personDay(index, '2026-03-11', id))), { kind: 'allDay' }, 'ganztaegig blockiert keine gemeinsame Zeit');
 });
 
-// Endpruefung m3: bei 768px verlor "Schichtplan" (de) im Statistik-Kopf seinen Titel ("Schic...").
+// Bei 768px verlor "Schichtplan" (de) im Statistik-Kopf seinen Titel ("Schic...").
 test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit der Titel ganz bleibt', async () => {
   const { eachRule } = await import('./css-rules.js');
   const rules = [...eachRule(readScheduleCss())].filter((r) => r.at.some((x) => /min-width:\s*768px\)\s*and\s*\(max-width:\s*899px/.test(x)));
@@ -1362,8 +1362,8 @@ test('Statistik-Kopf bei 768-899px: Zeitraum und Ansicht ruecken enger, damit de
   assert.match(rules.find((r) => r.selector.trim() === '.schedule-nav .schedule-stat-mode .segmented__item')?.body ?? '', /padding-inline/);
 });
 
-// Endpruefung m10: schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
-test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
+// Schmal war die Fortsetzung nur ein gestrichelter Strich (Hoehe 0, Schrift 0); jetzt bleibt das Kuerzel im Ton lesbar.
+test('Woche: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als blosser Strich', async () => {
   await withViews({ entries: [entry(7, WEEK[0], 2)] }, (page) => {
     assert.equal(textOf(cellOf(page, 7, WEEK[1]), '.sv-cell__cont'), 'schedule.views.freeAfter{"time":"6"}', 'schmal steht als Text, ab wann der Tag frei ist');
     assert.match(cellOf(page, 7, WEEK[1]).getAttribute('aria-label'), /Nacht schedule\.mine\.until/, 'und der Name der Zelle nennt die Schicht');
@@ -1374,8 +1374,8 @@ test('Mein Plan: die Fortsetzung bleibt schmal als Kuerzel lesbar, nie als bloss
   assert.doesNotMatch(rules.map((r) => r.body).join(';'), /font-size:\s*0|block-size:\s*0|display:\s*none/, 'kein Strich ohne Schrift');
 });
 
-// Endpruefung m7: eine Zusatzschicht sah im Raster und in den Leisten aus wie ein zweiter regulaerer Eintrag.
-test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra" - Raster und Leisten', async () => {
+// Eine Zusatzschicht darf in Woche und Zeitstrahl nicht aussehen wie ein zweiter regulaerer Eintrag.
+test('Woche: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra" - Woche und Zeitstrahl', async () => {
   const entries = [entry(7, TODAY, 1, { source: 'override' }), entry(7, TODAY, 5, { source: 'extra' })];
   await withViews({ entries }, (page) => {
     const cell = cellOf(page, 7, TODAY);
@@ -1387,8 +1387,8 @@ test('Haushalt: eine Zusatzschicht traegt ein "+" und im Namen der Zelle "Extra"
   });
 });
 
-// P2: "+ Eintrag" im Haushalt nimmt die angesehene Woche und die Person, wenn genau eine gewaehlt ist.
-test('Haushalt: "+ Eintrag" traegt die einzig gewaehlte Person, den Monat und einen Tag der angesehenen Woche', async () => {
+// "+ Eintrag" in der Woche nimmt die angesehene Woche und die Person, wenn genau eine gewaehlt ist.
+test('Woche: "+ Eintrag" traegt die einzig gewaehlte Person, den Monat und einen Tag der angesehenen Woche', async () => {
   /** "+" -> "a day": the person and the day the day sheet opens with. */
   const added = async (/** @type {any} */ page) => {
     await page.tap('#schedule-fab');
@@ -1433,7 +1433,7 @@ test('shiftUnitHtml(): the subject names block, pill, bar and tile (sr, title) a
 });
 
 // Entscheidung 2: ab drei Eintraegen an einem Tag EIN Block im Raster.
-test('Haushalt Raster: three or more entries of a day collapse into one block with span and count; two stay single', async () => {
+test('Woche: three or more entries of a day collapse into one block with span and count; two stay single', async () => {
   const day = (/** @type {number} */ i, /** @type {any[]} */ ...types) => types.map((type) => entry(7, WEEK[i], type));
   const entries = [...day(0, 4, 5, 1), entry(7, WEEK[1], 4), entry(7, WEEK[1], 5, { source: 'extra' }), ...day(3, 4, 4, 4)];
   await withViews({ entries }, (page) => {
@@ -1448,8 +1448,8 @@ test('Haushalt Raster: three or more entries of a day collapse into one block wi
   });
 });
 
-// Review T1/T2: das Fach steht im Raster-Block und im Screenreader-Namen; eine Spanne ueber 24 h nennt ihr echtes Ende.
-test('Haushalt Raster: the subject is in the block and in the screen-reader name of the cell', async () => {
+// Das Fach steht im Raster-Block und im Screenreader-Namen; eine Spanne ueber 24 h nennt ihr echtes Ende.
+test('Woche: the subject is in the block and in the screen-reader name of the cell', async () => {
   const subject = { id: 90, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 5, position: 0, show_in_overlay: 1 }] };
   const e = (/** @type {number} */ i, /** @type {string} */ value) => entry(7, WEEK[i], subject, { field_values: { 5: value } });
   await withViews({ width: 1280, entries: [e(0, 'Mathe'), e(0, 'Deutsch')] }, (page) => {
@@ -1459,7 +1459,7 @@ test('Haushalt Raster: the subject is in the block and in the screen-reader name
   });
 });
 
-test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "24 h"', async () => {
+test('Woche: a compact day longer than 24 h shows its real end, not "24 h"', async () => {
   const { compactSpanText } = await import('../public/utils/schedule-today.ts');
   const at = (/** @type {any} */ start_time, /** @type {any} */ end_time) => ({ shift_type: { start_time, end_time } });
   assert.match(compactSpanText([at('06:00', '14:00'), at('22:00', '08:00'), at('14:00', '18:00')]), /^6[\u2013-]8 \+1$/, '06-14 plus a 22-08 night: 06:00 to 08:00 the next day, marked +1 so it is not a two-hour morning');
@@ -1469,7 +1469,7 @@ test('Haushalt Raster: a compact day longer than 24 h shows its real end, not "2
 });
 
 
-// Runde N: der Abschnitt "Eigene Felder" sagt, wo die Werte stehen; Schalter und Dialog-Reihenfolge der Felder.
+// Der Abschnitt "Eigene Felder" sagt, wo die Werte stehen; Schalter und Dialog-Reihenfolge der Felder.
 test('Schichtart-Dialog: the fields section says where values are entered; the toggle label names plan and calendar', async () => {
   const { __test, state } = await import('../public/pages/schedule/index.ts').then((m) => ({ __test: m.__test, state: m.__test.scheduleState() }));
   const html = __test.shiftTypeFieldsEditor({ id: 5, fields: [{ id: 11, name: 'Raum', show_in_overlay: 1 }] });
@@ -1489,7 +1489,7 @@ test('Schichtart-Dialog: the fields section says where values are entered; the t
 });
 
 // ---------------------------------------------------------------------------
-// Runde O: "Heute auf einen Blick" - der Zustand gegen die Uhr, der Titel, Haushalt "Heute", Mein Plan "Woche", Startseiten-Kachel.
+// Der Zustand gegen die Uhr: Titel, Tag, Woche, Startseiten-Kachel.
 // ---------------------------------------------------------------------------
 const clockOf = (/** @type {any} */ hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
@@ -1560,7 +1560,7 @@ test('personNowText(): "now ... until", "from", "done", "free" and the following
   assert.equal(personNowText([]).kind, 'free');
 });
 
-// Review T3/T4/T5: der Titel in Listen folgt dem Stundenplan-Tag; Meta nur aus Anzeigefeldern; ein laufender Eintrag schlaegt einen ganztaegigen.
+// Der Titel in Listen folgt dem Stundenplan-Tag; Meta nur aus Anzeigefeldern; ein laufender Eintrag schlaegt einen ganztaegigen.
 test('isTimetableDay() and the title rule: two rotation entries make a timetable day; a shift with an extra is named by its type, the overlay values follow', async () => {
   const { dayRows, isTimetableDay, rowTitle, rowMeta, rowSpokenName, personNowText } = await import('../public/pages/schedule/shared.ts');
   const fields = [{ id: 5, position: 0, show_in_overlay: 1 }, { id: 6, position: 1, show_in_overlay: 0 }];
@@ -1596,8 +1596,8 @@ test('personNow(): a running shift wins over an all-day entry for "Jetzt"', asyn
   assert.equal(personNow(dayRows([vacation, shift], [], { nowMinutes: clockOf('07:00') })).kind, 'allday', 'before the shift the all-day entry is what runs');
 });
 
-// Haushalt "Heute": ein Tag, Streifen "Jetzt" (nur heute), eine Karte je Person; Standard auf dem Telefon.
-test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the now line, the row list for several entries', async () => {
+// Tag: eine Zeile je Person, Stand gegen die Uhr nur heute.
+test('Tag: state and now mark only on today, one row per person, the line list for several entries', async () => {
   const lesson = (/** @type {any} */ id, /** @type {any} */ start_time, /** @type {any} */ end_time) => ({ id, name: `${id}. Stunde`, short_code: String(id), color: '#0e7490', start_time, end_time, fields: [{ id: 5, position: 0, show_in_overlay: 1 }] });
   const day = (/** @type {string} */ date) => [[1, '08:00', '08:45', 'Mathe'], [2, '09:55', '10:40', 'Englisch'], [3, '10:45', '11:30', 'Bio']]
     .map(([id, from, to, subject]) => entry(8, date, lesson(id, from, to), { field_values: { 5: subject } }));
@@ -1620,7 +1620,7 @@ test('Haushalt Heute: the strip "Jetzt" only on today, one card per person, the 
   });
 });
 
-test('Haushalt Heute: a night from yesterday is "now" this morning; the day stepper steps single days', async () => {
+test('Tag: a night from yesterday is "now" this morning; the day stepper steps single days', async () => {
   await withViews({ path: '/schedule/day', now: '2026-10-14T05:00:00', entries: [entry(7, WEEK[1], 2)] }, async (page) => {
     const row = rowOf(page, 7);
     assert.equal(textOf(row, '.sv-row__title'), 'Nacht');
@@ -1635,33 +1635,16 @@ test('Haushalt Heute: a night from yesterday is "now" this morning; the day step
   });
 });
 
-test('Haushalt Heute: no stored choice on a narrow content defaults to Heute, a stored choice wins, wide content keeps the Raster', async () => {
+test('Tag: no stored choice opens the day at every width, a stored choice wins', async () => {
   const active = (/** @type {any} */ page) => page.container.querySelector('.sv-views .is-active').getAttribute('data-view');
   for (const width of [PHONE_WIDTH, 1280]) {
     await withViews({ path: '/schedule', width }, (page) => assert.equal(active(page), 'day', `${width}px, nothing stored: the day`));
   }
   await withViews({ path: '/schedule', local: [['yuvomi:schedule:view:7', 'week']] }, (page) => assert.equal(active(page), 'week', 'a stored choice wins'));
-  await withViews({ path: '/schedule', local: [['yuvomi:schedule:household:layout:7', 'grid']] }, (page) => assert.equal(active(page), 'week', 'the old grid is the week'));
 });
 
-test('Haushalt Heute: the dashboard link (?view=today) opens Heute for this visit without overwriting the stored choice', async () => {
-  const { scheduleViewFromPath } = await import('../public/utils/schedule-tabs.ts');
-  assert.equal(scheduleViewFromPath('/schedule/household?view=today'), 'day');
-  assert.equal(scheduleViewFromPath('/schedule/household', '?view=today'), 'day');
-  // The harness writes pathname only; the query is set before the page reads it.
-  await withViews({ path: '/schedule/week', local: [['yuvomi:schedule:view:7', 'month']] }, async (page) => {
-    for (const location of [page.stage.window.location, globalThis.location]) location.search = '?view=today';
-    for (const location of [page.stage.window.location, globalThis.location]) location.pathname = '/schedule/household';
-    page.stage.window.localStorage.setItem('yuvomi:schedule:view:7', 'month');
-    const index = await import('../public/pages/schedule/index.ts');
-    await index.update({ path: '/schedule/household' });
-    assert.equal(page.container.querySelector('.sv-views .is-active').getAttribute('data-view'), 'day', 'the link opens the day');
-    assert.equal(page.stage.window.localStorage.getItem('yuvomi:schedule:view:7'), 'month', 'and the stored choice stays');
-  });
-});
-
-// Stundenplan-Runde: das Datum von "+ Eintrag" im Haushalt bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
-test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
+// Das Datum von "+ Eintrag" in der Woche bei Sonntag als Wochenstart, bei zwei Wochen und bei einer Woche ueber zwei Monate.
+test('Woche: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche ueber zwei Monate', async () => {
   const worked = ['2026-10-14', '2026-10-28', '2026-11-04'].map((date) => entry(7, date, 1));
   await withViews({ entries: worked, answers: { '/preferences': { data: { week_start: 'sunday' } } } }, async (page) => {
     const days = () => all(page.container, '.sv-week tbody [data-action="sv-day-head"]').map((el) => el.getAttribute('data-date'));
@@ -1677,7 +1660,7 @@ test('Haushalt: "+ Eintrag" - Wochenstart Sonntag, zwei sichtbare Wochen, Woche 
   });
 });
 
-// Endpruefung M4: "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
+// "frei" hiess im Raster, in der Leiste und in der Statistik je etwas anderes. EINE Regel (shared.js isOffDay):
 // kein Eintrag mit Schichtart UND keine Nacht oder 24-h-Schicht vom Vortag, die hineinreicht.
 test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintrag, freier Tag', async () => {
   const { isOffDay } = await import('../public/pages/schedule/shared.ts');
@@ -1697,7 +1680,7 @@ test('isOffDay(): Nachtfortsetzung, 24-h-Fortsetzung, krank, Urlaub, kein Eintra
   assert.equal(isOffDay([type({})], []), false, 'eine Schicht');
 });
 
-test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
+test('Woche: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelte Eintraege, 24 h und die Zeile "Frei"', async () => {
   await withViews({ width: 1280, entries: householdFixture(WEEK) }, (page) => {
     assert.deepEqual(all(page.container, '.sv-week tbody .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace'], 'eine Zeile je Person mit Eintraegen');
     assert.deepEqual(freeNames(page), ['Cy Lovelace'], 'wer die ganze Woche frei hat, steht in der Zeile');
@@ -1716,7 +1699,7 @@ test('Haushalt Raster: eine Zeile je Person, Zellen mit Plan/Ausnahme, gestapelt
   });
 });
 
-test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im Tageskopf', async () => {
+test('Woche: eine oder zwei Wochen, Heute und Wochenende, Feiertage im Tageskopf', async () => {
   const holiday = (more = {}) => ({ '/calendar/holidays': { data: [{ start_date: TODAY, end_date: TODAY, name: 'Feiertag X', color: '#ef4444', ...more }] } });
   await withViews({ width: 1280, entries: [entry(7, TODAY, 1)], answers: holiday() }, (page) => {
     assert.equal(all(page.container, '.sv-week thead .sv-daycell').length, 7, 'eine Woche');
@@ -1737,19 +1720,19 @@ test('Haushalt Raster: eine oder zwei Wochen, Heute und Wochenende, Feiertage im
   });
 });
 
-test('Haushalt schmal: Tage untereinander, Personen nebeneinander, Schichten als Kuerzel-Kacheln', async () => {
+test('Woche schmal: Tage untereinander, Personen nebeneinander, Schichten als Kuerzel-Kacheln', async () => {
   await withViews({ entries: householdFixture(WEEK) }, (page) => {
     assert.ok(page.container.querySelector('.sv-week--days'));
     assert.deepEqual(all(page.container, '.sv-week tbody [data-action="sv-day-head"]').map((el) => el.getAttribute('data-date')), WEEK, 'Tage untereinander');
     assert.deepEqual(all(page.container, '.sv-week thead .sv-person__name').map((el) => el.textContent), ['Ada Lovelace', 'Bo Lovelace'], 'Personen nebeneinander');
     assert.deepEqual(freeNames(page), ['Cy Lovelace']);
-    // Words, not letters (brief 6): the name stands, the short code is only the fallback where it does not fit.
+    // Words, not letters : the name stands, the short code is only the fallback where it does not fit.
     const word = cellOf(page, 7, WEEK[0]).querySelector('.sv-word');
     assert.deepEqual([word.textContent, word.getAttribute('data-short')], ['Frueh', 'F']);
   });
 });
 
-test('Haushalt Auswahl: nur die gewaehlten Personen haben eine Zeile; Laden zeigt die Zielform ohne Eintraege', async () => {
+test('Personenwahl: nur die gewaehlten Personen haben eine Zeile; Laden zeigt die Zielform ohne Eintraege', async () => {
   await withViews({ width: 1280, entries: householdFixture(WEEK) }, async (page) => {
     await page.tap('[data-action="sv-person"][data-id="8"]');
     assert.deepEqual(all(page.container, '.sv-week tbody .sv-person__name').map((el) => el.textContent), ['Bo Lovelace']);
@@ -1773,7 +1756,7 @@ test('Haushalt Auswahl: nur die gewaehlten Personen haben eine Zeile; Laden zeig
   });
 });
 
-test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 24 h laufen am Folgetag weiter', async () => {
+test('Zeitstrahl: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 24 h laufen am Folgetag weiter', async () => {
   const entries = [entry(7, WEEK[1], 2), entry(8, WEEK[1], 3)];
   await withViews({ path: '/schedule/day', now: '2026-10-13T12:00:00', entries }, async (page) => {
     await page.tap('[data-action="sv-mode"][data-mode="timeline"]');
@@ -1791,7 +1774,7 @@ test('Haushalt Leisten: je Tag eine Karte, je Person eine 24-h-Spur, Nacht und 2
   });
 });
 
-test('Haushalt Kopf: Zeitraum, Raster | Leisten und die Personenwahl im Center-Slot', async () => {
+test('Kopf: Zeitraum, Raster | Leisten und die Personenwahl im Center-Slot', async () => {
   await withViews({ path: '/schedule/day' }, (page) => {
     const head = page.container.querySelector('.sv-head');
     for (const sel of ['.sv-head__views .segmented', '.sv-head__period [data-action="sv-step"]', '.sv-head__people [data-action="sv-person"]', '.sv-head__menu']) {
@@ -1802,7 +1785,7 @@ test('Haushalt Kopf: Zeitraum, Raster | Leisten und die Personenwahl im Center-S
   });
 });
 
-test('Haushalt: Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und Balken, jede Aktion ist lesend erlaubt', async () => {
+test('Ansicht wird gemerkt, das Tagesblatt kommt von Zelle, Block und Balken, jede Aktion ist lesend erlaubt', async () => {
   await withViews({ path: '/schedule/day', access: 'read', entries: [entry(8, TODAY, 1)] }, async (page) => {
     const sheet = async () => (await page.dialog()).querySelector('.day-sheet');
     const index = await import('../public/pages/schedule/index.ts');
@@ -1840,7 +1823,7 @@ test('Schedule: the layout follows the width of the content, and crossing the th
   });
 });
 
-test('Haushalt Leisten: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile, Jetzt-Linie auf der Minute, Balken laufen nicht ueber das Ende', async () => {
+test('Zeitstrahl: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile, Jetzt-Linie auf der Minute, Balken laufen nicht ueber das Ende', async () => {
   const next = { id: 30, name: 'Danach', short_code: 'D', color: '#0ea5e9', start_time: '14:00', end_time: '16:00', fields: [] };
   const entries = [entry(7, TODAY, 1), entry(7, TODAY, next, { source: 'override' }), entry(8, TODAY, 2)];
   await withViews({ path: '/schedule/day', now: '2026-10-14T12:00:00', entries }, async (page) => {
@@ -1858,7 +1841,7 @@ test('Haushalt Leisten: Rhythmus gestrichelt, Schicht an Schicht in einer Zeile,
   });
 });
 
-test('Haushalt Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebenden Koepfe um die Port-Polsterung versetzt', async () => {
+test('Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebenden Koepfe um die Port-Polsterung versetzt', async () => {
   const five = [...HH_PEOPLE, { id: 10, display_name: 'Di' }, { id: 11, display_name: 'Ed' }];
   await withViews({ people: five }, (page) => {
     assert.equal(all(page.container, '[data-action="sv-person"]').length, 0);
@@ -1875,7 +1858,7 @@ test('Haushalt Kopf: Personenwahl kompakt, der Zeitraum nie auf 0px, die klebend
   assert.doesNotMatch(body('.sv-period__main') + body('.sv-period__title'), /text-overflow|overflow:\s*hidden|contain:/, 'der Zeitraum wird nicht gekuerzt');
 });
 
-test('Haushalt CSS: klebender Kopf und klebende Personenspalte, Breite am Reiter gemessen, nur Tokens', async () => {
+test('Wochenraster CSS: klebender Kopf und klebende Personenspalte, Breite am Reiter gemessen, nur Tokens', async () => {
   const { eachRule } = await import('./css-rules.js');
   const css = readFileSync(new URL('../public/styles/schedule-views.css', import.meta.url), 'utf8');
   const rules = [...eachRule(css)];
@@ -2375,7 +2358,7 @@ test('an inverted or incomplete custom statistics range never fetches and never 
 // an in-flight request from BEFORE the switch still passed its
 // `statisticsRequest === statisticsRequestId` check in refreshStatistics()
 // and drew the OLD range's numbers under the NEW range choice, and a prior
-// error state survived the switch. Fix mirrors the Household tab's own
+// error state survived the switch. Fix mirrors the household overview's own
 // week-flip race (++overviewRequestId), which the review's "Verified"
 // section already confirmed correct - same pattern, same file, so this test
 // checks BOTH branches carry it, not just the new one, to catch either
@@ -2438,7 +2421,7 @@ test('R17/E1: shift types and plans are rows, edited in the create dialog with O
   assert.doesNotMatch(schedulePage, /<details class="card schedule-details"|data-action="save-days"|data-action="save-shift-fields"/, 'no accordion card and no second save button anywhere');
   const typeDialog = scheduleSource('type-dialog');
   const dialogs = {
-    // Der Schichtart-Dialog (Anlegen UND Bearbeiten) steht seit dem Umbau in type-dialog.js: Fuss und Formular, dann openModal.
+    // Der Schichtart-Dialog (Anlegen UND Bearbeiten) steht in type-dialog.ts: Fuss und Formular, dann openModal.
     openTypeDialog: typeDialog.slice(typeDialog.indexOf('function typeDialogFooter('), typeDialog.indexOf('/**\n * "Speichern" des Dialogs.')),
     openRotationEditor: (() => {
       const rotationSource = scheduleSource('rotation-editor');
@@ -2619,7 +2602,7 @@ test('R17/E1 + D3: the first visit lands on the comparison view - an empty house
     assert.ok(page.container.querySelector('[data-action="go-to-shift-types"]'));
   });
   const { SCHEDULE_ROUTES } = await import('../public/utils/schedule-tabs.ts');
-  for (const route of ['/schedule', '/schedule/day', '/schedule/week', '/schedule/month', '/schedule/statistics', '/schedule/setup', '/schedule/mine', '/schedule/household', '/schedule/overview', '/schedule/shifts', '/schedule/patterns']) {
+  for (const route of ['/schedule', '/schedule/day', '/schedule/week', '/schedule/month', '/schedule/statistics', '/schedule/setup', '/schedule/overview', '/schedule/shifts', '/schedule/patterns']) {
     assert.ok(SCHEDULE_ROUTES.includes(route), `${route} stays a route`);
   }
 });
@@ -2687,13 +2670,13 @@ test('the Day | Week | Month switch is a named group whose pressed button is the
   });
 });
 
-test('the schedule-tabs helper resolves a path to exactly one of the four known tab ids, and back again (S-10)', async () => {
+test('the schedule-tabs helper resolves a path to exactly one known view, and back again (S-10)', async () => {
   const { scheduleViewFromPath, scheduleRouteForView, SCHEDULE_ROUTES } = await import('../public/utils/schedule-tabs.ts');
   assert.strictEqual(scheduleViewFromPath('/schedule'), null, 'the bare root has no specific view - the caller decides the default');
   const views = ['day', 'week', 'month', 'statistics', 'setup', 'plans', 'plan', 'subjects'];
   for (const view of views) assert.strictEqual(scheduleViewFromPath(`/schedule/${view}`), view);
   // The old addresses stay routes and resolve to what took their place.
-  const legacy = { mine: 'month', household: 'week', overview: 'week', shifts: 'setup', patterns: 'month' };
+  const legacy = { overview: 'week', shifts: 'setup', patterns: 'month' };
   for (const [old, view] of Object.entries(legacy)) assert.strictEqual(scheduleViewFromPath(`/schedule/${old}`), view);
   assert.strictEqual(scheduleViewFromPath('/schedule/constructor'), null, 'Object.prototype names are no views');
   assert.strictEqual(scheduleViewFromPath('/schedule/nonsense'), null);
@@ -3484,7 +3467,7 @@ test('R16/R22: Uebersicht mobil EINE Werkzeugzeile, Auswertung zwei Zeilen im Ko
   assert.match(body(phone, '.schedule-nav .schedule-stat-mode'), /flex:\s*1 1 100%/, 'die Ansicht ueber die volle Breite');
 });
 
-// Der Hinweis ohne Schichtart nannte den Reiter "Schichtarten", den es nach dem Umbau nicht mehr gibt: er nennt den Reiter der Sprache.
+// Der Hinweis ohne Schichtart nennt die Seite beim Namen, den sie in der Sprache traegt.
 test('der Hinweis "zuerst eine Schichtart anlegen" nennt in jeder Sprache den Reiter Einrichten', () => {
   // The Setup tab is gone: the hint has to name the menu entry that leads to the shift types now.
   const dir = new URL('../public/locales/', import.meta.url);
@@ -3494,7 +3477,7 @@ test('der Hinweis "zuerst eine Schichtart anlegen" nennt in jeder Sprache den Re
   }
 });
 
-// 12-Stunden-Format: "8 AM-1:15 PM" ist laenger als eine Zelle des Haushalt-Rasters (zwei Wochen bei 1440px) und kuerzte auf
+// 12-Stunden-Format: "8 AM-1:15 PM" ist laenger als eine Zelle des Wochenrasters (zwei Wochen bei 1440px) und kuerzte auf
 // "8 AM-1..."; der Achsentext "12 AM" des Lineals brach am Leerzeichen um. Die Zeit bricht jetzt um, die Achse bleibt eine Zeile.
 test('12 Stunden: die Zeit eines Rasterblocks bricht um statt zu kuerzen, die Lineal-Achse bleibt einzeilig', async () => {
   const { eachRule } = await import('./css-rules.js');
@@ -4026,7 +4009,7 @@ test('#1997: Erfolg nach Dialogwechsel - jeder Speichern-Weg schliesst nur mit d
 test('R21: kein Reiter wird ausgeblendet, und kein Titel wiederholt den Reiter', () => {
   const src = /** @type {any} */ (scheduleSource)();
   assert.doesNotMatch(src, /Tab\.hidden = /, 'no tab is hidden - the tab row keeps its shape');
-  // Der Reiter heisst seit dem Umbau "Einrichten": "Schichtarten" ist ein Abschnitt unter ihm und steht sichtbar auf der Buehne.
+  // "Schichtarten" ist ein Abschnitt der Einrichten-Seite und steht sichtbar auf der Buehne.
   assert.doesNotMatch(src, /<h2 class="u-section-title">' \+ esc\(t\('schedule\.shiftTypes'\)\)/, 'the page is called "Shift types": no section title says it again');
   const tablist = readFileSync(new URL('../public/utils/tablist.ts', import.meta.url), 'utf8');
   assert.match(tablist, /const buttons = \(\) => \[\.\.\.container\.querySelectorAll\('\[data-tab-id\]'\)\]\.filter\(\(b\) => !b\.hidden\);/,
@@ -4091,7 +4074,7 @@ test('R22 D5: Kalender-Detail, Heute-Blatt, Tageszeile, Schichtplan- und Familie
       const timeline = buildTodayTimeline(/** @type {any} */ ({ myShiftsToday: [entry] }), { now: new Date(2026, 9, 14, 12), includeShifts: true, viewer });
       assert.deepEqual([...new Set([...JSON.stringify(timeline).matchAll(/"title":"([^"]*)"/g)].map((m) => m[1]))], [name], 'Tageszeile, auch ihre Blattzeile');
       const tile = parseHtml(markupOf(renderScheduleWidget({ hasTypes: true, entries: [entry], people: [viewer] }, [viewer], '2x2', { hour: 5, minute: 0 })));
-      // Die Kachel des Redesigns nennt Uhrzeit und Namen ("ab 06:00 Dienst"), kein Kuerzel davor.
+      // Die Kachel nennt Uhrzeit und Namen ("ab 06:00 Dienst"), kein Kuerzel davor.
       const shiftLine = select(tile, '.schedule-widget-row__shift')[0]?.textContent ?? '';
       assert.ok(shiftLine.includes(name), `Schichtplan-Kachel: ${shiftLine}`);
       assert.ok(!shiftLine.includes(`${short_code} · ${short_code}`), 'Schichtplan-Kachel ohne doppeltes Kuerzel');
@@ -4132,7 +4115,7 @@ test('R24 G1-Schichtplan-P3-2: das Gruppenlabel der Schichtarten ist klein', asy
 
 // R23 S10 (Critique G1 P3, D14): der FAB nennt den Plan, nicht "Eintrag", und
 // steht auch auf der Uebersicht; freie Tage sind kein Balken unter den Schichten.
-test('FAB nennt den Eintrag (Mein Plan, Haushalt) und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', async () => {
+test('FAB nennt den Eintrag (Monat, Woche) und fehlt nur in der Auswertung; freie Tage stehen in der Notiz', async () => {
   for (const view of ['day', 'week', 'month']) {
     await withViews({ path: `/schedule/${view}` }, (page) => {
       const fab = page.container.querySelector('#schedule-fab');

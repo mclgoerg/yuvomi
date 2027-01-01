@@ -1179,31 +1179,21 @@ grids, and the problem D6 solved - a head that never moved - is solved by the he
 
 ### Where the rule lives
 
-- `public/pages/schedule/`: the head carries `page-toolbar--period page-toolbar--period-inline`
-  and an empty center slot `.schedule-nav` that the active tab fills (`renderNav()` of its view
-  descriptor); every tab scrolls in `.schedule-content.page-scrollport`. `public/styles/schedule.css` caps
-  `.schedule-page` (`overflow: hidden`), so the shell's collapsing head runs in its "inner list"
-  architecture (`public/utils/collapsing-header.ts`). On a phone the tools are the last head row, under the tabs:
-  next to the large title the name kept 125 of 184px, and above the tabs they would have moved the
-  tabs on every switch to a tab without tools.
-- `scrollGridToNow()` in `public/utils/time-grid.ts` aligns the grid to the current hour, from
-  the earliest block in the morning, without counting the area behind the tab bar; the calendar's
-  week and day call it (the Schedule did too until the 2026-11 redesign, see below).
-- `npm run test:schedule` ("Household tab on phones", "Haushalt Kopf: Personenwahl kompakt",
-  "Household tab: Werkzeuge im Kopf", "R24 S7b: scrollGridToNow rechnet ohne die verdeckte
-  Tab-Leiste", "R24 S7b: ein kurzer Reiter braucht keinen Nachlauf") and `npm run test:calendar`
-  ("R24 G1 P1-1").
+- `public/styles/schedule.css` caps `.schedule-page` (`overflow: hidden`); the schedule's head is the module toolbar
+  `.sv-head` (`public/pages/schedule/index.ts`, `headHtml()`) with the view switch, the period stepper, the people and
+  the menu, and every view scrolls in `.schedule-content.page-scrollport`.
+- `scrollGridToNow()` in `public/utils/time-grid.ts` aligns the calendar's grid to the current hour, from the earliest
+  block in the morning, without counting the area behind the tab bar.
+- `npm run test:schedule` ("Kopf: Personenwahl kompakt", "R24 S7b: scrollGridToNow rechnet ohne die verdeckte
+  Tab-Leiste", "R24 S7b: ein kurzer Reiter braucht keinen Nachlauf") and `npm run test:calendar` ("R24 G1 P1-1").
 
-### Update, 2026-11 (Schedule redesign)
+### Update, 2026-11: the schedule's week is no longer a time grid
 
-The shift overview stopped being a time grid: the **Household** tab (`household`) now shows a roster
-(people by days, one or two weeks) or per-day timelines, so the schedule no longer lays its
-hours out on the calendar's grid (it still takes the day head from
-`public/utils/time-grid.js`; the hour labels of its timelines come from `hourAxisText()`), `#schedule-week-scroll` is gone and the timelines view scrolls today's day card into view in place of the hour alignment. What this decision settled about
-the **head** still holds and is unchanged: the page is capped, every tab scrolls in its own port
-(`.schedule-content.page-scrollport`), the period stepper, view switch and people stand in the
-center slot `.schedule-nav` that each tab fills (`renderNav`), and the head folds by class while the
-port scrolls.
+The schedule's Week view is a roster (people by days) and only its Day view offers a timeline, with its own hour labels
+(`hourAxisText()`) and one day at a time; there is nothing to align to the current hour, so `scrollGridToNow` is now
+the calendar's alone, and the schedule takes only the day head from `public/utils/time-grid.ts`. What this decision
+settled about the **head** is unchanged for both modules: the page is capped, the view scrolls in its own port, and
+the period stepper and view switch stand in the module head, never in a sticky row of the content.
 
 ### What counts as undoing it
 

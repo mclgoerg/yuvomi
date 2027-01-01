@@ -1,6 +1,6 @@
 // Das Tagesblatt und was Tag, Woche und Monat je Tag zeigen: Rotation / Ausnahme / frei,
 // 24-h- und Nacht-Fortsetzung, die Schichtkacheln samt Rueckgaengig, "Zurueck zur
-// Rotation". Die Faelle stammen aus "Mein Plan", das Tag | Woche | Monat ersetzt haben.
+// Rotation".
 // Modell und Markup sind reine Funktionen; geschrieben wird gegen einen Stub von /api.js.
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret';
 process.env.DB_PATH = ':memory:';
@@ -77,7 +77,7 @@ test('a rotation day is the receded plan variant, an override is solid, a free o
   }
 });
 
-// Review T1: das Fach steht am Tag und im Screenreader-Namen.
+// Das Fach steht am Tag und im Screenreader-Namen.
 test('a timetable subject stands in the day row, the wide week cell and the spoken name of a day', () => {
   setUp();
   const subject = { id: 6, name: '1. Stunde', short_code: '1', color: '#0e7490', start_time: '08:00', end_time: '08:45', fields: [{ id: 11, name: 'Fach', position: 0, show_in_overlay: 1 }] };
@@ -238,7 +238,7 @@ test('the shift card names the shift without repeating the code its tile already
   assert.doesNotMatch(html, /day-sheet__shift-name">E \u00b7/);
 });
 
-// Endpruefung M5: die Zelle sagte "bis 08:00", das Blatt "Freier Tag". Das Blatt zeigt die Fortsetzung von gestern nach derselben Regel.
+// Die Zelle sagte "bis 08:00", das Blatt "Freier Tag". Das Blatt zeigt die Fortsetzung von gestern nach derselben Regel.
 test('the day sheet shows what continues from yesterday: night and 24-h duty yes, a shift ending at midnight no', () => {
   setUp();
   const fromYesterday = (/** @type {any} */ type) => [entry('2026-11-13', type)];
@@ -334,7 +334,7 @@ function reports() {
   return toasts;
 }
 
-// Endpruefung M2: Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, und "x von y" steht in EINEM Toast
+// Werte eines abgehaengten Feldes (hier 9) kehren nie zum Server zurueck, und "x von y" steht in EINEM Toast
 // zusammen mit dem Fehler und einem gescheiterten Neuladen.
 test('Undo is one request; refused (400) it goes day by day, names the day that stays away and reports once', async () => {
   const rows = [

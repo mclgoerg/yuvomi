@@ -18,7 +18,7 @@ export const ADD_CHOICES = {
   day: ({ userId, dateKey, writable }: AddContext, open: typeof openDialog) => open('day', { userId, dateKey, choose: writable }),
   absence: ({ userId }: AddContext, open: typeof openDialog) => open('absence', { userId }),
   month: ({ userId, dateKey }: AddContext, open: typeof openDialog) => open('fill', { userId, month: dateKey.slice(0, 7) }),
-  rhythm: ({ userId }: AddContext, open: typeof openDialog) => open('create', 'mine', { mode: 'pattern', userId }),
+  rhythm: ({ userId }: AddContext, open: typeof openDialog) => open('create', 'entry', { mode: 'pattern', userId }),
 };
 
 const CHOICES: [keyof typeof ADD_CHOICES, string, string, string][] = [

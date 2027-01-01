@@ -92,10 +92,6 @@
   gap: inherit;
 }
 
-.schedule-create-mode {
-  margin-top: 4px;
-}
-
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .schedule-page input[type="time"],
   :root:not([data-theme="light"]) .schedule-modal-form input[type="time"] {
@@ -161,9 +157,7 @@
 }
 :root[data-theme="dark"] .schedule-swatch { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
 
-.schedule-type-row,
-.schedule-pattern-row {
-  align-items: center;
+.schedule-type-row {
   gap: var(--space-2);
 }
 
@@ -182,8 +176,7 @@
     --scrollport-pad: var(--space-6);
   }
 
-  .schedule-type-row,
-  .schedule-pattern-row {
+  .schedule-type-row {
     flex-wrap: wrap;
     min-height: 3.25rem;
   }

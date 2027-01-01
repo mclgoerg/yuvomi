@@ -202,7 +202,7 @@ const undo = async (/** @type {any} */ page) => {
 };
 
 for (const ms of [100, 350, 600]) {
-  test(`N1 (${ms} ms): note, tap Late, close while it saves - the day ends on Late with the note, written once`, () => onPage(ms, async (page) => {
+  test(`(${ms} ms) note, tap Late, close while it saves - the day ends on Late with the note, written once`, () => onPage(ms, async (page) => {
     await type(page, '[name="note"]', 'key');
     await tap(page, shiftTile(2));
     await sleep(400);
@@ -213,7 +213,7 @@ for (const ms of [100, 350, 600]) {
   }));
 }
 
-test('N1: a ward chip, then close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
+test('a ward chip, then close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
   await tap(page, chip('3B'));
   await sleep(100);
   await close(page);
@@ -224,7 +224,7 @@ test('N1: a ward chip, then close while it saves - written once, and undo takes 
   assert.equal(held(DAY), null, 'back to the rotation');
 }));
 
-test('N1: note, Save, close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
+test('note, Save, close while it saves - written once, and undo takes it back', () => onPage(350, async (page) => {
   await type(page, '[name="note"]', 'key');
   await tap(page, '[data-note-save]');
   await sleep(100);
@@ -236,7 +236,7 @@ test('N1: note, Save, close while it saves - written once, and undo takes it bac
   assert.equal(held(DAY), null);
 }));
 
-test('N1: another device changes the shift while the sheet is open - typing a note does not put the old one back', () => onPage(150, async (page) => {
+test('another device changes the shift while the sheet is open - typing a note does not put the old one back', () => onPage(150, async (page) => {
   stored.set(DAY, own(DAY, { shift_type_id: 3 }));
   await type(page, '[name="note"]', 'key');
   await close(page);
@@ -244,7 +244,7 @@ test('N1: another device changes the shift while the sheet is open - typing a no
   assert.deepEqual(held(DAY), [3, 'key', null]);
 }));
 
-test('N1: moving to the next day while a tap saves writes nothing for the old day a second time', () => onPage(350, async (page) => {
+test('moving to the next day while a tap saves writes nothing for the old day a second time', () => onPage(350, async (page) => {
   await type(page, '[name="note"]', 'key');
   await tap(page, shiftTile(2));
   await sleep(50);
@@ -255,7 +255,7 @@ test('N1: moving to the next day while a tap saves writes nothing for the old da
 }));
 
 for (const width of [390, 1280]) {
-  test(`N2 (${width}px): typing while a shift is being saved keeps focus, cursor and every letter`, () => onPage(500, async (page) => {
+  test(`(${width}px) typing while a shift is being saved keeps focus, cursor and every letter`, () => onPage(500, async (page) => {
     await tap(page, shiftTile(2));
     await sleep(100);
     await type(page, '[name="note"]', 'am Samstag frueh, Schluessel mitbringen', 70);
@@ -267,7 +267,7 @@ for (const width of [390, 1280]) {
     assert.deepEqual(held(DAY), [2, 'am Samstag frueh, Schluessel mitbringen', 'R3']);
   }, { width }));
 
-  test(`N2 (${width}px): the holiday note keeps focus, cursor and every letter while the days load`, () => onPage(600, async (page) => {
+  test(`(${width}px) the holiday note keeps focus, cursor and every letter while the days load`, () => onPage(600, async (page) => {
     await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('absence', { userId: 1, from: null }));
     await page.waitForSelector('.sv-absence');
     // The calendar opens on the current month.
@@ -279,7 +279,7 @@ for (const width of [390, 1280]) {
   }, { width, open: false }));
 }
 
-test('N4: leaving the page with text typed in the right-hand column saves it, once and without touching the shift', () => onPage(200, async (page) => {
+test('leaving the page with text typed in the right-hand column saves it, once and without touching the shift', () => onPage(200, async (page) => {
   await type(page, '[name="note"]', 'key');
   await page.evaluate(() => /** @type {any} */ (window).__leave());
   await settled();
@@ -287,13 +287,13 @@ test('N4: leaving the page with text typed in the right-hand column saves it, on
   assert.equal(writes.length, 1);
 }, { width: 1280 }));
 
-test('N4: leaving the page with nothing typed writes nothing', () => onPage(200, async (page) => {
+test('leaving the page with nothing typed writes nothing', () => onPage(200, async (page) => {
   await page.evaluate(() => /** @type {any} */ (window).__leave());
   await settled();
   assert.equal(writes.length, 0);
 }, { width: 1280 }));
 
-test('N3: a tap marks its tile at once, the next tap is taken and both are stored', () => onPage(600, async (page) => {
+test('a tap marks its tile at once, the next tap is taken and both are stored', () => onPage(600, async (page) => {
   await tap(page, shiftTile(2));
   assert.equal(await pressed(page, shiftTile(2)), 'true', 'marked before any answer');
   await tap(page, chip('3B'));
@@ -303,7 +303,7 @@ test('N3: a tap marks its tile at once, the next tap is taken and both are store
   assert.equal(writes.length, 2);
 }));
 
-test('N3: a failed save takes the mark back, says so and keeps the typed note', () => onPage(200, async (page) => {
+test('a failed save takes the mark back, says so and keeps the typed note', () => onPage(200, async (page) => {
   fails = (call) => call.startsWith('PUT');
   await type(page, '[name="note"]', 'key');
   await tap(page, shiftTile(2));

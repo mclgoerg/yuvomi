@@ -311,7 +311,7 @@ test('Zaehlung je Schichtart folgt dem, was die Zellen zeigen (Ungespeichertes u
   assert.equal(counts.get('free'), 1);
 });
 
-// Endpruefung m8: ein Tag, der auf "Zurueck zum Plan" gesetzt ist, verschwand aus den Summen, statt seine Rotationsschicht zu zaehlen
+// Ein Tag, der auf "Zurueck zum Plan" gesetzt ist, verschwand aus den Summen, statt seine Rotationsschicht zu zaehlen
 // (Sam blieb bei 19 Schichten, nach dem Speichern waren es 21).
 test('ein auf den Plan zurueckgesetzter Tag zaehlt die Schichten seiner Rotation, in Summen und Pinselzahlen', () => {
   const st = S.createEditorState({ rotationOf: (userId, dateKey) => (Number(userId) === 7 && dateKey === '2026-12-02' ? [2] : []) });
@@ -336,7 +336,7 @@ test('Dirty-Signatur: leer (wie das Feld im Markup) ohne Aenderung, wieder leer 
   assert.equal(S.pendingSignature(st), '');
 });
 
-// Endpruefung M7: die Obergrenze des Clients und die des Servers sind zwei Zahlen; weicht eine ab, scheitert ein grosser Monat erst am 400.
+// Die Obergrenze des Clients und die des Servers sind zwei Zahlen; weicht eine ab, scheitert ein grosser Monat erst am 400.
 test('the client bulk chunk size equals the server cap', async () => {
   const { MAX_BULK_OVERRIDE_DAYS } = await import('../server/services/schedule-fields.js');
   assert.equal(S.MAX_BULK_DAYS, MAX_BULK_OVERRIDE_DAYS);

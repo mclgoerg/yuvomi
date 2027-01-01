@@ -45,33 +45,23 @@ test('field values used before: newest first, each once, the rotation days last'
 });
 
 test('older addresses lead to the view that took their place', () => {
-  assert.equal(scheduleViewFromPath('/schedule/mine'), 'month');
-  assert.equal(scheduleViewFromPath('/schedule/household'), 'week');
-  assert.equal(scheduleViewFromPath('/schedule/household', '?view=today'), 'day');
   assert.equal(scheduleViewFromPath('/schedule/overview'), 'week');
   assert.equal(scheduleViewFromPath('/schedule/shifts'), 'setup');
   assert.equal(scheduleViewFromPath('/schedule/patterns'), 'month');
   assert.equal(scheduleViewFromPath('/schedule'), null, 'the bare address is the remembered view');
 });
 
-test('the old layout and My plan choices carry over until a view is chosen, per account', async () => {
+test('without a remembered view the day opens as a list; the choices are kept per account', async () => {
   await withSchedule({ types: [early] }, async () => {
     const { accountKey } = await import('../public/utils/account-storage.ts');
-    const set = (/** @type {any} */ base, /** @type {any} */ value) => localStorage.setItem(/** @type {string} */ (accountKey(base, 1)), value);
-    const clear = () => ['view', 'day:mode', 'household:layout', 'mine:view'].forEach((name) => localStorage.removeItem(/** @type {string} */ (accountKey(`yuvomi:schedule:${name}`, 1))));
-    for (const [layout, view, mode] of [['today', 'day', 'list'], ['lines', 'day', 'timeline'], ['grid', 'week', 'list']]) {
-      clear();
-      set('yuvomi:schedule:household:layout', layout);
-      assert.equal(viewState.savedView(), view, layout);
-      assert.equal(viewState.savedDayMode(), mode, layout);
-    }
-    clear();
-    set('yuvomi:schedule:mine:view', 'month');
-    assert.equal(viewState.savedView(), 'month');
-    set('yuvomi:schedule:view', 'week');
-    assert.equal(viewState.savedView(), 'week', 'the new choice wins');
-    clear();
-    assert.equal(viewState.savedView(), 'day', 'the phone starts on the day');
+    const key = (/** @type {string} */ name) => /** @type {string} */ (accountKey(`yuvomi:schedule:${name}`, 1));
+    for (const name of ['view', 'day:mode']) localStorage.removeItem(key(name));
+    assert.equal(viewState.savedView(), 'day');
+    assert.equal(viewState.savedDayMode(), 'list');
+    localStorage.setItem(key('view'), 'week');
+    localStorage.setItem(key('day:mode'), 'timeline');
+    assert.equal(viewState.savedView(), 'week');
+    assert.equal(viewState.savedDayMode(), 'timeline');
   });
 });
 
@@ -176,7 +166,7 @@ test('a new shift type gets a word, not a letter, as its short code', async () =
   });
 });
 
-// Review of the new views: fast taps, failed writes, another device and leaving with something typed.
+// Fast taps, failed writes, another device and leaving with something typed.
 
 /** Opens the day sheet and draws it; `type` puts text into one of its inputs. */
 async function openSheet(/** @type {any} */ page, over = {}) {
@@ -377,7 +367,7 @@ test('a short window shows the brushes this person uses first, the rest behind o
   });
 });
 
-// --- Polish part A: the free ones in one line, the head, the month texts, the wide week ----------------------------
+// --- the free ones in one line, the head, the month texts, the wide week ----------------------------
 
 const five = { data: ['Admin', 'Sam', 'Mia', 'Ben', 'Lea'].map((display_name, i) => ({ id: i + 1, display_name })) };
 const rows = (/** @type {any} */ data) => ({ '/schedule/household-members': five, '/schedule/entries': { data: { entries: data, warnings: [] } } });

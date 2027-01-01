@@ -48,10 +48,10 @@ const emptiness = (el) => live(new Map([[el, new Set(el.matches(':empty') ? ['em
 const withWeek = (options, fn) => withSchedule({ types: [shiftTypeRow()], path: '/schedule/week', width: 390, ...options }, fn);
 
 // ------------------------------------------------------------------
-// Haushalt und Geruest
+// Woche und Geruest
 // ------------------------------------------------------------------
 
-test('R22 D6: der Tageskopf des Haushalts sieht aus wie in der Kalender-Woche', async () => {
+test('R22 D6: der Tageskopf der Woche sieht aus wie in der Kalender-Woche', async () => {
   const calendar = master('calendar', 'admin-week');
   const css = appCss(calendar.sheet);
   await withWeek({}, ({ container }) => {
@@ -152,7 +152,7 @@ test('R16/R22: mobil EINE Werkzeugzeile unter den Reitern, Heute liegt auf dem W
   });
 });
 
-test('My plan on phones: the period is never cut, Today lies on the value (#4105)', async () => {
+test('Month on phones: the period is never cut, Today lies on the value (#4105)', async () => {
   // Away from today the value itself is the way back and says so below: no button of its own takes room.
   await withWeek({}, async ({ container, tap }) => {
     await tap('[data-action="sv-step"][data-direction="next"]');

@@ -53,12 +53,12 @@ export function overlayLabel(type: ShiftType | null | undefined, values: Record<
   return '';
 }
 
-/** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Die Regel von Mein Plan, Tagesblatt und Haushalt. */
+/** Was von GESTERN in diesen Tag hineinreicht: Nachtschicht (ueber Mitternacht HINAUS) und 24-h-Dienst. Dieselbe Regel in Tag, Woche, Monat und Tagesblatt. */
 export const continuesInto = (previousEntries: ScheduleEntry[] = []) => previousEntries.filter((entry) => entry.shift_type && !isCancelled(entry) && (isNightShift(entry.shift_type) || isFullDayShift(entry.shift_type)));
 
 // ---------------------------------------------------------------------------
 // "Heute auf einen Blick": der Zustand eines Eintrags gegen die Uhr, der Titel und die Spanne eines Tages. EIN Ort fuer Haushalt
-// "Heute", die Wochenliste von Mein Plan und die Startseiten-Kachel.
+// "Heute", die Wochenansicht und die Startseiten-Kachel.
 // ---------------------------------------------------------------------------
 
 const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;

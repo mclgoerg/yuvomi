@@ -1084,7 +1084,7 @@ async function onClick(draft: DayDraft, button: HTMLElement, control: PanelContr
   } else if (action === 'absence') {
     if (await leave(draft)) openDialog('absence', { userId: draft.userId, from: draft.dateKey });
   } else if (action === 'extra') {
-    if (await leave(draft)) openDialog('create', 'mine', { mode: 'add', userId: draft.userId, dateKey: draft.dateKey });
+    if (await leave(draft)) openDialog('create', 'entry', { mode: 'add', userId: draft.userId, dateKey: draft.dateKey });
   } else if (action === 'extra-edit') {
     if (!(await leave(draft))) return;
     const group = extraGroupOf(button.dataset.extraId);
