@@ -17,6 +17,7 @@ import { overviewState } from '../state.ts';
 import type { OverviewData, OverviewEvent, OverviewMember, OverviewShift, OverviewShiftType } from '../state.ts';
 import { renderTodayRow, todayEventRow } from './program.ts';
 import { mealTime, MEAL_DEFAULT_TIMES } from '/shared/meal-time.ts';
+import { lessonDaysOf } from '/utils/schedule-plan.ts';
 import type { TodayRow } from './program.ts';
 import { mealCookPerson } from '../tiles/meals.ts';
 import { foreign } from '../markup.ts';
@@ -303,7 +304,7 @@ function todayMealsForTimeline(data: OverviewData | null | undefined): TimelineT
  */
 function todayShiftsForTimeline(data: OverviewData | null | undefined, viewer: OverviewMember | null | undefined): TimelineTimed[] {
   if (viewer?.id == null) return [];
-  return (Array.isArray(data?.myShiftsToday) ? data.myShiftsToday : []).flatMap((entry: OverviewShift) => {
+  return lessonDaysOf<OverviewShift>(Array.isArray(data?.myShiftsToday) ? data.myShiftsToday : []).flatMap((entry) => {
     const type: OverviewShiftType = entry.shift_type ?? {};
     const start = clockMinute(type.start_time);
     const endClock = clockMinute(type.end_time);
@@ -330,7 +331,7 @@ function todayShiftsForTimeline(data: OverviewData | null | undefined, viewer: O
         sortKey: startTime,
         timeLabel: `${formatTime(startTime)} - ${formatTime(endTime)}`,
         title,
-        sub: t('nav.schedule'),
+        sub: entry.lessons ? t('schedule.plans.lessons', { count: entry.lessons }) : t('nav.schedule'),
         icon: MODULE_ICON.schedule,
         tone: 'schedule',
         route: '/schedule',

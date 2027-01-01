@@ -457,6 +457,17 @@ export const dashboardSchemas = {
       source: { type: 'string', enum: ['pattern', 'override', 'extra', 'plan'], description: '`plan` is a lesson of a schedule plan; its `shift_type.id` is the negated plan item id.' },
       crosses_midnight: { type: 'boolean' },
       absence: { type: 'boolean', description: 'Present and true for an entry with own times of a shift type without clock times: never working time.' },
+      plan: {
+        type: 'object',
+        description: 'Present for a lesson (`source` is `plan`): the plan it belongs to, so that a client can show the lessons of one plan as one day.',
+        properties: {
+          id: { type: 'integer' },
+          name: { type: 'string' },
+          category: { type: 'string' },
+          kind: { type: 'string' },
+        },
+        required: ['id', 'name', 'category', 'kind'],
+      },
       shift_type: {
         type: 'object',
         properties: {
