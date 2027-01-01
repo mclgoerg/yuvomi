@@ -37,26 +37,26 @@ const userExists = (database: Database, value: unknown) => !!database.prepare('S
 /** A refusal found while reading a body: thrown, answered as it says. */
 class Refusal extends Error {
   status: number;
-  reason: string | null;
+  why: string | null;
   text: string;
   data: unknown;
-  constructor(status: number, reason: string | null, text: string, data?: unknown) {
+  constructor(status: number, why: string | null, text: string, data?: unknown) {
     super(text);
     this.text = text;
     this.status = status;
-    this.reason = reason;
+    this.why = why;
     this.data = data;
   }
 }
 /** `data` is what the caller needs to show how things stand now (a 409). */
-export const refuse = (reason: string | null, message: string, status = 400, data?: unknown): never => { throw new Refusal(status, reason, message, data); };
+export const refuse = (why: string | null, message: string, status = 400, data?: unknown): never => { throw new Refusal(status, why, message, data); };
 
 /** Runs a handler and turns a Refusal into its answer. */
 export const answering = (handler: (req: any, res: any, database: Database) => unknown) => (req: any, res: any) => {
   try {
     return handler(req, res, db.get());
   } catch (err) {
-    if (err instanceof Refusal) return fail(res, err.status, err.text, { ...(err.reason ? { reason: err.reason } : {}), ...(err.data === undefined ? {} : { data: err.data }) });
+    if (err instanceof Refusal) return fail(res, err.status, err.text, { ...(err.why ? { reason: err.why } : {}), ...(err.data === undefined ? {} : { data: err.data }) });
     throw err;
   }
 };
