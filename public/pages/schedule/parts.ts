@@ -9,7 +9,7 @@ import { overlayLabel, rowMeta, hasClockTimes } from '/utils/schedule-today.ts';
 import { personDiscHtml, state, userName } from './shared.ts';
 import type { PersonDay } from './model.ts';
 import { dayUnits, unitTime } from './units.ts';
-import { categoryName, changeCounts, changeWords, isCancelled, isPlanEntry, lessonRoom } from '/utils/schedule-plan.ts';
+import { categoryShort, changeCounts, changeWords, isCancelled, isPlanEntry, lessonRoom } from '/utils/schedule-plan.ts';
 import { people } from './view-state.ts';
 
 const personOf = (userId: number): SchedulePerson =>
@@ -106,7 +106,7 @@ export const entryShort = (entry: ScheduleEntry, timetable = false) =>
  * short code, else the first word of the name (a timetable rotation is called like "Stundenplan 7b").
  */
 export function shortWord(entry: ScheduleEntry, timetable = false) {
-  if (isPlanEntry(entry)) return categoryName(entry.plan?.category ?? 'other');
+  if (isPlanEntry(entry)) return categoryShort(entry.plan?.category ?? 'other');
   return entryShort(entry, timetable) || String(entry.shift_type?.name ?? '').split(/\s+/)[0];
 }
 

@@ -8284,6 +8284,15 @@
                 "club": "Клуб",
                 "other": "План"
             },
+            "categoryShort": {
+                "school": "Шко­ла",
+                "university": "Вуз",
+                "vocational": "Учи­лище",
+                "work": "Ра­бота",
+                "selfEmployed": "ИП",
+                "club": "Клуб",
+                "other": "План"
+            },
             "cancelled": "отменено",
             "cancelledCount": "отменено: {{count}}",
             "cancelledCount_one": "отменено: {{count}}",

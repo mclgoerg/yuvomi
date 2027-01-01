@@ -7882,6 +7882,15 @@
                 "club": "Clube",
                 "other": "Plano"
             },
+            "categoryShort": {
+                "school": "Escola",
+                "university": "Uni",
+                "vocational": "Ens. prof.",
+                "work": "Tra­balho",
+                "selfEmployed": "Inde­pend.",
+                "club": "Clube",
+                "other": "Plano"
+            },
             "cancelled": "cancelada",
             "cancelledCount": "{{count}} canceladas",
             "cancelledCount_one": "{{count}} cancelada",

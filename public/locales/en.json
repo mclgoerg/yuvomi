@@ -7880,6 +7880,15 @@
                 "club": "Club",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "School",
+                "university": "Uni",
+                "vocational": "Voc. school",
+                "work": "Work",
+                "selfEmployed": "Self-empl.",
+                "club": "Club",
+                "other": "Plan"
+            },
             "cancelled": "cancelled",
             "cancelledCount": "{{count}} cancelled",
             "cancelledCount_one": "{{count}} cancelled",

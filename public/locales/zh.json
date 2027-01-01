@@ -7880,6 +7880,15 @@
                 "club": "社团",
                 "other": "计划"
             },
+            "categoryShort": {
+                "school": "学校",
+                "university": "大学",
+                "vocational": "职校",
+                "work": "工作",
+                "selfEmployed": "自营",
+                "club": "社团",
+                "other": "计划"
+            },
             "cancelled": "停课",
             "cancelledCount": "{{count}} 节停课",
             "cancelledCount_one": "{{count}} 节停课",

@@ -7,6 +7,7 @@
  * the page with typed text.
  * Run: npm run build && npm run test:schedule-day-browser
  */
+import { readdirSync } from 'node:fs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
@@ -39,9 +40,27 @@ const LONG = [
   { id: 16, name: 'Schule', short_code: 'Schule', start_time: '08:00', end_time: '12:00', color: '#7C3AED', fields: [] },
   { id: 14, name: 'Urlaub', short_code: 'Urlaub', start_time: null, end_time: null, color: '#78808C', fields: [] },
 ];
+/** Six people with plans of every category: a lesson that takes place, a cancelled one and one with a new room. */
+let plans = false;
+const CATEGORIES = ['school', 'university', 'vocational', 'self_employed', 'club', 'work'];
+const planned = (/** @type {string} */ from, /** @type {string} */ to) => {
+  const /** @type {any[]} */ out = [];
+  for (let day = new Date(`${from}T12:00:00Z`); day <= new Date(`${to}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+    for (const person of people()) {
+      // The weekend is free; the night after a Friday shift makes a "free from" on the Saturday.
+      if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
+      const category = CATEGORIES[(person.id - 1) % CATEGORIES.length];
+      const plan = { id: person.id, name: 'Job', category, kind: 'times' };
+      const lesson = { user_id: person.id, date_key: dayKey(day), source: 'plan', plan_id: person.id, plan, note: null, field_values: {}, shift_type: { name: 'Ma', short_code: null, start_time: '00:00', end_time: '23:59', color: '#0F766E', fields: [] } };
+      out.push({ ...lesson, item_id: 1 }, { ...lesson, item_id: 2, cancelled: true }, { ...lesson, item_id: 3, change: { room: 'R9' }, original: { room: 'R1' } });
+      if (day.getUTCDay() === 5 && person.id === 2) out.push({ user_id: 2, date_key: dayKey(day), source: 'extra', extra_id: 1, shift_type_id: 12, shift_type: LONG[1], note: null, field_values: {} });
+    }
+  }
+  return out;
+};
 const people = () => NAMES.slice(0, crowd || 1).map((display_name, index) => ({ id: index + 1, display_name }));
 const crowded = (/** @type {string} */ from, /** @type {string} */ to) => {
-  const out = [];
+  const /** @type {any[]} */ out = [];
   for (let day = new Date(`${from}T12:00:00Z`), n = 0; day <= new Date(`${to}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + 1), n += 1) {
     for (const person of people()) {
       const type = LONG[(n + person.id) % LONG.length];
@@ -95,7 +114,7 @@ before(async () => {
       next();
     });
   });
-  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: crowd ? crowded(req.query.from, req.query.to) : entriesOf(req.query.from, req.query.to), warnings: [] } }));
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: plans ? planned(req.query.from, req.query.to) : crowd ? crowded(req.query.from, req.query.to) : entriesOf(req.query.from, req.query.to), warnings: [] } }));
   app.get('/api/v1/schedule/overrides', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: [...stored.values()].filter((row) => !req.query.from || (row.date_key >= req.query.from && row.date_key <= req.query.to)) }));
   app.put('/api/v1/schedule/days/:date', (/** @type {any} */ req, /** @type {any} */ res) => {
     const date = req.params.date;
@@ -150,7 +169,7 @@ after(async () => {
 });
 
 /** Opens the page, then makes the server slow. */
-async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promise<void>} */ probe, { width = 390, open = true } = {}) {
+async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promise<void>} */ probe, { width = 390, open = true, locale = 'en' } = {}) {
   stored = new Map([['2026-12-01', own('2026-12-01', { shift_type_id: 1, field_values: { 9: '3B' } })]]);
   writes.length = 0;
   delay = 0;
@@ -160,7 +179,7 @@ async function onPage(/** @type {number} */ ms, /** @type {(page: any) => Promis
   const /** @type {any[]} */ errors = [];
   page.on('pageerror', (/** @type {any} */ err) => errors.push(err.message));
   try {
-    await page.evaluateOnNewDocument(() => { localStorage.clear(); localStorage.setItem('yuvomi-locale', 'en'); });
+    await page.evaluateOnNewDocument((/** @type {string} */ lang) => { localStorage.clear(); localStorage.setItem('yuvomi-locale', lang); }, locale);
     await page.goto(`${baseUrl}/__day-probe.html`);
     await page.waitForFunction(() => /** @type {any} */ (window).__ready === true);
     if (open) {
@@ -385,8 +404,9 @@ for (const width of [390, 1200]) test(`after "more shift types" the focus is on 
 // ------------------------------------------------------------------ the week on a phone
 
 /** The week view of `count` people at `width`, everybody with an entry every day. */
-async function onWeek(/** @type {number} */ count, /** @type {number} */ width, /** @type {(page: any) => Promise<void>} */ probe) {
+async function onWeek(/** @type {number} */ count, /** @type {number} */ width, /** @type {(page: any) => Promise<void>} */ probe, { school = false } = {}) {
   crowd = count;
+  plans = school;
   try {
     await onPage(0, async (page) => {
       // No router in the probe: the page is told its new address, as the router would.
@@ -397,6 +417,7 @@ async function onWeek(/** @type {number} */ count, /** @type {number} */ width, 
     }, { width, open: false });
   } finally {
     crowd = 0;
+    plans = false;
   }
 }
 
@@ -419,7 +440,7 @@ const week = (/** @type {any} */ page) => page.evaluate(() => {
     bare: [...wrap.querySelectorAll('.sv-cell .sv-word')].flatMap((word) => [...(word.firstChild?.textContent ?? '').matchAll(/[^\s\u00AD-]+/g)].filter((part) => {
       const range = document.createRange();
       // Letter by letter: a range next to a break also reports an empty box on the line before.
-      return new Set([...part[0]].map((_, i) => {
+      return new Set([...part[0]].map((/** @type {string} */ _, /** @type {number} */ i) => {
         range.setStart(word.firstChild, part.index + i);
         range.setEnd(word.firstChild, part.index + i + 1);
         return Math.round(/** @type {DOMRect} */ ([...range.getClientRects()].at(-1)).top);
@@ -473,4 +494,98 @@ for (const [count, width] of [[8, 393], [7, 320]]) {
     assert.equal(after.more, false, 'nothing more at the end');
     assert.ok(Math.abs(after.day - before.day) <= 4, `the day column stays at the start: ${before.day} -> ${after.day}`);
   }));
+}
+
+/* The app's own words in narrow places, in every language. */
+
+const LOCALES = readdirSync(new URL('../public/locales', import.meta.url)).filter((file) => file.endsWith('.json')).map((file) => file.slice(0, -5)).sort();
+
+/**
+ * The words inside `selector` that break in the middle without a hyphen, or are cut. A break at a space, a hyphen or a
+ * soft hyphen is fine, and so is one between the characters of Chinese, Japanese and Korean. Where the word would fit a
+ * line of its own and the browser may hyphenate, a split is the browser's hyphenation, with its hyphen.
+ */
+const broken = (/** @type {any} */ page, /** @type {string} */ selector) => page.evaluate((/** @type {string} */ sel) => {
+  const /** @type {string[]} */ found = [];
+  const range = document.createRange();
+  for (const box of document.querySelectorAll(sel)) {
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const owner = /** @type {HTMLElement} */ (node.parentElement);
+      if (owner.closest('.sr-only')) continue;
+      if (getComputedStyle(owner).overflow !== 'visible' && owner.scrollWidth > owner.clientWidth + 1) found.push(`cut: ${owner.textContent}`);
+      for (const part of (node.textContent ?? '').matchAll(/[^\s\u00AD\-\u2013/.\u00B7]+/g)) {
+        if (!/\p{L}/u.test(part[0]) || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(part[0])) continue;
+        const tops = [...part[0]].map((_, i) => {
+          range.setStart(node, part.index + i);
+          range.setEnd(node, part.index + i + 1);
+          return [...range.getClientRects()].at(-1)?.top;
+        }).filter((top) => top !== undefined);
+        if (Math.max(...tops) - Math.min(...tops) <= 6) continue;
+        let block = owner;
+        while (getComputedStyle(block).display === 'inline') block = /** @type {HTMLElement} */ (block.parentElement);
+        const style = getComputedStyle(owner);
+        const ruler = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+        ruler.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        if (style.hyphens !== 'auto' || ruler.measureText(part[0]).width > block.clientWidth) found.push(part[0]);
+      }
+    }
+  }
+  return [...new Set(found)];
+}, selector);
+
+/** Every language, one after the other: what `look` finds, by language. */
+async function everywhere(/** @type {number} */ width, /** @type {string} */ path, /** @type {string} */ ready, /** @type {(page: any) => Promise<string[]>} */ look) {
+  const /** @type {Record<string, string[]>} */ bad = {};
+  plans = true;
+  crowd = 6;
+  try {
+    for (const locale of LOCALES) {
+      await onPage(0, async (page) => {
+        await page.evaluate((/** @type {string} */ to) => /** @type {any} */ (window).__page.update({ path: to }), path);
+        await page.waitForSelector(ready);
+        await sleep(200);
+        const found = await look(page);
+        if (found.length) bad[locale] = found;
+      }, { width, open: false, locale });
+    }
+  } finally {
+    plans = false;
+    crowd = 0;
+  }
+  return bad;
+}
+
+for (const width of [375, 393]) {
+  test(`words: a ${width}px week of six breaks no word of the app in any language`, async () => {
+    assert.equal(LOCALES.length, 28);
+    assert.deepEqual(await everywhere(width, '/schedule/week', '.sv-week--days .sv-cell', (page) => broken(page, '.sv-week--dense .sv-cell')), {});
+  });
+}
+
+test('words: the day card in the side panel breaks no word in any language', async () => {
+  assert.deepEqual(await everywhere(1440, '/schedule/day', '.sv-rail .sv-row', (page) => broken(page, '.sv-rail .sv-row__title, .sv-rail .sv-row__sub, .sv-rail .sv-row__time, .sv-rail .sv-row__state')), {});
+});
+
+test('words: a change in a close week is a sign and a number, the words stay for a screen reader', () => onWeek(6, 393, async (page) => {
+  const changes = await page.$$eval('.sv-week--dense .sv-cell__change', (/** @type {Element[]} */ list) => list.map((el) => [el.querySelectorAll('svg, [data-lucide]').length, el.querySelector('[aria-hidden]:not(svg):not(i)')?.textContent, el.querySelector('.sr-only')?.textContent]));
+  assert.deepEqual(changes[0], [1, '1', '1 cancelled']);
+}, { school: true }));
+
+for (const width of [375, 393]) {
+  test(`words: the timeline of a ${width}px phone cuts no name`, async () => {
+    crowd = 6;
+    try {
+      await onPage(0, async (page) => {
+        await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/day' }));
+        await page.waitForSelector('.sv-mode [data-mode="timeline"]');
+        await tap(page, '.sv-mode [data-mode="timeline"]');
+        await page.waitForSelector('.sv-col__head');
+        await sleep(300);
+        assert.deepEqual(await page.$$eval('.sv-col__name', (/** @type {HTMLElement[]} */ names) => names.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)), []);
+      }, { width, open: false });
+    } finally {
+      crowd = 0;
+    }
+  });
 }

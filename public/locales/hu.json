@@ -7880,6 +7880,15 @@
                 "club": "Egyesület",
                 "other": "Terv"
             },
+            "categoryShort": {
+                "school": "Iskola",
+                "university": "Egye­tem",
+                "vocational": "Szak­iskola",
+                "work": "Munka",
+                "selfEmployed": "Vál­lalkozó",
+                "club": "Egye­sület",
+                "other": "Terv"
+            },
             "cancelled": "elmarad",
             "cancelledCount": "{{count}} elmarad",
             "cancelledCount_one": "{{count}} elmarad",

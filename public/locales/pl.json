@@ -8284,6 +8284,15 @@
                 "club": "Klub",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "Szkoła",
+                "university": "Uczel­nia",
+                "vocational": "Zawo­dówka",
+                "work": "Praca",
+                "selfEmployed": "Firma",
+                "club": "Klub",
+                "other": "Plan"
+            },
             "cancelled": "odwołane",
             "cancelledCount": "{{count}} odwołanych",
             "cancelledCount_one": "{{count}} odwołana",

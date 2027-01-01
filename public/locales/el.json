@@ -7880,6 +7880,15 @@
                 "club": "Σύλλογος",
                 "other": "Πρόγραμμα"
             },
+            "categoryShort": {
+                "school": "Σχο­λείο",
+                "university": "Πα­νεπ.",
+                "vocational": "ΕΠΑΛ",
+                "work": "Δου­λειά",
+                "selfEmployed": "Ελ. επ.",
+                "club": "Σύλ­λογος",
+                "other": "Πλάνο"
+            },
             "cancelled": "ματαιώνεται",
             "cancelledCount": "{{count}} ματαιώνονται",
             "cancelledCount_one": "{{count}} ματαιώνεται",

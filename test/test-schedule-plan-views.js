@@ -99,7 +99,7 @@ test('in Day the entry that runs now leads the row, not the school or lecture th
 
 test('a narrow box says what kind of plan it is, never "Plan" or a letter', async () => {
   await withSchedule({}, () => {
-    assert.equal(parts.daySummary(dayOf([swim])).short.replace(/\u00AD/g, ''), 'schedule.plans.category.club');
+    assert.equal(parts.daySummary(dayOf([swim])).short.replace(/\u00AD/g, ''), 'schedule.plans.categoryShort.club');
     assert.equal(parts.shortWord(/** @type {any} */ ({ source: 'pattern', shift_type: { name: 'Stundenplan 7b', short_code: '' } })), 'Stundenplan');
   });
 });

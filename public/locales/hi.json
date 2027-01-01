@@ -7880,6 +7880,15 @@
                 "club": "क्लब",
                 "other": "योजना"
             },
+            "categoryShort": {
+                "school": "स्कूल",
+                "university": "यूनी",
+                "vocational": "आईटीआई",
+                "work": "काम",
+                "selfEmployed": "निजी काम",
+                "club": "क्लब",
+                "other": "योजना"
+            },
             "cancelled": "रद्द",
             "cancelledCount": "{{count}} रद्द",
             "cancelledCount_one": "{{count}} रद्द",

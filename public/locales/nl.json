@@ -7880,6 +7880,15 @@
                 "club": "Vereniging",
                 "other": "Rooster"
             },
+            "categoryShort": {
+                "school": "School",
+                "university": "Uni",
+                "vocational": "MBO",
+                "work": "Werk",
+                "selfEmployed": "Zelf­standig",
+                "club": "Club",
+                "other": "Roos­ter"
+            },
             "cancelled": "vervalt",
             "cancelledCount": "{{count}} vervallen",
             "cancelledCount_one": "{{count}} vervalt",

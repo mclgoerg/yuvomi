@@ -7880,6 +7880,15 @@
                 "club": "Câu lạc bộ",
                 "other": "Kế hoạch"
             },
+            "categoryShort": {
+                "school": "Trường học",
+                "university": "ĐH",
+                "vocational": "Trường nghề",
+                "work": "Công việc",
+                "selfEmployed": "Tự doanh",
+                "club": "CLB",
+                "other": "Kế hoạch"
+            },
             "cancelled": "nghỉ",
             "cancelledCount": "{{count}} tiết nghỉ",
             "cancelledCount_one": "{{count}} tiết nghỉ",

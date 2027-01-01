@@ -7880,6 +7880,15 @@
                 "club": "باشگاه",
                 "other": "برنامه"
             },
+            "categoryShort": {
+                "school": "مدرسه",
+                "university": "دانشگاه",
+                "vocational": "فنی",
+                "work": "کار",
+                "selfEmployed": "آزاد",
+                "club": "باشگاه",
+                "other": "برنامه"
+            },
             "cancelled": "لغو شده",
             "cancelledCount": "{{count}} لغو شده",
             "cancelledCount_one": "{{count}} لغو شده",

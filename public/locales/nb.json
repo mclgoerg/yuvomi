@@ -7880,6 +7880,15 @@
                 "club": "Klubb",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "Skole",
+                "university": "Uni",
+                "vocational": "Yrkes­skole",
+                "work": "Jobb",
+                "selfEmployed": "Selv­stendig",
+                "club": "Klubb",
+                "other": "Plan"
+            },
             "cancelled": "avlyst",
             "cancelledCount": "{{count}} avlyst",
             "cancelledCount_one": "{{count}} avlyst",

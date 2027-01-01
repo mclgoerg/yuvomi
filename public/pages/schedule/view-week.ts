@@ -17,8 +17,12 @@ export function weekCellHtml(day: PersonDay, { wide = false, dense = false, tabb
   const lines: string[] = [];
   // Changes of the day in words; a day with everything cancelled already says so as its time.
   const { cancelled, changed } = info.changes;
-  if (cancelled && !info.cancelled) lines.push(`<span class="sv-cell__change">${esc(t('schedule.plans.cancelledCount', { count: cancelled }))}</span>`);
-  if (changed) lines.push(`<span class="sv-cell__change">${esc(t('schedule.lesson.changedCount', { count: changed }))}</span>`);
+  // A close column has no room for the words: the sign of the change and the number, the words for a screen reader.
+  const change = (sign: string, count: number, text: string) => (dense
+    ? `<span class="sv-cell__change"><i data-lucide="${sign}" class="sv-month__sign" aria-hidden="true"></i><span aria-hidden="true">${esc(String(count))}</span><span class="sr-only">${esc(text)}</span></span>`
+    : `<span class="sv-cell__change">${esc(text)}</span>`);
+  if (cancelled && !info.cancelled) lines.push(change('ban', cancelled, t('schedule.plans.cancelledCount', { count: cancelled })));
+  if (changed) lines.push(change('repeat', changed, t('schedule.lesson.changedCount', { count: changed })));
   for (const entry of info.more) {
     const cancelledClass = isCancelled(entry) ? ' is-cancelled' : '';
     // The wide cell has room for the name in full, the time below it.

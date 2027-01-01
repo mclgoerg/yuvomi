@@ -7880,6 +7880,15 @@
                 "club": "Verein",
                 "other": "Plan"
             },
+            "categoryShort": {
+                "school": "Schule",
+                "university": "Uni",
+                "vocational": "Berufs­schule",
+                "work": "Arbeit",
+                "selfEmployed": "Selbst­ständig",
+                "club": "Verein",
+                "other": "Plan"
+            },
             "cancelled": "fällt aus",
             "cancelledCount": "{{count}} fallen aus",
             "cancelledCount_one": "{{count}} fällt aus",
