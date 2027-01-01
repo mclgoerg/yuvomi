@@ -4065,15 +4065,8 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
   Kategorie y 292 -> 186, Haushaltshilfe erste Besuchszeile y 475 -> 418. Eine Kennzahl mit
   dem Wert 0 entfaellt in der Zeile und mobil auch aufgeklappt (`metric-card--empty`); ein
   aktiver Kachel-Filter (Inventar „Braucht Aufmerksamkeit") haelt die Zeile aufgeklappt.
-- **Filter und Zeitraum eines Reiters sind hoechstens zwei Zeilen.** Schichtplan/Haushalt (bis zum Umbau Tag | Woche | Monat)
-  seit R22 (D6) EINE Werkzeugzeile: Zeitraum (der Reset liegt mobil auf dem Wert), Woche/Tag
-  und die Personen als ein Knopf mit den Gesichtern der Gewaehlten (`renderAvatarStack`), der
-  das Personenblatt des Kalenders oeffnet (`openFilterSheet`) - bis R21 Ansicht und Chipreihe
-  in Zeile 1, der Stepper in Zeile 2. Passt der Zeitraum am Telefon nicht ganz neben die
-  Werkzeuge (viele Personen, lange Woerter, groessere Schrift), steht er in einer eigenen Zeile
-  darueber statt gekuerzt zu werden (#4073). Seit R24 S7b steht diese Zeile IM KOPF (Center-Slot
-  `.schedule-nav`, siehe "EIN Wochenraster"). Auswertung: Person und Zeitraum nebeneinander ohne
-  Kartenflaeche, die Aktionen darunter (257 -> 104px). Feld-Labels, die dabei weichen,
+- **Filter und Zeitraum eines Reiters sind hoechstens zwei Zeilen.** Auswertung des Schichtplans: Person und
+  Zeitraum nebeneinander ohne Kartenflaeche, die Aktionen darunter (257 -> 104px). Feld-Labels, die dabei weichen,
   bleiben im Baum (geclippt), nie `display: none`.
 - **Schichtplan: ein Schalter Tag | Woche | Monat.** Alles andere (Monat ausfuellen, Plaene, Schichtarten und
   Felder, Statistik) steht im ⋯-Menue; Statistik und Schichtarten sind Seiten mit Rueckweg. Am Telefon hat der Kopf
@@ -4092,7 +4085,7 @@ unter den Falz schob. Vier Antworten, je eine Bauart, gemessen bei 390x844:
 - **Die Schichtfarbe (`.sv-shift`, `--shift-color`)** folgt dem Ereignisblock des Kalenders: Vollton-Kante
   `--cal-event-edge`, `--tint-surface` auf `--color-surface-work`, Tinte 35 % der Nutzerfarbe, `--radius-xs`; aus dem
   Rhythmus: gestrichelte Kante und Waschung, nie `opacity`. In der Monatszelle einer Person fuellt die Toenung die
-  Zelle, ohne Kante. `shiftUnitHtml` (`.schedule-shift`) zeichnet weiter Statistik, Schichtarten und
+  Zelle, ohne Kante. `shiftUnitHtml` (`.schedule-shift`) zeichnet Statistik, Schichtarten und
   Rotations-Editor.
 - **Die kompakte Zeit hat EINE Quelle: `shiftTimeShortText()` (utils/date-format.ts).** „6-14",
   „22-6", „16-24" (ein Ende um Mitternacht ist das Ende des Tages, nie „16-0"), „24 h" fuer

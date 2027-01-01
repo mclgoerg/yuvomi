@@ -1,5 +1,5 @@
 /**
- * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan-Umbau)
+ * Modul: Rotations-Editor und Eintragen-Dialog (Schichtplan)
  * Zweck: Verhalten statt Quelltext. Die reinen Teile (Vorlagen auf Schichtarten abbilden, Zyklusmodell,
  *        Malen, Zeilen fuer PUT /patterns/:id/days) laufen mit echten Eingaben; der Speichern-Weg laeuft
  *        gegen einen Api-Stub (Reihenfolge der Schreibvorgaenge, Rueckfrage bei Ueberlappung, kein
@@ -111,7 +111,7 @@ test('Zyklusmodell: Zeilen fuer PUT /days - Mehrfacheintraege und Feldwerte lauf
   state.types = typesBefore;
 });
 
-// Endpruefung M2: ein abgehaengtes Feld laesst seine Werte in der Rotation stehen; sie wuerden jeden Speichervorgang scheitern lassen.
+// Ein abgehaengtes Feld laesst seine Werte in der Rotation stehen; sie wuerden jeden Speichervorgang scheitern lassen.
 test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch traegt', () => {
   const state = __test.scheduleState();
   const typesBefore = state.types;
@@ -123,7 +123,7 @@ test('cellsToDays schickt nur Feldwerte der Felder, die die Schichtart noch trae
 });
 
 // R3-m7: EIN Ort fuer "welche Rotation gilt an einem Tag" - bei Ueberschneidung gewinnt der juengste Beginn (Regel des Servers).
-test('rotationOn: bei zwei gueltigen Plaenen gewinnt der mit dem juengeren Beginn; Mein Plan und Monats-Editor fragen dieselbe Funktion', () => {
+test('rotationOn: bei zwei gueltigen Plaenen gewinnt der mit dem juengeren Beginn; Monat und "Monat ausfuellen" fragen dieselbe Funktion', () => {
   const base = { user_id: 7, is_active: 1, anchor_date: '2026-11-30', cycle_length: 7, valid_until: null, days: [] };
   const patterns = [{ ...base, id: 1, valid_from: '2026-01-01' }, { ...base, id: 2, valid_from: '2026-11-01' }];
   assert.equal(/** @type {any} */ (rotation.rotationOn(7, '2026-12-01', /** @type {any} */ (patterns))).id, 2);
@@ -202,7 +202,7 @@ test('Raster: Wochen x Wochentage bei Vielfachen von 7, sonst ein Tagesstreifen'
   } finally { state.types = typesBefore; }
 });
 
-// ---- Auswaehlen statt Ueberschreiben (B1), Wochentage (M1), Ziehen (M2), Leseansicht (M3) ---------------
+// ---- Auswaehlen statt Ueberschreiben, Wochentage, Ziehen, Leseansicht ---------------
 
 const stacked = () => {
   __test.setOwnerContext({ users: [{ id: 7, display_name: 'Ada' }], me: 7, mayManageOthers: true });
@@ -213,7 +213,7 @@ const stacked = () => {
   return ctx;
 };
 
-test('B1: ein Tipp auf einen Tag waehlt ihn nur aus - nichts wird ueberschrieben, solange kein Pinsel scharf ist', () => {
+test('ein Tipp auf einen Tag waehlt ihn nur aus - nichts wird ueberschrieben, solange kein Pinsel scharf ist', () => {
   const state = __test.scheduleState();
   const typesBefore = state.types;
   state.types = TYPES;
@@ -241,7 +241,7 @@ test('B1: ein Tipp auf einen Tag waehlt ihn nur aus - nichts wird ueberschrieben
   } finally { state.types = typesBefore; }
 });
 
-test('M1: Wochentags-Vorlagen landen auf Mo-Fr, auch wenn der Zyklus am Sonntag oder Samstag beginnt', () => {
+test('Wochentags-Vorlagen landen auf Mo-Fr, auch wenn der Zyklus am Sonntag oder Samstag beginnt', () => {
   const weekdayOf = (/** @type {any} */ anchor, /** @type {any} */ position) => new Date(`${anchor}T12:00:00`).getDay() + position;
   const office = rotation.resolveTemplate(/** @type {any} */ (rotation.ROTATION_TEMPLATES.find((item) => item.id === 'office-week')), TYPES);
   for (const [anchor, name] of [['2026-11-29', 'Sonntag'], ['2026-11-28', 'Samstag'], ['2026-12-02', 'Mittwoch'], ['2026-11-30', 'Montag']]) {
@@ -266,7 +266,7 @@ test('M1: Wochentags-Vorlagen landen auf Mo-Fr, auch wenn der Zyklus am Sonntag 
   assert.equal(/** @type {any} */ (rotation.ROTATION_TEMPLATES.find((item) => item.id === 'two-two-two')).weekBound, false);
 });
 
-test('M2: das Ziehen endet beim Loslassen irgendwo und bei einer Bewegung ohne gedrueckte Taste', () => {
+test('das Ziehen endet beim Loslassen irgendwo und bei einer Bewegung ohne gedrueckte Taste', () => {
   const listeners = new Map();
   const target = { addEventListener: (/** @type {any} */ name, /** @type {any} */ fn) => listeners.set(name, fn), removeEventListener: (/** @type {any} */ name) => listeners.delete(name) };
   const /** @type {any[]} */ painted = [];
@@ -293,7 +293,7 @@ test('M2: das Ziehen endet beim Loslassen irgendwo und bei einer Bewegung ohne g
   assert.deepEqual(painted, [0, 1, 2, 3]);
 });
 
-test('M3: die Leseansicht laesst jeden Tag anwaehlen und lesen - Eintraege und Feldwerte, nichts editierbar', () => {
+test('die Leseansicht laesst jeden Tag anwaehlen und lesen - Eintraege und Feldwerte, nichts editierbar', () => {
   const state = __test.scheduleState();
   const typesBefore = state.types;
   state.types = TYPES;
@@ -509,7 +509,7 @@ test('Eintragen: jede der vier Wahlen fuehrt in den passenden Weg, mit der gewae
     ['day', { userId: 7, dateKey: '2031-02-10', choose: [7, 8] }],
     ['absence', { userId: 7 }],
     ['fill', { userId: 7, month: '2031-02' }],
-    ['create', 'mine', { mode: 'pattern', userId: 7 }],
+    ['create', 'entry', { mode: 'pattern', userId: 7 }],
   ]);
   assert.deepEqual(Object.keys(add.ADD_CHOICES), ['day', 'absence', 'month', 'rhythm']);
 });
@@ -534,8 +534,8 @@ test('Eintragen: Rhythmus und Zusatzschicht landen im echten Formular, die Perso
   const typesBefore = state.types;
   state.types = TYPES;
   try {
-    // Tagesblatt: Person + Tag, auch unter dem alten Reiternamen 'patterns' - direkt das Formular, ohne Auswahl.
-    for (const view of ['patterns', 'mine']) {
+    // Tagesblatt: Person + Tag, auch unter der Kennung 'patterns' - direkt das Formular, ohne Auswahl.
+    for (const view of ['patterns', 'entry']) {
       content = '';
       openDialog('create', view, { mode: 'add', userId: 8, dateKey: '2026-12-24' });
       assert.doesNotMatch(content, /add-choice/, 'keine Auswahl davor');
@@ -544,7 +544,7 @@ test('Eintragen: Rhythmus und Zusatzschicht landen im echten Formular, die Perso
       assert.match(content, /name="range_from"[^>]*value="2026-12-24"/, 'Von ist der Tag');
       assert.match(content, /name="range_to"[^>]*value="2026-12-24"/, 'Bis ist der Tag');
     }
-    openDialog('create', 'mine', { mode: 'pattern', userId: 8 });
+    openDialog('create', 'entry', { mode: 'pattern', userId: 8 });
     assert.match(content, /class="form-stack schedule-modal-form rotation-form"/);
     assert.match(content, /name="user_id" value="8"/);
   } finally {

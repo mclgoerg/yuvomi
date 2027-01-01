@@ -72,10 +72,28 @@ test('movedOrder: one step up or down, and the same array back at an edge', () =
   assert.deepEqual(ids, [5, 6, 7], 'die Eingabe bleibt unveraendert');
 });
 
-test('timetable: the rotations are listed in the household order, not by name or user id', async () => {
+test('schedule plans: people stand in the household order, the rotations of a person by name', async () => {
   const { scheduleDoor: schedule } = await import('./schedule-door.js');
-  // Person 9 steht im Haushalt vor Person 2 - nach Name und id waere es umgekehrt.
-  const people = [{ id: 9, display_name: 'Zoe', sort_order: 1 }, { id: 2, display_name: 'Anna', sort_order: 2 }];
-  const patterns = [{ id: 1, user_id: 2, name: 'A' }, { id: 2, user_id: 9, name: 'C' }, { id: 3, user_id: 9, name: 'B' }];
-  assert.deepEqual(schedule.rotationsSorted(patterns, people).map((/** @type {any} */ p) => p.id), [3, 2, 1], 'Zoe zuerst, je Person nach Name');
+  const { view, choosePlanPerson, planData } = await (async () => ({
+    ...await import('../public/pages/schedule/plans.ts'),
+    ...await import('../public/pages/schedule/plan-people.ts'),
+    ...await import('../public/pages/schedule/plan-store.ts'),
+  }))();
+  // Person 9 stands before person 2 in the household - by name and by id it would be the other way round.
+  const people = [{ id: 9, display_name: 'Zoe' }, { id: 2, display_name: 'Anna' }];
+  const patterns = [[1, 2, 'A'], [2, 9, 'C'], [3, 9, 'B']].map(([id, user_id, name]) => ({ id, user_id, name, cycle_length: 7, is_active: 1 }));
+  schedule.setOwnerContext({ users: [...people].reverse(), people, patterns, me: 9 });
+  planData.loaded = true;
+  try {
+    const drawn = () => view.render();
+    const found = (/** @type {RegExp} */ regex) => [...drawn().matchAll(regex)].map((match) => match[1]);
+    assert.deepEqual(found(/data-action="plan-person" data-id="(\d+)"/g).map(Number), [9, 2]);
+    assert.deepEqual(found(/class="sp-card__name">([^<]*)</g), ['B', 'C']);
+    choosePlanPerson(2);
+    assert.deepEqual(found(/class="sp-card__name">([^<]*)</g), ['A']);
+  } finally {
+    choosePlanPerson(null);
+    planData.loaded = false;
+    schedule.setOwnerContext({});
+  }
 });

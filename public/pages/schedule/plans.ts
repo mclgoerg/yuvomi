@@ -176,7 +176,7 @@ function templatePanel(start: number): Panel {
       choosePlanPerson(userId);
       if (action === 'month') { openDialog('fill', { userId }); return; }
       const id = button.dataset.template as TemplateId;
-      if (id === 'shifts') { openDialog('create', 'mine', { mode: 'pattern', userId }); return; }
+      if (id === 'shifts') { openDialog('create', 'entry', { mode: 'pattern', userId }); return; }
       const words = TEMPLATE_WORDS[id];
       openEditor(templatePlan(id, { userId, name: t(words.name), today: todayKey(), title: words.item ? t(words.item) : '' }), { isNew: true });
     },

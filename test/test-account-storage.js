@@ -162,8 +162,6 @@ const OLD = {
   'yuvomi:calendar:assignedToMe': '1',
   'yuvomi:calendar:waste:visibleTypes': '[7]',
   'yuvomi:schedule:overview:people': '[2]',
-  'yuvomi:schedule:mine:view': 'week',
-  'yuvomi:schedule:household:layout': 'lines',
 };
 const seedOld = () => { local.clear(); for (const [k, v] of Object.entries(OLD)) local.setItem(k, v); };
 const stored = () => Object.fromEntries(local.map);
@@ -175,20 +173,6 @@ test('old values go once to the account whose session is found', async () => {
   assert.deepEqual(stored(), ownedBy(1));
   await signIn(B);
   assert.deepEqual(stored(), ownedBy(1), 'the next member gets nothing');
-});
-
-test('schedule: the old device-wide view and layout are read by the account, an unknown value is the default', async () => {
-  const choicesAfter = async (/** @type {string} */ mine, /** @type {string} */ layout) => {
-    local.clear();
-    local.setItem('yuvomi:schedule:mine:view', mine);
-    local.setItem('yuvomi:schedule:household:layout', layout);
-    await signIn(A);
-    setCurrentUserId(A.id);
-    return [view.savedView(), view.savedDayMode()];
-  };
-  assert.deepEqual(await choicesAfter('week', 'lines'), ['day', 'timeline'], 'the household layout comes first');
-  assert.deepEqual(await choicesAfter('week', 'columns'), ['week', 'list']);
-  assert.deepEqual(await choicesAfter('agenda', 'columns'), ['day', 'list']);
 });
 
 test('a choice the account already has wins over the old value', async () => {

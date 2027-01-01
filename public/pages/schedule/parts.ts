@@ -34,15 +34,29 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
 }
 
 /** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst", "Berufs|schule". */
-export const breakable = (name: string) => name.replace(/(?<=stun)(?=denplan)/giu, '\u00AD').replace(/(\p{L}{3})(schicht|dienst|schule|plan)(?!\p{L})/giu, '$1\u00AD$2');
+export const breakable = (name: string) => name.replace(/(stun)(?=denplan)/giu, '$1\u00AD').replace(/(\p{L}{3})(schicht|dienst|schule|plan)(?!\p{L})/giu, '$1\u00AD$2');
+
+// No lookbehind here: it arrives with Safari 16.4 and older versions would not load the module (test:old-browser-fallbacks).
+const VOWEL = /[aeiouyäöü]/iu;
+/** Pairs that stay together: "ch", "ck", "ph", "th", "sh", "sch", "rz", "sz", "qu". */
+const PAIR = /^(?:c[hk]|[pt]h|sc?h|[rs]z|qu)/iu;
+
+/** May a word break before letter `at`: before a consonant between two vowels, or between two consonants. */
+function breaksAt(letters: string[], at: number) {
+  const vowel = (index: number) => VOWEL.test(letters[index]);
+  if (vowel(at) || !vowel(at + 1)) return false;
+  return vowel(at - 1) || (vowel(at - 2) && !PAIR.test(letters.slice(at - 1, at + 2).join('')));
+}
 
 /**
- * Places where a long first name may break in a narrow column head, with a hyphen ("Maxi-milian"): before a
- * consonant between two vowels and between two consonants, three letters on either side at least. Not every browser
- * has a dictionary. For names only: on shift words it finds wrong places ("Hau|sauf|gaben").
+ * Places where a long first name may break in a narrow column head, with a hyphen ("Maxi-milian"), three letters on
+ * either side at least. Not every browser has a dictionary. For names only: on shift words it finds wrong places
+ * ("Hau|sauf|gaben").
  */
-export const syllables = (name: string) => name.replace(/\p{L}{7,}/gu, (word) => word.replace(
-  /(?<=\p{L}{3})(?=\p{L}{3})(?:(?<=[aeiouyäöü])(?=[^aeiouyäöü][aeiouyäöü])|(?<=[aeiouyäöü][^aeiouyäöü])(?<!c(?=[hk])|[pt](?=h)|s(?=c?h)|[rs](?=z)|q(?=u))(?=[^aeiouyäöü][aeiouyäöü]))/giu, '\u00AD'));
+export const syllables = (name: string) => name.replace(/\p{L}{7,}/gu, (word) => {
+  const letters = [...word];
+  return letters.map((letter, at) => (at >= 3 && at <= letters.length - 3 && breaksAt(letters, at) ? `\u00AD${letter}` : letter)).join('');
+});
 
 /**
  * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then

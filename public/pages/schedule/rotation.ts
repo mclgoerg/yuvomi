@@ -1,5 +1,5 @@
 // Die Rhythmus-Hilfen: Zyklustage-Editor, Zyklus-Datumsrechnung und Plan-Prioritaet.
-// Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.ts) und Mein Plan nutzen sie.
+// Ohne eigene Oberflaeche - der Rotations-Editor (rotation-editor.ts), Monat und Tagesblatt nutzen sie.
 import type { RotationCells } from './types.ts';
 import type { ScheduleEntry, SchedulePattern, ShiftType, ShiftTypeField } from './types.ts';
 import { formatDayMonth } from '/i18n.js';

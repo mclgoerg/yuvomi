@@ -76,7 +76,7 @@ test('die nackte Wurzel startet auf Tag und schreibt die Adresse der Ansicht', a
 // S-10: ein ausdruecklicher Deep Link gewinnt immer; die alten Adressen zeigen
 // ihren Nachfolger.
 test('ein Deep Link auf eine Ansicht gewinnt, alte Adressen zeigen ihren Nachfolger', async () => {
-  const cases = [['/schedule/week', 'week'], ['/schedule/month', 'month'], ['/schedule/setup', 'setup'], ['/schedule/household', 'week'], ['/schedule/overview', 'week'], ['/schedule/mine', 'month'], ['/schedule/patterns', 'month'], ['/schedule/shifts', 'setup']];
+  const cases = [['/schedule/week', 'week'], ['/schedule/month', 'month'], ['/schedule/setup', 'setup'], ['/schedule/overview', 'week'], ['/schedule/patterns', 'month'], ['/schedule/shifts', 'setup']];
   for (const [path, view] of cases) {
     await withSchedule({ types: [shiftTypeRow()], path }, async (page) => {
       assert.equal(shown(page.container), view, path);
@@ -761,6 +761,5 @@ test('whose types cannot be changed is said once above the list, not in every ro
   await withSchedule({ types: theirs, path: '/schedule/setup', user: { id: 2, role: 'member' } }, async (page) => {
     await settle(20);
     assert.equal(page.container.textContent.split('schedule.setup.othersTypes').length, 2);
-    assert.doesNotMatch(page.container.textContent, /schedule\.typeOwnedBy/);
   });
 });

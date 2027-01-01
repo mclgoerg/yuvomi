@@ -300,9 +300,8 @@ const PLURAL_EXCEPTIONS = {
   'recipes.stockUnknown': 'PARENTHETICAL',
   'settings.appleRemovalRefused': 'PARENTHETICAL', // Neutral count after the label.
   'documents.paperless.tags.selection': 'PARENTHETICAL', // Neutral count after the label.
-  // Monats-Editor: "Ungespeichert: 7", "Speichern (7)", "In diesem Monat: 7" - die Zahl steht hinter Doppelpunkt oder in Klammern.
+  // Monats-Editor: "Ungespeichert: 7", "In diesem Monat: 7" - die Zahl steht hinter dem Doppelpunkt.
   'schedule.editor.changesCount': 'PARENTHETICAL',
-  'schedule.editor.saveCount': 'PARENTHETICAL',
   'schedule.editor.countLabel': 'PARENTHETICAL',
 
   // --- numerusneutrale Abkuerzung ----------------------------------------

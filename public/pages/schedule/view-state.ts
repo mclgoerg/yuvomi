@@ -34,11 +34,8 @@ export const ui: {
 
 const VIEW_KEY = 'yuvomi:schedule:view';
 const DAY_MODE_KEY = 'yuvomi:schedule:day:mode';
-// The people filter keeps the key of the household tab's selection, so a choice made there carries over.
+// The people filter keeps the key the household overview stored its selection under, so that choice carries over.
 const PEOPLE_KEY = 'yuvomi:schedule:overview:people';
-// The choices of the old tabs, read once a view or a day mode is missing.
-const OLD_LAYOUT_KEY = 'yuvomi:schedule:household:layout';
-const OLD_MINE_KEY = 'yuvomi:schedule:mine:view';
 
 function read(base: string): string | null {
   const key = accountKey(base, currentUserId);
@@ -55,25 +52,14 @@ function write(base: string, value: string | null) {
   } catch { /* locked or full: the choice starts anew */ }
 }
 
-/**
- * The view the bare address /schedule opens: the last one, else what the old choices say (the household layout
- * "Heute" and "Leisten" are the day, the grid is the week; My plan's month or week), else the day.
- */
+/** The view the bare address /schedule opens: the last one, else the day. */
 export function savedView(): ViewId {
   const view = read(VIEW_KEY);
-  if (isViewId(view)) return view;
-  const layout = read(OLD_LAYOUT_KEY);
-  if (layout === 'today' || layout === 'lines') return 'day';
-  if (layout === 'grid') return 'week';
-  const mine = read(OLD_MINE_KEY);
-  if (mine === 'week' || mine === 'month') return mine;
-  return 'day';
+  return isViewId(view) ? view : 'day';
 }
 
 export function savedDayMode(): DayMode {
-  const mode = read(DAY_MODE_KEY);
-  if (mode === 'list' || mode === 'timeline') return mode;
-  return read(OLD_LAYOUT_KEY) === 'lines' ? 'timeline' : 'list';
+  return read(DAY_MODE_KEY) === 'timeline' ? 'timeline' : 'list';
 }
 
 export function savedFilter(): PeopleFilter {

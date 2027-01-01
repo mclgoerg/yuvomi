@@ -11,9 +11,7 @@ export const SCHEDULE_ROUTES = Object.freeze([
   '/schedule/plans',
   '/schedule/plan',
   '/schedule/subjects',
-  // Old addresses (bookmarks, reminders, tiles): they stay routes and show the view that took their place.
-  '/schedule/mine',
-  '/schedule/household',
+  // Old addresses (bookmarks, links): they stay routes and show the view that took their place.
   '/schedule/overview',
   '/schedule/shifts',
   '/schedule/patterns',
@@ -23,18 +21,16 @@ const PAGE_IDS = new Set(['day', 'week', 'month', 'statistics', 'setup', 'plans'
 
 // Old address -> what shows it now. pages/schedule/index.ts rewrites the address (history.replaceState), so no
 // further history entry appears.
-const LEGACY = new Map([['mine', 'month'], ['household', 'week'], ['overview', 'week'], ['shifts', 'setup'], ['patterns', 'month']]);
+const LEGACY = new Map([['overview', 'week'], ['shifts', 'setup'], ['patterns', 'month']]);
 
 /**
  * The view of a path (an old address gives its successor), or null for the bare root and unknown paths - both are
- * the caller's to decide. `/schedule/household?view=today` was "today at a glance": the day.
+ * the caller's to decide.
  */
-export function scheduleViewFromPath(path: string, search = '') {
+export function scheduleViewFromPath(path: string) {
   if (typeof path !== 'string') return null;
-  const [clean, query = ''] = path.split('?');
-  const tab = clean.slice('/schedule'.length).replace(/^\/+/, '');
+  const tab = path.split('?')[0].slice('/schedule'.length).replace(/^\/+/, '');
   if (PAGE_IDS.has(tab)) return tab;
-  if (tab === 'household' && new URLSearchParams(query || search).get('view') === 'today') return 'day';
   return LEGACY.get(tab) ?? null;
 }
 

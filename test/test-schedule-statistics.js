@@ -280,7 +280,7 @@ test('Verlauf: Balken oben gerundet, als ein Pfad', () => {
   assert.equal((svg.match(/<rect class="schedule-stat-chart__seg"/g) ?? []).length, 1, 'das Stueck darunter ist eckig');
 });
 
-// Endpruefung M4: der Morgen nach einer Nacht oder einem 24-h-Dienst ist kein gemeinsam freier Tag.
+// Der Morgen nach einer Nacht oder einem 24-h-Dienst ist kein gemeinsam freier Tag.
 test('Alle: die Fortsetzung einer Nacht und eines 24-h-Dienstes macht den Folgetag nicht frei', () => {
   const bounds = { from: '2026-11-10', to: '2026-11-14' };
   const free = (/** @type {any} */ entries) => __test.commonFreeDays(entries, bounds, PEOPLE).join();
@@ -289,7 +289,7 @@ test('Alle: die Fortsetzung einer Nacht und eines 24-h-Dienstes macht den Folget
   assert.equal(free([entry('2026-11-10', VACATION, 1)]), '2026-11-11,2026-11-12,2026-11-13,2026-11-14', 'Urlaub steht nur am eigenen Tag im Plan');
 });
 
-// Endpruefung m9: die Karten zaehlten 24-h-Dienste, die Tabelle des Verlaufs nicht.
+// Die Karten zaehlten 24-h-Dienste, die Tabelle des Verlaufs nicht.
 test('Verlauf: die Tabelle hat eine Spalte fuer 24-h-Dienste', () => {
   setup();
   __test.setStatisticsForTest({ userId: 1, range: 'trend', month: '2026-11', span: 6 });

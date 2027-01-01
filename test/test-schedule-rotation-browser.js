@@ -1,10 +1,10 @@
 /**
- * Modul: Rotations-Editor, Browser-Sonde (Schichtplan-Umbau)
+ * Modul: Rotations-Editor, Browser-Sonde (Schichtplan)
  * Zweck: Ein Blick auf einen Tag darf ihn nie ueberschreiben. Gemessen am echten Editor in echtem Chrome: ein Tipp,
  *        Pfeiltasten und Enter auf eine Zelle mit zwei Eintraegen und Feldwerten (Stundenplan) lassen den Zyklus
  *        unveraendert und zeigen den Tag im Tagesblatt; erst ein SCHARFER Pinsel malt, ein zweiter Druck auf ihn
  *        legt ihn weg. Die reinen Teile misst test:schedule-rotation - ob der Editor sie beim Klick auch
- *        AUFRUFT, sieht nur der Browser (B1 der Pruefung von PR #9 sass genau dort).
+ *        AUFRUFT, sieht nur der Browser (ein Fehler dort blieb unter jsdom gruen).
  * Ausfuehren: npm run test:schedule-rotation-browser (haengt an test:document-guards)
  * AUFBAU: die echte Seitenquelle aus public/ ueber express.static, eine Sonde-Seite ruft openRotationEditor() mit
  *        einem Stundenplan; keine Anmeldung, kein Server-Router (der Editor schreibt hier nichts).
@@ -62,7 +62,7 @@ after(async () => {
   server?.close();
 });
 
-test('B1: Tippen, Pfeiltasten und Enter auf einen Stundenplan-Tag aendern nichts; ein scharfer Pinsel malt', async () => {
+test('Tippen, Pfeiltasten und Enter auf einen Stundenplan-Tag aendern nichts; ein scharfer Pinsel malt', async () => {
   const page = await browser.newPage();
   const /** @type {any[]} */ errors = [];
   page.on('pageerror', (/** @type {any} */ e) => errors.push(e.message));
@@ -108,10 +108,10 @@ test('B1: Tippen, Pfeiltasten und Enter auf einen Stundenplan-Tag aendern nichts
   }
 });
 
-// Endpruefung B2: <yuvomi-datepicker> hat keine `name`-Eigenschaft; der change-Zweig des Editors las `target.name` und lief nie.
+// <yuvomi-datepicker> hat keine `name`-Eigenschaft; der change-Zweig des Editors las `target.name` und lief nie.
 // Eine Wochentags-Vorlage ("Buerowoche Mo-Fr") speicherte dann auf anderen Wochentagen als gezeigt. Der Beginn wird hier ueber
 // den Datepicker geaendert (sein change-Event), nicht ueber `.value`.
-test('B2: ein neuer Beginn ueber den Datepicker dreht die scharfe Wochentags-Vorlage mit - Mo-Fr bleibt Mo-Fr', async () => {
+test('ein neuer Beginn ueber den Datepicker dreht die scharfe Wochentags-Vorlage mit - Mo-Fr bleibt Mo-Fr', async () => {
   const page = await browser.newPage();
   const /** @type {any[]} */ errors = [];
   page.on('pageerror', (/** @type {any} */ e) => errors.push(e.message));

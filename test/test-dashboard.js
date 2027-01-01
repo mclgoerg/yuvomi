@@ -4570,7 +4570,7 @@ test('markupOf(renderScheduleWidget()) zaehlt Personen, nicht Schicht-Eintraege,
   const zeilen = (html) => (html.match(/<div class="list-row schedule-widget-row"[^>]*>/g) || []).filter((tag) => !tag.includes('data-fill-row')).length;
   const wide = markupOf(__test.renderScheduleWidget({ entries, hasTypes: true }, users, '1x2'));
   nodeAssert.match(wide, /widget__badge">3</, 'drei verschiedene Personen sind im Dienst, nicht vier Zeilen');
-  // EINE ZEILE JE PERSON (Runde O): Alice mit Schicht UND Extra ist eine Zeile.
+  // EINE ZEILE JE PERSON: Alice mit Schicht UND Extra ist eine Zeile.
   nodeAssert.equal(zeilen(wide), 3, 'auf 1x2 (Deckel 5) passen alle drei Personen');
 
   const narrow = markupOf(__test.renderScheduleWidget({ entries, hasTypes: true }, users, '1x1'));
@@ -4578,8 +4578,8 @@ test('markupOf(renderScheduleWidget()) zaehlt Personen, nicht Schicht-Eintraege,
   nodeAssert.equal(zeilen(narrow), 3, 'auf 1x1 (Deckel 3) passen die drei Personen');
 });
 
-// Runde O: die Kachel "Schichtplan" - eine Zeile je Person mit "jetzt" und "danach".
-test('Schedule-Widget (Runde O): one row per person with now / next / done / free, the following lesson and the span', async () => {
+// Die Kachel "Schichtplan" - eine Zeile je Person mit "jetzt" und "danach".
+test('Schedule-Widget: one row per person with now / next / done / free, the following lesson and the span', async () => {
   const { __test } = await import('../public/pages/dashboard/index.ts');
   const users = [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Mia' }, { id: 3, display_name: 'Sam' }, { id: 4, display_name: 'Kim' }];
   const early = { id: 1, name: 'Frueh', short_code: 'F', color: '#0891b2', start_time: '06:00', end_time: '14:00', fields: [{ id: 9, position: 0, show_in_overlay: 1 }] };
@@ -4611,7 +4611,7 @@ test('Schedule-Widget (Runde O): one row per person with now / next / done / fre
   nodeAssert.match(html, /data-route="\/schedule\/day\?visit=1"/, 'a row leads to the day, without changing the remembered view');
 });
 
-// Review T1: wer heute nur noch seine Nacht von gestern laeuft, steht in der Kachel.
+// Wer heute nur noch seine Nacht von gestern laeuft, steht in der Kachel.
 test('Schedule-Widget: a person whose only shift is still running from yesterday has a row (night shift at 03:00, 24-h duty at 07:00)', async () => {
   const { __test } = await import('../public/pages/dashboard/index.ts');
   const users = [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Mia' }];
@@ -4626,10 +4626,10 @@ test('Schedule-Widget: a person whose only shift is still running from yesterday
   const afterDuty = markupOf(__test.renderScheduleWidget(slice([{ user_id: 2, source: 'pattern', shift_type: duty, field_values: {} }]), users, '1x2', { hour: 7, minute: 0 }));
   nodeAssert.match(rowOf(afterDuty, 'Mia'), /<b>[^<]*<\/b> ?Dienst/, 'the 24-h duty of yesterday runs until 08:00');
   const later = markupOf(__test.renderScheduleWidget(slice([{ user_id: 1, source: 'pattern', shift_type: night, field_values: {} }]), users, '1x2', { hour: 9, minute: 0 }));
-  nodeAssert.match(rowOf(later, 'Alex'), /schedule\.today\.done/, 'at 09:00 the night is over: done, like the Haushalt card');
+  nodeAssert.match(rowOf(later, 'Alex'), /schedule\.today\.done/, 'at 09:00 the night is over: done, like the day view');
 });
 
-// Review T3/T4: Stundenplan-Tag = mindestens zwei Rotationseintraege; sonst der Typname zuerst, die Anzeigewerte dahinter.
+// Stundenplan-Tag = mindestens zwei Rotationseintraege; sonst der Typname zuerst, die Anzeigewerte dahinter.
 test('Schedule-Widget: a timetable day is named by the subject, a shift with an extra by the type names ("Jetzt Training - danach Nachtdienst - ICU"); only overlay fields are meta', async () => {
   const { __test } = await import('../public/pages/dashboard/index.ts');
   const users = [{ id: 1, display_name: 'Alex' }, { id: 2, display_name: 'Mia' }];
@@ -4653,7 +4653,7 @@ test('Schedule-Widget: a timetable day is named by the subject, a shift with an 
   nodeAssert.doesNotMatch(mia, /2\. Stunde/, 'and not the type name');
 });
 
-// Runde P: vor dem Deckel stehen die, die jetzt arbeiten, dann die heute noch drankommen, dann fertig/frei.
+// Vor dem Deckel stehen die, die jetzt arbeiten, dann die heute noch drankommen, dann fertig/frei.
 test('Schedule-Widget: the cap never cuts a person who works now; order now, next today, done or free, household order within a group', async () => {
   const { __test } = await import('../public/pages/dashboard/index.ts');
   const users = ['Anna', 'Ben', 'Cara', 'Dax', 'Emi', 'Finn'].map((name, i) => ({ id: i + 1, display_name: name }));
@@ -4684,12 +4684,16 @@ test('loadScheduleSlice() fetches yesterday too and splits it from today', async
       return { data: [] };
     }),
   };
+  // The three requests go out in the call itself, so the global stub is put back before the
+  // first await: the cases of this file overlap (Node 26), and another one would get this stub.
+  let loading;
   try {
-    const slice = await __test.loadScheduleSlice('2030-05-01');
-    nodeAssert.ok(calls.some((c) => c.includes('from=2030-04-30&to=2030-05-01')), 'yesterday is part of the request');
-    nodeAssert.deepEqual(slice.entries.map((e) => e.date_key), ['2030-05-01']);
-    nodeAssert.deepEqual(slice.previous.map((e) => e.date_key), ['2030-04-30']);
+    loading = __test.loadScheduleSlice('2030-05-01');
   } finally { /** @type {any} */ (globalThis).__apiStub = before; }
+  const slice = await loading;
+  nodeAssert.ok(calls.some((c) => c.includes('from=2030-04-30&to=2030-05-01')), 'yesterday is part of the request');
+  nodeAssert.deepEqual(slice.entries.map((e) => e.date_key), ['2030-05-01']);
+  nodeAssert.deepEqual(slice.previous.map((e) => e.date_key), ['2030-04-30']);
 });
 
 test('Kennzahlreihe fuehrt mit den Modulen, die sonst kein Widget zeigen', async () => {

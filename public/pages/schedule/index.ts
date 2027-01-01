@@ -171,9 +171,8 @@ async function showRange({ step = null, reload = false, blend = 0 }: { step?: nu
 
 const VIEW_ORDER = ['day', 'week', 'month', 'statistics', 'setup', 'plans', 'subjects', 'plan'];
 
-/** The old "today at a glance" link opens the day for this visit only (#3600: the stored choice is the user's). */
-/** A link from the dashboard or a reminder shows a view without making it the remembered one. */
-const isTodayLink = (path: string) => /[?&]visit=1\b/.test(path) || (/\/schedule\/household\b/.test(path) && /[?&]view=today\b/.test(path));
+/** A link from the dashboard, the calendar or a reminder shows a view without making it the remembered one (#3600). */
+const isTodayLink = (path: string) => /[?&]visit=1\b/.test(path);
 
 async function activateView(view: string, { visit = false }: { visit?: boolean; step?: number | null } = {}) {
   const changed = view !== activeView;
@@ -756,7 +755,7 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   renderedView = null;
   // Leaving the page closes the right-hand column as closing it by hand does: typed text is saved, not lost.
   signal?.addEventListener('abort', dropRailPanel, { once: true });
-  const requested = () => scheduleViewFromPath(window.location?.pathname ?? '', window.location?.search ?? '') ?? savedView();
+  const requested = () => scheduleViewFromPath(window.location?.pathname ?? '') ?? savedView();
   // A load error is a state of the page: it stands under the header with "retry", not on the router's error screen.
   loadFailed = false;
   try {
@@ -806,7 +805,7 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
 /** Soft navigation between the schedule's addresses (called by the router when the module is drawn). */
 export async function update({ path }: { path?: string } = {}) {
   if (!root?.isConnected || loadFailed) return false;
-  const next = scheduleViewFromPath(path || window.location.pathname, window.location?.search ?? '') ?? activeView;
+  const next = scheduleViewFromPath(path || window.location.pathname) ?? activeView;
   const visit = isTodayLink(`${path || window.location.pathname}${window.location?.search ?? ''}`);
   normaliseUrl(next);
   if (next !== activeView) {

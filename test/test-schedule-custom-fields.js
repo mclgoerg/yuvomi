@@ -209,7 +209,7 @@ test('deleting a user cleans up schedule_custom_field_values left behind by thei
   database.prepare('DELETE FROM schedule_custom_fields WHERE id = ?').run(field);
 });
 
-// Endpruefung M2: PUT /shift-types/:id/fields ersetzt die Zuordnung, liess aber die Werte der abgehaengten Felder stehen. GET
+// PUT /shift-types/:id/fields ersetzt die Zuordnung, liess aber die Werte der abgehaengten Felder stehen. GET
 // lieferte sie weiter, der Client schickte sie zurueck, und validateFieldValues() lehnte jeden Schreibvorgang mit
 // "field N is not attached" ab (Undo, Rotation speichern).
 test('detaching a field from a shift type drops its recorded values on overrides, pattern days and extras of that type only', async () => {

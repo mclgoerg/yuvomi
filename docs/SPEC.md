@@ -6116,16 +6116,10 @@ computing its own qualifying set — otherwise a same-day extra would collide wi
 anchor slot, which is keyed by `date_key` and `pattern_day_id` (migration 188 allows several
 pattern-day rows on one day).
 
-**Frontend:** extras are listed in the rail of **Mein Plan** ("Extra shifts" of the month), not folded
-into the changes of the month, whose merge key assumes at most one row per `(user_id, date_key)` and
-has no per-day disambiguator. Each extra carries a small distinguishing badge (also on the dashboard
-"who's working today" widget and the Calendar overlay) so it reads as *additional* rather than as a
-second primary entry. The Schedule page has four tabs - **Mein Plan**, **Haushalt**, **Statistik**,
-**Einrichten** - and no separate list of overrides: a changed day is entered and edited in the **day
-sheet** (a tap on a day), and the **"+ Eintrag"** button offers the four kinds - single days, a
-recurring rhythm (a pattern), an extra shift, and free days / vacation (an override with no shift
-value or a range). An extra is created from the day sheet or "+ Eintrag", and edited or deleted from
-its card on the day sheet; it must always name a real shift.
+**Frontend:** an extra is added from the day sheet and edited or deleted on its card there, for the whole group of
+consecutive identical days; it must always name a real shift. It carries a small badge (also on the dashboard
+tile and the calendar overlay) so it reads as *additional* rather than as a second primary entry. A changed day is
+likewise entered and edited in the day sheet; there is no separate list of overrides.
 
 #### Schedule Custom Fields (migration 189)
 
@@ -6236,7 +6230,7 @@ The dashboard "who's working today" widget deliberately does **not** show this �
 single compact line (avatar, name, shift) with no existing meta slot, and adding one would be a
 bigger layout change than the value justifies for a glanceable tile.
 
-**Overtime flag + print (Schedule v3):** the Statistics tab checks every rolling 7-day window
+**Overtime flag + print (Schedule v3):** Statistics checks every rolling 7-day window
 within the selected range against a per-user weekly-hours target (`schedule_weekly_hours`, see
 Personal preferences below; 40 by default) and, if any window's worked-hours total exceeds it, adds
 a third, warning-styled metric card showing the worst window's excess. Deliberately a rolling window,
@@ -6292,7 +6286,7 @@ holds three per-user settings (any field may be omitted from a `PUT` to leave it
   (see [Reminders](#reminders)) - the sync rebuilds it every pass, so it cannot be hand-set through the
   generic reminders API.
 - **Weekly-hours target (`schedule_weekly_hours`, migration v185):** the personal full-time figure
-  the Statistics tab's overtime flag scales against (see "Overtime flag + print" above), `null`
+  the statistics' overtime flag scales against (see "Overtime flag + print" above), `null`
   falling back to 40h/week. Per-user rather than a household field, since a part-time and a full-time
   member of the same household have different targets and the overtime card evaluates each member's
   own range. Always an integer 1-168 (168 = hours in a week) — 0 is rejected, not reinterpreted as
@@ -6304,41 +6298,29 @@ holds three per-user settings (any field may be omitted from a `PUT` to leave it
   for it to affect. A deliberate, separate switch rather than letting `weeklyHours: 0` mean "off" —
   0 keeps its ordinary meaning (an invalid target) either way.
 
-**Household view (Schedule v3, now the tab "Haushalt"; its code keeps the internal name
-`overview` in places):** compares several household members' resolved schedules side by side - as a **Raster** (people × days, one or two weeks) or as **Leisten** (one 0-24 h timeline per day, one lane per person) (`GET /schedule/entries`, no new
-endpoint — the same call every other view already makes, just fetched for the selected people at
-once). Answers the "several fixed timetables, one glance" request from a proposed separate
-Timetables module/feature (#1018) without a second data model, since every resolved entry already
-carries a `user_id`.
+**Several people at once (Day and Week).** Both views compare household members side by side from
+`GET /schedule/entries`, without an endpoint of their own. This answers the "several fixed timetables, one glance"
+request (#1018) without a second data model, since every resolved entry carries a `user_id`.
 
-- **Person picker:** a people button (avatar stack) opening a real multi-select (unlike the Statistics tab's single-select picker), offering
-  only actual household members - filtered through the strict form of `householdMemberSql()`
-  (`server/services/household-members.js`), the one shared predicate, which excludes housekeeping
-  workers and split-expense guests. Selection persists per
-  browser (`localStorage`); a stale id for someone since removed or demoted is silently dropped on
-  load rather than left dangling.
-- **Fixed lane order:** lanes stay in the order the picker returns them, never re-sorted by who has
-  entries that day — the point of the view is that "the second child's column" is always in the same
-  place, so a lane still renders (empty) for a person with nothing on a given day rather than
-  collapsing and shifting every later lane.
-- **Overnight continuation (Leisten):** in the timelines a shift that crosses midnight (night or 24-hour duty) continues into the next visible day as a
-  synthetic bar "until 08:00"; the Raster draws only the shift on its start day, and its "Off" row still counts the continuation (see the off rule under Schedule). The same "vanishing at midnight" problem the calendar overlay already solves for a
-  single person. The fetch window reaches one day earlier than the visible range specifically so a
-  shift starting on the last day of the previous week still has something to continue from on the
-  first visible day of the new one.
-- **Holidays:** the household's school/public holidays render with their name under the day head, not inside
-  any one lane — a holiday has no `user_id`, so it belongs to the whole day rather than one person.
-- **Frontend only:** `public/pages/schedule/household.ts` (`laneBars()`, `freePeopleOn()`,
-  `overviewFetchRange()`); no new migration. The old `/schedule/overview` route redirects to
-  `/schedule/household`.
+- **People:** only household members, filtered through the strict form of `householdMemberSql()`
+  (`server/services/household-members.js`), which excludes housekeeping workers and split-expense guests
+  (`GET /schedule/household-members`, in household order). The choice persists per account in `localStorage`; a stale
+  id is dropped on load.
+- **Fixed order:** columns and rows stay in household order, never re-sorted by who has entries that day.
+- **Overnight continuation (Day timeline):** a shift that crosses midnight (night or 24-hour duty) continues into the
+  next day as a bar "until 08:00"; the week grid draws only the shift on its start day, and its "Off" line still counts
+  the continuation (see the night rule under Schedule). The fetched range starts one day earlier than the visible one,
+  so a shift of the previous week's last day still continues into the first.
+- **Holidays:** school and public holidays stand with their name in the day head; a holiday has no `user_id`, so it
+  belongs to the whole day.
 
 #### Plans, subjects and single-entry changes
 
 A second source of entries beside rotations: a **plan** is a dated timetable or set of fixed times of
 one person (school, university, vocational school, work, self-employment, club, other). Rotations,
 overrides and extra shifts keep their tables and their behaviour; a household without any of the data
-below gets the same answers as before. There is **no screen for this yet**: it is reachable through the
-API (and therefore MCP) only.
+below gets the same answers as before. The screens are the plan pages under the ⋯ menu and the day sheet (see
+"Schedule" below); the API (and therefore MCP) offers the same.
 
 **Tables** (migration 336). `schedule_subjects`, `schedule_plans`, `schedule_plan_blocks`,
 `schedule_plan_periods`, `schedule_plan_items`, `schedule_day_changes`, `schedule_entry_times`. A
@@ -6404,8 +6386,9 @@ subject writes its name, room, teacher and colour into the lessons that used it.
 
 **Other readers.** The ICS feed writes lessons with a stable UID per item and date, room as location,
 and leaves cancelled ones out; own times apply there, to shift-start reminders and to the time the push
-message names. **Lessons get no reminders.** The dashboard overview lists lessons with `source: "plan"` and a negative `shift_type.id`,
-cancelled ones left out.
+message names. **Lessons get no reminders.** The dashboard overview lists lessons with `source: "plan"` and a negative
+`shift_type.id`, cancelled ones left out. In the calendar the lessons of one plan on one day are **one** entry with
+their span that lists them when opened (`pages/calendar/lesson-days.ts`), as are several rotation entries of a day.
 
 ### Member Availability (migration v287, #1591)
 
@@ -6715,7 +6698,7 @@ and the footer share one line. Wall mode keeps its own cap.
 - Rewards (v0.96.0, reworked after the 2026-09-23 critique): **progress, not a leaderboard** - no ranks, no highlighted leader. The view follows the role the module itself asks for approving (`isAdminRequest`), not `family_role`, and the server sends it as `rewards.view`: **self** (participates, cannot approve) gets only the own row - balance, a quiet bar toward the next reward (`public/utils/reward-goal.ts`, the same rule as the module's overview), the last three earned or bonus points and the own pending requests; the siblings are not in the payload at all. **approver** sees every participant side by side, ordered by name, each with balance and goal, plus "N to approve" linking to `/rewards`. **family** (display tablet, members who neither collect nor approve) sees the same without pending requests. A single participant who is the viewer gets the self view. The metric tile shows the own balance and goal, or pending approvals for an approver, never a leader
 - Health (v0.96.0): today's medication doses as a "taken/total" progress bar with the next open dose and a low-stock reorder chip. **Personal scope (v1.50.1 · #592):** only the signed-in user's **own** medications are aggregated (private *and* family-visible ones); another member's medication never surfaces here, not even with `visibility = 'family'`. Shared medications stay on the Health page, which keeps its family-visible read scope
 - Housekeeping (v0.96.0): compact status — currently-present indicator (worker + since-time) or last visit + this-month visit count, plus an outstanding-amount chip
-- Schedule (Schedule v2): who is on shift or free today, one row per member with a resolved entry (the widget reuses `resolveEntries()`'s own rule — a member with neither a pattern nor an override for today has no row at all, the same as the module's own "today" card). Like Cycle, its own slice: `/dashboard` never carries it, the tile fetches `GET /schedule/entries` (household-wide, no owner scoping needed) plus the shift-type list client-side, and only when the tile is enabled. Default-hidden, offered as an opt-in in Customize; hidden when the Schedule module is disabled
+- Schedule: who is on shift or free today, one row per member with a resolved entry (the widget reuses `resolveEntries()`'s own rule — a member with neither a plan nor a rotation nor an override for today has no row at all), with what runs now and what comes next. A night shift from yesterday counts as running until it ends. Like Cycle, its own slice: `/dashboard` never carries it, the tile fetches `GET /schedule/entries` (household-wide, no owner scoping needed) plus the shift-type list client-side, and only when the tile is enabled. Default-hidden, offered as an opt-in in Customize; hidden when the Schedule module is disabled
 - Waste (#1063): the next pickup per active waste type, soonest first (`GET /waste/occurrences/next`), with the "needs a refresh" flag from `GET /waste/sources`. Like Schedule and Cycle its own slice: `/dashboard` never carries it, the tile fetches it client-side and only while it is visible. The widget option `types` limits it to chosen types; no selection means all. Default-hidden (`DEFAULT_HIDDEN_WIDGETS` in `public/utils/dashboard-widgets.ts`), like the module itself **Every row leads to its waste type (#1821):** a type with a next pickup deep-links to the occurrence as before, a type without one to `/waste?type=<id>`, where the page highlights its card.
 - Pantry "Expiring soon" (`pantry`): pantry batches whose best-before date has passed or falls within `EXPIRY_SOON_DAYS` (7, the same threshold as the pantry's own "expiring soon" chip), expired first, then by days left. One row per batch (`pantry_items` row) - no grouping by product until #1448. Batches with quantity 0 are left out. Served in the `/dashboard` payload as `pantryExpiring: { items, todayItems, total, expiredCount, todayCount }` (`server/services/pantry-expiring.js`); `items` is capped at 5 and carries `days_left` computed from the household day, the counts are uncapped, and `todayItems` lists what expires today on its own because those rows can fall behind expired ones in the capped list. Module `pantry`: `none` or a token without a pantry scope gets the empty shape; a failed query gives `null` and the tile's retry state. Display only; rows open `/pantry?filter=expired|soon`, which the pantry page reads as its filter chip. Default-hidden. What expires **today** also speaks in the today sheet while the tile is not visible (see the today sheet above)
 - Cycle (v0.98.0): **owner-only, opt-in** prediction glance — current phase, cycle day in a mini progress ring, and the next period as a countdown + date. Unlike the family-visible widgets, cycle data is **never aggregated into the shared `/dashboard` payload**: the tile fetches the signed-in user's own `/health/cycle` data client-side, and only when the tile is enabled. Default-hidden, offered as an opt-in in Customize; hidden when the Health module is disabled
@@ -7345,12 +7328,11 @@ statistics. Statistics (`/schedule/statistics`), shift types/rotations (`/schedu
 and subjects (`/schedule/subjects`) are pages with a way back; the plan editor (`/schedule/plan`) holds a draft.
 Every address is its own route (`public/utils/schedule-tabs.ts`), soft-navigated through the page module's `update()`.
 
-**Start view.** The bare `/schedule` opens the view last used by this account; without one, the day. The choices of
-the former tabs carry over (household layout "Heute"/"Leisten" to the day, "Raster" to the week, the My plan
-Month/Week switch). List or timeline and the people filter are kept per account too. **Old addresses redirect**
-(history is replaced): `mine` and `patterns` to the month, `household` and `overview` to the week (`?view=today` to the
-day), `shifts` to `setup`. The dashboard tile and reminder and notification links point at `/schedule/day`. Without a
-shift type and without any plan every view shows the empty state that leads to the shift types (and offers a plan).
+**Start view.** The bare `/schedule` opens the view last used by this account; without one, the day. List or
+timeline and the people filter are kept per account too. **Former addresses redirect** (history is replaced):
+`overview` to the week, `patterns` to the month, `shifts` to `setup`. The dashboard tile, the calendar and reminder and
+notification links open `/schedule/day` for that visit only (`?visit=1`), without changing the remembered view. Without
+a shift type and without any plan every view shows the empty state that leads to the shift types (and offers a plan).
 
 **Header.** ‹ title ›; a tap on the title returns to today (the subtitle says "heute" when away). People: up to four
 avatars - a tap shows only that person, a second tap everyone - and from five people one stacked button that opens a
@@ -7394,10 +7376,12 @@ header has no page title (the `h1` stays for screen readers) and the people shar
   used as a timetable offers the conversion with preview, field mapping and warnings.
 - **Statistik:** *Month* (hours, shifts, nights, 24-hour duties, weekends per shift type, a day strip, weekly target
   and overtime), *Trend* and *Range* for one person or - for admins - **All** for the household.
-- **Shift types and rotations** (`setup`): the day map of the shift types, the rotations with a week strip, the custom
-  fields; the type dialog and the **rotation editor** (a cycle grid with templates, "Copy to...", a weekday template
-  stays on its weekdays when the start date changes). Saving is guarded against double submission. Detaching a custom
-  field from a shift type removes the values stored for it.
+- **Shift types** (`setup`): the shift types on a 0-24 h day map with their use this month, and the custom fields.
+  The type dialog previews the type as the week, the calendar and today's chip show it. Detaching a custom field from
+  a shift type removes the values stored for it.
+- **Rotation editor** (opened from Plans and "+"): a cycle grid with templates built from the household's shift
+  types, several entries per day, "Copy to..."; a weekday template stays on its weekdays when the start date changes.
+  Saving is guarded against double submission.
 
 - **Scoping:** every household member may *read* the whole overlay — the family mostly needs to know
   that one person is unavailable on Tuesday evening. A member writes only their own schedule; an
@@ -7420,7 +7404,7 @@ header has no page title (the `h1` stays for screen readers) and the people shar
   00:00** - a shift ending exactly at 00:00 ("16-24") is a late shift, not a night. `end == start`
   is a **24-hour duty** (start equals end): it counts 24 hours, is **never** a night shift, shows
   "24 h" in dense cells and continues on the next day ("until 08:00") in the month, the timeline and
-  the day sheet. A night shift crosses midnight and ends after 00:00. The compact time text
+  the day sheet. The compact time text
   of dense grids comes from `shiftTimeShortText()` in `public/utils/date-format.ts` ("6-14",
   "22-6", "16-24", "24 h", "all day"), the axis labels of the 0-24 h ruler (the timeline and the day map of the shift types) from
   `hourAxisText()` - both follow the 12-/24-hour setting. A rest-day suggestion after a 24-hour duty is deliberately
@@ -7443,18 +7427,20 @@ header has no page title (the `h1` stays for screen readers) and the people shar
   in range the way the single-date `PUT` already does, just at a larger blast radius.
 - **Extra shifts** are created, edited and deleted from the day sheet, for the whole group of consecutive identical
   days: an edit creates the new rows before deleting the old ones, a delete confirms first.
-- **Dashboard widget:** an opt-in "who's working today" tile (off by default, like the module
-  itself), reusing `GET /entries?from=<today>&to=<today>` (no `user_id` → the whole household).
-  It lists only members who have a resolved entry today (a pattern or an override), matching
-  `resolveEntries()`'s own rule that a member with neither produces no entry at all; a household
-  with shift types but nothing resolved today shows its own "nothing today" state, distinct from
-  "the module isn't set up yet."
+- **Dashboard tiles:** two opt-in tiles (off by default, like the module itself), both from
+  `GET /entries` for today without `user_id`. The **Schedule** tile has one row per member with a resolved entry, with
+  what runs now and what comes next; a household with shift types but nothing today shows "nothing today", distinct
+  from "not set up yet". **Today at school** lists each person's lessons (of a lesson plan, or of a rotation day with
+  several entries) with the running and the next one and what is cancelled or different; a taller tile shows more
+  lines. "Today at a glance" shows one row per school day, not one per lesson.
 - **API:** `GET /api/v1/schedule/entries?from=&to=&user_id=`, `GET/POST/PUT/DELETE
   /api/v1/schedule/shift-types[/:id]`, `GET/POST/PUT/DELETE /api/v1/schedule/patterns[/:id]`,
   `GET/PUT /api/v1/schedule/patterns/:id/days[/:position]`, `GET /api/v1/schedule/overrides`,
   `POST /api/v1/schedule/overrides/fill`, `PUT /api/v1/schedule/overrides/bulk` (the write path of
-  the month fill, the range entry and the day sheet), `DELETE /api/v1/schedule/overrides` (a date range),
-  `PUT/DELETE /api/v1/schedule/overrides/:dateKey`.
+  the month fill and the range entry), `DELETE /api/v1/schedule/overrides` (a date range),
+  `PUT/DELETE /api/v1/schedule/overrides/:dateKey`, `GET/POST/PUT/DELETE /api/v1/schedule/extras[/:id]`,
+  `GET/POST/PUT/DELETE /api/v1/schedule/subjects[/:id]` and `/plans[/:id]`, `PUT /api/v1/schedule/day-changes`,
+  `POST /api/v1/schedule/patterns/:id/convert`, `PUT /api/v1/schedule/days/:dateKey` (the write path of the day sheet).
 
 ### Rewards (`/rewards`)
 
