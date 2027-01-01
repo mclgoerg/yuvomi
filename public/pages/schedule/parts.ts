@@ -34,27 +34,47 @@ export function wordHtml(long: string, short: string | null | undefined = '', cl
 }
 
 /** A place to break a compound the browser cannot hyphenate: "Früh|schicht", "Nacht|dienst", "Berufs|schule". */
-export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst|schule)(?!\p{L})/giu, '$1\u00AD$2');
+export const breakable = (name: string) => name.replace(/(\p{L}{3})(schicht|dienst|schule|plan)(?!\p{L})/giu, '$1\u00AD$2');
+
+/**
+ * Places where a long first name may break in a narrow column head, with a hyphen ("Maxi-milian"): before a
+ * consonant between two vowels and between two consonants, three letters on either side at least. Not every browser
+ * has a dictionary, and a name must neither be cut nor break bare.
+ */
+export const syllables = (name: string) => name.replace(/\p{L}{7,}/gu, (word) => word.replace(
+  /(?<=\p{L}{3})(?=\p{L}{3})(?:(?<=[aeiouyäöü])(?=[^aeiouyäöü][aeiouyäöü])|(?<=[aeiouyäöü][^aeiouyäöü])(?<!c(?=[hk])|[pt](?=h)|s(?=ch)|q(?=u))(?=[^aeiouyäöü][aeiouyäöü]))/giu, '\u00AD'));
 
 /**
  * Fits each name into its box: as it is, else in smaller type, else the short code. Each step writes all and then
  * measures all.
  */
 export function fitWords(root: ParentNode | null | undefined) {
-  const words = [...(root?.querySelectorAll?.<HTMLElement>('.sv-word[data-short]') ?? [])];
+  const words = [...(root?.querySelectorAll?.<HTMLElement>('.sv-word[data-short], .sv-week--dense .sv-cell__word') ?? [])];
   for (const word of words) {
     word.classList?.remove('is-small');
-    if (word.textContent !== word.dataset.long) word.textContent = word.dataset.long ?? '';
+    if (word.dataset.long && word.textContent !== word.dataset.long) word.textContent = word.dataset.long;
   }
   // A box that allows two lines is too small when the name needs a third one.
   const tooBig = (word: HTMLElement) => word.scrollWidth > word.clientWidth + 0.5 || word.scrollHeight > word.clientHeight + 1;
   const wide = words.filter(tooBig);
   for (const word of wide) word.classList?.add('is-small');
-  const narrow = wide.filter(tooBig);
+  // Without a short code the smaller type stays.
+  const narrow = wide.filter(tooBig).filter((word) => word.dataset.short);
   for (const word of narrow) {
     word.classList?.remove('is-small');
     word.textContent = word.dataset.short ?? '';
   }
+}
+
+/** A week that is wider than its box fades at the far edge while there is more to scroll to. */
+export function markMore(root: ParentNode | null | undefined) {
+  const wrap = root?.querySelector?.<HTMLElement>('.sv-weekwrap');
+  if (!wrap?.addEventListener) return;
+  const mark = () => { wrap.classList.toggle('has-more', wrap.scrollWidth - wrap.clientWidth - Math.abs(wrap.scrollLeft) > 1); };
+  wrap.addEventListener('scroll', mark, { passive: true });
+  // The observer answers once at the start, and again when the phone turns or the text grows.
+  if (typeof ResizeObserver === 'undefined') mark();
+  else new ResizeObserver(mark).observe(wrap);
 }
 
 /** What an entry is called: at a timetable day the subject (the first overlay value), else the shift type. */

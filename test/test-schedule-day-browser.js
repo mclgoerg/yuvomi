@@ -28,6 +28,37 @@ const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(
 
 /** What the server holds: own entries by date. Every other day is the rotation: Early on ward R3. */
 let /** @type {Map<string, any>} */ stored = new Map();
+/** More than one: the week tests fill the household, everybody with a shift every day. */
+let crowd = 0;
+const NAMES = ['Alex', 'Oma Ingrid', 'Maximilian', 'Mia', 'Ben', 'Lea', 'Sam', 'Charlotte'];
+const LONG = [
+  { id: 11, name: 'Frühdienst', short_code: 'Früh', start_time: '06:00', end_time: '14:00', color: '#0891B2', fields: [] },
+  { id: 12, name: 'Nachtdienst', short_code: 'Nacht', start_time: '22:00', end_time: '06:00', color: '#2563EB', fields: [] },
+  { id: 13, name: 'Fortbildung', short_code: 'Fobi', start_time: '10:00', end_time: '15:30', color: '#D97706', fields: [] },
+  { id: 15, name: 'Stundenplan 7b', short_code: '', start_time: '08:00', end_time: '13:20', color: '#0F766E', fields: [] },
+  { id: 16, name: 'Schule', short_code: 'Schule', start_time: '08:00', end_time: '12:00', color: '#7C3AED', fields: [] },
+  { id: 14, name: 'Urlaub', short_code: 'Urlaub', start_time: null, end_time: null, color: '#78808C', fields: [] },
+];
+const people = () => NAMES.slice(0, crowd || 1).map((display_name, index) => ({ id: index + 1, display_name }));
+const crowded = (/** @type {string} */ from, /** @type {string} */ to) => {
+  const out = [];
+  for (let day = new Date(`${from}T12:00:00Z`), n = 0; day <= new Date(`${to}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + 1), n += 1) {
+    for (const person of people()) {
+      const type = LONG[(n + person.id) % LONG.length];
+      const entry = { user_id: person.id, date_key: dayKey(day), source: 'override', shift_type_id: type.id, shift_type: type, note: null, field_values: {} };
+      // The third person has lessons of a plan, one of them cancelled: the cell says so on a line of its own.
+      if (person.id === 3) {
+        const lesson = { ...entry, source: 'plan', plan_id: 1, plan: { id: 1, name: 'Klasse 7b', category: 'school' } };
+        out.push({ ...lesson, item_id: 1 }, { ...lesson, item_id: 2, cancelled: true });
+        continue;
+      }
+      out.push(entry);
+      // One cell of a day carries a second entry: its "+ …" line.
+      if (person.id === 2) out.push({ ...entry, source: 'extra', shift_type_id: LONG[1].id, shift_type: LONG[1] });
+    }
+  }
+  return out;
+};
 const /** @type {any[]} */ writes = [];
 let delay = 0;
 let /** @type {(path: string) => boolean} */ fails = () => false;
@@ -64,7 +95,7 @@ before(async () => {
       next();
     });
   });
-  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: entriesOf(req.query.from, req.query.to), warnings: [] } }));
+  app.get('/api/v1/schedule/entries', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: { entries: crowd ? crowded(req.query.from, req.query.to) : entriesOf(req.query.from, req.query.to), warnings: [] } }));
   app.get('/api/v1/schedule/overrides', (/** @type {any} */ req, /** @type {any} */ res) => res.json({ data: [...stored.values()].filter((row) => !req.query.from || (row.date_key >= req.query.from && row.date_key <= req.query.to)) }));
   app.put('/api/v1/schedule/days/:date', (/** @type {any} */ req, /** @type {any} */ res) => {
     const date = req.params.date;
@@ -80,10 +111,10 @@ before(async () => {
     res.json({ data: {} });
   });
   app.put('/api/v1/schedule/overrides/:date', (/** @type {any} */ req, /** @type {any} */ res) => { stored.set(req.params.date, own(req.params.date, req.body)); res.json({ data: { id: 1 } }); });
-  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }] }));
+  app.get('/api/v1/schedule/household-members', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: people() }));
   app.get('/api/v1/schedule/shift-types', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: TYPES }));
   app.get('/api/v1/schedule/custom-fields', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [WARD] }));
-  app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [{ id: 1, display_name: 'Alex' }] }));
+  app.get('/api/v1/auth/users', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: people() }));
   app.use('/api/v1', (/** @type {any} */ _req, /** @type {any} */ res) => res.json({ data: [] }));
   app.get('/__day-probe.html', (/** @type {any} */ _req, /** @type {any} */ res) => res.type('html').send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${['tokens', 'reset', 'layout', 'typography', 'panel', 'schedule', 'schedule-views', 'schedule-dialogs'].map((name) => `<link rel="stylesheet" href="/styles/${name}.css">`).join('')}</head>
@@ -102,6 +133,7 @@ before(async () => {
   // As the router does it: the signal first, then the next page's content.
   window.__leave = () => { visit.abort(); document.getElementById('c').replaceChildren(); };
   window.__shared = shared;
+  window.__page = page;
   window.__open = (dateKey) => import('/pages/schedule/day-sheet.js').then((sheet) => sheet.openDaySheet({ userId: 1, dateKey }));
   window.__ready = true;
 </script></body></html>`));
@@ -238,8 +270,10 @@ for (const width of [390, 1280]) {
   test(`N2 (${width}px): the holiday note keeps focus, cursor and every letter while the days load`, () => onPage(600, async (page) => {
     await page.evaluate(() => /** @type {any} */ (window).__shared.openDialog('absence', { userId: 1, from: null }));
     await page.waitForSelector('.sv-absence');
-    await tap(page, '[data-panel="day"][data-date="2026-12-14"]');
-    await tap(page, '[data-panel="day"][data-date="2026-12-18"]');
+    // The calendar opens on the current month.
+    const month = dayKey(new Date()).slice(0, 7);
+    await tap(page, `[data-panel="day"][data-date="${month}-14"]`);
+    await tap(page, `[data-panel="day"][data-date="${month}-18"]`);
     await type(page, '[name="absence_note"]', 'Skiurlaub in Tirol', 90);
     assert.deepEqual(await field(page, '[name="absence_note"]'), { value: 'Skiurlaub in Tirol', focused: true, cursor: 18 });
   }, { width, open: false }));
@@ -347,3 +381,84 @@ for (const width of [390, 1200]) test(`after "more shift types" the focus is on 
   await page.waitForSelector('[data-panel="change"][data-type-id="3"]');
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.activeElement)?.dataset?.typeId), '3');
 }, { open: false, width }));
+
+// ------------------------------------------------------------------ the week on a phone
+
+/** The week view of `count` people at `width`, everybody with an entry every day. */
+async function onWeek(/** @type {number} */ count, /** @type {number} */ width, /** @type {(page: any) => Promise<void>} */ probe) {
+  crowd = count;
+  try {
+    await onPage(0, async (page) => {
+      // No router in the probe: the page is told its new address, as the router would.
+      await page.evaluate(() => /** @type {any} */ (window).__page.update({ path: '/schedule/week' }));
+      await page.waitForSelector('.sv-week--days .sv-cell');
+      await sleep(400);
+      await probe(page);
+    }, { width, open: false });
+  } finally {
+    crowd = 0;
+  }
+}
+
+const week = (/** @type {any} */ page) => page.evaluate(() => {
+  const wrap = /** @type {any} */ (document.querySelector('.sv-weekwrap'));
+  const box = wrap.getBoundingClientRect();
+  const heads = [...wrap.querySelectorAll('thead .sv-person')];
+  const over = [];
+  for (const cell of wrap.querySelectorAll('.sv-cell, thead .sv-person')) {
+    const edge = cell.getBoundingClientRect();
+    for (const text of cell.querySelectorAll('.sv-word, .sv-cell__time, .sv-cell__free, .sv-cell__change, .sv-person__name, .sv-person__hours')) {
+      const inside = text.getBoundingClientRect();
+      if (text.scrollWidth > text.clientWidth + 1 || inside.right > edge.right + 1 || inside.left < edge.left - 1) over.push(`${text.className}: ${text.textContent}`);
+    }
+  }
+  const last = heads.at(-1).getBoundingClientRect();
+  return {
+    cut: [...wrap.querySelectorAll('.sv-cell .sv-word')].filter((word) => word.scrollHeight > word.clientHeight + 1).map((word) => word.textContent),
+    // Each stretch between two places to break stands on one line.
+    bare: [...wrap.querySelectorAll('.sv-cell .sv-word')].flatMap((word) => [...(word.firstChild?.textContent ?? '').matchAll(/[^\s\u00AD-]+/g)].filter((part) => {
+      const range = document.createRange();
+      // Letter by letter: a range next to a break also reports an empty box on the line before.
+      return new Set([...part[0]].map((_, i) => {
+        range.setStart(word.firstChild, part.index + i);
+        range.setEnd(word.firstChild, part.index + i + 1);
+        return Math.round(/** @type {DOMRect} */ ([...range.getClientRects()].at(-1)).top);
+      })).size > 1;
+    }).map((part) => part[0])),
+    columns: heads.length, scroll: wrap.scrollWidth, client: wrap.clientWidth, over, more: wrap.classList.contains('has-more'),
+    lastInside: last.right <= Math.min(box.right, window.innerWidth) + 0.5,
+    lowest: Math.min(...[...wrap.querySelectorAll('.sv-cell')].map((cell) => cell.getBoundingClientRect().height)),
+    day: Math.round(wrap.querySelector('tbody .sv-daycell').getBoundingClientRect().x),
+  };
+});
+
+for (const [count, width] of [[5, 320], [5, 375], [5, 393], [5, 430], [6, 375], [6, 393], [6, 430]]) {
+  test(`week: ${count} people fit a ${width}px phone without scrolling`, () => onWeek(count, width, async (page) => {
+    const found = await week(page);
+    assert.equal(found.columns, count);
+    assert.equal(found.scroll, found.client, 'nothing to scroll to');
+    assert.ok(found.lastInside, 'the last person is fully in sight');
+    assert.deepEqual(found.over, [], 'no text wider than its cell');
+    assert.deepEqual(found.cut, [], 'no word loses a line');
+    assert.deepEqual(found.bare, [], 'no word breaks inside without a hyphen');
+    assert.ok(found.lowest >= 44, `a cell is a tap target: ${found.lowest}`);
+    assert.equal(found.more, false);
+  }));
+}
+
+test('week: up to four people the columns stay as they were', () => onWeek(4, 393, async (page) => {
+  assert.equal(await page.$('.sv-week--dense'), null);
+}));
+
+for (const [count, width] of [[8, 393], [6, 320]]) {
+  test(`week: ${count} people at ${width}px scroll, the edge says so and the day stays`, () => onWeek(count, width, async (page) => {
+    const before = await week(page);
+    assert.ok(before.scroll > before.client, 'wider than the screen');
+    assert.equal(before.more, true, 'the far edge fades');
+    await page.$eval('.sv-weekwrap', (/** @type {any} */ el) => { el.scrollLeft = el.scrollWidth; });
+    await sleep(200);
+    const after = await week(page);
+    assert.equal(after.more, false, 'nothing more at the end');
+    assert.ok(Math.abs(after.day - before.day) <= 4, `the day column stays at the start: ${before.day} -> ${after.day}`);
+  }));
+}

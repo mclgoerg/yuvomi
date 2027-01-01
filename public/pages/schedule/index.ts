@@ -48,7 +48,7 @@ import {
   rememberFilter, savedView, weekDaysOf, weekStart, type ViewId,
 } from './view-state.ts';
 import { isImeComposing } from '/utils/tactile.ts';
-import { fitWords, personName, disc, dayTitle, shortDate } from './parts.ts';
+import { fitWords, markMore, personName, disc, dayTitle, shortDate } from './parts.ts';
 import { renderDay, freeHtml, dayCardHtml, dayHeading } from './view-day.ts';
 import { renderWeek } from './view-week.ts';
 import { renderMonth, monthDayHtml } from './view-month.ts';
@@ -466,6 +466,7 @@ function renderPage() {
   }
   if (isViewId(activeView)) {
     fitWords(root);
+    markMore(root);
     if (isFilling()) {
       mountFill(root);
       const fillMode = root.querySelector<HTMLElement>('.sv-fill__mode');
