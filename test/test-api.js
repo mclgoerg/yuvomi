@@ -1046,6 +1046,10 @@ const REASONS_PASSED_THROUGH = new Map([
   ['routes/recipes.js: err.reason', { sites: 1, at403: [], why: 'nie 403' }], // RecipeUrlImportError (#1890): 400, 422, 502, 504
   ['services/reward-money.js: err.reason', { sites: 1, at403: [], why: 'Rueckgabe an die Route, dort feste 400' }],
   ['services/ics-parser.js: !uid ? \'missing UID\' : \'missing or unparsable DTSTART\'', { sites: 1, at403: [], why: 'onSkip fuers Log, keine Antwort' }],
+  // The plan routes refuse through one thrown Refusal. Every 403 of theirs is refused with null, which adds no reason.
+  ['routes/schedule-plans.ts: err.reason', { sites: 1, at403: [], why: 'answering(): 400, 404 or 409 carry one, the 403s none' }],
+  ['routes/schedule-plans.ts: string | null', { sites: 2, at403: [], why: 'no answer; parameter types of Refusal and refuse()' }],
+  ['routes/schedule-plans.ts: string | null;', { sites: 1, at403: [], why: 'no answer; field type of Refusal' }],
 ]);
 
 /**

@@ -5,11 +5,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { tempDir } from './tmp-dir.js';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'yuvomi-schedule-plans-db-'));
+const dir = tempDir('yuvomi-schedule-plans-db-');
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret';
 process.env.DB_PATH = path.join(dir, 'household.db');
 
@@ -34,7 +33,7 @@ function backToBefore336() {
 const shiftData = () => ['users', 'schedule_shift_types', 'schedule_overrides', 'schedule_extra_shifts']
   .map((table) => dbmod.get().prepare(`SELECT * FROM ${table} ORDER BY id`).all());
 
-test.after(async () => { await dbmod.closeForShutdown(Date.now() + 1000); rmSync(dir, { recursive: true, force: true }); });
+test.after(async () => { await dbmod.closeForShutdown(Date.now() + 1000); });
 
 test('a fresh database has the tables and triggers', () => {
   dbmod.get();

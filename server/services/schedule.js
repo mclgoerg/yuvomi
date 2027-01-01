@@ -159,6 +159,7 @@ export function scheduleData(db, from, to, userId, { hiddenDays = false } = {}) 
       .entries.filter((/** @type {any} */ entry) => !entry.is_free).map((/** @type {any} */ entry) => `${memberId}:${entry.date_key}`)));
     hidden = { below: (/** @type {number} */ memberId, /** @type {string} */ dateKey) => shifts.has(`${memberId}:${dateKey}`), days: [] };
   }
+  /** @type {Map<number, any[]>} */
   const lessons = planEntries(db, from, to, users, dateKeysInRange(from, to), (memberId, dateKey) => held.get(`${memberId}:${dateKey}`) ?? null, hidden);
   for (const { memberId, resolved } of resolvedByMember) {
     const own = lessons.get(memberId) ?? [];
