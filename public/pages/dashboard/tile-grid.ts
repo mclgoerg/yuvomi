@@ -624,7 +624,7 @@ export function showFillRows(el: HTMLElement, k: number) {
   el.querySelectorAll('[data-fill-group]').forEach((group) => group.toggleAttribute('data-fill-on', k > 0));
   for (const more of el.querySelectorAll<HTMLElement>('[data-fill-more]')) {
     more.dataset.moreBase ??= more.textContent as string;
-    const scope = more.closest('[data-fill-scope]');
+    const scope = more.closest?.('[data-fill-scope]');
     const rest = (Number(more.dataset.moreRest) || 0) - (scope ? scope.querySelectorAll('[data-fill-row][data-fill-on]').length : k);
     const done = rest <= 0 ? more.dataset.moreDone ?? '' : '';
     more.toggleAttribute('data-fill-gone', rest <= 0 && !done);
