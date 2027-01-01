@@ -4684,12 +4684,16 @@ test('loadScheduleSlice() fetches yesterday too and splits it from today', async
       return { data: [] };
     }),
   };
+  // The three requests go out in the call itself, so the global stub is put back before the
+  // first await: the cases of this file overlap (Node 26), and another one would get this stub.
+  let loading;
   try {
-    const slice = await __test.loadScheduleSlice('2030-05-01');
-    nodeAssert.ok(calls.some((c) => c.includes('from=2030-04-30&to=2030-05-01')), 'yesterday is part of the request');
-    nodeAssert.deepEqual(slice.entries.map((e) => e.date_key), ['2030-05-01']);
-    nodeAssert.deepEqual(slice.previous.map((e) => e.date_key), ['2030-04-30']);
+    loading = __test.loadScheduleSlice('2030-05-01');
   } finally { /** @type {any} */ (globalThis).__apiStub = before; }
+  const slice = await loading;
+  nodeAssert.ok(calls.some((c) => c.includes('from=2030-04-30&to=2030-05-01')), 'yesterday is part of the request');
+  nodeAssert.deepEqual(slice.entries.map((e) => e.date_key), ['2030-05-01']);
+  nodeAssert.deepEqual(slice.previous.map((e) => e.date_key), ['2030-04-30']);
 });
 
 test('Kennzahlreihe fuehrt mit den Modulen, die sonst kein Widget zeigen', async () => {
